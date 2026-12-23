@@ -1,0 +1,3 @@
+schema.nt https://schema.org/version/latest/schemaorg-current-https.nt
+go.owl https://current.geneontology.org/ontology/go.owl
+db.ttl.bz2 https://downloads.dbpedia.org/2016-10/core-i18n/en/mappingbased_objects_en.ttl.bz2

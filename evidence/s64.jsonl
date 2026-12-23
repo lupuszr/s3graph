@@ -1,0 +1,4 @@
+{"catalog_sha256":"67aa108eccb47be3650252c4e6ac7f310b45dec05a57c303cbec0dbdbbb44f06","routing_matches":1000}
+{"catalog_sha256":"035c0106803705565d01ac8699fa39ed977540b371641f1bbc5d490ded7834bb","routing_matches":10000}
+{"actual_zero_padding":236,"all_orders_match":true,"new_bytes":804,"old_bytes":2518,"section":0,"slot_bytes":1024,"terms":16,"triples":13}
+{"actual_zero_padding":12639,"all_orders_match":true,"new_bytes":8116,"old_bytes":108182,"section":1,"slot_bytes":50496,"terms":789,"triples":1568}

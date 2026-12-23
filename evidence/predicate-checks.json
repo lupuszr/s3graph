@@ -1,0 +1,53 @@
+{
+  "verified_pairs": 80,
+  "select_executions": 160,
+  "verified_legacy_pairs": 1,
+  "matched_predicate_section_pairs": 24947,
+  "matched_frequent_pairs": 3938,
+  "variable_dictionary_range_trace": {
+    "objects_with_coalesced_pages": 12,
+    "presence_reads_in_changed_ranges": 24,
+    "frequent_reads_in_changed_ranges": 12,
+    "stored_bytes_in_changed_ranges_per_mode": 267545
+  },
+  "graphs": 544,
+  "quads": 2523009,
+  "data_objects_concat_sha256": "1a965294185bbdb34ca4e8fb23a64b4b100aa3e45834e872003dca0bc82b6d23",
+  "bench_binary_sha256": "db0f4b9f3d1f02aa89ca376daa16e8b2ea4973b746710b34cd56c159b3c9683c",
+  "verified_queries": {
+    "variable": {
+      "rows": 1645,
+      "answer_sha256": "81df32fed42a21f86057bd9cb0e447ffc5f027aea5634a2316d1ec794c1d4600"
+    },
+    "fixed": {
+      "rows": 101,
+      "answer_sha256": "15247a2c20e8621ee3ddaa73f87a041671a5165b25a5f6d5ded262dafe5c893d"
+    }
+  },
+  "minio": {
+    "original": {
+      "bytes": 21200686,
+      "staged": 545,
+      "deleted": 545,
+      "remaining": 0
+    },
+    "presence": {
+      "bytes": 21243414,
+      "staged": 545,
+      "deleted": 545,
+      "remaining": 0
+    },
+    "local": {
+      "bytes": 21311816,
+      "staged": 545,
+      "deleted": 545,
+      "remaining": 0
+    },
+    "frequent": {
+      "bytes": 21214378,
+      "staged": 545,
+      "deleted": 545,
+      "remaining": 0
+    }
+  }
+}

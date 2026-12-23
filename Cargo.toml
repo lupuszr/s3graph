@@ -1,0 +1,45 @@
+[workspace]
+
+[package]
+name = "s3graph"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+default = ["lateral"]
+lateral = ["spareval/sep-0006"]
+
+[dependencies]
+anyhow = "1"
+genawaiter = {version="0.99", default-features=false}
+bytes = "1"
+clap = {version="4", features=["derive"]}
+hex = "0.4"
+sha2 = "0.10"
+hmac = "0.12"
+chrono = {version="0.4", default-features=false, features=["clock"]}
+reqwest = {version="0.13", default-features=false,features=["blocking","native-tls-no-alpn"]}
+serde = {version="1",features=["derive"]}
+serde_json = "1"
+spareval = "=0.2.10"
+spargebra = "=0.4.9"
+oxrdf = "=0.3.6"
+oxrdfio = "0.2"
+zstd = "0.13"
+tempfile = "3"
+lru = "0.16"
+rayon = "1"
+flate2 = "1"
+
+[dev-dependencies]
+libc = "0.2"
+sparesults = "0.3"
+rand = "0.9"
+bzip2 = "0.6"
+quick-xml = {version="0.38",features=["serialize"]}
+criterion = { version="0.5", default-features=false }
+
+[[bench]]
+name = "s3graph"
+harness = false

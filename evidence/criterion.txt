@@ -1,0 +1,14 @@
+Benchmarking warm-borrow
+Benchmarking warm-borrow: Warming up for 1.0000 s
+Benchmarking warm-borrow: Collecting 20 samples in estimated 2.0445 s (2310 iterations)
+Benchmarking warm-borrow: Analyzing
+warm-borrow             time:   [863.95 µs 876.66 µs 893.24 µs]
+Found 3 outliers among 20 measurements (15.00%)
+  2 (10.00%) high mild
+  1 (5.00%) high severe
+
+Benchmarking warm-copy
+Benchmarking warm-copy: Warming up for 1.0000 s
+Benchmarking warm-copy: Collecting 20 samples in estimated 2.0465 s (2100 iterations)
+Benchmarking warm-copy: Analyzing
+warm-copy               time:   [926.71 µs 969.44 µs 1.0051 ms]

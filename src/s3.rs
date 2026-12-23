@@ -1,0 +1,210 @@
+//! Configurable path-style HTTPS S3 client.
+use crate::store::{self, Store};
+use anyhow::{Context, Result, ensure};
+use bytes::Bytes;
+use chrono::Utc;
+use hmac::{Hmac, Mac};
+use reqwest::{
+    Method,
+    blocking::{Client, RequestBuilder, Response},
+    header,
+};
+use sha2::{Digest, Sha256};
+use std::{env, fs, time::Duration};
+fn hash(b: impl AsRef<[u8]>) -> String {
+    hex::encode(Sha256::digest(b))
+}
+fn mac(key: &[u8], s: &str) -> Vec<u8> {
+    let mut h = Hmac::<Sha256>::new_from_slice(key).expect("HMAC accepts any key length");
+    h.update(s.as_bytes());
+    h.finalize().into_bytes().to_vec()
+}
+fn send(r: RequestBuilder) -> Result<Response> {
+    r.send().map_err(|e| {
+        anyhow::anyhow!(
+            "S3 transport error (connect={}, timeout={})",
+            e.is_connect(),
+            e.is_timeout()
+        )
+    })
+}
+pub struct S3 {
+    host: String,
+    endpoint: String,
+    client: Client,
+    access: String,
+    secret: String,
+    region: String,
+    bucket: String,
+    prefix: String,
+}
+impl S3 {
+    pub fn from_env(bucket: String, prefix: String) -> Result<Self> {
+        let endpoint = env::var("AWS_ENDPOINT_URL_S3")?;
+        let uri = reqwest::Url::parse(&endpoint)?;
+        ensure!(
+            uri.scheme() == "https"
+                && uri.path() == "/"
+                && uri.username().is_empty()
+                && uri.password().is_none()
+                && uri.query().is_none()
+                && uri.fragment().is_none(),
+            "expected HTTPS origin"
+        );
+        let endpoint = uri.origin().ascii_serialization();
+        let host = endpoint
+            .strip_prefix("https://")
+            .context("invalid HTTPS authority")?
+            .to_owned();
+        ensure!(
+            prefix.is_empty()
+                || (prefix.ends_with('/')
+                    && prefix
+                        .bytes()
+                        .all(|x| x.is_ascii_alphanumeric() || b"-._~/".contains(&x))
+                    && prefix.split('/').all(|s| !matches!(s, "." | "..")))
+        );
+        ensure!(
+            !bucket.is_empty()
+                && bucket
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b".-".contains(&c))
+                && !matches!(bucket.as_str(), "." | "..")
+        );
+
+        let client = Client::builder()
+            .https_only(true)
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .retry(reqwest::retry::never())
+            .timeout(Duration::from_secs(90));
+        let client = if let Some(path) = env::var_os("AWS_CA_BUNDLE") {
+            client.tls_certs_only(reqwest::Certificate::from_pem_bundle(&fs::read(path)?)?)
+        } else {
+            client
+        }
+        .build()?;
+        Ok(Self {
+            host,
+            endpoint,
+            client,
+            access: env::var("AWS_ACCESS_KEY_ID")?,
+            secret: env::var("AWS_SECRET_ACCESS_KEY")?,
+            region: env::var("AWS_DEFAULT_REGION")?,
+            bucket,
+            prefix,
+        })
+    }
+    pub fn request(&self, method: Method, name: &str, query: &str) -> Result<RequestBuilder> {
+        ensure!(
+            name.is_empty()
+                || name == "catalog.z"
+                || name
+                    .strip_suffix(".bin")
+                    .is_some_and(|s| !s.is_empty() && s.bytes().all(|x| x.is_ascii_digit()))
+        );
+        let now = Utc::now();
+        let stamp = now.format("%Y%m%dT%H%M%SZ").to_string();
+        let date = &stamp[..8];
+        let mut uri = format!("/{}", self.bucket);
+        if !name.is_empty() {
+            uri.push('/');
+            uri.push_str(&self.prefix);
+            uri.push_str(name)
+        }
+        let body = if method == Method::PUT {
+            "UNSIGNED-PAYLOAD".to_owned()
+        } else {
+            hash([])
+        };
+        let signed = "host;x-amz-content-sha256;x-amz-date";
+        let host = &self.host;
+        let req = format!(
+            "{method}\n{uri}\n{query}\nhost:{host}\nx-amz-content-sha256:{body}\nx-amz-date:{stamp}\n\n{signed}\n{body}"
+        );
+        let scope = format!("{date}/{}/s3/aws4_request", self.region);
+        let msg = format!("AWS4-HMAC-SHA256\n{stamp}\n{scope}\n{}", hash(req));
+        let k = mac(format!("AWS4{}", self.secret).as_bytes(), date);
+        let k = mac(&mac(&mac(&k, &self.region), "s3"), "aws4_request");
+        let auth = format!(
+            "AWS4-HMAC-SHA256 Credential={}/{scope}, SignedHeaders={signed}, Signature={}",
+            self.access,
+            hex::encode(mac(&k, &msg))
+        );
+        let mut value = header::HeaderValue::from_str(&auth)?;
+        value.set_sensitive(true);
+        let mut url = format!("{}{uri}", self.endpoint);
+        if !query.is_empty() {
+            url.push('?');
+            url.push_str(query)
+        }
+        Ok(self
+            .client
+            .request(method, url)
+            .header("x-amz-date", stamp)
+            .header("x-amz-content-sha256", body)
+            .header(header::AUTHORIZATION, value))
+    }
+}
+impl Store for S3 {
+    fn remote(&self) -> bool {
+        true
+    }
+    fn get(&self, name: &str, off: u64, n: usize, total: u64) -> Result<Bytes> {
+        store::validate(off, n, total)?;
+        let interval = format!("{off}-{}", off + n as u64 - 1);
+        let r = send(
+            self.request(Method::GET, name, "")?
+                .header(header::RANGE, format!("bytes={interval}")),
+        )?;
+        validate_response(
+            r.status().as_u16(),
+            r.content_length(),
+            r.headers()
+                .get(header::CONTENT_RANGE)
+                .and_then(|h| h.to_str().ok()),
+            &interval,
+            n,
+            total,
+        )?;
+        let b = r.bytes().map_err(|_| anyhow::anyhow!("short S3 read"))?;
+        ensure!(b.len() == n);
+        Ok(b)
+    }
+}
+
+fn validate_response(
+    status: u16,
+    length: Option<u64>,
+    range: Option<&str>,
+    interval: &str,
+    n: usize,
+    total: u64,
+) -> Result<()> {
+    ensure!(
+        status == 206
+            && length == Some(n as u64)
+            && range.is_some_and(|h| h == format!("bytes {interval}/{total}")),
+        "unexpected S3 range HTTP {status}"
+    );
+    Ok(())
+}
+#[cfg(test)]
+mod tests {
+    use super::validate_response;
+    #[test]
+    fn exact_response_required() {
+        let check = |status, len, range| validate_response(status, len, range, "7-10", 4, 100);
+        assert!(check(206, Some(4), Some("bytes 7-10/100")).is_ok());
+        for (status, len, range) in [
+            (200, Some(4), Some("bytes 7-10/100")),
+            (206, Some(5), Some("bytes 7-10/100")),
+            (206, None, Some("bytes 7-10/100")),
+            (206, Some(4), None),
+            (206, Some(4), Some("bytes 8-11/100")),
+            (206, Some(4), Some("bytes 7-10/101")),
+        ] {
+            assert!(check(status, len, range).is_err());
+        }
+    }
+}

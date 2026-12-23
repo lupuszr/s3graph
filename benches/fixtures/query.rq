@@ -1,0 +1,13 @@
+SELECT ?g ?s ?p ?o WHERE {
+  GRAPH ?g {
+    { <https://schema.org/Person> ?p ?o . BIND(<https://schema.org/Person> AS ?s) }
+    UNION { <https://schema.org/Organization> ?p ?o . BIND(<https://schema.org/Organization> AS ?s) }
+    UNION { <https://schema.org/Product> ?p ?o . BIND(<https://schema.org/Product> AS ?s) }
+    UNION { <http://purl.obolibrary.org/obo/GO_0008150> ?p ?o . BIND(<http://purl.obolibrary.org/obo/GO_0008150> AS ?s) }
+    UNION { <http://purl.obolibrary.org/obo/GO_0003674> ?p ?o . BIND(<http://purl.obolibrary.org/obo/GO_0003674> AS ?s) }
+    UNION { <http://purl.obolibrary.org/obo/GO_0005575> ?p ?o . BIND(<http://purl.obolibrary.org/obo/GO_0005575> AS ?s) }
+    UNION { <http://dbpedia.org/resource/Abraham_Lincoln> ?p ?o . BIND(<http://dbpedia.org/resource/Abraham_Lincoln> AS ?s) }
+    UNION { <http://dbpedia.org/resource/Albert_Einstein> ?p ?o . BIND(<http://dbpedia.org/resource/Albert_Einstein> AS ?s) }
+    UNION { <http://dbpedia.org/resource/Berlin> ?p ?o . BIND(<http://dbpedia.org/resource/Berlin> AS ?s) }
+  }
+}

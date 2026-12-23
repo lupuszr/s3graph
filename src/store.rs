@@ -1,0 +1,36 @@
+//! Objects are immutable within a snapshot. A range must match exactly.
+use anyhow::{Result, ensure};
+use bytes::Bytes;
+use std::{
+    fs::File,
+    io::{Read, Seek, SeekFrom},
+    path::PathBuf,
+};
+pub trait Store: Sync {
+    fn get(&self, name: &str, offset: u64, n: usize, total: u64) -> Result<Bytes>;
+    fn remote(&self) -> bool {
+        false
+    }
+}
+pub struct Local(pub PathBuf);
+impl Store for Local {
+    fn get(&self, name: &str, offset: u64, n: usize, total: u64) -> Result<Bytes> {
+        validate(offset, n, total)?;
+        let mut f = File::open(self.0.join(name))?;
+        ensure!(f.metadata()?.len() == total, "object size changed");
+        f.seek(SeekFrom::Start(offset))?;
+        let mut b = vec![0; n];
+        f.read_exact(&mut b)?;
+        Ok(b.into())
+    }
+}
+pub fn validate(offset: u64, n: usize, total: u64) -> Result<()> {
+    ensure!(
+        n > 0
+            && n <= crate::format::max_stored_bytes()
+            && offset <= total
+            && (n as u64) <= total - offset,
+        "range outside object"
+    );
+    Ok(())
+}

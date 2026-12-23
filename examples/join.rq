@@ -1,0 +1,7 @@
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?graph ?property ?range WHERE {
+  GRAPH ?graph {
+    ?property rdfs:domain <urn:Part> .
+    ?property rdfs:range ?range .
+  }
+}

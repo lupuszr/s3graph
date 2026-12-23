@@ -1,0 +1,96 @@
+{
+  "bytes": 376668,
+  "codec": "adaptive-v1",
+  "graph_id": 0,
+  "sections": [
+    {
+      "dictionary": {
+        "flags": 7,
+        "header": 33,
+        "pages": 19,
+        "payload": [
+          180672,
+          372816
+        ],
+        "prefix_bytes": 1685,
+        "prefixes": 38,
+        "root": [
+          372817,
+          376667
+        ],
+        "sparse_bytes": 2133
+      },
+      "graph": "urn:rfc226:schema",
+      "indexes": [
+        {
+          "count": 7,
+          "dirs": [
+            63141,
+            63560
+          ],
+          "first_pin": [
+            0,
+            11620,
+            32760,
+            "8f2376c714652d727f3d4ed299371e4d87f2ad9e3f3bc32f04d7baba658f5850"
+          ],
+          "leaves": [
+            0,
+            63140
+          ],
+          "order": "spo",
+          "root": [
+            63561,
+            63620
+          ]
+        },
+        {
+          "count": 7,
+          "dirs": [
+            127395,
+            127814
+          ],
+          "first_pin": [
+            63621,
+            6844,
+            32760,
+            "69fe78bdf21637316e98542bb69f58756a6d91f69813e2c95b755f6c8db7c832"
+          ],
+          "leaves": [
+            63621,
+            127394
+          ],
+          "order": "pos",
+          "root": [
+            127815,
+            127874
+          ]
+        },
+        {
+          "count": 7,
+          "dirs": [
+            180192,
+            180611
+          ],
+          "first_pin": [
+            127875,
+            4799,
+            32760,
+            "ea5756e7e0a07433f690e19c48a9cfae1fc8bbae783d0c73dc1d212a72adf696"
+          ],
+          "leaves": [
+            127875,
+            180191
+          ],
+          "order": "osp",
+          "root": [
+            180612,
+            180671
+          ]
+        }
+      ],
+      "terms": 9519,
+      "triples": 17515
+    }
+  ]
+}

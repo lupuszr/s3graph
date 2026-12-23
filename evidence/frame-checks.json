@@ -1,0 +1,99 @@
+{
+  "backends": {
+    "oxigraph": {
+      "files": 30,
+      "logical_bytes": 1167361075,
+      "allocated_bytes": 1167433728
+    },
+    "blazegraph": {
+      "files": 1,
+      "logical_bytes": 1092419584,
+      "allocated_bytes": 980172800
+    }
+  },
+  "cleanup": [
+    {
+      "backend": "rustfs",
+      "dataset": "f512",
+      "bytes": 21214378,
+      "staged": 545,
+      "deleted": 545,
+      "remaining": 0
+    },
+    {
+      "backend": "rustfs",
+      "dataset": "f16",
+      "bytes": 31178127,
+      "staged": 545,
+      "deleted": 545,
+      "remaining": 0
+    },
+    {
+      "backend": "rustfs",
+      "dataset": "f32",
+      "bytes": 29499157,
+      "staged": 545,
+      "deleted": 545,
+      "remaining": 0
+    },
+    {
+      "backend": "rustfs",
+      "dataset": "f64",
+      "bytes": 26006132,
+      "staged": 545,
+      "deleted": 545,
+      "remaining": 0
+    },
+    {
+      "backend": "rustfs",
+      "dataset": "f128",
+      "bytes": 23163473,
+      "staged": 545,
+      "deleted": 545,
+      "remaining": 0
+    },
+    {
+      "backend": "minio",
+      "dataset": "f512",
+      "bytes": 21214378,
+      "staged": 545,
+      "deleted": 545,
+      "remaining": 0
+    },
+    {
+      "backend": "minio",
+      "dataset": "f16",
+      "bytes": 31178127,
+      "staged": 545,
+      "deleted": 545,
+      "remaining": 0
+    },
+    {
+      "backend": "minio",
+      "dataset": "f32",
+      "bytes": 29499157,
+      "staged": 545,
+      "deleted": 545,
+      "remaining": 0
+    },
+    {
+      "backend": "minio",
+      "dataset": "f64",
+      "bytes": 26006132,
+      "staged": 545,
+      "deleted": 545,
+      "remaining": 0
+    },
+    {
+      "backend": "minio",
+      "dataset": "f128",
+      "bytes": 23163473,
+      "staged": 545,
+      "deleted": 545,
+      "remaining": 0
+    }
+  ],
+  "pairs": 170,
+  "source_nq_sha256": "2fc3b5f5e660a32df320d64383135b2e04e1ca08c123c8ee3c9955a85d76c72d",
+  "bench_binary_sha256": "17a1413722ed3d7355c7ad11f83da195db2e87fa8e46174e8dea4192442cdff4"
+}

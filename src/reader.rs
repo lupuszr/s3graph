@@ -1,0 +1,646 @@
+//! Verified ranges, coalescing, bounded decoded-page and small-section cache.
+use crate::{
+    dict::Dict,
+    format::*,
+    pack,
+    store::Store,
+    writer::{Anchor, load_catalog},
+};
+use anyhow::{Context, Result, ensure};
+use bytes::Bytes;
+use lru::LruCache;
+use rayon::prelude::*;
+use serde::Serialize;
+use std::{cell::RefCell, collections::HashSet, num::NonZeroUsize, rc::Rc, time::Instant};
+/// Byte budget for cached page buffers, excluding the root cache.
+pub const DEFAULT_CACHE_MIB: usize = 64;
+pub const CACHE: usize = DEFAULT_CACHE_MIB << 20;
+const SMALL: u64 = 64 << 10;
+pub const BATCH: usize = 16;
+pub const DEFAULT_GAP: u64 = 4096;
+pub const DEFAULT_RANGE: u64 = 1 << 20;
+pub const PREFETCH_BYTES: u64 = 16 << 20;
+
+#[derive(Default, Clone, Debug, Serialize)]
+pub struct Metrics {
+    pub reads: u64,
+    pub gets: u64,
+    pub bytes: u64,
+    pub gap_bytes: u64,
+    pub hits: u64,
+    pub decoded: u64,
+    pub dictionary_decoded: u64,
+    pub dictionary_frames: u64,
+    pub predicate_skips: u64,
+    pub predicate_lookups: u64,
+    pub predicate_id_hits: u64,
+    pub copied: u64,
+    pub prefix_lookups: u64,
+    pub roots_parsed: u64,
+    pub calls: u64,
+    pub yielded: u64,
+    pub cache_bytes: usize,
+    pub cache_limit_bytes: usize,
+    pub touched: usize,
+    pub segments_touched: usize,
+    #[serde(skip)]
+    objects: HashSet<usize>,
+    #[serde(skip)]
+    segments: HashSet<usize>,
+}
+#[derive(Copy, Clone)]
+pub struct Policy {
+    pub single: bool,
+    pub copy: bool,
+    pub full: bool,
+    pub union: bool,
+    pub max_gap_bytes: u64,
+    pub max_range_bytes: u64,
+}
+impl Default for Policy {
+    fn default() -> Self {
+        Self {
+            single: false,
+            copy: false,
+            full: false,
+            union: false,
+            max_gap_bytes: DEFAULT_GAP,
+            max_range_bytes: DEFAULT_RANGE,
+        }
+    }
+}
+impl Policy {
+    fn merge(&self, start: u64, end: u64, next: u64, next_end: u64) -> bool {
+        next >= end
+            && next - end <= self.max_gap_bytes
+            && next_end - start <= self.max_range_bytes.min(PREFETCH_BYTES)
+    }
+}
+
+type Key = (usize, u64, u32);
+struct Cached {
+    data: Bytes,
+    // Shared slices retain the entire range, including skipped bytes.
+    owner: Option<Rc<usize>>,
+}
+impl Cached {
+    fn released(self) -> usize {
+        match self.owner {
+            Some(owner) => Rc::into_inner(owner).unwrap_or(0),
+            None => self.data.len(),
+        }
+    }
+}
+struct Cache {
+    items: LruCache<Key, Cached>,
+    limit: usize,
+    bytes: usize,
+}
+impl Cache {
+    fn get(&mut self, key: Key) -> Option<Bytes> {
+        self.items.get(&key).map(|v| v.data.clone())
+    }
+    fn put(&mut self, k: Key, data: Bytes) {
+        self.bytes += data.len();
+        self.insert(k, Cached { data, owner: None });
+        self.trim();
+    }
+    fn put_shared(&mut self, size: usize, slices: Vec<(Key, Bytes)>) {
+        if slices.is_empty() {
+            return;
+        }
+        self.bytes += size;
+        let owner = Rc::new(size);
+        for (k, data) in slices {
+            self.insert(
+                k,
+                Cached {
+                    data,
+                    owner: Some(owner.clone()),
+                },
+            );
+        }
+        drop(owner);
+        self.trim();
+    }
+    fn insert(&mut self, k: Key, entry: Cached) {
+        if let Some(old) = self.items.put(k, entry) {
+            self.bytes -= old.released();
+        }
+    }
+    fn trim(&mut self) {
+        while self.bytes > self.limit || self.items.len() > 65536 {
+            let (_, old) = self.items.pop_lru().expect("a charged cache has entries");
+            self.bytes -= old.released()
+        }
+    }
+}
+
+struct Prefetch {
+    range: ObjectRange,
+    slices: Vec<(Key, std::ops::Range<usize>)>,
+}
+pub struct Reader {
+    pub catalog: Catalog,
+    pub source: Box<dyn Store>,
+    pub policy: Policy,
+    pub stats: RefCell<Metrics>,
+    cache: RefCell<Cache>,
+    roots: RefCell<LruCache<(usize, u64), Rc<Dict>>>,
+    pool: rayon::ThreadPool,
+    start: Instant,
+}
+#[derive(Clone, Copy)]
+pub enum Kind {
+    Index,
+    Dictionary(bool),
+    Framed,
+    Directory,
+}
+fn key(i: usize, p: &Pin) -> Key {
+    (i, p.0, p.1)
+}
+impl Reader {
+    pub fn open(source: Box<dyn Store>, anchor: &Anchor, policy: Policy) -> Result<Self> {
+        ensure!(
+            anchor.bytes <= MAX_CATALOG_BYTES as u64,
+            "catalog too large"
+        );
+        crate::store::validate(0, anchor.bytes.try_into()?, anchor.bytes)?;
+        let b = source.get("catalog.z", 0, anchor.bytes.try_into()?, anchor.bytes)?;
+        let rd = Self::new(load_catalog(&b, anchor)?, source, policy)?;
+        rd.account(None, b.len())?;
+        Ok(rd)
+    }
+    pub(crate) fn new(catalog: Catalog, source: Box<dyn Store>, policy: Policy) -> Result<Self> {
+        Ok(Self {
+            catalog,
+            source,
+            policy,
+            stats: RefCell::default(),
+            cache: RefCell::new(Cache {
+                items: LruCache::unbounded(),
+                limit: CACHE,
+                bytes: 0,
+            }),
+            roots: RefCell::new(LruCache::new(NonZeroUsize::new(8).unwrap())),
+            pool: rayon::ThreadPoolBuilder::new().num_threads(BATCH).build()?,
+            start: Instant::now(),
+        })
+    }
+    /// Set a per-reader budget for retained buffers. Shrinking evicts
+    /// immediately. Raising the ceiling does not reserve any memory.
+    pub fn set_cache_mib(&mut self, mib: usize) -> Result<()> {
+        let limit = mib.checked_mul(1 << 20).context("cache size overflow")?;
+        ensure!(limit > 0, "cache size must be positive");
+        let cache = self.cache.get_mut();
+        cache.limit = limit;
+        cache.trim();
+        Ok(())
+    }
+    pub fn replay(&mut self) {
+        self.start = Instant::now();
+        self.stats.replace(Metrics::default());
+    }
+    pub fn metrics(&self) -> Metrics {
+        let mut m = self.stats.borrow().clone();
+        m.touched = m.objects.len();
+        m.segments_touched = m.segments.len();
+        let cache = self.cache.borrow();
+        m.cache_bytes = cache.bytes;
+        m.cache_limit_bytes = cache.limit;
+        m
+    }
+    fn account(&self, i: Option<usize>, n: usize) -> Result<()> {
+        let mut s = self.stats.borrow_mut();
+        ensure!(
+            s.reads < 32768
+                && s.bytes + n as u64 <= 128 << 20
+                && self.start.elapsed().as_secs() < 180,
+            "query I/O budget exhausted"
+        );
+        s.bytes += n as u64;
+        s.reads += 1;
+        s.gets += u64::from(self.source.remote());
+        if let Some(i) = i {
+            s.objects.insert(i);
+        }
+        Ok(())
+    }
+    fn fetch(source: &dyn Store, range: ObjectRange) -> Result<Bytes> {
+        let n = (range.end - range.start).try_into()?;
+        let data = source.get(&object(range.id), range.start, n, range.total)?;
+        ensure!(data.len() == n, "short object read");
+        Ok(data)
+    }
+    fn read_segment(&self, i: usize, start: u64, len: u64) -> Result<Bytes> {
+        let range = self.catalog.range(i, start, len)?;
+        self.account(Some(range.id), len.try_into()?)?;
+        self.stats.borrow_mut().segments.insert(i);
+        Self::fetch(&*self.source, range)
+    }
+    /// Plan at most BATCH physical reads at a time. Catalog order is
+    /// physical order, so adjacent segments can share one response.
+    pub(crate) fn prefetch_batch(&self, batch: &[(usize, &Section)]) -> Result<usize> {
+        if self.policy.single {
+            return Ok(batch.len());
+        }
+        let mut jobs: Vec<Prefetch> = Vec::new();
+        let mut bytes = 0;
+        let mut used = 0;
+        for &(i, s) in batch {
+            let len = s
+                .root
+                .end()?
+                .checked_sub(s.start)
+                .context("section bounds")?;
+            let key = (i, s.start, 0);
+            if len <= SMALL && !self.cache.borrow().items.contains(&key) {
+                let next = self.catalog.range(i, s.start, len)?;
+                if let Some(job) = jobs.last_mut()
+                    && job.range.id == next.id
+                    && self
+                        .policy
+                        .merge(job.range.start, job.range.end, next.start, next.end)
+                {
+                    let extra = next.end - job.range.end;
+                    if bytes + extra > PREFETCH_BYTES {
+                        break;
+                    }
+                    bytes += extra;
+                    self.stats.borrow_mut().gap_bytes += next.start - job.range.end;
+                    let start = (next.start - job.range.start) as usize;
+                    job.slices.push((key, start..start + len as usize));
+                    job.range.end = next.end;
+                } else {
+                    if jobs.len() == BATCH || bytes + len > PREFETCH_BYTES {
+                        break;
+                    }
+                    bytes += len;
+                    jobs.push(Prefetch {
+                        range: next,
+                        slices: vec![(key, 0..len as usize)],
+                    });
+                }
+            }
+            used += 1;
+        }
+        for job in &jobs {
+            self.account(
+                Some(job.range.id),
+                (job.range.end - job.range.start) as usize,
+            )?;
+            self.stats
+                .borrow_mut()
+                .segments
+                .extend(job.slices.iter().map(|(k, _)| k.0));
+        }
+        // RefCell state remains on the caller thread. Workers only touch the store.
+        let src = &*self.source;
+        let read = |job: &Prefetch| Self::fetch(src, job.range);
+        let data = if jobs.len() <= 1 {
+            jobs.iter().map(read).collect::<Result<Vec<_>>>()?
+        } else {
+            self.pool
+                .install(|| jobs.par_iter().map(read).collect::<Result<Vec<_>>>())?
+        };
+        for (job, b) in jobs.into_iter().zip(data) {
+            let mut cache = self.cache.borrow_mut();
+            if job.slices.len() == 1 {
+                cache.put(job.slices[0].0, b);
+            } else {
+                cache.put_shared(
+                    b.len(),
+                    job.slices
+                        .into_iter()
+                        .map(|(k, r)| (k, b.slice(r)))
+                        .collect(),
+                );
+            }
+        }
+        Ok(used)
+    }
+    pub fn prefetch(&self, mut batch: &[(usize, &Section)]) -> Result<()> {
+        while !batch.is_empty() {
+            batch = &batch[self.prefetch_batch(batch)?..];
+        }
+        Ok(())
+    }
+    pub fn section<'a>(&'a self, i: usize, s: &'a Section) -> View<'a> {
+        let small = self.cache.borrow_mut().get((i, s.start, 0));
+        View {
+            rd: self,
+            i,
+            s,
+            small,
+            large: RefCell::new(None),
+            validated_frames: RefCell::default(),
+        }
+    }
+}
+pub struct View<'a> {
+    pub rd: &'a Reader,
+    pub i: usize,
+    pub s: &'a Section,
+    small: Option<Bytes>,
+    validated_frames: RefCell<HashSet<usize>>,
+    // Keep one transient page if it exceeds the configured LRU budget.
+    large: RefCell<Option<(Key, Bytes)>>,
+}
+fn decompress(b: &[u8], n: usize) -> Result<Bytes> {
+    let mut decoder = zstd::bulk::Decompressor::new()?;
+    let window_log = n.next_power_of_two().ilog2().max(10);
+    decoder.set_parameter(zstd::zstd_safe::DParameter::WindowLogMax(window_log))?;
+    let out = decoder.decompress(b, n)?;
+    ensure!(out.len() == n);
+    Ok(Bytes::from(out))
+}
+impl Kind {
+    fn stored(self, pin: &Pin) -> bool {
+        matches!(self, Self::Framed) || (pin.1 == pin.2 && !matches!(self, Self::Dictionary(true)))
+    }
+    pub fn dictionary(d: &Dict) -> Self {
+        if d.frame_terms == TERMS {
+            Self::Dictionary(d.flags & ZSTD != 0)
+        } else {
+            Self::Framed
+        }
+    }
+}
+impl View<'_> {
+    pub fn graph(&self) -> &str {
+        self.rd.catalog.segments[self.i]
+            .graph_id
+            .map_or("", |g| self.rd.catalog.graphs[g as usize].as_str())
+    }
+    fn decode(&self, b: Bytes, p: &Pin, kind: Kind) -> Result<Bytes> {
+        p.verify(&b)?;
+        if matches!(kind, Kind::Framed) {
+            return Ok(b);
+        }
+        let n = p.2 as usize;
+        let mut stats = self.rd.stats.borrow_mut();
+        stats.decoded += n as u64;
+        if matches!(kind, Kind::Dictionary(_)) {
+            stats.dictionary_decoded += n as u64;
+        }
+        ensure!(stats.decoded <= 512 << 20, "decoded byte budget exceeded");
+        let out = match kind {
+            Kind::Dictionary(true) => {
+                ensure!(crate::frames::decoded_len(&b)? == n);
+                stats.dictionary_frames += 1;
+                decompress(&b, n)?
+            }
+            Kind::Index if p.1 != p.2 => Bytes::from(pack::decode(&b, n, self.rd.catalog.codec)?),
+            _ => b,
+        };
+        ensure!(out.len() == n);
+        Ok(out)
+    }
+    fn slice(&self, data: &Bytes, off: u64, p: &Pin) -> Result<Bytes> {
+        let a = usize::try_from(p.0.checked_sub(off).context("negative subrange")?)?;
+        let end = a.checked_add(p.1 as usize).context("range overflow")?;
+        ensure!(end <= data.len());
+        if self.rd.policy.copy {
+            self.rd.stats.borrow_mut().copied += p.1 as u64;
+            Ok(Bytes::copy_from_slice(&data[a..end]))
+        } else {
+            Ok(data.slice(a..end))
+        }
+    }
+    pub fn page(&self, p: &Pin, kind: Kind) -> Result<Bytes> {
+        p.check(self.s.start, self.s.root.end()?)?;
+        let k = key(self.i, p);
+        let large = p.2.max(p.1) as usize > self.rd.cache.borrow().limit;
+        let cached = if large {
+            self.large
+                .borrow()
+                .as_ref()
+                .filter(|(key, _)| *key == k)
+                .map(|(_, b)| b.clone())
+        } else {
+            self.rd.cache.borrow_mut().get(k)
+        };
+        if let Some(b) = cached {
+            self.rd.stats.borrow_mut().hits += 1;
+            if self.rd.policy.copy {
+                self.rd.stats.borrow_mut().copied += b.len() as u64;
+                return Ok(Bytes::copy_from_slice(&b));
+            }
+            return Ok(b);
+        }
+        let raw = if let Some(b) = &self.small {
+            self.slice(b, self.s.start, p)?
+        } else {
+            let b = self.rd.read_segment(self.i, p.0, p.1.into())?;
+            self.slice(&b, p.0, p)?
+        };
+        let b = self.decode(raw, p, kind)?;
+        // Small uncompressed views are already backed by a charged buffer.
+        if large {
+            self.large.replace(Some((k, b.clone())));
+        } else if self.small.is_none() || !kind.stored(p) {
+            self.rd.cache.borrow_mut().put(k, b.clone())
+        }
+        Ok(b)
+    }
+    /// Coalesce nearby uncached pages while verifying each pin separately.
+    pub fn gather(&self, refs: &[&Pin], kind: Kind) -> Result<()> {
+        if self.small.is_some() || self.rd.policy.single {
+            return Ok(());
+        }
+        for p in refs {
+            p.check(self.s.start, self.s.root.end()?)?;
+        }
+        let limit = self.rd.cache.borrow().limit;
+        let mut j = 0;
+        while j < refs.len() {
+            let first = refs[j];
+            j += 1;
+            let mut decoded = first.2 as usize;
+            if decoded > limit || self.rd.cache.borrow().items.contains(&key(self.i, first)) {
+                continue;
+            }
+            let start = j - 1;
+            while j < refs.len()
+                && decoded + refs[j].2 as usize <= limit
+                && self
+                    .rd
+                    .policy
+                    .merge(first.0, refs[j - 1].end()?, refs[j].0, refs[j].end()?)
+                && !self.rd.cache.borrow().items.contains(&key(self.i, refs[j]))
+            {
+                decoded += refs[j].2 as usize;
+                j += 1
+            }
+            if j - start == 1 {
+                continue;
+            }
+            let len = (refs[j - 1].end()? - first.0) as usize;
+            let b = self.rd.read_segment(self.i, first.0, len as u64)?;
+            let mut shared = vec![];
+            let mut used = 0;
+            for &p in &refs[start..j] {
+                used += p.1 as usize;
+                let data = self.decode(self.slice(&b, first.0, p)?, p, kind)?;
+                let k = key(self.i, p);
+                if kind.stored(p) && !self.rd.policy.copy {
+                    shared.push((k, data));
+                } else {
+                    self.rd.cache.borrow_mut().put(k, data);
+                }
+            }
+            self.rd.stats.borrow_mut().gap_bytes += (len - used) as u64;
+            self.rd.cache.borrow_mut().put_shared(len, shared);
+        }
+        Ok(())
+    }
+    pub fn dict(&self) -> Result<Rc<Dict>> {
+        let k = (self.i, self.s.start);
+        if let Some(d) = self.rd.roots.borrow_mut().get(&k) {
+            return Ok(d.clone());
+        }
+        let p = &self.s.root;
+        let d = Rc::new(Dict::parse(
+            &self.page(p, Kind::Directory)?,
+            self.graph(),
+            self.s.indexes[2].end()?,
+            p.0,
+        )?);
+        self.rd.stats.borrow_mut().roots_parsed += 1;
+        self.rd.roots.borrow_mut().put(k, d.clone());
+        Ok(d)
+    }
+    /// Return only the decoded frame containing the local ID. The zero-length
+    /// cache keys are inside the offset table, distinct from section starts.
+    pub fn dictionary_block(&self, d: &Dict, id: usize) -> Result<Bytes> {
+        ensure!(id < d.n);
+        let i = id / TERMS;
+        let p = &d.pages[i];
+        if d.frame_terms == TERMS {
+            return self.page(p, Kind::dictionary(d));
+        }
+        let count = TERMS.min(d.n - i * TERMS);
+        let frame = id % TERMS / d.frame_terms;
+        let offset =
+            p.0.checked_add(1 + frame as u64)
+                .context("frame key overflow")?;
+        let k = (self.i, offset, 0);
+        if let Some(data) = self.rd.cache.borrow_mut().get(k) {
+            self.rd.stats.borrow_mut().hits += 1;
+            if self.rd.policy.copy {
+                self.rd.stats.borrow_mut().copied += data.len() as u64;
+                return Ok(Bytes::copy_from_slice(&data));
+            }
+            return Ok(data);
+        }
+        // Small sections already retain immutable compressed bytes. Verify
+        // the whole page only once during this scan, including unused frames.
+        let checked = self.validated_frames.borrow().contains(&i);
+        let stored = if checked && let Some(small) = &self.small {
+            self.slice(small, self.s.start, p)?
+        } else {
+            self.page(p, Kind::Framed)?
+        };
+        if !checked {
+            crate::frames::validate(&stored, count, d.flags, p.2)?;
+            self.validated_frames.borrow_mut().insert(i);
+        }
+        let range = crate::frames::range(&stored, count.div_ceil(d.frame_terms), frame)?;
+        let data = &stored[range];
+        let n = crate::frames::decoded_len(data)?;
+        let mut stats = self.rd.stats.borrow_mut();
+        stats.dictionary_frames += 1;
+        stats.decoded += n as u64;
+        stats.dictionary_decoded += n as u64;
+        ensure!(stats.decoded <= 512 << 20, "decoded byte budget exceeded");
+        let data = decompress(data, n)?;
+        self.rd.cache.borrow_mut().put(k, data.clone());
+        Ok(data)
+    }
+    pub fn lookup(&self, d: &Dict, key: &[u8]) -> Result<Option<u32>> {
+        let Some(i) = d.candidate(key) else {
+            return Ok(None);
+        };
+        let base = i * TERMS;
+        let mut lo = 0;
+        let mut hi = TERMS.min(d.n - base).div_ceil(d.frame_terms);
+        // Search the first key of each frame, then only its local terms.
+        while hi - lo > 1 {
+            let mid = (lo + hi) / 2;
+            let data = self.dictionary_block(d, base + mid * d.frame_terms)?;
+            if d.block(i, mid, &data)?.word(0)?.as_ref() <= key {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        let start = base + lo * d.frame_terms;
+        let data = self.dictionary_block(d, start)?;
+        let id = d
+            .block(i, lo, &data)?
+            .find(key)?
+            .map(|j| (start + j) as u32);
+        self.rd.stats.borrow_mut().prefix_lookups += d.lookups.replace(0);
+        Ok(id)
+    }
+}
+#[derive(Debug)]
+pub struct Entry {
+    pub first: Row,
+    pub pin: Pin,
+}
+/// Lower-bound routing includes the predecessor, even at a page boundary.
+pub fn entries(mut b: &[u8], lo: u64, hi: u64) -> Result<Vec<Entry>> {
+    ensure!(!b.is_empty() && b.len().is_multiple_of(60));
+    let mut out = Vec::<Entry>::new();
+    let mut next = lo;
+    while !b.is_empty() {
+        let first = pack::row(&take::<12>(&mut b)?);
+        let pin = Pin::read(&mut b)?;
+        pin.check_metadata(next, hi)?;
+        next = pin.end()?;
+        ensure!(
+            out.last().is_none_or(|e| e.first < first),
+            "index keys out of order"
+        );
+        out.push(Entry { first, pin });
+    }
+    Ok(out)
+}
+pub fn overlap(a: &[Entry], lo: Row, hi: Row) -> &[Entry] {
+    let left = a.partition_point(|e| e.first <= lo).saturating_sub(1);
+    let right = a.partition_point(|e| e.first <= hi);
+    &a[left..right]
+}
+impl View<'_> {
+    pub fn leaves(&self, order: usize, lo: Row, hi: Row) -> Result<Vec<Entry>> {
+        let p = &self.s.indexes[order];
+        let start = if order == 0 {
+            self.s.start
+        } else {
+            self.s.indexes[order - 1].end()?
+        };
+        let groups = entries(&self.page(p, Kind::Directory)?, start, p.0)?;
+        ensure!(groups.len() as u64 == self.s.triples.div_ceil((ROWS * FANOUT) as u64));
+        let mut leaves = vec![];
+        let dirs = overlap(&groups, lo, hi);
+        self.gather(
+            &dirs.iter().map(|d| &d.pin).collect::<Vec<_>>(),
+            Kind::Directory,
+        )?;
+        for g in dirs {
+            let a = entries(&self.page(&g.pin, Kind::Directory)?, start, groups[0].pin.0)?;
+            ensure!(a.len() <= FANOUT && a[0].first == g.first);
+            let relevant = overlap(&a, lo, hi);
+            for e in relevant {
+                ensure!(e.pin.2 as usize <= ROWS * 12 && e.pin.2 % 12 == 0 && e.pin.1 <= e.pin.2);
+                leaves.push(Entry {
+                    first: e.first,
+                    pin: e.pin.clone(),
+                })
+            }
+        }
+        Ok(leaves)
+    }
+}

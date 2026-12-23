@@ -1,0 +1,14 @@
+Benchmarking index/adaptive-encode
+Benchmarking index/adaptive-encode: Warming up for 3.0000 s
+Benchmarking index/adaptive-encode: Collecting 20 samples in estimated 5.0000 s (436k iterations)
+Benchmarking index/adaptive-encode: Analyzing
+index/adaptive-encode   time:   [11.369 µs 11.382 µs 11.397 µs]
+                        thrpt:  [239.54 Melem/s 239.85 Melem/s 240.12 Melem/s]
+Found 1 outliers among 20 measurements (5.00%)
+  1 (5.00%) high mild
+Benchmarking index/adaptive-decode
+Benchmarking index/adaptive-decode: Warming up for 3.0000 s
+Benchmarking index/adaptive-decode: Collecting 20 samples in estimated 5.0007 s (581k iterations)
+Benchmarking index/adaptive-decode: Analyzing
+index/adaptive-decode   time:   [8.5412 µs 8.5760 µs 8.6214 µs]
+                        thrpt:  [316.65 Melem/s 318.33 Melem/s 319.63 Melem/s]
