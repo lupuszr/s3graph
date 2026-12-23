@@ -3,6 +3,8 @@
 #[allow(dead_code)]
 #[path = "support/minio.rs"]
 mod minio;
+#[path = "support/s3_probe.rs"]
+mod s3_probe;
 use anyhow::{Result, ensure};
 use minio::LocalS3;
 use reqwest::{Method, header};
@@ -307,6 +309,14 @@ fn main() -> Result<()> {
     let Some(mode) = std::env::args().nth(1) else {
         return Ok(());
     };
+    if matches!(mode.as_str(), "probe" | "sizes") {
+        return s3_probe::run(
+            &std::env::args()
+                .nth(2)
+                .ok_or_else(|| anyhow::anyhow!("expected minio or rustfs"))?,
+            mode == "sizes",
+        );
+    }
     if mode.starts_with('-') {
         return Ok(());
     }

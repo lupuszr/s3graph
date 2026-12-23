@@ -1,5 +1,6 @@
 //! SPARQL Update over a private manifest. WHERE observes the complete
-//! previous operation and all its solutions precede the delete/insert phases.
+//! previous operation. Batches can stage changes while that reader stays frozen.
+//! Deletions target only parts visible at the start of the operation.
 use super::{Transaction, manifest::Manifest};
 use crate::{
     pack,
@@ -14,45 +15,76 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 type Triple = [String; 3];
 type Changes = BTreeMap<String, BTreeSet<Triple>>;
 const MAX_CHANGES: usize = 250_000;
-const CHANGE_BYTES: usize = 32 << 20;
+// A staging target, not a request limit. An entire row always travels
+// together. Neither this nor the candidate count caps the parser's memory.
+const BATCH_BYTES: usize = 32 << 20;
 
-#[derive(Default)]
-struct Delta {
+struct Delta<'a> {
+    tx: &'a mut Transaction,
+    before: Option<&'a Reader>,
     inserts: Changes,
     deletes: Changes,
     count: usize,
     bytes: usize,
 }
-impl Delta {
+impl<'a> Delta<'a> {
+    fn new(tx: &'a mut Transaction, before: Option<&'a Reader>) -> Self {
+        Self {
+            tx,
+            before,
+            inserts: Changes::new(),
+            deletes: Changes::new(),
+            count: 0,
+            bytes: 0,
+        }
+    }
+
+    fn flush(&mut self) -> Result<()> {
+        if !self.deletes.is_empty() {
+            let before = self.before.context("missing pre-update snapshot")?;
+            self.tx.work.erase(before, &self.deletes)?;
+            self.deletes.clear();
+        }
+        for (graph, rows) in std::mem::take(&mut self.inserts) {
+            self.tx.work.append(&self.tx.lease.backend, &graph, rows)?;
+        }
+        self.bytes = 0;
+        Ok(())
+    }
+
     fn add(&mut self, insert: bool, graph: String, row: Triple) -> Result<()> {
-        self.bytes += graph.len() + row.iter().map(String::len).sum::<usize>();
         self.count += 1;
         ensure!(
-            self.count <= MAX_CHANGES && self.bytes <= CHANGE_BYTES,
-            "update expansion budget exceeded"
+            self.count <= MAX_CHANGES,
+            "update exceeds {MAX_CHANGES} candidate changes"
         );
+        let bytes = graph.len() + row.iter().map(String::len).sum::<usize>();
         let changes = if insert {
             &mut self.inserts
         } else {
             &mut self.deletes
         };
-        changes.entry(graph).or_default().insert(row);
+        if changes.entry(graph).or_default().insert(row) {
+            self.bytes = self.bytes.saturating_add(bytes);
+            if self.bytes >= BATCH_BYTES {
+                self.flush()?;
+            }
+        }
         Ok(())
     }
 }
 
 impl Transaction {
     pub(super) fn execute(&mut self, text: &str) -> Result<()> {
-        ensure!(text.len() <= CHANGE_BYTES, "update text budget exceeded");
         let update = SparqlParser::new().parse_update(text)?;
         for op in update.operations {
-            let mut delta = Delta::default();
             self.append_only &= matches!(op, Op::InsertData { .. });
             if !self.append_only {
                 self.expand()?;
             }
             match op {
                 Op::InsertData { data } => {
+                    let mut delta = Delta::new(self, None);
                     let mut blanks = HashMap::<BlankNode, BlankNode>::new();
                     let mut fresh = |t: Term| match t {
                         Term::BlankNode(b) => blanks.entry(b).or_default().to_string(),
@@ -73,8 +105,11 @@ impl Transaction {
                             ],
                         )?;
                     }
+                    delta.flush()?;
                 }
                 Op::DeleteData { data } => {
+                    let reader = self.reader()?;
+                    let mut delta = Delta::new(self, Some(&reader));
                     for q in data {
                         let graph = match q.graph_name {
                             spargebra::term::GraphName::DefaultGraph => String::new(),
@@ -90,6 +125,7 @@ impl Transaction {
                             ],
                         )?;
                     }
+                    delta.flush()?;
                 }
                 Op::DeleteInsert {
                     delete,
@@ -98,7 +134,9 @@ impl Transaction {
                     pattern,
                 } => {
                     let reader = self.reader()?;
-                    // Buffer the complete delta before mutating the graph store.
+                    let mut delta = Delta::new(self, Some(&reader));
+                    // This reader owns its original masks and catalog. Staging
+                    // later batches cannot affect WHERE or its blank nodes.
                     // spareval scopes template blanks per solution and applies
                     // the WITH / USING dataset only to the WHERE evaluation.
                     let evaluator = QueryEvaluator::new();
@@ -131,6 +169,7 @@ impl Transaction {
                             ],
                         )?;
                     }
+                    delta.flush()?;
                 }
                 Op::Create { silent, graph } => {
                     ensure!(
@@ -142,13 +181,6 @@ impl Transaction {
                 Op::Clear { graph, silent } => self.work.clear(graph, silent, false)?,
                 Op::Drop { graph, silent } => self.work.clear(graph, silent, true)?,
                 Op::Load { .. } => bail!("LOAD is unsupported"),
-            }
-            if !delta.deletes.is_empty() {
-                let rd = self.reader()?;
-                self.work.erase(&rd, &delta.deletes)?;
-            }
-            for (graph, rows) in delta.inserts {
-                self.work.append(&self.lease.backend, &graph, rows)?;
             }
         }
         Ok(())
@@ -179,7 +211,7 @@ impl Transaction {
             ];
             bytes += row.iter().map(String::len).sum::<usize>();
             buffer.insert(row);
-            if buffer.len() >= MAX_CHANGES || bytes >= CHANGE_BYTES {
+            if buffer.len() >= MAX_CHANGES || bytes >= BATCH_BYTES {
                 self.work
                     .append(&self.lease.backend, name, std::mem::take(&mut buffer))?;
                 bytes = 0;
@@ -224,7 +256,13 @@ impl Manifest {
         Ok(())
     }
     fn erase(&mut self, rd: &Reader, deletes: &Changes) -> Result<()> {
-        for (i, part) in self.parts.iter_mut().enumerate() {
+        // SPARQL applies the whole delete template before the insert template.
+        // A later batch must never erase inserts staged by this same operation.
+        let original = self
+            .parts
+            .get_mut(..rd.catalog.segment_count())
+            .context("pre-update manifest changed")?;
+        for (i, part) in original.iter_mut().enumerate() {
             let name = part
                 .segment
                 .graph_id
@@ -260,6 +298,33 @@ impl Manifest {
                 }
             }
         }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{query::Answer, tx::Database};
+
+    #[test]
+    fn a_later_delete_batch_cannot_mask_a_same_operation_insert() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let db = Database::local(dir.path())?;
+        db.update("base", "INSERT DATA { <urn:s> <urn:p> <urn:o> }")?;
+        let mut tx = db.begin("replace")?;
+        let before = tx.reader()?;
+        let mut delta = Delta::new(&mut tx, Some(&before));
+        let row = ["<urn:s>", "<urn:p>", "<urn:o>"].map(String::from);
+        delta.add(true, String::new(), row.clone())?;
+        delta.flush()?;
+        delta.add(false, String::new(), row)?;
+        delta.flush()?;
+        assert_eq!(delta.count, 2);
+        let ask = "ASK { <urn:s> <urn:p> <urn:o> }";
+        assert_eq!(tx.query(ask)?, Answer::Ask(true));
+        tx.commit()?;
+        assert_eq!(db.snapshot(None)?.query(ask)?, Answer::Ask(true));
         Ok(())
     }
 }

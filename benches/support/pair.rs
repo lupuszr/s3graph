@@ -77,7 +77,7 @@ pub fn run(a: Pair) -> Result<()> {
         "disk"
     };
     let src: Box<dyn Store> = if a.minio || a.rustfs {
-        ensure!(minio::backend()? == backend, "wrong local S3 server");
+        minio::require_backend(backend)?;
         Box::new(LocalS3::open(&a.dir)?.s3)
     } else {
         Box::new(Local(a.dir.clone()))

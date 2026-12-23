@@ -490,3 +490,52 @@ fn cli_timestamp_diff_and_restore() -> Result<()> {
     assert_eq!(run(&["query", "ask.rq"])?["answer"]["Ask"], true);
     Ok(())
 }
+
+#[test]
+fn oversized_insert_keeps_one_blank_scope_and_one_publication() -> Result<()> {
+    use std::fmt::Write;
+    let tmp = tempfile::tempdir()?;
+    let db = Database::local(tmp.path())?;
+    let literal = "x".repeat(60_000);
+    let mut text = String::from("INSERT DATA { _:a <urn:left> 1 . <urn:d> <urn:p> 1 .\n");
+    for i in 0..560 {
+        writeln!(text, "<urn:s{i}> <urn:v> \"{literal}\" .")?;
+    }
+    text.push_str("<urn:d> <urn:p> 1 . GRAPH <urn:g> { _:a <urn:right> 2 } }");
+    assert!(text.len() > 32 << 20);
+    let mut tx = db.begin("large")?;
+    tx.apply(&text)?;
+    let ask = "ASK { ?b <urn:left> 1 . GRAPH <urn:g> { ?b <urn:right> 2 } }";
+    assert_eq!(tx.query(ask)?, Answer::Ask(true));
+    assert_eq!(db.snapshot(None)?.version, 0);
+    assert_eq!(tx.commit()?.version, 1);
+    let db = Database::local(tmp.path())?;
+    assert!(db.update("large", &text)?.replayed);
+    let snap = db.snapshot(None)?;
+    assert_eq!(snap.version, 1);
+    assert_eq!(snap.query(ask)?, Answer::Ask(true));
+    assert_eq!(
+        rows(snap.query("SELECT ?s WHERE { ?s <urn:p> 1 }")?).len(),
+        1
+    );
+    let select = "SELECT ?s WHERE { ?s <urn:v> ?v }";
+    assert_eq!(rows(snap.query(select)?).len(), 560);
+
+    // The text is tiny, but the two templates expand to more than 64 MiB.
+    let replace = "DELETE { ?s <urn:v> ?v } INSERT { ?s <urn:w> ?v }
+                   WHERE { ?s <urn:v> ?v }";
+    let mut aborted = db.begin("aborted")?;
+    aborted.apply(replace)?;
+    assert!(aborted.apply("INSERT DATA {").is_err());
+    assert!(aborted.commit().is_err());
+    assert_eq!(db.snapshot(None)?.version, 1);
+    assert_eq!(db.update("move", replace)?.version, 2);
+    let moved = db.snapshot(None)?;
+    assert!(rows(moved.query(select)?).is_empty());
+    assert_eq!(
+        rows(moved.query("SELECT ?s WHERE { ?s <urn:w> ?v }")?).len(),
+        560
+    );
+    assert_eq!(rows(snap.query(select)?).len(), 560);
+    Ok(())
+}

@@ -185,8 +185,53 @@ answers. This check covers one university.
 ## Transaction benchmark
 
 See the [reproduction guide](../TRANSACTIONS.md#reproduction) for the
-standalone Rust harness. Its S3 mode requires local HTTPS MinIO. The fixture
+standalone Rust harness. Use a loopback HTTPS MinIO or RustFS server. The fixture
 builder, validation, concurrent writers and cleanup run in the same binary.
+
+The [write comparison](S3_WRITES.md) uses the same commit code on both
+servers, checks graph changes after reopening, and times individual S3
+requests on synthetic objects. Run only one backend at a time. Use the
+[MinIO setup](#local-minio-matrix) with `S3GRAPH_RUSTFS` unset. For RustFS
+use the [separate loopback setup](#dictionary-frame-comparison). The
+requested backend must agree with the endpoint and environment flag.
+The commands below assume the [prepared DKG copies](../DKG_PACK.md#reproduction),
+including `gc-proof` with only v545 retained. Run in the scratch directory
+containing `packed` and `gc-proof`.
+
+```sh
+# Export TX_BIN as the executable from cargo bench --locked --bench transactions --no-run
+# Set SERVER to minio or rustfs in its corresponding private environment.
+"$TX_BIN" "$SERVER" >"$SERVER-tx.jsonl"
+"$TX_BIN" probe "$SERVER" >"$SERVER-probe.jsonl"
+"$TX_BIN" sizes "$SERVER" >"$SERVER-sizes.jsonl"
+python3 "$ROOT/benches/dkg_insert.py" "$SERVER" >"$SERVER-insert.jsonl"
+"$DKG_BIN" mutate "$SERVER" "$DKG_INPUT" gc-proof >"$SERVER-mutate.jsonl"
+python3 "$ROOT/benches/dkg_scale.py" "$SERVER" >"$SERVER-scale.jsonl"
+python3 "$ROOT/benches/dkg_scale.py" "$SERVER" --preloaded >"$SERVER-preloaded.jsonl"
+# macOS only. Supply the PID of the local server listening on the configured endpoint.
+python3 "$ROOT/benches/dkg_scale.py" "$SERVER" --preloaded --server-pid "$SERVER_PID" >"$SERVER-memory.jsonl"
+python3 "$ROOT/benches/dkg_scale.py" "$SERVER" --chunks >"$SERVER-chunks.jsonl"
+```
+
+For the embedded controls, run the following separately with the pinned
+Blazegraph jar, compiled Java class and Oxigraph binary from the
+[packing guide](../DKG_PACK.md#reproduction). Each run clones the stores.
+The 256 MiB and 1 GiB trials use separate result files. A memory failure
+produces a record without a latency. Only completed inserts are verified.
+
+```sh
+for engine in oxigraph blazegraph; do
+  python3 "$ROOT/benches/dkg_scale.py" "$engine" >"$engine-scale.jsonl"
+  python3 "$ROOT/benches/dkg_scale.py" "$engine" --gib >"$engine-gib.jsonl"
+  python3 "$ROOT/benches/dkg_scale.py" "$engine" --gib --preloaded >"$engine-large.jsonl"
+done
+```
+
+The insert worker uses copies of all retained objects in `packed`. In the
+mutation check the same active graph data is staged from the much smaller
+retained file set in `gc-proof`. The source copies are never modified.
+Only the benchmark programs need the Python orchestration environment.
+The S3-only insert path needs neither a Java jar nor an Oxigraph server.
 
 ### GET cost comparison
 

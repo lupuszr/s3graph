@@ -170,9 +170,11 @@ control. `clear_metadata_cache()` leaves open views valid.
 ## Visibility and conflicts
 
 - Every operation in one transaction sees all preceding operations. A single
-  DELETE/INSERT WHERE computes the whole delta on one input state, applies
-  deletes, then inserts. The query evaluator handles template blanks, unbound
-  variables, WITH and USING. Graph IRIs refer to the local graph store.
+  DELETE/INSERT WHERE reads one frozen catalog and mask set. Deletes can only
+  mask segments from that input, even after staging some inserts. This gives
+  the effect of all deletes followed by all inserts. The query evaluator
+  handles template blanks, unbound variables, WITH and USING. Graph IRIs
+  refer to the local graph store.
 - INSERT DATA creates fresh blank nodes per operation. A label shared across
   graphs in that operation identifies one node. Repeated triples have set
   semantics in each graph. Deleting a triple masks every visible copy.
@@ -482,10 +484,20 @@ Removing a live pin can destroy an active snapshot.
   A graph with many single-row appends can accumulate many RDF segments.
   `compact` rewrites active data and masks. It does not repack receipt
   pages. General snapshots still read metadata for every active segment.
-- Each update string and each operation's expanded graph and term text are
-  limited to 32 MiB each. One operation can produce up to 250,000 candidate
-  changes before deduplication. The writer accepts serialized terms shorter
-  than 65,535 bytes. These checks do not cap process RSS.
+- Update request text and accumulated expanded terms have no 32 MiB ceiling.
+  The writer stages each batch at about 32 MiB of unique changes, charging
+  the graph IRI and serialized terms for each distinct insert or delete in
+  that batch. A row can cross the target. Repeated triples in different
+  batches may occupy multiple segments and have set semantics when read.
+  A single operation still allows 250,000 candidate changes before
+  deduplication across all its batches. Individual serialized terms must
+  be shorter than 65,535 bytes. These checks do not bound process RSS.
+- The CLI reads the entire UTF-8 file and the SPARQL parser constructs the
+  whole syntax tree. Limit untrusted requests at the application boundary.
+  To reduce parser memory, apply several complete updates under one
+  transaction and commit once. Keep blank node labels in the same operation
+  when they refer to the same node. Never split arbitrary SPARQL on newlines.
+  See [large input results](benches/S3_WRITES.md#one-large-request).
 - Import, updates and compaction also use the [reader budgets](README.md#limits).
   A large multi-section scan can hit the cross-section deduplication limit.
   Deletion currently probes each relevant section. Inputs must be trusted.
@@ -589,9 +601,14 @@ outside the measured process. No hard RSS limit was imposed by the harness.
 
 ## Reproduction
 
+The [two-server write comparison](benches/S3_WRITES.md) includes HTTPS
+MinIO and RustFS, per-request overhead, DKG inserts and mutations.
+
 ```sh
 cargo bench --locked --bench transactions -- disk
 cargo bench --locked --bench transactions -- minio
+# With the separate RustFS environment
+cargo bench --locked --bench transactions -- rustfs
 ```
 
 The second command requires the [local MinIO environment](benches/README.md#local-minio-matrix),
@@ -601,7 +618,7 @@ Each trial checks a fresh random prefix, writes only there, cleans it and
 verifies an empty listing. Setup and cleanup are outside operation timings.
 For client RSS, build with `cargo bench --locked --bench transactions --no-run`
 and run the reported executable under `/usr/bin/time -l` with one argument,
-`disk` or `minio`.
+`disk`, `minio` or `rustfs`.
 
 The [integration suite](tests/transactions.rs) covers snapshots, writer
 races, retries, CLI, import, graph identity, duplicate removal, all index

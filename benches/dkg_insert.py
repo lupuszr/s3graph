@@ -25,6 +25,22 @@ def clone(name, dest):
     subprocess.run(["cp", flags, str(BASE / name), str(dest / name)], check=True)
 
 
+def embedded(engine, dest, heap=96, direct=40):
+    if engine == "oxigraph":
+        clone("rocks", dest)
+        cmd = [str(Path(os.environ["OXI_BIN"]).resolve())]
+        return cmd, cmd + ["--insert"]
+    if engine != "blazegraph":
+        raise ValueError(engine)
+    clone("blaze.jnl", dest)
+    cmd = ["java", "-Xms12m", f"-Xmx{heap}m", "-Xss512k", "-XX:+UseSerialGC",
+           "-XX:ActiveProcessorCount=2", f"-XX:MaxDirectMemorySize={direct}m",
+           "-Dbenchmark.quads=true",
+           "-Dlog4j.configuration=file:" + str(BENCHES / "lubm/log4j.properties"),
+           "-cp", os.pathsep.join([str(BASE), str(JAR)]), "BlazeLubm"]
+    return cmd, [cmd[0], "-Dbenchmark.insert=true"] + cmd[1:]
+
+
 def run(engine, trial, case, data, batches):
     with tempfile.TemporaryDirectory(dir=BASE) as tmp:
         dest = Path(tmp)
@@ -39,18 +55,8 @@ def run(engine, trial, case, data, batches):
             path.write_text(body)
             paths.append(str(path))
             pins.append(hashlib.sha256(path.read_bytes()).hexdigest())
-        if engine == "oxigraph":
-            clone("rocks", dest)
-            cmd = [str(Path(os.environ["OXI_BIN"]).resolve())]
-            update = cmd + ["--insert"]
-        elif engine == "blazegraph":
-            clone("blaze.jnl", dest)
-            cmd = ["java", "-Xms12m", "-Xmx96m", "-Xss512k", "-XX:+UseSerialGC",
-                   "-XX:ActiveProcessorCount=2", "-XX:MaxDirectMemorySize=40m",
-                   "-Dbenchmark.quads=true",
-                   "-Dlog4j.configuration=file:" + str(BENCHES / "lubm/log4j.properties"),
-                   "-cp", os.pathsep.join([str(BASE), str(JAR)]), "BlazeLubm"]
-            update = [cmd[0], "-Dbenchmark.insert=true"] + cmd[1:]
+        if engine in ("oxigraph", "blazegraph"):
+            cmd, update = embedded(engine, dest)
         else:
             update = [str(Path(os.environ["DKG_BIN"]).resolve()), "insert-" + engine,
                       str(BASE / "packed"), str(query)]

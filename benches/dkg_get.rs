@@ -207,7 +207,16 @@ fn main() -> Result<()> {
     let input = Path::new(&args[3]);
     let dest = Path::new(&args[4]);
     match args[1].as_str() {
-        "insert-disk" | "insert-minio" | "insert-rustfs" => insert(&args),
+        "insert-disk" | "insert-minio" | "insert-rustfs" => insert(&args, false),
+        "scale-disk" | "scale-minio" | "scale-rustfs" => insert(&args, true),
+        "preloaded" => chunks::run(&args[2], input, dest, None),
+        "chunks" => chunks::run(
+            &args[2],
+            input,
+            dest,
+            Some(args.get(5).context("missing chunk size in MiB")?.parse()?),
+        ),
+        "mutate" => mutations(&args[2], input, dest),
         "pair-fixed" => pair(&cases(input)?[0], dest, &args[2]),
         "pair-variable" => pair(&cases(input)?[1], dest, &args[2]),
         "build" => build(input, dest, &args[2]),
@@ -218,6 +227,10 @@ fn main() -> Result<()> {
 
 #[path = "support/bindings.rs"]
 mod bindings;
+#[path = "support/dkg_chunks.rs"]
+mod chunks;
+#[path = "support/rss.rs"]
+mod memory;
 #[allow(dead_code)]
 #[path = "support/minio.rs"]
 mod minio;
@@ -263,7 +276,7 @@ fn cases(input: &Path) -> Result<[Case; 2]> {
         },
     ])
 }
-fn check(case: &Case, out: Answer) -> Result<()> {
+fn check(case: &Case, out: Answer) -> Result<Vec<Vec<Option<String>>>> {
     let Answer::Select { mut rows, vars } = out else {
         anyhow::bail!("expected SELECT")
     };
@@ -278,7 +291,7 @@ fn check(case: &Case, out: Answer) -> Result<()> {
         "{} bindings differ",
         case.label
     );
-    Ok(())
+    Ok(rows)
 }
 
 struct Trial<'a> {
@@ -469,7 +482,7 @@ impl Trial<'_> {
     }
 }
 
-fn keys(dir: &Path, expected: usize) -> Result<BTreeMap<String, u64>> {
+fn keys(dir: &Path) -> Result<BTreeMap<String, u64>> {
     let mut result = BTreeMap::new();
     for e in fs::read_dir(dir)? {
         let e = e?;
@@ -490,7 +503,7 @@ fn keys(dir: &Path, expected: usize) -> Result<BTreeMap<String, u64>> {
         );
         result.insert(name, e.metadata()?.len());
     }
-    ensure!(result.len() == expected && result.get("HEAD") == Some(&96));
+    ensure!(result.get("HEAD") == Some(&96));
     Ok(result)
 }
 fn remote(
@@ -562,7 +575,8 @@ fn run(backend: &str, mode: &str, input: &Path, root: &Path) -> Result<()> {
     ensure!(matches!(backend, "disk" | "minio" | "rustfs"));
     let opts = options(mode);
     let dir = root.join(if opts.lazy { "lazy" } else { "base" });
-    let files = keys(&dir, N * 2 + 1)?;
+    let files = keys(&dir)?;
+    ensure!(files.len() == N * 2 + 1);
     for trial in 1..=3 {
         let run = |db| {
             Trial {
@@ -588,7 +602,7 @@ fn run(backend: &str, mode: &str, input: &Path, root: &Path) -> Result<()> {
 
 /// Use a copy of the packed version-545 fixture for each write series.
 /// Time through the API commit, then reopen through a new handle and read back.
-fn insert(args: &[String]) -> Result<()> {
+fn insert(args: &[String], scale: bool) -> Result<()> {
     let dir = Path::new(&args[2]);
     let verify = fs::read_to_string(&args[3])?;
     let updates = args[4..]
@@ -596,7 +610,15 @@ fn insert(args: &[String]) -> Result<()> {
         .map(fs::read_to_string)
         .collect::<std::io::Result<Vec<_>>>()?;
     ensure!(updates.iter().all(|u| u.starts_with("INSERT DATA {")));
-    let files = keys(dir, 2 * N + 1 + 4 + 1)?;
+    let files = keys(dir)?;
+    if scale {
+        ensure!(
+            files.keys().filter(|k| k.starts_with("tx-data-")).count() == 4,
+            "expected only the four active RDF packs"
+        );
+    } else {
+        ensure!(files.len() == 2 * N + 6, "expected all 545 versions");
+    }
     let run = |open: &dyn Fn() -> Result<Database>| -> Result<()> {
         let t = Instant::now();
         let db = open()?;
@@ -611,16 +633,30 @@ fn insert(args: &[String]) -> Result<()> {
         }
         drop(db);
         let reopened = open()?;
-        let Answer::Select { vars, rows } =
-            reopened.prepare_query(None, &verify, false)?.execute()?
-        else {
-            anyhow::bail!("expected SELECT")
+        let emit = |answer: Answer| -> Result<()> {
+            let Answer::Select { vars, rows } = answer else {
+                anyhow::bail!("expected SELECT")
+            };
+            serde_json::to_writer(std::io::stdout().lock(), &(0, vars, rows, ()))?;
+            println!();
+            Ok(())
         };
-        println!("{}", json!([0, vars, rows, null]));
+        if scale {
+            // The row allowance applies only to post-commit verification.
+            let mut snap = reopened.snapshot(None)?;
+            ensure!(snap.version == N as u64 + 2 && updates.len() == 1);
+            snap.reader.policy.max_select_rows = 80_400;
+            snap.reader.set_cache_mib(8)?;
+            for query in verify.lines() {
+                emit(snap.query(query)?)?;
+            }
+        } else {
+            emit(reopened.prepare_query(None, &verify, false)?.execute()?)?;
+        }
         Ok(())
     };
     let backend = args[1]
-        .strip_prefix("insert-")
+        .strip_prefix(if scale { "scale-" } else { "insert-" })
         .context("unknown insert mode")?;
     if backend != "disk" {
         remote(backend, dir, &files, Options::default(), 1, run)
@@ -631,4 +667,138 @@ fn insert(args: &[String]) -> Result<()> {
         }
         run(&|| Database::local(tmp.path()))
     }
+}
+
+/// Exercise mutations on an isolated copy of an existing named graph.
+/// Keep the old reader alive across HEAD changes and reopen after each
+/// write. Only counts and digests enter the evidence stream.
+fn mutations(backend: &str, input: &Path, dir: &Path) -> Result<()> {
+    minio::require_backend(backend)?;
+    let files = keys(dir)?;
+    let [fixed, variable] = cases(input)?;
+    let graph = format!("<urn:sha256:{}>", inventory(input)?[GRAPH].0);
+    let predicate = "<https://schema.org/name>";
+    let marker = "<urn:s3graph:verification:name>";
+    ensure!(fixed.text.contains(&graph) && fixed.text.contains(predicate));
+    let moved = fixed.text.replace(predicate, marker);
+    for trial in 1..=5 {
+        remote(backend, dir, &files, Options::default(), trial, |open| {
+            let db = open()?;
+            // Establish the connection once. Keep these read probes separate
+            // from the per-update counters and read-back verification.
+            let probe = Trial {
+                db: db.clone(),
+                backend,
+                mode: "latest-packed",
+                trial,
+            };
+            drop(db.snapshot(None)?);
+            for case in [&fixed, &variable] {
+                probe.read("packed_read", None, case, true)?;
+            }
+            let before = db.prepare_query(None, &fixed.text, false)?;
+            let base = before.version;
+            ensure!(base == N as u64 + 1);
+            let rows = check(&fixed, before.execute()?)?;
+            let row = rows.first().context("missing name")?;
+            let triple = format!(
+                "{} {predicate} {} .",
+                row[0].as_deref().context("empty subject")?,
+                row[1].as_deref().context("empty name")?
+            );
+            let data = format!("DATA {{GRAPH {graph} {{ {triple} }} }}");
+            let old = format!("GRAPH {graph} {{ ?s {predicate} ?name }}");
+            let new = format!("GRAPH {graph} {{ ?s {marker} ?name }}");
+            let steps = [
+                (
+                    "delete_data",
+                    format!("DELETE {data}"),
+                    &rows[1..],
+                    &rows[..0],
+                ),
+                (
+                    "insert_data",
+                    format!("INSERT {data}"),
+                    &rows[..],
+                    &rows[..0],
+                ),
+                (
+                    "replace_where",
+                    format!("DELETE {{ {old} }} INSERT {{ {new} }} WHERE {{ {old} }}"),
+                    &rows[..0],
+                    &rows[..],
+                ),
+                (
+                    "delete_where",
+                    format!("DELETE WHERE {{ {new} }}"),
+                    &rows[..0],
+                    &rows[..0],
+                ),
+            ];
+            let verify = |client: &Database,
+                          version: Option<u64>,
+                          q: &str,
+                          expected: &[Vec<Option<String>>]|
+             -> Result<u64> {
+                let reader = client.prepare_query(version, q, false)?;
+                let Answer::Select { vars, mut rows } = reader.execute()? else {
+                    anyhow::bail!("expected SELECT")
+                };
+                rows.sort();
+                ensure!(
+                    vars == ["s", "name"] && rows == expected,
+                    "unexpected bindings"
+                );
+                Ok(reader.version)
+            };
+            verify(&db, None, &moved, &[])?;
+            for (i, (label, update, names, aliases)) in steps.iter().enumerate() {
+                db.take_io();
+                let start = Instant::now();
+                let commit = db.update(label, update)?;
+                let us = start.elapsed().as_micros();
+                let io = db.take_io();
+                ensure!(commit.version == base + i as u64 + 1 && !commit.replayed);
+                let client = open()?;
+                ensure!(verify(&client, None, &fixed.text, names)? == commit.version);
+                ensure!(verify(&client, None, &moved, aliases)? == commit.version);
+                check(&fixed, before.execute()?)?;
+                let retry = client.update(label, update)?;
+                ensure!(retry.replayed && retry.version == commit.version);
+                println!(
+                    "{}",
+                    json!({"backend":backend,"trial":trial,"op":label,"version":commit.version,
+                    "us":us,"io":io,"names":names.len(),"aliases":aliases.len(),
+                    "names_hash":bindings::digest(names)?,"aliases_hash":bindings::digest(aliases)?,
+                    "pinned":fixed.rows,"replayed":retry.replayed})
+                );
+            }
+            let client = open()?;
+            verify(&client, Some(base + 3), &moved, &rows)?;
+            verify(&client, Some(base + 1), &fixed.text, &rows[1..])?;
+            let c = client.restore("restore", base)?;
+            ensure!(c.version == base + 5);
+            let restored = open()?;
+            check(
+                &fixed,
+                restored
+                    .prepare_query(None, &fixed.text, false)?
+                    .execute()?,
+            )?;
+            check(
+                &variable,
+                restored
+                    .prepare_query(None, &variable.text, false)?
+                    .execute()?,
+            )?;
+            verify(&restored, None, &moved, &[])?;
+            println!(
+                "{}",
+                json!({"backend":backend,"trial":trial,"op":"restored",
+                "version":c.version,"fixed":fixed.rows,"variable":variable.rows,"history_checked":true})
+            );
+            Ok(())
+        })?;
+    }
+    Ok(())
 }

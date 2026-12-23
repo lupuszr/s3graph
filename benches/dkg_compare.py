@@ -53,9 +53,21 @@ def canonical(term):
     return str(triple.object)
 
 
-def measure(args, cwd=None):
+class WorkerBudgetExceeded(RuntimeError):
+    def __init__(self, peak):
+        super().__init__(f"worker exceeded its RSS budget ({peak} bytes)")
+        self.peak = peak
+
+
+class WorkerFailed(RuntimeError):
+    def __init__(self, command, peak, code):
+        super().__init__((command, peak, code))
+        self.peak = peak
+
+
+def measure(args, cwd=None, *, budget=LIMIT, cleanup=False, errors=None):
     with tempfile.TemporaryFile() as out:
-        p = subprocess.Popen(args, cwd=cwd, stdout=out, stdin=subprocess.DEVNULL)
+        p = subprocess.Popen(args, cwd=cwd, stdout=out, stderr=errors, stdin=subprocess.DEVNULL)
         proc = psutil.Process(p.pid)
         start = time.monotonic()
         high = 0
@@ -68,14 +80,22 @@ def measure(args, cwd=None):
                 high = max(high, proc.memory_info().rss)
             except psutil.NoSuchProcess:
                 continue
-            if high > LIMIT or time.monotonic() - start > 120:
+            # Remote workers must finish deleting their private S3 prefixes.
+            # Reject the measurement afterwards if the worker exceeded its budget.
+            if high > budget and not cleanup:
+                p.kill()
+                p.wait()
+                raise WorkerBudgetExceeded(high)
+            if time.monotonic() - start > 120 and not cleanup:
                 p.kill()
                 p.wait()
                 raise RuntimeError((args[0], "worker budget exceeded"))
             time.sleep(.002)
         high = max(high, usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024))
-        if high > LIMIT or p.returncode:
-            raise RuntimeError((args[0], high, p.returncode))
+        if high > budget:
+            raise WorkerBudgetExceeded(high)
+        if p.returncode:
+            raise WorkerFailed(args[0], high, p.returncode)
         out.seek(0)
         return high, out.read().splitlines()
 
