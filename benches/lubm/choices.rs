@@ -66,16 +66,12 @@ fn compare_operators() -> Result<()> {
     let snapshot = dir.join("snapshot");
     let pin = serde_json::from_slice(&fs::read(snapshot.join("pin.json"))?)?;
     let reference: Value = serde_json::from_slice(&fs::read(dir.join("answers.json"))?)?;
-    let source: Value = serde_json::from_slice(&fs::read(dir.join("input.json"))?)?;
     let mut output = fs::File::create_new(dir.join("choices.jsonl"))?;
     let mut rng = StdRng::seed_from_u64(226);
     for i in 1..=14 {
         let id = format!("q{i:02}");
         let query = fs::read_to_string(dir.join(format!("queries/{id}.rq")))?;
         let mut rd = Reader::open(Box::new(Local(snapshot.clone())), &pin, Default::default())?;
-        if source["universities"] == 10 {
-            rd.policy.max_select_rows = 131_072;
-        }
         let answer = &reference[&id];
         let auto = run(&mut rd, &query, None, answer)?;
         let count = auto["plan"].as_str().unwrap().len();

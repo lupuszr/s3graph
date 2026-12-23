@@ -177,6 +177,7 @@ fn multi_section_pos_can_skip_predicate_only_page() -> Result<()> {
         assert_eq!(rows(&rd, q)?.len(), 512);
         let stats = rd.metrics();
         assert_eq!(stats.predicate_skips, 1);
+        assert_eq!(stats.dedup_checks, 0);
         let expected = if mode == PredicateMode::Local {
             dict.pages[0].2
         } else {

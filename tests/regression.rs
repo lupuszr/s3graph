@@ -166,6 +166,82 @@ fn graphs_scope_collisions_join_and_empty_graph() -> Result<()> {
     Ok(())
 }
 #[test]
+fn graph_dedup_only_tracks_overlapping_output_graphs() -> Result<()> {
+    let triple = "<urn:s> <urn:p> <urn:o> .";
+    let tmp = dataset(
+        &[
+            ("urn:a", triple),
+            ("urn:b", triple),
+            ("urn:a", triple),
+            ("", triple),
+        ],
+        Options::default(),
+    )?;
+    let query = "SELECT ?s WHERE { GRAPH ?g { ?s ?p ?o } }";
+    for graph_index in [false, true] {
+        let mut r = open(
+            &tmp,
+            Policy {
+                graph_index,
+                ..Default::default()
+            },
+        )?;
+        let expected = vec![vec![Some("<urn:s>".into())]; 2];
+        assert_eq!(rows(&r, query)?, expected);
+        // Two checks for urn:a. urn:b is a separate quad even after projection.
+        assert_eq!(r.metrics().dedup_checks, 2);
+        r.replay();
+        assert_eq!(
+            rows(&r, "SELECT ?s WHERE { GRAPH <urn:a> { ?s ?p ?o } }")?.len(),
+            1
+        );
+        assert_eq!(r.metrics().dedup_checks, 2);
+        r.replay();
+        assert_eq!(rows(&r, "SELECT ?s WHERE { ?s ?p ?o }")?.len(), 1);
+        assert_eq!(r.metrics().dedup_checks, 0);
+        r.policy.union = true;
+        r.replay();
+        assert_eq!(rows(&r, "SELECT ?s WHERE { ?s ?p ?o }")?.len(), 1);
+        assert_eq!(r.metrics().dedup_checks, 4);
+        r.policy.graph_dedup = false;
+        r.replay();
+        assert_eq!(rows(&r, query)?, expected);
+        assert_eq!(r.metrics().dedup_checks, 3);
+    }
+    Ok(())
+}
+
+#[test]
+fn shared_terms_keep_dictionary_and_graph_identity() -> Result<()> {
+    // The extra low-sorting term shifts local IDs in the second dictionary.
+    let a = r#"<urn:s> <urn:p> "value"@fr .
+               <urn:s> <urn:p> "value"^^<urn:type> ."#;
+    let b = format!("{a}\n<urn:s> <urn:p> \"a\" .\n<urn:s> <urn:p> \"value\"@en .");
+    let tmp = dataset(&[("urn:a", a), ("urn:b", &b)], Options::default())?;
+    let q = "SELECT ?g ?s ?p ?o WHERE { GRAPH ?g { ?s ?p ?o } }";
+    let baseline = open(
+        &tmp,
+        Policy {
+            share_terms: false,
+            graph_dedup: false,
+            ..Default::default()
+        },
+    )?;
+    let expected = rows(&baseline, q)?;
+    assert_eq!(expected.len(), 6);
+    assert_eq!(baseline.metrics().term_cache_bytes, 0);
+    let mut r = open(&tmp, Policy::default())?;
+    assert_eq!(rows(&r, q)?, expected);
+    let m = r.metrics();
+    assert_eq!((m.dedup_checks, m.term_hits, m.term_misses), (0, 4, 6));
+    r.replay();
+    assert_eq!(rows(&r, q)?, expected);
+    let m = r.metrics();
+    assert_eq!((m.reads, m.term_hits, m.term_misses), (0, 10, 0));
+    Ok(())
+}
+
+#[test]
 fn rdf_identity_and_blank_scope() -> Result<()> {
     let nt = r#"_:x <urn:p> "same"@en .
 _:x <urn:p> "same"@fr .
@@ -1192,7 +1268,7 @@ fn select_budget_is_per_answer_and_never_truncates() -> Result<()> {
         Options::default(),
     )?;
     let mut reader = open(&tmp, Policy::default())?;
-    assert_eq!(reader.policy.max_select_rows, 65_536);
+    assert_eq!(reader.policy.max_select_rows, usize::MAX);
     let q = "SELECT ?s WHERE { ?s <urn:p> ?v }";
     reader.policy.max_select_rows = 1;
     assert!(
@@ -1206,5 +1282,109 @@ fn select_budget_is_per_answer_and_never_truncates() -> Result<()> {
     for _ in 0..2 {
         assert_eq!(rows(&reader, q)?.len(), 2);
     }
+    Ok(())
+}
+
+#[test]
+fn streaming_select_crosses_both_former_limits_on_each_executor() -> Result<()> {
+    use s3graph::query::QueryStream;
+    const N: usize = 257;
+    let mut nt = String::new();
+    // The writer emits the planner's frequency statistics only for
+    // multi-page sections. Keep the extra predicate out of the join.
+    for i in 0..ROWS {
+        nt.push_str(&format!("<urn:other{i}> <urn:other> <urn:value> .\n"));
+    }
+    let padding = "x".repeat(260);
+    for i in 0..N {
+        nt.push_str(&format!(
+            "<urn:hub> <urn:left> <urn:l{i}> .\n<urn:hub> <urn:right> \"{i}-{padding}\"@en .\n"
+        ));
+    }
+    let tmp = dataset(&[("", &nt)], Options::default())?;
+    let q = "SELECT ?l ?r ?unused WHERE { ?s <urn:left> ?l . ?s <urn:right> ?r }";
+    for adaptive in [false, true] {
+        let rd = open(
+            &tmp,
+            Policy {
+                adaptive_joins: adaptive,
+                ..Policy::default()
+            },
+        )?;
+        let QueryStream::Select { vars, rows } = rd.query_stream(q)? else {
+            panic!()
+        };
+        assert_eq!(vars, ["l", "r", "unused"]);
+        let mut seen = vec![false; N * N];
+        let mut bytes = 0;
+        for row in rows {
+            let row = row?;
+            let left = row[0].as_deref().unwrap();
+            let right = row[1].as_deref().unwrap();
+            assert_eq!(row[2], None);
+            assert!(right.ends_with("\"@en"));
+            let i: usize = left[6..left.len() - 1].parse()?;
+            let j: usize = right[1..].split_once('-').unwrap().0.parse()?;
+            assert!(!std::mem::replace(&mut seen[i * N + j], true));
+            bytes += left.len() + right.len();
+        }
+        assert!(seen.iter().all(|x| *x) && bytes > 16 << 20);
+        assert_eq!(
+            !rd.metrics().joins.is_empty(),
+            adaptive && cfg!(feature = "lateral")
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn stream_cancellation_and_output_errors_stop_scanning() -> Result<()> {
+    use s3graph::query::QueryStream;
+    use std::io;
+    let nt: String = (0..500)
+        .map(|i| format!("<urn:s{i}> <urn:p> <urn:o> .\n"))
+        .collect();
+    let tmp = dataset(&[("", &nt)], Options::default())?;
+    let mut reader = open(&tmp, Policy::default())?;
+    let q = "SELECT ?s WHERE { ?s <urn:p> ?o }";
+    let QueryStream::Select { mut rows, .. } = reader.query_stream(q)? else {
+        panic!()
+    };
+    assert!(rows.next().transpose()?.is_some());
+    drop(rows);
+    assert_eq!(reader.metrics().yielded, 1);
+    reader.replay();
+    // Filling this small destination forces a real write error mid-answer.
+    let mut dst = [0u8; 90];
+    let err = reader
+        .query_stream(q)?
+        .write_json(&mut dst[..])
+        .unwrap_err();
+    assert!(
+        err.downcast_ref::<io::Error>().is_some()
+            || err.downcast_ref::<serde_json::Error>().is_some()
+    );
+    assert!((1..500).contains(&reader.metrics().yielded));
+    reader.policy.max_select_rows = 1;
+    let QueryStream::Select { mut rows, .. } = reader.query_stream(q)? else {
+        panic!()
+    };
+    assert!(rows.next().transpose()?.is_some());
+    assert!(
+        rows.next()
+            .unwrap()
+            .unwrap_err()
+            .to_string()
+            .contains("max_select_rows")
+    );
+    assert!(rows.next().is_none());
+    drop(rows);
+    assert_eq!(
+        self::rows(&reader, &format!("{q} LIMIT 1 OFFSET 2"))?.len(),
+        1
+    );
+    reader.policy.max_select_rows = 0;
+    assert_eq!(self::rows(&reader, &format!("{q} LIMIT 0"))?.len(), 0);
+    assert!(reader.query(q).is_err());
     Ok(())
 }

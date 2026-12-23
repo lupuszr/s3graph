@@ -210,6 +210,8 @@ fn main() -> Result<()> {
     let input = Path::new(&args[3]);
     let dest = Path::new(&args[4]);
     match args[1].as_str() {
+        "read-stage" => read_pair::stage(&args[2], input, dest),
+        "read-worker" => read_pair::worker(&args[2], &args[3], dest),
         "insert-disk" | "insert-minio" | "insert-rustfs" => insert(&args, false),
         "scale-disk" | "scale-minio" | "scale-rustfs" => insert(&args, true),
         "preloaded" => chunks::run(&args[2], input, dest, None),
@@ -237,6 +239,8 @@ mod memory;
 #[allow(dead_code)]
 #[path = "support/minio.rs"]
 mod minio;
+#[path = "support/read_pair.rs"]
+mod read_pair;
 use minio::LocalS3;
 use rayon::prelude::*;
 use reqwest::{Method, header};
@@ -517,6 +521,18 @@ fn remote(
     trial: usize,
     run: impl FnOnce(&dyn Fn() -> Result<Database>) -> Result<()>,
 ) -> Result<()> {
+    staged(backend, dir, files, trial, |nonce| {
+        run(&|| Database::s3_with_options(LocalS3::config(nonce)?.s3, opts))
+    })
+}
+
+fn staged(
+    backend: &str,
+    dir: &Path,
+    files: &BTreeMap<String, u64>,
+    trial: usize,
+    run: impl FnOnce(&str) -> Result<()>,
+) -> Result<()> {
     minio::require_backend(backend)?;
     let nonce = hex::encode(rand::random::<[u8; 16]>());
     let admin = LocalS3::config(&nonce)?;
@@ -545,7 +561,7 @@ fn remote(
         })?;
         put("HEAD")?;
         ensure!(&admin.inventory()? == files, "staging mismatch");
-        run(&|| Database::s3_with_options(LocalS3::config(&nonce)?.s3, opts))
+        run(&nonce)
     }));
     for _ in 0..3 {
         let items = admin.inventory()?;
@@ -645,10 +661,8 @@ fn insert(args: &[String], scale: bool) -> Result<()> {
             Ok(())
         };
         if scale {
-            // The row allowance applies only to post-commit verification.
             let mut snap = reopened.snapshot(None)?;
             ensure!(snap.version == N as u64 + 2 && updates.len() == 1);
-            snap.reader.policy.max_select_rows = 80_400;
             snap.reader.set_cache_mib(8)?;
             for query in verify.lines() {
                 emit(snap.query(query)?)?;

@@ -16,10 +16,7 @@ pub(super) fn parse(text: &str) -> Result<Option<Graphs<'_>>> {
     let mut count = 0;
     SparqlParser::new().fold_insert_data(text, Graphs::new(), |graphs, graph, row| {
         count += 1;
-        ensure!(
-            count <= MAX_CHANGES,
-            "update exceeds {MAX_CHANGES} candidate changes"
-        );
+        ensure!(count <= MAX_CHANGES, super::RequestError::TooManyChanges);
         let name = graph.map_or("", |node| node.as_str());
         let batch = match graphs.get_mut(name) {
             Some(batch) => batch,

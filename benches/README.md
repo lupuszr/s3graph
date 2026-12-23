@@ -184,9 +184,18 @@ answers. This check covers one university.
 
 ## Transaction benchmark
 
+The [concurrent client test](CONCURRENCY.md) has a separate runner for
+mixed readers and writers on disk, MinIO or RustFS, with profiles from
+10 seconds to 24 hours and a version-ordered reference model.
+
 See the [reproduction guide](../TRANSACTIONS.md#reproduction) for the
 standalone Rust harness. Use a loopback HTTPS MinIO or RustFS server. The fixture
 builder, validation, concurrent writers and cleanup run in the same binary.
+
+The [streaming read comparison](STREAMING_READ.md) measures full results,
+predicate queries and grouped aggregates after the same five inserts.
+The [graph reuse comparison](GRAPH_REUSE.md) repeats those queries with
+each reader optimization alone, both together and both disabled.
 
 The [INSERT packing comparison](INSERT_PACKING.md) alternates the streaming
 writer with and without multi-graph packing on the same server. The

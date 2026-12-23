@@ -1,11 +1,11 @@
 # s3graph
 
 **Query and update RDF graphs on disk or S3 with SPARQL.** s3graph is a Rust
-library and CLI. It uses immutable indexed segments and reads verified byte
+library, CLI and HTTP server. It uses immutable indexed segments and reads verified byte
 ranges. A standalone snapshot has a local catalog pin. A transactional database
 publishes a versioned catalog and supports atomic changes across graphs.
 
-[Quick start](#quick-start) · [Transactions](#transactions) · [Benchmarks](#benchmarks) · [S3 reads](#s3-reads) · [Rust API](#rust-api) · [Binary format](FORMAT.md) · [Limits](#limits) · [Next tasks](#next-tasks)
+[Quick start](#quick-start) · [Transactions](#transactions) · [HTTP server](#http-server) · [Benchmarks](#benchmarks) · [S3 reads](#s3-reads) · [Rust API](#rust-api) · [Binary format](FORMAT.md) · [Limits](#limits) · [Next tasks](#next-tasks)
 
 ## Quick start
 
@@ -39,7 +39,9 @@ SELECT ?graph ?property ?range WHERE {
 | --- | --- | --- |
 | `urn:factory` | `urn:property:quantity` | `http://www.w3.org/2001/XMLSchema#integer` |
 
-The CLI writes JSON to stdout and query metrics to stderr. Use
+The CLI streams a single JSON document to stdout and writes query metrics
+to stderr. Check the exit status before treating a document as complete.
+Use
 `target/release/s3graph inspect work/demo --segment 0` to see the graph,
 index ranges and dictionary layout.
 
@@ -63,8 +65,8 @@ to read as of an RFC 3339 instant. `restore --id revert-1 1` publishes
 version 1's data as a new commit. [Time travel and retention](TRANSACTIONS.md#time-travel)
 
 Reuse the same request ID and exact contents after an uncertain outcome.
-A reader keeps its snapshot while other clients commit. Only blind
-`INSERT DATA` operations automatically retry a conflicting publication.
+A reader keeps its snapshot while other clients commit. Blind
+`INSERT DATA` and N-Quads appends reuse staged segments on a conflict.
 For S3, even a transactional reader needs permission to create and delete
 its pin. See [Rust API, isolation, recovery and GC](TRANSACTIONS.md).
 
@@ -75,7 +77,53 @@ cache. To merge small segments in one graph and repack fragmented metadata,
 run [incremental maintenance](TRANSACTIONS.md#incremental-maintenance)
 explicitly, for example `s3graph tx work/live maintain --id maintenance-1`.
 
+## HTTP server
+
+Start a transactional database on disk. The server creates the directory
+if necessary. Use a dedicated S3 prefix with `--bucket` for remote storage.
+
+```sh
+target/release/s3graph serve work/http-db --bind 127.0.0.1:7878
+```
+
+From another terminal, write to a named graph and query it.
+
+```sh
+curl -i http://127.0.0.1:7878/sparql \
+  -H 'Content-Type: application/sparql-update' \
+  -H 'Idempotency-Key: demo-1' \
+  --data-binary 'INSERT DATA { GRAPH <urn:demo> { <urn:item> <urn:name> "Example" } }'
+
+curl -G http://127.0.0.1:7878/sparql \
+  --data-urlencode 'query=SELECT ?name WHERE { GRAPH <urn:demo> { ?s <urn:name> ?name } }'
+```
+
+The server has **no authentication or TLS** and binds to loopback by
+default. Anyone with access can modify the database. Reads stream from
+a pinned snapshot while other clients commit. POST N-Quads to `/update` or
+request N-Quads for CONSTRUCT and DESCRIBE. The server automatically
+reevaluates read-dependent updates after confirmed publication conflicts
+up to `--max-update-retries` times (default 16). See the [HTTP guide](HTTP.md)
+for formats, S3, cancellation, metrics and operational limits.
+
 ## Benchmarks
+
+The [concurrent client test](benches/CONCURRENCY.md) ports Blazegraph's
+quad workload to the s3graph Rust API. Run a short check with
+`cargo bench --bench concurrency -- smoke`. The longer profiles are opt-in.
+
+### Streaming SELECT after INSERT DATA
+
+The [read benchmark](benches/STREAMING_READ.md) compares the same five DKG
+batches on local HTTPS MinIO, RustFS, Oxigraph and Blazegraph. It checks
+every binding and records first-row latency separately for s3graph. A full
+scan of the long-literal batch now delivers all 80,400 rows with 52,587,029
+bytes of RDF terms. The [CLI checks](evidence/streaming-read.json) also
+cover LUBM(10) Q6 and Q14 with default settings.
+
+The [follow-up reader comparison](benches/GRAPH_REUSE.md) isolates the cost
+of duplicate detection and sharing parsed RDF terms across graph dictionaries.
+Both optimizations are enabled by default. They leave the stored bytes unchanged.
 
 ### Reducing GETs on fragmented graphs
 
@@ -354,6 +402,44 @@ fn main() -> anyhow::Result<()> {
 }
 ```
 
+### Streaming results
+
+Both CLI query commands stream by default. In Rust, match on the result
+and pull one binding at a time. The iterator borrows the reader. Dropping
+it cancels the remaining work. An error can occur after earlier rows were
+delivered, for example if a later S3 range fails verification.
+
+```rust
+use s3graph::{query::QueryStream, reader::Reader};
+
+fn visit(reader: &Reader, query: &str) -> anyhow::Result<()> {
+    if let QueryStream::Select { vars, rows } = reader.query_stream(query)? {
+        for row in rows {
+            for (name, value) in vars.iter().zip(row?) {
+                println!("{name} = {value:?}");
+            }
+        }
+    }
+    Ok(())
+}
+```
+
+`Binding` contains one optional RDF string per projected variable. An
+unbound variable produces `None`. SELECT preserves duplicates and ordering
+specified by SPARQL. `QueryStream::Ask` holds a boolean. `QueryStream::Graph`
+yields unique N-Triples lines in encounter order. Graph deduplication
+starts in memory. When its 4 MiB logical target is reached, it switches
+to exact keys in an anonymous local temporary file using redb. Disk usage
+then scales with unique triples. Closing the stream releases the file.
+
+Use `stream.write_json(buffered_writer)` for the existing JSON shape.
+The output buffer, current binding, reader caches and query operator state
+are separate. ORDER BY, DISTINCT, aggregates and join batches can require
+memory or work before the first row. `Reader::query` and `stream.collect()`
+still collect the entire answer, including sorting graph output.
+`Snapshot::query_stream`, `PreparedSnapshot::execute_stream` and
+`Transaction::query_with` expose the same output for versioned reads.
+
 ## How it works
 
 1. **Build.** The [importer](src/prepare.rs) sorts bounded runs on disk.
@@ -391,7 +477,7 @@ Patterns outside `GRAPH` read the default graph. `GRAPH ?g` visits named
 graphs only. Pass `query --union` to use the union of all graphs as the
 default. The reader supports SELECT, ASK and graph results. It preserves
 SELECT multiplicity and deduplicates CONSTRUCT triples. It rejects FROM
-clauses and has no custom SERVICE handler. Submit updates via `tx update` or the Rust API.
+clauses and has no custom SERVICE handler. Submit updates via `tx update`, the Rust API or [HTTP](HTTP.md).
 
 ## Compact a local snapshot
 
@@ -452,26 +538,26 @@ Library callers must manage their own process limits. See the separate
 | --- | --- |
 | Catalog or version pack | At most 16 MiB per stored object. Standalone catalogs and individual tree pages decode to less than 64 MiB. Active metadata has a 64 MiB logical budget. A database handle shares an 8 MiB metadata cache with its clones. |
 | Import per document | 24 million temporary IDs, 192 runs, 500,000 blank nodes and one million rows per sort chunk. Temporary disk is required. |
-| Reader | 64 MiB of page buffers by default, plus eight parsed dictionary roots, 128 subject descriptors and the graph directory. A scan can hold one oversized page separately. |
+| Reader | 64 MiB of page buffers by default, plus eight parsed dictionary roots, 128 subject descriptors, the graph directory and up to 1 MiB of logical charges for shared parsed terms. A scan can hold one oversized page separately. |
 | Adaptive joins | 32 MiB of logical charges shared by the join stages. This excludes page buffers, scan state, in-flight rows and results. |
 | Prefetch | Sections up to 64 KiB, at most 16 physical ranges and 16 MiB per batch. |
 | Query budget interval | 32,768 reads, 128 MiB transferred, 512 MiB of page materialization and a 180-second time check at reads. |
-| Results | 65,536 SELECT rows by default (Rust `Policy::max_select_rows`), 16 MiB of serialized term content and 250,000 unique matches per pattern for cross-section deduplication. |
+| Results | No default row or answer-byte ceiling. A finite Rust `Policy::max_select_rows` reports an error on the first excess binding. Use SPARQL `LIMIT` for a successful restricted result. |
+| Cross-section deduplication | 250,000 unique matches per pattern across output graphs with multiple candidate sections. A default union merges all its candidate sections into one output graph. Graphs with a single candidate section need no duplicate set. |
 
 ## Next tasks
 
 The current priority remains reducing GET requests for the persistent B+ tree
-and the latest snapshot. The following query improvements are queued.
+and the latest snapshot. The following tasks are planned.
 
-- [ ] **Stream query results through the Rust API and CLI.** Deliver rows as
-  they become available with bounded buffering so consumers can process a
-  result without holding it all in memory. Verify complete results above
-  16 MiB of serialized term content on both regular and adaptive paths.
-  Preserve SPARQL semantics, including duplicate elimination for `CONSTRUCT`.
-- [ ] **Remove the default 65,536-row SELECT ceiling.** Honor SPARQL `LIMIT`
-  and explicit caller limits. Run [LUBM Q6 and Q14](benches/lubm/README.md#ten-universities)
-  without the 131,072-row benchmark override and verify the complete results.
-  Also verify a result exceeding 16 MiB with default settings.
+- [ ] **Add reproducible concurrency and stress tests.** Run 16 readers and
+  4 writers with a seeded mix of queries, inserts, deletes and atomic updates
+  alongside time travel, compaction and GC. Check snapshot consistency,
+  conflicts and retries against a reference model. Interrupt test writers
+  before and after HEAD publication and verify recovery without lost,
+  partial or duplicate commits. Track latency, throughput, conflicts, RSS,
+  physical footprint and S3 object growth. Include a short CI check and
+  opt-in 10-minute, 2-hour and 24-hour runs with a 256 MiB client budget.
 - [ ] **Budget cross-section deduplication in bytes.** Replace the reader's
   fixed `MAX_SEEN` threshold with a configurable memory budget and update
   the adaptive planner to use it. Spill to temporary disk or use another

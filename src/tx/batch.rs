@@ -20,7 +20,7 @@ impl<T: AsRef<str> + Hash + Ord> Batch<T> {
         let mut bytes = size_of::<Row>();
         for (term, slot) in terms.into_iter().zip(&mut row) {
             let len = term.as_ref().len();
-            ensure!(len < 65535, "term exceeds dictionary contract");
+            ensure!(len < 65535, super::RequestError::TermTooLong);
             let next = u32::try_from(self.ids.len())?;
             *slot = *self.ids.entry(term).or_insert_with(|| {
                 bytes += len;

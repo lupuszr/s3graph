@@ -1,10 +1,15 @@
+mod server;
+
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use s3graph::{
     prepare,
     writer::{self, BuildOptions},
 };
-use std::path::PathBuf;
+use std::{
+    io::{self, BufWriter, Write},
+    path::PathBuf,
+};
 #[derive(Parser)]
 #[command(version, about = "Build and query immutable RDF segments")]
 struct Cli {
@@ -13,6 +18,8 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Serve SPARQL Query and Update over HTTP without authentication.
+    Serve(server::Options),
     /// Work with a versioned database on disk or under a dedicated S3 prefix.
     Tx {
         /// Local database directory, or the object key prefix with --bucket.
@@ -143,14 +150,17 @@ enum TransactionCommand {
         owner_stopped: bool,
     },
 }
-fn transact(database: String, bucket: Option<String>, op: TransactionCommand) -> Result<()> {
+fn open_database(database: String, bucket: Option<String>) -> Result<s3graph::tx::Database> {
     use s3graph::{s3::S3, tx::Database};
-    use serde_json::json;
-    let db = if let Some(bucket) = bucket {
-        Database::s3(S3::from_env(bucket, database)?)?
+    if let Some(bucket) = bucket {
+        Database::s3(S3::from_env(bucket, database)?)
     } else {
-        Database::local(&database)?
-    };
+        Database::local(&database)
+    }
+}
+fn transact(database: String, bucket: Option<String>, op: TransactionCommand) -> Result<()> {
+    use serde_json::json;
+    let db = open_database(database, bucket)?;
     let open = |version, at: Option<String>| -> Result<s3graph::tx::Snapshot> {
         if let Some(time) = at {
             return db.snapshot_at(
@@ -189,8 +199,19 @@ fn transact(database: String, bucket: Option<String>, op: TransactionCommand) ->
             } else {
                 db.prepare_query(version, &text, union)?
             };
-            let answer = prepared.execute()?;
-            json!({"version":prepared.version,"timestamp":timestamp(prepared.timestamp_micros),"answer":answer,"metrics":prepared.metrics()})
+            let stream = prepared.execute_stream()?;
+            let mut out = BufWriter::new(io::stdout().lock());
+            write!(out, "{{\"version\":{},\"timestamp\":", prepared.version)?;
+            serde_json::to_writer(&mut out, &timestamp(prepared.timestamp_micros))?;
+            out.write_all(br#","answer":"#)?;
+            stream.write_json(&mut out)?;
+            out.write_all(br#","metrics":"#)?;
+            serde_json::to_writer(&mut out, &prepared.metrics())?;
+            writeln!(out, "}}")?;
+            out.flush()?;
+            drop(prepared);
+            eprintln!("{}", serde_json::to_string(&db.take_io())?);
+            return Ok(());
         }
         TransactionCommand::Status { version, at } => {
             let snapshot = open(version, at)?;
@@ -260,6 +281,7 @@ impl Input {
 }
 fn main() -> Result<()> {
     let sizes = match Cli::parse().command {
+        Command::Serve(args) => return server::run(args),
         Command::Tx {
             database,
             bucket,
@@ -297,8 +319,11 @@ fn main() -> Result<()> {
             rd.policy.union = union;
             rd.policy.max_gap_bytes = max_gap_bytes;
             rd.policy.max_range_bytes = max_range_bytes;
-            let a = rd.query(&std::fs::read_to_string(query)?)?;
-            println!("{}", serde_json::to_string(&a)?);
+            let stream = rd.query_stream(&std::fs::read_to_string(query)?)?;
+            let mut out = BufWriter::new(io::stdout().lock());
+            stream.write_json(&mut out)?;
+            writeln!(out)?;
+            out.flush()?;
             eprintln!("{}", serde_json::to_string(&rd.metrics())?);
             return Ok(());
         }

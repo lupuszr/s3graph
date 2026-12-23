@@ -65,6 +65,10 @@ pub struct Metrics {
     pub subject_ranges: u64,
     pub optionals_removed: u64,
     pub planning_lookups: u64,
+    pub dedup_checks: u64,
+    pub term_hits: u64,
+    pub term_misses: u64,
+    pub term_cache_bytes: usize,
     pub yielded: u64,
     pub cache_bytes: usize,
     pub cache_limit_bytes: usize,
@@ -77,12 +81,16 @@ pub struct Metrics {
 }
 #[derive(Copy, Clone)]
 pub struct Policy {
+    /// Suppress duplicates only within overlapping output graphs.
+    pub graph_dedup: bool,
+    /// Reuse parsed RDF values across section dictionaries.
+    pub share_terms: bool,
     /// Build the graph-to-segment directory when the reader opens.
     pub graph_index: bool,
     /// Choose the join operator after observing the input batch.
     pub adaptive_joins: bool,
-    /// Maximum number of SELECT bindings collected in an answer. The
-    /// independent 16 MiB serialized-term budget always applies.
+    /// Optional caller ceiling. The default (usize::MAX) leaves SELECT unbounded.
+    /// Exceeding a finite ceiling is an error, unlike a SPARQL LIMIT.
     pub max_select_rows: usize,
     pub subject_cache: bool,
     pub prune_optional: bool,
@@ -96,9 +104,11 @@ pub struct Policy {
 impl Default for Policy {
     fn default() -> Self {
         Self {
+            graph_dedup: true,
+            share_terms: true,
             graph_index: true,
             adaptive_joins: cfg!(feature = "lateral"),
-            max_select_rows: 65_536,
+            max_select_rows: usize::MAX,
             subject_cache: true,
             prune_optional: true,
             single: false,
@@ -203,7 +213,9 @@ pub struct Reader {
     pub(crate) routes: Option<crate::routing::GraphIndex>,
     pub source: Box<dyn Store>,
     pub policy: Policy,
+    pub(crate) cancellation: Option<spareval::CancellationToken>,
     pub stats: RefCell<Metrics>,
+    pub(crate) terms: RefCell<crate::query::TermCache>,
     cache: RefCell<Cache>,
     subjects: RefCell<LruCache<SubjectKey, SubjectRange>>,
     roots: RefCell<LruCache<(usize, u64), Rc<Dict>>>,
@@ -247,7 +259,9 @@ impl Reader {
             catalog,
             source,
             policy,
+            cancellation: None,
             stats: RefCell::default(),
+            terms: RefCell::default(),
             cache: RefCell::new(Cache {
                 items: LruCache::unbounded(),
                 limit: CACHE,
@@ -280,6 +294,7 @@ impl Reader {
         let cache = self.cache.borrow();
         m.cache_bytes = cache.bytes;
         m.cache_limit_bytes = cache.limit;
+        m.term_cache_bytes = self.terms.borrow().bytes();
         m
     }
     fn account(&self, i: Option<usize>, n: usize) -> Result<()> {

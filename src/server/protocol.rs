@@ -1,0 +1,243 @@
+//! Decode SPARQL protocol requests without reformatting direct POST bodies.
+use super::Error;
+use axum::{
+    body::{Body, Bytes, to_bytes},
+    http::{HeaderMap, Method, StatusCode, header, request::Parts},
+};
+use percent_encoding::percent_decode_str;
+use sparesults::QueryResultsFormat;
+
+#[derive(PartialEq, Eq, Clone, Copy)]
+pub(super) enum Kind {
+    Query,
+    Update,
+    NQuads,
+}
+
+const N_QUADS: [&str; 3] = ["application/n-quads", "text/n-quads", "text/x-nquads"];
+
+pub(super) struct Request {
+    pub kind: Kind,
+    pub text: Bytes,
+}
+
+pub(super) fn header_value<'a>(
+    headers: &'a HeaderMap,
+    name: &str,
+) -> Result<Option<&'a str>, Error> {
+    let mut values = headers.get_all(name).iter();
+    let value = values
+        .next()
+        .map(|v| v.to_str().map_err(|_| Error::bad("invalid header")))
+        .transpose()?;
+    if values.next().is_some() {
+        return Err(Error::bad("duplicate header"));
+    }
+    Ok(value)
+}
+
+fn decode(s: &str) -> Result<String, Error> {
+    let raw = s.as_bytes();
+    for (i, b) in raw.iter().enumerate() {
+        if *b == b'%'
+            && !raw
+                .get(i + 1..i + 3)
+                .is_some_and(|pair| pair.iter().all(u8::is_ascii_hexdigit))
+        {
+            return Err(Error::bad("invalid percent encoding"));
+        }
+    }
+    percent_decode_str(&s.replace('+', " "))
+        .decode_utf8()
+        .map(|s| s.into_owned())
+        .map_err(|_| Error::bad("invalid UTF-8"))
+}
+
+fn form(data: &str) -> Result<Request, Error> {
+    let mut items = data.split('&').filter(|s| !s.is_empty());
+    let (key, value) = items
+        .next()
+        .and_then(|s| s.split_once('='))
+        .ok_or(Error::bad("expected query or update"))?;
+    if items.next().is_some() {
+        return Err(Error::bad(
+            "expected one operation without dataset parameters",
+        ));
+    }
+    let kind = match decode(key)?.as_str() {
+        "query" => Kind::Query,
+        "update" => Kind::Update,
+        _ => return Err(Error::bad("expected query or update")),
+    };
+    Ok(Request {
+        kind,
+        text: decode(value)?.into(),
+    })
+}
+
+impl Request {
+    pub async fn parse(parts: &Parts, body: Body, limit: usize) -> Result<Self, Error> {
+        let qs = parts.uri.query().unwrap_or("");
+        let request = if parts.method == Method::GET {
+            form(qs)?
+        } else if parts.method == Method::POST {
+            let media = header_value(&parts.headers, "content-type")?
+                .unwrap_or("")
+                .split(';')
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_ascii_lowercase();
+            if !qs.is_empty() {
+                return Err(Error::bad(
+                    "POST expects one body and no dataset parameters",
+                ));
+            }
+            if parts.headers.contains_key(header::CONTENT_ENCODING) {
+                return Err(Error(
+                    StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                    "unsupported content encoding",
+                ));
+            }
+            let kind = match media.as_str() {
+                "application/sparql-query" => Some(Kind::Query),
+                "application/sparql-update" => Some(Kind::Update),
+                media if N_QUADS.contains(&media) => Some(Kind::NQuads),
+                "application/x-www-form-urlencoded" => None,
+                _ => {
+                    return Err(Error(
+                        StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                        "expected SPARQL, N-Quads or URL-encoded form",
+                    ));
+                }
+            };
+            if parts
+                .headers
+                .get(header::CONTENT_LENGTH)
+                .and_then(|v| v.to_str().ok()?.parse::<usize>().ok())
+                .is_some_and(|n| n > limit)
+            {
+                return Err(Error(StatusCode::PAYLOAD_TOO_LARGE, "request too large"));
+            }
+            let raw = to_bytes(body, limit).await.map_err(|_| {
+                Error(
+                    StatusCode::PAYLOAD_TOO_LARGE,
+                    "cannot read request within byte limit",
+                )
+            })?;
+            match kind {
+                Some(kind) => Request { kind, text: raw },
+                None => form(std::str::from_utf8(&raw).map_err(|_| Error::bad("invalid UTF-8"))?)?,
+            }
+        } else {
+            return Err(Error(
+                StatusCode::METHOD_NOT_ALLOWED,
+                "expected GET or POST",
+            ));
+        };
+        if request.text.len() > limit {
+            return Err(Error(StatusCode::PAYLOAD_TOO_LARGE, "request too large"));
+        }
+        if request.kind != Kind::NQuads && request.text.iter().all(u8::is_ascii_whitespace) {
+            return Err(Error::bad("empty SPARQL operation"));
+        }
+        if request.kind != Kind::Query && parts.method != Method::POST {
+            return Err(Error(
+                StatusCode::METHOD_NOT_ALLOWED,
+                "updates require POST",
+            ));
+        }
+        if matches!(
+            (parts.uri.path(), request.kind),
+            ("/query", Kind::Update | Kind::NQuads) | ("/update", Kind::Query)
+        ) {
+            return Err(Error::bad("operation does not match endpoint"));
+        }
+        Ok(request)
+    }
+    pub fn sparql(&self) -> Result<&str, Error> {
+        std::str::from_utf8(&self.text).map_err(|_| Error::bad("invalid UTF-8"))
+    }
+}
+
+pub(super) fn accept(headers: &HeaderMap) -> Result<String, Error> {
+    let values = headers
+        .get_all(header::ACCEPT)
+        .iter()
+        .map(|v| v.to_str().map_err(|_| Error::bad("invalid Accept")))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(if values.is_empty() {
+        "*/*".into()
+    } else {
+        values.join(",").to_ascii_lowercase()
+    })
+}
+
+pub(super) fn negotiate(
+    accept: &str,
+    graph: bool,
+) -> Result<(&'static str, Option<QueryResultsFormat>), Error> {
+    use QueryResultsFormat::*;
+    let formats: &[(&str, Option<QueryResultsFormat>)] = if graph {
+        // A SPARQL graph result has no source graph name. Its N-Triples
+        // lines are also valid N-Quads with the optional graph label absent.
+        &[
+            ("application/n-triples", None),
+            ("text/turtle", None),
+            (N_QUADS[0], None),
+            (N_QUADS[1], None),
+            (N_QUADS[2], None),
+        ]
+    } else {
+        &[
+            ("application/sparql-results+json", Some(Json)),
+            ("application/sparql-results+xml", Some(Xml)),
+            ("text/csv", Some(Csv)),
+            ("text/tab-separated-values", Some(Tsv)),
+            ("application/json", Some(Json)),
+        ]
+    };
+    let mut best = None;
+    for &(mime, format) in formats {
+        let mut priority = None;
+        for range in accept.split(',') {
+            let mut params = range.split(';');
+            let media = params.next().unwrap_or("").trim();
+            let rank = if media == mime {
+                2
+            } else if media == "*/*" {
+                0
+            } else if media
+                .strip_suffix("/*")
+                .is_some_and(|family| mime.split('/').next() == Some(family))
+            {
+                1
+            } else {
+                continue;
+            };
+            let mut q = 1.0_f32;
+            for arg in params {
+                if let Some(v) = arg.trim().strip_prefix("q=") {
+                    q = v
+                        .parse()
+                        .ok()
+                        .filter(|x| (0.0..=1.0).contains(x))
+                        .ok_or(Error::bad("invalid Accept quality"))?;
+                }
+            }
+            if priority.is_none_or(|p| (rank, q) > p) {
+                priority = Some((rank, q));
+            }
+        }
+        if let Some((rank, q)) = priority
+            && q > 0.
+            && best.is_none_or(|(score, _)| (q, rank) > score)
+        {
+            best = Some(((q, rank), (mime, format)));
+        }
+    }
+    best.map(|(_, v)| v).ok_or(Error(
+        StatusCode::NOT_ACCEPTABLE,
+        "no acceptable result format",
+    ))
+}

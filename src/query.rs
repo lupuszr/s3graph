@@ -9,7 +9,6 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use genawaiter::rc::{Co, Gen};
 use oxrdf::{NamedNode, Term};
-use serde::Serialize;
 use spareval::{InternalQuad, QueryEvaluator, QueryResults, QueryableDataset};
 use spargebra::{
     Query, SparqlParser,
@@ -19,7 +18,14 @@ use spargebra::{
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
     io,
+    rc::Rc,
 };
+
+mod stream;
+mod terms;
+pub use stream::{Answer, Binding, QueryStream};
+pub(crate) use terms::TermCache;
+
 pub(crate) const MAX_SEEN: usize = 250_000;
 type Item = io::Result<InternalQuad<Term>>;
 type Scope = Option<Option<Term>>;
@@ -117,6 +123,13 @@ fn graph_selection(q: &Query, rd: &Reader) -> Option<Vec<u32>> {
 }
 
 impl Reader {
+    pub(crate) fn check_cancelled(&self) -> Result<()> {
+        if let Some(token) = &self.cancellation {
+            ensure!(!token.is_cancelled(), "query cancelled");
+        }
+        Ok(())
+    }
+
     async fn scan(
         &self,
         pat: Pattern,
@@ -141,6 +154,7 @@ impl Reader {
         let mut candidates = vec![];
         let mut local_ids = vec![];
         for (i, first) in self.segments_for(graph, false) {
+            self.check_cancelled()?;
             for (j, s) in self.catalog.sections(i).enumerate() {
                 if s.matches(&pat, self.policy.full) {
                     let id = match postings.as_ref().map(|p| p.section(first + j)) {
@@ -156,13 +170,29 @@ impl Reader {
                 }
             }
         }
+        // A section is already a set. GRAPH ?g keeps each graph distinct,
+        // while the union default graph collapses all names into one.
+        let multiple = candidates.len() > 1;
+        let mut counts = HashMap::new();
+        if multiple && self.policy.graph_dedup && matches!(graph, GraphScope::Named) {
+            for &(i, _) in &candidates {
+                *counts
+                    .entry(self.catalog.segment_graph(i))
+                    .or_insert(0usize) += 1;
+            }
+        }
         let mut seen = HashSet::new();
+        let reuse = self.policy.share_terms && (multiple || self.catalog.segment_count() > 1);
+        let mut window = terms::ReuseWindow::default();
         let mut local_ids = local_ids.into_iter();
         let mut remaining = candidates.as_slice();
         while !remaining.is_empty() {
+            self.check_cancelled()?;
             let (batch, rest) = remaining.split_at(self.prefetch_batch(remaining)?);
             remaining = rest;
             for &(i, s) in batch {
+                let dedup =
+                    multiple && (counts.is_empty() || counts[&self.catalog.segment_graph(i)] > 1);
                 let predicate_id = local_ids.next().context("missing candidate")?;
                 let view = self.section(i, s);
                 let deleted = self.deleted.get(i, s.start);
@@ -248,6 +278,7 @@ impl Reader {
                     Ok((b, Some(&leaf.pin)))
                 });
                 for page in cached.map(|(_, b)| Ok((b, None))).into_iter().chain(pages) {
+                    self.check_cancelled()?;
                     let (b, pin) = page?;
                     let mut pages = BTreeSet::new();
                     let mut prev = None;
@@ -276,7 +307,9 @@ impl Reader {
                     let kind = Kind::dictionary(&d);
                     let needed: Vec<_> = pages.iter().map(|&j| &d.pages[j]).collect();
                     view.gather(&needed, kind)?;
+                    let share = reuse && window.next_leaf();
                     let mut mapped = HashMap::<u32, Term>::new();
+                    let mut shared = HashMap::<u32, Rc<Term>>::new();
                     let mut owned = 0;
                     for raw in b.chunks_exact(12) {
                         let mut row = pack::row(raw);
@@ -297,7 +330,11 @@ impl Reader {
                             if Some(id) == predicate_id {
                                 return predicate.clone().context("missing bound predicate");
                             }
-                            if let Some(v) = mapped.get(&id) {
+                            if share {
+                                if let Some(v) = shared.get(&id) {
+                                    return Ok(v.as_ref().clone());
+                                }
+                            } else if let Some(v) = mapped.get(&id) {
                                 return Ok(v.clone());
                             }
                             let j = id as usize / TERMS;
@@ -305,23 +342,35 @@ impl Reader {
                             let page = d.block(j, id as usize % TERMS / d.frame_terms, &data)?;
                             let v = page.word(id as usize % d.frame_terms)?;
                             self.stats.borrow_mut().prefix_lookups += d.lookups.replace(0);
-                            let t = std::str::from_utf8(&v)?.parse::<Term>()?;
                             owned += v.len();
+                            if share {
+                                let t = self.terms.borrow_mut().resolve(
+                                    v,
+                                    &mut self.stats.borrow_mut(),
+                                    &mut window,
+                                )?;
+                                if owned < 2 << 20 {
+                                    shared.insert(id, t.clone());
+                                }
+                                return Ok(Rc::unwrap_or_clone(t));
+                            }
+                            let t = std::str::from_utf8(&v)?.parse::<Term>()?;
                             if owned < 2 << 20 {
                                 mapped.insert(id, t.clone());
                             }
                             Ok(t)
                         };
                         let triple = [term(row[0])?, term(row[1])?, term(row[2])?];
-                        if candidates.len() > 1
-                            && !seen.insert((graph_name.clone(), triple.clone()))
-                        {
-                            continue;
+                        if dedup {
+                            self.stats.borrow_mut().dedup_checks += 1;
+                            if !seen.insert((graph_name.clone(), triple.clone())) {
+                                continue;
+                            }
+                            ensure!(
+                                seen.len() <= MAX_SEEN,
+                                "cross-section deduplication budget exceeded"
+                            );
                         }
-                        ensure!(
-                            seen.len() <= MAX_SEEN,
-                            "cross-section deduplication budget exceeded"
-                        );
                         self.stats.borrow_mut().yielded += 1;
                         let [subject, predicate, object] = triple;
                         co.yield_(Ok(InternalQuad {
@@ -337,10 +386,27 @@ impl Reader {
         }
         Ok(())
     }
+    /// Collect a complete answer. Use query_stream to avoid retaining all rows.
     pub fn query(&self, text: &str) -> Result<Answer> {
-        self.parsed_query(SparqlParser::new().parse_query(text)?)
+        self.query_stream(text)?.collect()
     }
-    pub(crate) fn parsed_query(&self, mut q: Query) -> Result<Answer> {
+
+    /// Pull rows from this reader. Keep the reader alive and drop the stream
+    /// to cancel evaluation without visiting the remaining rows.
+    pub fn query_stream(&self, text: &str) -> Result<QueryStream<'_>> {
+        self.parsed_stream(SparqlParser::new().parse_query(text)?)
+    }
+
+    pub(crate) fn parsed_stream(&self, q: Query) -> Result<QueryStream<'_>> {
+        self.project_stream(q, Term::to_string)
+    }
+
+    pub(crate) fn project_stream<'a, T: 'a>(
+        &'a self,
+        mut q: Query,
+        project: fn(&Term) -> T,
+    ) -> Result<QueryStream<'a, T>> {
+        self.check_cancelled()?;
         ensure!(q.dataset().is_none(), "FROM is unsupported");
         let selected = graph_selection(&q, self);
         if self.policy.prune_optional {
@@ -348,11 +414,14 @@ impl Reader {
         }
         #[cfg(feature = "lateral")]
         if self.policy.adaptive_joins
-            && let Some(answer) = crate::adaptive::execute(self, &q)?
+            && let Some(answer) = crate::adaptive::execute(self, &q, project)
         {
             return Ok(answer);
         }
-        let eval = QueryEvaluator::new();
+        let mut eval = QueryEvaluator::new();
+        if let Some(token) = &self.cancellation {
+            eval = eval.with_cancellation_token(token.clone());
+        }
         let mut prepared = eval.prepare(&q);
         if let Some(graphs) = selected {
             let names = graphs
@@ -362,57 +431,30 @@ impl Reader {
             prepared.dataset_mut().set_available_named_graphs(names);
         }
         Ok(match prepared.execute(self)? {
-            QueryResults::Boolean(v) => Answer::Ask(v),
+            QueryResults::Boolean(v) => QueryStream::Ask(v),
             QueryResults::Solutions(rows) => {
                 let vars = rows
                     .variables()
                     .iter()
                     .map(|v| v.as_str().to_owned())
                     .collect();
-                let mut out = vec![];
-                let mut bytes = 0;
-                for r in rows {
-                    let r = r?;
-                    let row: Vec<_> = r
-                        .values()
-                        .iter()
-                        .map(|v| v.as_ref().map(ToString::to_string))
-                        .collect();
-                    bytes += row.iter().flatten().map(String::len).sum::<usize>();
-                    ensure!(
-                        out.len() < self.policy.max_select_rows && bytes <= 16 << 20,
-                        "answer budget exceeded"
-                    );
-                    out.push(row)
-                }
-                Answer::Select { vars, rows: out }
+                QueryStream::select(
+                    vars,
+                    rows.map(move |r| {
+                        Ok(r?
+                            .values()
+                            .iter()
+                            .map(|v| v.as_ref().map(project))
+                            .collect())
+                    }),
+                    self.policy.max_select_rows,
+                )
             }
-            QueryResults::Graph(rows) => {
-                let mut triples = BTreeSet::new();
-                let mut bytes = 0;
-                for row in rows {
-                    let t = format!("{} .", row?);
-                    bytes += t.len();
-                    ensure!(
-                        bytes <= 16 << 20 && triples.len() < 65536,
-                        "answer budget exceeded"
-                    );
-                    triples.insert(t);
-                }
-                Answer::Graph(triples.into_iter().collect())
-            }
+            QueryResults::Graph(rows) => QueryStream::graph(rows.map(|r| Ok(format!("{} .", r?)))),
         })
     }
 }
-#[derive(Debug, Serialize, PartialEq, Eq)]
-pub enum Answer {
-    Ask(bool),
-    Select {
-        vars: Vec<String>,
-        rows: Vec<Vec<Option<String>>>,
-    },
-    Graph(Vec<String>),
-}
+
 impl<'a> QueryableDataset<'a> for &'a Reader {
     type InternalTerm = Term;
     type Error = io::Error;

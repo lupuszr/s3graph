@@ -54,7 +54,7 @@ impl<'a> Delta<'a> {
         self.count += 1;
         ensure!(
             self.count <= MAX_CHANGES,
-            "update exceeds {MAX_CHANGES} candidate changes"
+            super::RequestError::TooManyChanges
         );
         let changes = if insert {
             &mut self.inserts
@@ -79,6 +79,40 @@ impl Transaction {
         #[cfg(test)]
         let target = if self.state.full_control { 1 } else { target };
         self.work.append(&self.lease.backend, groups, target)
+    }
+
+    /// Append one N-Quads document atomically. Blank labels are scoped to
+    /// this document, including labels shared by several named graphs.
+    pub fn insert_nquads(&mut self, bytes: &[u8]) -> Result<()> {
+        ensure!(!self.failed, "transaction is aborted");
+        self.record(b"nquads", bytes);
+        if self.replay() {
+            return Ok(());
+        }
+        self.failed = true;
+        let mut delta = Delta::new(self, None);
+        let parser =
+            oxrdfio::RdfParser::from_format(oxrdfio::RdfFormat::NQuads).rename_blank_nodes();
+        for quad in parser.for_slice(bytes) {
+            let q = quad.map_err(|_| super::RequestError::InvalidNQuads)?;
+            let graph = match q.graph_name {
+                oxrdf::GraphName::DefaultGraph => String::new(),
+                oxrdf::GraphName::NamedNode(n) => n.into_string(),
+                oxrdf::GraphName::BlankNode(_) => bail!(super::RequestError::BlankGraphName),
+            };
+            delta.add(
+                true,
+                graph,
+                [
+                    q.subject.to_string(),
+                    q.predicate.to_string(),
+                    q.object.to_string(),
+                ],
+            )?;
+        }
+        delta.flush()?;
+        self.failed = false;
+        Ok(())
     }
 
     pub(super) fn execute(&mut self, text: &str) -> Result<()> {
@@ -183,13 +217,13 @@ impl Transaction {
                 Op::Create { silent, graph } => {
                     ensure!(
                         silent || !self.work.graphs.iter().any(|g| g == graph.as_str()),
-                        "graph exists"
+                        super::RequestError::GraphExists
                     );
                     self.work.graph(graph.as_str())?;
                 }
                 Op::Clear { graph, silent } => self.work.clear(graph, silent, false)?,
                 Op::Drop { graph, silent } => self.work.clear(graph, silent, true)?,
-                Op::Load { .. } => bail!("LOAD is unsupported"),
+                Op::Load { .. } => bail!(super::RequestError::UnsupportedLoad),
             }
         }
         Ok(())
@@ -244,7 +278,7 @@ impl Manifest {
             }
             GraphTarget::NamedNode(n) => {
                 let Some(i) = self.graphs.iter().position(|s| s == n.as_str()) else {
-                    ensure!(silent, "unknown graph");
+                    ensure!(silent, super::RequestError::UnknownGraph);
                     return Ok(());
                 };
                 self.parts.retain(|p| p.segment.graph_id != Some(i as u32));

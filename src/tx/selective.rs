@@ -8,7 +8,7 @@ use super::{
 use crate::{
     catalog::CatalogView,
     predicates::Match,
-    query::Answer,
+    query::{Answer, QueryStream},
     reader::{Metrics, Reader},
 };
 use anyhow::{Result, ensure};
@@ -169,8 +169,23 @@ pub struct PreparedSnapshot {
 }
 impl PreparedSnapshot {
     pub fn execute(&self) -> Result<Answer> {
-        self.reader.parsed_query(self.query.clone())
+        self.execute_stream()?.collect()
     }
+    /// Stream from this prepared query without releasing its snapshot pin.
+    pub fn execute_stream(&self) -> Result<QueryStream<'_>> {
+        self.reader.parsed_stream(self.query.clone())
+    }
+    /// Preserve RDF term types for protocol serializers on both query plans.
+    pub fn execute_rdf_stream(&self) -> Result<QueryStream<'_, oxrdf::Term>> {
+        self.reader
+            .project_stream(self.query.clone(), oxrdf::Term::clone)
+    }
+
+    /// Cancel subsequent evaluation and scans through this prepared reader.
+    pub fn set_cancellation_token(&mut self, token: spareval::CancellationToken) {
+        self.reader.cancellation = Some(token);
+    }
+
     pub fn metrics(&self) -> Metrics {
         self.reader.metrics()
     }
@@ -196,7 +211,10 @@ impl Database {
     }
     fn prepare(&self, target: Option<Target>, text: &str, union: bool) -> Result<PreparedSnapshot> {
         let query = SparqlParser::new().parse_query(text)?;
-        ensure!(query.dataset().is_none(), "FROM is unsupported");
+        ensure!(
+            query.dataset().is_none(),
+            super::RequestError::UnsupportedFrom
+        );
         let filter = if self.0.options.lazy {
             Selection::parse(&query, union)
         } else {

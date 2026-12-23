@@ -61,10 +61,11 @@ sh "$HARNESS/plans.sh" --all
 Ten universities share one globally materialized default graph, with
 index and seed zero. The pinned source supplies published counts only
 for one university. At scale ten, SQLite recomputes every reference from
-the generated graph. The two large single-pattern results exceed the
-default SELECT row budget. The benchmark uses a 131,072-row ceiling for
-all s3graph configurations at this scale. The 16 MiB term-content limit
-and 256 MiB worker RSS limit are unchanged.
+the generated graph. Q6 and Q14 now run with the default reader settings.
+The harness applies no SELECT row override. The comparison still collects
+the result in each worker before JSON serialization and retains the 256 MiB
+worker RSS check. The [streaming CLI checks](../../evidence/streaming-read.json)
+independently verify both answers.
 
 ### Inputs and validation
 

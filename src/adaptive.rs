@@ -4,11 +4,11 @@
 use crate::{
     format::ROWS,
     predicates::{Frequency, Match},
-    query::{Answer, MAX_SEEN},
+    query::{MAX_SEEN, QueryStream},
     reader::{JoinDecision, Reader},
     routing::Scope,
 };
-use anyhow::{Result, ensure};
+use anyhow::Result;
 use genawaiter::rc::{Co, Gen};
 use oxrdf::{Term, Variable};
 use spareval::{InternalQuad, QueryableDataset};
@@ -279,6 +279,7 @@ impl Step {
         let mut batch = Vec::new();
         let mut used = 0;
         for row in input {
+            rd.check_cancelled()?;
             let row = row?;
             let bytes = row_bytes(&row);
             if !batch.is_empty() && used + bytes > limit {
@@ -314,13 +315,17 @@ fn row_bytes(row: &Row) -> usize {
             .sum::<usize>()
 }
 
-pub(crate) fn execute(rd: &Reader, query: &Query) -> Result<Option<Answer>> {
+pub(crate) fn execute<'a, T: 'a>(
+    rd: &'a Reader,
+    query: &Query,
+    project: fn(&Term) -> T,
+) -> Option<QueryStream<'a, T>> {
     let Query::Select {
         pattern: G::Project { inner, variables },
         ..
     } = query
     else {
-        return Ok(None);
+        return None;
     };
     let bgp = match inner.as_ref() {
         G::Graph {
@@ -330,16 +335,16 @@ pub(crate) fn execute(rd: &Reader, query: &Query) -> Result<Option<Answer>> {
         g => g,
     };
     let G::Bgp { patterns } = bgp else {
-        return Ok(None);
+        return None;
     };
     if !(2..=32).contains(&patterns.len()) || !rd.catalog.has_stats() {
-        return Ok(None);
+        return None;
     }
     let plan = Optimizer::optimize_graph_pattern(Op::from(inner.as_ref()));
     let mut slots = Vec::new();
     let mut steps = Vec::new();
     if Step::compile(&plan, &mut slots, &mut steps).is_none() || steps.len() < 2 {
-        return Ok(None);
+        return None;
     }
     let columns: Vec<_> = variables
         .iter()
@@ -360,25 +365,18 @@ pub(crate) fn execute(rd: &Reader, query: &Query) -> Result<Option<Answer>> {
             .into_iter(),
         );
     }
-    let mut result = Vec::new();
-    let mut bytes = 0;
-    for row in rows {
-        let row = row?;
-        let projected: Vec<_> = columns
-            .iter()
-            .map(|col| col.map(|i| row[i].to_string()))
-            .collect();
-        bytes += projected.iter().flatten().map(String::len).sum::<usize>();
-        ensure!(
-            result.len() < rd.policy.max_select_rows && bytes <= 16 << 20,
-            "answer budget exceeded"
-        );
-        result.push(projected);
-    }
-    Ok(Some(Answer::Select {
-        vars: variables.iter().map(|v| v.as_str().to_owned()).collect(),
-        rows: result,
-    }))
+    let vars = variables.iter().map(|v| v.as_str().to_owned()).collect();
+    Some(QueryStream::select(
+        vars,
+        rows.map(move |row| {
+            let row = row?;
+            Ok(columns
+                .iter()
+                .map(|col| col.map(|i| project(&row[i])))
+                .collect())
+        }),
+        rd.policy.max_select_rows,
+    ))
 }
 
 #[cfg(test)]

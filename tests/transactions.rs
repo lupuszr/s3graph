@@ -677,3 +677,72 @@ fn streamed_insert_preserves_graph_scope_and_defers_compound_updates() -> Result
     assert_eq!(db.snapshot(None)?.version, 2);
     Ok(())
 }
+
+#[test]
+fn streams_keep_their_pinned_view_and_private_changes() -> Result<()> {
+    use s3graph::query::QueryStream;
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    db.update(
+        "initial",
+        "INSERT DATA { <urn:a> <urn:p> 1 . <urn:b> <urn:p> 2 }",
+    )?;
+    let snap = db.snapshot(None)?;
+    let prepared = db.prepare_query(None, ALL, false)?;
+    let QueryStream::Select { mut rows, .. } = prepared.execute_stream()? else {
+        panic!()
+    };
+    let first = rows.next().unwrap()?;
+    db.update(
+        "replace",
+        "CLEAR DEFAULT; INSERT DATA { <urn:c> <urn:p> 3 }",
+    )?;
+    let last = rows.next().unwrap()?;
+    assert!(rows.next().is_none());
+    assert_ne!(first, last);
+    assert_eq!(snap.query_stream(ALL)?.collect()?, prepared.execute()?);
+    let mut tx = db.begin("private")?;
+    tx.apply("INSERT DATA { <urn:z> <urn:p> 4 }")?;
+    let private = tx.query_with(ALL, |s| s.collect())?;
+    assert_eq!(self::rows(private).len(), 2);
+    assert_eq!(self::rows(db.snapshot(None)?.query(ALL)?).len(), 1);
+    Ok(())
+}
+
+#[test]
+fn streamed_cli_json_matches_answers_and_reports_final_metrics() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let db = Database::local(temp.path())?;
+    db.update("seed", ADD)?;
+    let path = temp.path().join("query.rq");
+    for query in [
+        "SELECT ?missing ?v WHERE { VALUES ?v { \"a\\n\\\"b\"@es \"a\\n\\\"b\"@es } }",
+        "SELECT ?o WHERE { ?s <urn:absent> ?o }",
+        "ASK { ?s <urn:p> ?o }",
+        "CONSTRUCT { ?s <urn:p> ?o } WHERE { { ?s <urn:p> ?o } UNION { GRAPH ?g { ?s <urn:p> ?o } } }",
+    ] {
+        fs::write(&path, query)?;
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_s3graph"))
+            .arg("tx")
+            .arg(temp.path())
+            .arg("query")
+            .arg(&path)
+            .output()?;
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let json: serde_json::Value = serde_json::from_slice(&output.stdout)?;
+        assert_eq!(json["version"], 1);
+        assert_eq!(
+            json["answer"],
+            serde_json::to_value(db.snapshot(None)?.query(query)?)?
+        );
+        if query.starts_with("CONSTRUCT") {
+            assert_eq!(json["answer"]["Graph"].as_array().unwrap().len(), 1);
+            assert_eq!(json["metrics"]["yielded"], 2);
+        }
+    }
+    Ok(())
+}

@@ -1,0 +1,339 @@
+//! HTTP transport for the transactional database. Keep all blocking storage
+//! and evaluation, including S3 pin release, off the async I/O threads.
+mod protocol;
+mod stream;
+mod update;
+
+use axum::{
+    Router,
+    body::Body,
+    extract::{Path, State},
+    http::{Request, StatusCode, header},
+    response::{IntoResponse, Response},
+    routing::{delete, get, post},
+};
+use protocol::{Kind, header_value};
+use s3graph::tx::{Conflict, Database};
+use std::{
+    collections::HashMap,
+    net::SocketAddr,
+    num::NonZeroUsize,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU64, Ordering::Relaxed},
+    },
+    time::Duration,
+};
+use tokio::{net::TcpListener, sync::Semaphore};
+
+#[derive(clap::Args)]
+pub struct Options {
+    /// Local transaction directory, or dedicated S3 prefix with --bucket.
+    database: String,
+    #[arg(long)]
+    bucket: Option<String>,
+    /// HTTP address. Anyone who can reach it can read and write.
+    #[arg(long, default_value = "127.0.0.1:7878")]
+    bind: SocketAddr,
+    /// Maximum simultaneous operations, including uploads and blocked streams.
+    #[arg(long, default_value = "16")]
+    max_concurrent_requests: NonZeroUsize,
+    /// Query deadline in milliseconds. Zero disables the deadline.
+    #[arg(long, default_value_t = 30_000)]
+    query_timeout_ms: u64,
+    /// Maximum time to receive a request body in seconds.
+    #[arg(long, default_value_t=90, value_parser=clap::value_parser!(u64).range(1..))]
+    upload_timeout_secs: u64,
+    /// Request body byte limit. Zero imposes no HTTP size limit.
+    #[arg(long, default_value_t = 0)]
+    max_request_bytes: usize,
+    /// Extra evaluations of a read-dependent update after publication conflicts.
+    #[arg(long, default_value_t = 16)]
+    max_update_retries: u32,
+    /// Read the union of graphs as the default graph for queries.
+    #[arg(long)]
+    union: bool,
+}
+
+#[derive(Default)]
+struct Metrics {
+    queries: AtomicU64,
+    updates: AtomicU64,
+    retries: AtomicU64,
+    replays: AtomicU64,
+    conflicts: AtomicU64,
+    errors: AtomicU64,
+    rejected: AtomicU64,
+    cancelled: AtomicU64,
+    timeouts: AtomicU64,
+    rows: AtomicU64,
+    bytes: AtomicU64,
+}
+struct Server {
+    db: Database,
+    slots: Arc<Semaphore>,
+    capacity: usize,
+    limit: usize,
+    timeout: Duration,
+    upload_timeout: Duration,
+    max_update_retries: u32,
+    union: bool,
+    queries: Mutex<HashMap<String, Arc<stream::Control>>>,
+    metrics: Metrics,
+}
+type Shared = Arc<Server>;
+
+#[derive(Debug)]
+struct Error(StatusCode, &'static str);
+impl Error {
+    fn bad(message: &'static str) -> Self {
+        Self(StatusCode::BAD_REQUEST, message)
+    }
+    const INTERNAL: Self = Self(StatusCode::INTERNAL_SERVER_ERROR, "operation failed");
+    fn database(e: anyhow::Error) -> Self {
+        if e.is::<spargebra::SparqlSyntaxError>() {
+            return Self::bad("invalid SPARQL syntax");
+        }
+        if e.is::<Conflict>() {
+            return Self(StatusCode::CONFLICT, "transaction conflict");
+        }
+        // Expose only known client errors. Storage errors can contain paths.
+        use s3graph::tx::RequestError::*;
+        match e.downcast_ref::<s3graph::tx::RequestError>() {
+            Some(RequestIdMismatch) => Self(
+                StatusCode::CONFLICT,
+                "idempotency key already used for another update",
+            ),
+            Some(UnsupportedLoad | UnsupportedFrom) => Self::bad("unsupported dataset operation"),
+            Some(InvalidNQuads) => Self::bad("invalid N-Quads"),
+            Some(BlankGraphName) => Self::bad("graph names must be IRIs"),
+            Some(GraphExists) => Self(StatusCode::CONFLICT, "graph exists"),
+            Some(UnknownGraph) => Self(StatusCode::CONFLICT, "unknown graph"),
+            Some(TermTooLong) => Self(
+                StatusCode::PAYLOAD_TOO_LARGE,
+                "term exceeds dictionary contract",
+            ),
+            Some(TooManyChanges) => {
+                Self(StatusCode::PAYLOAD_TOO_LARGE, "too many candidate changes")
+            }
+            None => Self::INTERNAL,
+        }
+    }
+}
+impl IntoResponse for Error {
+    fn into_response(self) -> Response {
+        (self.0, [(header::CACHE_CONTROL, "no-store")], self.1).into_response()
+    }
+}
+
+pub fn run(options: Options) -> anyhow::Result<()> {
+    let capacity = options.max_concurrent_requests.get();
+    anyhow::ensure!(
+        capacity <= Semaphore::MAX_PERMITS,
+        "too many concurrent requests"
+    );
+    let db = super::open_database(options.database, options.bucket)?;
+    // Keep the last blocking client reference outside the Tokio runtime.
+    let state = Arc::new(Server {
+        db: db.clone(),
+        capacity,
+        slots: Arc::new(Semaphore::new(capacity)),
+        limit: if options.max_request_bytes == 0 {
+            usize::MAX
+        } else {
+            options.max_request_bytes
+        },
+        timeout: Duration::from_millis(options.query_timeout_ms),
+        upload_timeout: Duration::from_secs(options.upload_timeout_secs),
+        max_update_retries: options.max_update_retries,
+        union: options.union,
+        queries: Mutex::default(),
+        metrics: Metrics::default(),
+    });
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()?
+        .block_on(async move {
+            let app = Router::new()
+                .route("/sparql", get(operation).post(operation))
+                .route("/query", get(operation).post(operation))
+                .route("/update", post(operation))
+                .route("/queries/{id}", delete(cancel))
+                .route("/health", get(|| async { "ok\n" }))
+                .route("/metrics", get(metrics))
+                .with_state(state.clone());
+            let listener = TcpListener::bind(options.bind).await?;
+            println!("Listening on http://{}", listener.local_addr()?);
+            axum::serve(listener, app)
+                .with_graceful_shutdown(async move {
+                    #[cfg(unix)]
+                    {
+                        use tokio::signal::unix::{SignalKind, signal};
+                        let mut term = signal(SignalKind::terminate()).expect("SIGTERM handler");
+                        tokio::select! { _ = tokio::signal::ctrl_c() => {}, _ = term.recv() => {} }
+                    }
+                    #[cfg(not(unix))]
+                    let _ = tokio::signal::ctrl_c().await;
+                    state.slots.close();
+                    for query in state.queries.lock().unwrap().values() {
+                        query.stop(stream::Stop::Cancelled);
+                    }
+                })
+                .await?;
+            Ok(())
+        })
+}
+
+fn identifier(value: Option<&str>) -> Result<String, Error> {
+    let Some(id) = value else {
+        return Ok(hex::encode(rand::random::<[u8; 16]>()));
+    };
+    if id.is_empty()
+        || id.len() > 1024
+        || !id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-._~".contains(&b))
+    {
+        return Err(Error::bad("invalid identifier"));
+    }
+    Ok(id.to_owned())
+}
+
+async fn operation(State(state): State<Shared>, req: Request<Body>) -> Result<Response, Error> {
+    let permit = state.slots.clone().try_acquire_owned().map_err(|_| {
+        state.metrics.rejected.fetch_add(1, Relaxed);
+        Error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "all operation slots are busy",
+        )
+    })?;
+    let (parts, body) = req.into_parts();
+    let request = tokio::time::timeout(
+        state.upload_timeout,
+        protocol::Request::parse(&parts, body, state.limit),
+    )
+    .await
+    .map_err(|_| Error(StatusCode::REQUEST_TIMEOUT, "request upload timed out"))??;
+    match request.kind {
+        Kind::Query => {
+            let accept = protocol::accept(&parts.headers)?;
+            let id = identifier(header_value(&parts.headers, "x-query-id")?)?;
+            stream::query(state, request, id, accept, permit).await
+        }
+        Kind::Update | Kind::NQuads => {
+            // Reject cross-site HTML form submissions to a local writable service.
+            if let Some(origin) = header_value(&parts.headers, "origin")? {
+                let host = header_value(&parts.headers, "host")?.unwrap_or("");
+                if origin != format!("http://{host}") && origin != format!("https://{host}") {
+                    return Err(Error(
+                        StatusCode::FORBIDDEN,
+                        "cross-origin updates are disabled",
+                    ));
+                }
+            }
+            let id = identifier(header_value(&parts.headers, "idempotency-key")?)?;
+            let mut result = tokio::task::spawn_blocking({
+                let id = id.clone();
+                move || {
+                    let _permit = permit;
+                    let m = &state.metrics;
+                    m.updates.fetch_add(1, Relaxed);
+                    let sparql = (request.kind == Kind::Update)
+                        .then(|| request.sparql())
+                        .transpose()?;
+                    let result = update::commit(
+                        &state.db,
+                        &id,
+                        state.max_update_retries,
+                        &m.retries,
+                        |tx| match sparql {
+                            Some(text) => tx.apply(text),
+                            None => tx.insert_nquads(&request.text),
+                        },
+                    )
+                    .map_err(Error::database);
+                    match &result {
+                        Ok((commit, _)) => {
+                            m.replays.fetch_add(u64::from(commit.replayed), Relaxed);
+                        }
+                        Err(Error(StatusCode::CONFLICT, _)) => {
+                            m.conflicts.fetch_add(1, Relaxed);
+                        }
+                        Err(_) => {
+                            m.errors.fetch_add(1, Relaxed);
+                        }
+                    }
+                    result
+                }
+            })
+            .await
+            .map_err(|_| Error::INTERNAL)?
+            .map(|(c, retries)| {
+                (
+                    StatusCode::NO_CONTENT,
+                    [
+                        ("x-s3graph-version", c.version.to_string()),
+                        ("x-s3graph-replayed", c.replayed.to_string()),
+                        (
+                            "x-s3graph-conflicts",
+                            (u64::from(c.conflicts) + u64::from(retries)).to_string(),
+                        ),
+                        ("x-s3graph-retries", retries.to_string()),
+                    ],
+                )
+                    .into_response()
+            })
+            .unwrap_or_else(IntoResponse::into_response);
+            result
+                .headers_mut()
+                .insert("idempotency-key", id.parse().map_err(|_| Error::INTERNAL)?);
+            Ok(result)
+        }
+    }
+}
+
+async fn cancel(State(state): State<Shared>, Path(id): Path<String>) -> StatusCode {
+    match state.queries.lock().unwrap().get(&id) {
+        Some(query) if query.stop(stream::Stop::Cancelled) => StatusCode::ACCEPTED,
+        _ => StatusCode::NOT_FOUND,
+    }
+}
+
+async fn metrics(State(state): State<Shared>) -> impl IntoResponse {
+    use std::fmt::Write;
+    let m = &state.metrics;
+    let io = state.db.io();
+    let mut text = String::new();
+    for (name, value) in [
+        (
+            "active_operations",
+            (state.capacity - state.slots.available_permits()) as u64,
+        ),
+        ("active_queries", state.queries.lock().unwrap().len() as u64),
+        ("queries_total", m.queries.load(Relaxed)),
+        ("updates_total", m.updates.load(Relaxed)),
+        ("update_retries_total", m.retries.load(Relaxed)),
+        ("update_replays_total", m.replays.load(Relaxed)),
+        ("conflict_responses_total", m.conflicts.load(Relaxed)),
+        ("errors_total", m.errors.load(Relaxed)),
+        ("rejected_total", m.rejected.load(Relaxed)),
+        ("cancelled_queries_total", m.cancelled.load(Relaxed)),
+        ("query_timeouts_total", m.timeouts.load(Relaxed)),
+        ("result_rows_total", m.rows.load(Relaxed)),
+        ("result_bytes_total", m.bytes.load(Relaxed)),
+        ("metadata_cache_hits_total", io.metadata_hits),
+        ("s3_gets_total", io.gets),
+        ("s3_puts_total", io.puts),
+        ("s3_deletes_total", io.deletes),
+        ("cas_conflicts_total", io.conflicts),
+    ] {
+        writeln!(text, "s3graph_{name} {value}").unwrap();
+    }
+    (
+        [(
+            header::CONTENT_TYPE,
+            "text/plain; version=0.0.4; charset=utf-8",
+        )],
+        text,
+    )
+}

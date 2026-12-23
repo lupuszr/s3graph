@@ -1,0 +1,99 @@
+{
+  "queries": {
+    "full": "SELECT ?g ?s ?p ?o WHERE { GRAPH ?g { ?s ?p ?o } }",
+    "name": "SELECT ?g ?s ?name WHERE { GRAPH ?g { ?s <https://schema.org/name> ?name } }",
+    "group": "SELECT ?g (COUNT(*) AS ?n) (SUM(STRLEN(STR(?o))) AS ?chars) WHERE { GRAPH ?g { ?s ?p ?o } } GROUP BY ?g"
+  },
+  "pins": {
+    "base": {
+      "request": "a09169019e04e4f6951a88295d91e7a13975d2695cbf7305b544a97dc3d58770",
+      "size": 105972,
+      "full": "f94f01964c1fe0179e19ec9955be79eb3aa8ff49ba712209d1df4483fc190f1f",
+      "group": "0c62b321da56eb205dc8749c2c064f32c9bf4ce324fd17bf2a8afee6d6296998",
+      "graphs": 1,
+      "rows": 804,
+      "chars": 28316,
+      "answer_bytes": 126016,
+      "name": "d3ca6dc2a1134bccde90eb7dae6c2e4ddccd627a6cec3377045744dc4d010ec5",
+      "bindings": 101
+    },
+    "single": {
+      "request": "5bf0c9284d99c4a9ebc70af072d6b457296a8aaf4fe9895e0199f887c8e1551c",
+      "size": 6920166,
+      "full": "0335f7bfe1929875b0dcdc64037a439a5eefd64468beb9426a57e19ed58019dd",
+      "group": "3370e5fa88fd7bbc776387b19c1a3d56ab2dccc6d902a9dbb404624b5a7149f3",
+      "graphs": 1,
+      "rows": 80400,
+      "chars": 1987628,
+      "answer_bytes": 8930110,
+      "name": "d3ca6dc2a1134bccde90eb7dae6c2e4ddccd627a6cec3377045744dc4d010ec5",
+      "bindings": 101
+    },
+    "split": {
+      "request": "088f5a78a01b1f8890361e8369b639ae938cc7dc8824389fee734170eca9044f",
+      "size": 6924225,
+      "full": "e9c2e80ea6d1be573cb93589cdbd05656d3d2151255ad9236f67b85165f92a83",
+      "group": "836745e5dc113fb7a7d20fb0f544a11298bae16c960070e0217f223d1d9f93b5",
+      "graphs": 100,
+      "rows": 80400,
+      "chars": 1987628,
+      "answer_bytes": 8930110,
+      "name": "6108146496b8904c8c11af9d333be5c07ae95a0b79217dcbb51f4714110df3cb",
+      "bindings": 101
+    },
+    "replicas": {
+      "request": "fa5ff20c426ac0de52fe752014446ddf365acac05d7399638229f71f46b055be",
+      "size": 10595715,
+      "full": "26d1e8d1359a0113c95c9006aa326dd8159c421a3367a988c0d3b33da55f9271",
+      "group": "d3d2472471c80c3156b0430fb37479b508c34ce06b9782a24d5a2d9d99a38ba9",
+      "graphs": 100,
+      "rows": 80400,
+      "chars": 2831600,
+      "answer_bytes": 12601600,
+      "name": "75e2b4165e15ada275a43e5ae9f58565ae852d32d5ce8412972342b744429602",
+      "bindings": 10100
+    },
+    "large": {
+      "request": "a402a3caf822d955ff92e52cbde3e8c3f5c74f775599031442c36e155763e238",
+      "size": 50577085,
+      "full": "0ccba4a836e0df00bdbd4c548ccf35483c551bc0e44304c80803ef3dd98e02ed",
+      "group": "23937b06753a0e36446ca236ea2ee59136e8bb8acdf6eb52707ec5962100bda5",
+      "graphs": 1,
+      "rows": 80400,
+      "chars": 45461499,
+      "answer_bytes": 52587029,
+      "name": "b9ca9cc2c591ff7518eee60cba8b612e62a6e44aa0c5ef4b97966a7e6741f2b3",
+      "bindings": 525
+    }
+  },
+  "cli": [
+    {
+      "case": "q06",
+      "rows": 99566,
+      "sha256": "b1a0611fe17da047a56a4412f4a190f030c6afaf5843d8c9619774f260789bee",
+      "peak": 15433728
+    },
+    {
+      "case": "q14",
+      "rows": 75547,
+      "sha256": "28a206f1b132f65e2e9ef96ab21967b04296f14876c44129f139a454796317f7",
+      "peak": 14139392
+    },
+    {
+      "case": "large",
+      "rows": 80400,
+      "sha256": "0ccba4a836e0df00bdbd4c548ccf35483c551bc0e44304c80803ef3dd98e02ed",
+      "terms": 52587029,
+      "json_bytes": 53806640,
+      "peak": 63143936
+    },
+    {
+      "case": "single",
+      "rows": 80400,
+      "sha256": "0335f7bfe1929875b0dcdc64037a439a5eefd64468beb9426a57e19ed58019dd",
+      "terms": 8930110,
+      "json_bytes": 10144953,
+      "peak": 14548992
+    }
+  ]
+}

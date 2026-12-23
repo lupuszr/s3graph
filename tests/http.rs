@@ -1,0 +1,523 @@
+//! End-to-end checks through the CLI, TCP listener and response body.
+use anyhow::{Result, ensure};
+use reqwest::blocking::{Client, RequestBuilder, Response};
+use serde_json::Value;
+use std::{
+    io::{BufRead, BufReader},
+    process::{Child, Command, Stdio},
+    thread,
+    time::{Duration, Instant},
+};
+use tempfile::TempDir;
+
+struct Server {
+    process: Child,
+    base: String,
+    http: Client,
+    dir: TempDir,
+}
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.process.kill();
+        let _ = self.process.wait();
+    }
+}
+impl Server {
+    fn start(args: &[&str]) -> Result<Self> {
+        let dir = tempfile::tempdir()?;
+        let mut process = Command::new(env!("CARGO_BIN_EXE_s3graph"))
+            .arg("serve")
+            .arg(dir.path())
+            .args(["--bind", "127.0.0.1:0"])
+            .args(args)
+            .stdout(Stdio::piped())
+            .spawn()?;
+        let mut line = String::new();
+        BufReader::new(process.stdout.take().unwrap()).read_line(&mut line)?;
+        let base = line
+            .trim()
+            .strip_prefix("Listening on ")
+            .expect("listener address")
+            .to_owned();
+        let http = Client::builder()
+            .no_proxy()
+            .timeout(Duration::from_secs(30))
+            .build()?;
+        Ok(Self {
+            process,
+            base,
+            http,
+            dir,
+        })
+    }
+    fn get(&self, path: &str) -> RequestBuilder {
+        self.http.get(format!("{}{path}", self.base))
+    }
+    fn post(&self, path: &str, media: &str, body: &str) -> RequestBuilder {
+        self.http
+            .post(format!("{}{path}", self.base))
+            .header("content-type", media)
+            .body(body.to_owned())
+    }
+    fn update(&self, body: &str) -> RequestBuilder {
+        self.post("/update", "application/sparql-update", body)
+    }
+    fn query(&self, body: &str) -> RequestBuilder {
+        self.post("/sparql", "application/sparql-query", body)
+    }
+    fn json(&self, body: &str) -> Result<Value> {
+        Ok(serde_json::from_slice(
+            &self.query(body).send()?.error_for_status()?.bytes()?,
+        )?)
+    }
+    fn metric(&self, name: &str) -> Result<u64> {
+        let key = format!("s3graph_{name} ");
+        let body = self.get("/metrics").send()?.error_for_status()?.text()?;
+        Ok(body
+            .lines()
+            .find_map(|s| s.strip_prefix(&key))
+            .unwrap()
+            .parse()?)
+    }
+    fn await_idle(&self) -> Result<()> {
+        let start = Instant::now();
+        while self.metric("active_operations")? > 0 {
+            ensure!(
+                start.elapsed() < Duration::from_secs(5),
+                "query did not release its slot"
+            );
+            thread::sleep(Duration::from_millis(10));
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn http_protocol_rdf_types_graphs_and_replays() -> Result<()> {
+    let s = Server::start(&[])?;
+    assert_eq!(s.get("/health").send()?.text()?, "ok\n");
+    let add = r#"INSERT DATA { GRAPH <urn:g> { <urn:s> <urn:p> "Ž+%"@sr ; <urn:n> 42 . } }"#;
+    for replay in ["false", "true"] {
+        let r = s
+            .post("/sparql", "application/sparql-update; charset=UTF-8", add)
+            .header("Idempotency-Key", "write-1")
+            .send()?;
+        assert_eq!(r.status(), 204);
+        assert_eq!(r.headers()["x-s3graph-version"], "1");
+        assert_eq!(r.headers()["x-s3graph-replayed"], replay);
+        assert_eq!(r.headers()["idempotency-key"], "write-1");
+    }
+    assert_eq!(
+        s.update("DROP ALL")
+            .header("idempotency-key", "write-1")
+            .send()?
+            .status(),
+        409
+    );
+    let q = "SELECT ?g ?s ?name ?n ?missing WHERE {GRAPH ?g { ?s <urn:p> ?name ; <urn:n> ?n }}";
+    let r = s.json(q)?;
+    let row = &r["results"]["bindings"][0];
+    assert_eq!(row["name"]["xml:lang"], "sr");
+    assert_eq!(row["name"]["value"], "Ž+%");
+    assert_eq!(
+        row["n"]["datatype"],
+        "http://www.w3.org/2001/XMLSchema#integer"
+    );
+    assert_eq!(row["g"]["value"], "urn:g");
+    assert_eq!(row["s"]["type"], "uri");
+    assert!(row.get("missing").is_none());
+    let r = s.get("/query?query=ASK+%7B%3Fs+%3Fp+%3Fo%7D").send()?;
+    assert_eq!(
+        serde_json::from_slice::<Value>(&r.bytes()?)?["boolean"],
+        false
+    );
+    let form = "application/x-www-form-urlencoded";
+    assert_eq!(
+        s.post(
+            "/sparql",
+            form,
+            "update=INSERT+DATA+%7B%3Curn%3Aa%3E+%3Curn%3Ap%3E+%22a%2Bb%22%7D"
+        )
+        .send()?
+        .status(),
+        204
+    );
+    let r = s
+        .post(
+            "/sparql",
+            form,
+            "query=SELECT+%3Fo+WHERE+%7B%3Fs+%3Fp+%3Fo%7D",
+        )
+        .header("accept", "text/csv;q=0.5, text/tab-separated-values")
+        .send()?;
+    assert_eq!(r.text()?, "?o\n\"a+b\"\n");
+    let r = s
+        .query("ASK { ?s ?p ?o }")
+        .header("accept", "application/sparql-results+xml")
+        .send()?;
+    assert!(r.text()?.contains("<boolean>true</boolean>"));
+    let graph = s
+        .query("CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o VALUES ?v {1 2} }")
+        .send()?;
+    assert_eq!(graph.headers()["content-type"], "application/n-triples");
+    assert_eq!(graph.text()?, "<urn:a> <urn:p> \"a+b\" .\n");
+    let modify = "DELETE { ?s <urn:p> ?o } INSERT { ?s <urn:copy> ?o } WHERE { ?s <urn:p> ?o }";
+    assert_eq!(s.update(modify).send()?.status(), 204);
+    assert_eq!(s.json("ASK { <urn:a> <urn:copy> ?o }")?["boolean"], true);
+    assert_eq!(s.json("ASK { <urn:a> <urn:p> ?o }")?["boolean"], false);
+    assert_eq!(s.metric("update_replays_total")?, 1);
+    assert!(s.metric("metadata_cache_hits_total")? > 0);
+    Ok(())
+}
+
+#[test]
+fn nquads_preserve_graph_scope_and_stream_graph_results() -> Result<()> {
+    let s = Server::start(&[])?;
+    let doc = r#"<urn:s> <urn:p> "Ž\n\"ika"@sr .
+<urn:s> <urn:p> "Ž\n\"ika"@sr <urn:g> .
+_:b <urn:id> <urn:one> <urn:g> .
+_:b <urn:id> <urn:two> <urn:h> .
+"#;
+    for replay in ["false", "true"] {
+        let r = s
+            .post("/update", "application/n-quads; charset=utf-8", doc)
+            .header("idempotency-key", "nq")
+            .send()?;
+        assert_eq!(r.status(), 204);
+        assert_eq!(r.headers()["x-s3graph-version"], "1");
+        assert_eq!(r.headers()["x-s3graph-replayed"], replay);
+        assert_eq!(r.headers()["x-s3graph-retries"], "0");
+    }
+    let join = "SELECT ?b WHERE { GRAPH <urn:g> { ?b <urn:id> <urn:one> } GRAPH <urn:h> { ?b <urn:id> <urn:two> } }";
+    assert_eq!(
+        s.json(join)?["results"]["bindings"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(s.post("/sparql", "text/n-quads", doc).send()?.status(), 204);
+    assert_eq!(
+        s.json(join)?["results"]["bindings"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    for (query, accept, mime) in [
+        (
+            "CONSTRUCT { <urn:s> <urn:p> ?o } WHERE { GRAPH <urn:g> { <urn:s> <urn:p> ?o } VALUES ?v { 1 2 } }",
+            "application/n-quads, text/n-quads, text/x-nquads",
+            "application/n-quads",
+        ),
+        ("DESCRIBE <urn:s>", "text/x-nquads", "text/x-nquads"),
+    ] {
+        let r = s
+            .query(query)
+            .header("accept", accept)
+            .send()?
+            .error_for_status()?;
+        assert_eq!(r.headers()["content-type"], mime);
+        let body = r.bytes()?;
+        let quads = oxrdfio::RdfParser::from_format(oxrdfio::RdfFormat::NQuads)
+            .for_slice(&body)
+            .collect::<Result<Vec<_>, _>>()?;
+        assert_eq!(quads.len(), 1);
+        assert_eq!(quads[0].graph_name, oxrdf::GraphName::DefaultGraph);
+        assert_eq!(
+            quads[0].object,
+            oxrdf::Literal::new_language_tagged_literal("Ž\n\"ika", "sr")?.into()
+        );
+    }
+    assert_eq!(
+        s.query(join)
+            .header("accept", "application/n-quads")
+            .send()?
+            .status(),
+        406
+    );
+    assert_eq!(
+        s.post("/query", "application/n-quads", doc)
+            .send()?
+            .status(),
+        400
+    );
+    assert_eq!(
+        s.update("DROP ALL")
+            .header("idempotency-key", "nq")
+            .send()?
+            .status(),
+        409
+    );
+    assert_eq!(s.metric("update_retries_total")?, 0);
+    Ok(())
+}
+
+#[test]
+fn nquads_reject_invalid_documents_atomically() -> Result<()> {
+    let s = Server::start(&[])?;
+    let first = "<urn:s> <urn:p> <urn:o> .\n";
+    for tail in ["bad trailing input", "<urn:s> <urn:p> <urn:o> _:graph ."] {
+        let r = s
+            .post("/sparql", "application/n-quads", &format!("{first}{tail}"))
+            .header("idempotency-key", "doc")
+            .send()?;
+        assert_eq!(r.status(), 400);
+        assert_eq!(s.json("ASK { ?s ?p ?o }")?["boolean"], false);
+    }
+    let r = s
+        .post("/update", "application/n-quads", first)
+        .header("idempotency-key", "doc")
+        .send()?;
+    assert_eq!(r.status(), 204);
+    assert_eq!(r.headers()["x-s3graph-version"], "1");
+    Ok(())
+}
+
+#[test]
+fn invalid_requests_are_atomic_and_limits_are_explicit() -> Result<()> {
+    let s = Server::start(&["--max-request-bytes", "128"])?;
+    for (r, status) in [
+        (s.get("/sparql?update=DROP+ALL"), 405),
+        (s.get("/update"), 405),
+        (s.get("/sparql?query=x&query=y"), 400),
+        (s.get("/sparql?query=%xx"), 400),
+        (s.get("/sparql?query=%ff"), 400),
+        (
+            s.get("/sparql?query=ASK%7B%7D&default-graph-uri=urn:g"),
+            400,
+        ),
+        (s.query("SELECT BAD"), 400),
+        (s.update("INSERT BROKEN"), 400),
+        (s.query("ASK {}").header("accept", "text/plain"), 406),
+        (s.query("ASK {}").header("accept", "*/*;q=0"), 406),
+        (s.post("/sparql", "text/plain", "ASK {}"), 415),
+        (
+            s.post("/query", "application/sparql-update", "DROP ALL"),
+            400,
+        ),
+        (
+            s.update("DROP ALL").header("origin", "https://example.org"),
+            403,
+        ),
+        (s.update(&"x".repeat(129)), 413),
+        (
+            s.update(
+                "INSERT DATA { <urn:a> <urn:p> 1 }; CREATE GRAPH <urn:g>; CREATE GRAPH <urn:g>",
+            ),
+            409,
+        ),
+    ] {
+        assert_eq!(r.send()?.status(), status);
+    }
+    let r = s.query("ASK { ?s ?p ?o }").send()?;
+    assert_eq!(r.headers()["x-s3graph-version"], "0");
+    Ok(())
+}
+
+// A VALUES cross product makes a result much larger than the HTTP buffers.
+// A client can stop reading after the first row while a writer publishes.
+fn slow(s: &Server) -> Result<Response> {
+    let input = format!(
+        "INSERT DATA {{ <urn:a> <urn:p> \"{}\" . }}",
+        "a".repeat(8192)
+    );
+    s.update(&input).send()?.error_for_status()?;
+    let values = (0..4096)
+        .map(|i| i.to_string())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let r = s
+        .query(&format!(
+            "SELECT ?o ?i WHERE {{ ?s <urn:p> ?o VALUES ?i {{ {values} }} }}"
+        ))
+        .header("accept", "text/tab-separated-values")
+        .header("x-query-id", "slow-1")
+        .send()?
+        .error_for_status()?;
+    assert_eq!(r.headers()["x-query-id"], "slow-1");
+    assert_eq!(r.headers()["x-s3graph-version"], "1");
+    Ok(r)
+}
+
+#[test]
+fn stalled_stream_keeps_one_snapshot_across_an_http_commit() -> Result<()> {
+    let s = Server::start(&[])?;
+    let mut body = BufReader::new(slow(&s)?);
+    let mut line = String::new();
+    body.read_line(&mut line)?;
+    assert_eq!(line, "?o\t?i\n");
+    let r = s
+        .update("DELETE WHERE { ?s <urn:p> ?o }")
+        .send()?
+        .error_for_status()?;
+    assert_eq!(r.headers()["x-s3graph-version"], "2");
+    assert_eq!(s.json("ASK { ?s <urn:p> ?o }")?["boolean"], false);
+    let db = s3graph::tx::Database::local(s.dir.path())?;
+    assert!(db.gc(1).is_err());
+    let mut rows = 0;
+    let mut bytes = 0;
+    while {
+        line.clear();
+        body.read_line(&mut line)? > 0
+    } {
+        assert!(line.starts_with("\"aaaa"));
+        bytes += line.len();
+        rows += 1;
+    }
+    assert_eq!(rows, 4096);
+    assert!(bytes > 32 << 20);
+    s.await_idle()?;
+    db.gc(1)?;
+    Ok(())
+}
+
+#[test]
+fn cancellation_and_disconnect_release_blocked_producers() -> Result<()> {
+    let s = Server::start(&["--max-concurrent-requests", "1"])?;
+    let mut stalled = slow(&s)?;
+    assert_eq!(s.query("ASK {}").send()?.status(), 503);
+    assert_eq!(
+        s.http
+            .delete(format!("{}/queries/slow-1", s.base))
+            .send()?
+            .status(),
+        202
+    );
+    s.await_idle()?;
+    assert!(std::io::copy(&mut stalled, &mut std::io::sink()).is_err());
+    assert_eq!(s.metric("cancelled_queries_total")?, 1);
+    assert_eq!(s.query("ASK {}").send()?.status(), 200);
+    let s = Server::start(&[])?;
+    let stalled = slow(&s)?;
+    assert_eq!(
+        s.query("ASK {}")
+            .header("x-query-id", "slow-1")
+            .send()?
+            .status(),
+        409
+    );
+    drop(stalled);
+    s.await_idle()?;
+    assert_eq!(s.metric("cancelled_queries_total")?, 1);
+    Ok(())
+}
+
+#[test]
+fn query_deadline_cancels_before_first_result() -> Result<()> {
+    let s = Server::start(&["--query-timeout-ms", "5"])?;
+    let values = "1 ".repeat(40000);
+    let r = s
+        .query(&format!(
+            "SELECT (COUNT(*) AS ?n) WHERE {{ VALUES ?x {{ {values} }} }}"
+        ))
+        .send()?;
+    assert_eq!(r.status(), 504);
+    s.await_idle()?;
+    assert_eq!(s.metric("query_timeouts_total")?, 1);
+    Ok(())
+}
+
+#[test]
+fn simultaneous_http_writers_publish_distinct_versions() -> Result<()> {
+    let s = Server::start(&["--union"])?;
+    let start = std::sync::Barrier::new(4);
+    let mut versions = thread::scope(|scope| {
+        let handles: Vec<_> = (0..4)
+            .map(|i| {
+                let (s, start) = (&s, &start);
+                scope.spawn(move || -> Result<u64> {
+                    let statement =
+                        format!("INSERT DATA {{ GRAPH <urn:g{i}> {{ <urn:s{i}> <urn:p> {i} }} }}");
+                    start.wait();
+                    let response = s.update(&statement).send()?.error_for_status()?;
+                    Ok(response.headers()["x-s3graph-version"].to_str()?.parse()?)
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|t| t.join().unwrap())
+            .collect::<Result<Vec<_>>>()
+    })?;
+    versions.sort();
+    assert_eq!(versions, [1, 2, 3, 4]);
+    let rows = s.json("SELECT * WHERE { ?s <urn:p> ?i }")?;
+    assert_eq!(rows["results"]["bindings"].as_array().unwrap().len(), 4);
+    Ok(())
+}
+
+#[test]
+fn concurrent_http_increments_observe_every_committed_value() -> Result<()> {
+    let s = Server::start(&[])?;
+    s.update("INSERT DATA { <urn:s> <urn:p> 0 }")
+        .send()?
+        .error_for_status()?;
+    let start = std::sync::Barrier::new(8);
+    let increment = "DELETE { <urn:s> <urn:p> ?n } INSERT { <urn:s> <urn:p> ?next }
+                     WHERE { <urn:s> <urn:p> ?n BIND(?n + 1 AS ?next) }";
+    let mut versions = Vec::new();
+    let mut retries = 0;
+    thread::scope(|scope| -> Result<()> {
+        let handles: Vec<_> = (0..8)
+            .map(|i| {
+                let (s, start) = (&s, &start);
+                scope.spawn(move || {
+                    start.wait();
+                    s.update(increment)
+                        .header("idempotency-key", format!("inc-{i}"))
+                        .send()?
+                        .error_for_status()
+                })
+            })
+            .collect();
+        for handle in handles {
+            let r = handle.join().unwrap()?;
+            assert_eq!(r.status(), 204);
+            let headers = r.headers();
+            assert_eq!(headers["x-s3graph-conflicts"], headers["x-s3graph-retries"]);
+            retries += headers["x-s3graph-retries"].to_str()?.parse::<u64>()?;
+            versions.push(headers["x-s3graph-version"].to_str()?.parse::<u64>()?);
+        }
+        Ok(())
+    })?;
+    versions.sort_unstable();
+    assert_eq!(versions, (2..=9).collect::<Vec<_>>());
+    assert_eq!(s.metric("update_retries_total")?, retries);
+    let replay = s
+        .update(increment)
+        .header("idempotency-key", "inc-1")
+        .send()?;
+    assert_eq!(replay.headers()["x-s3graph-replayed"], "true");
+    let result = s.json("SELECT ?n WHERE { <urn:s> <urn:p> ?n }")?;
+    let rows = result["results"]["bindings"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["n"]["value"], "8");
+    Ok(())
+}
+
+#[test]
+fn direct_post_and_stream_have_no_implicit_small_limits() -> Result<()> {
+    let s = Server::start(&[])?;
+    let update = format!(
+        "#{}\nINSERT DATA {{ <urn:s> <urn:p> 1 }}",
+        "x".repeat(2 << 20)
+    );
+    assert_eq!(s.update(&update).send()?.status(), 204);
+    let values = (0..260)
+        .map(|v| v.to_string())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let query =
+        format!("SELECT ?i ?j WHERE {{ VALUES ?i {{ {values} }} VALUES ?j {{ {values} }} }}");
+    let response = s
+        .query(&query)
+        .header("accept", "text/csv")
+        .send()?
+        .error_for_status()?;
+    let mut lines = BufReader::new(response).lines();
+    assert_eq!(lines.next().unwrap()?, "i,j");
+    let n = lines.try_fold(0, |n, row| row.map(|_| n + 1))?;
+    assert_eq!(n, 67600);
+    Ok(())
+}

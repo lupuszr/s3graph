@@ -35,6 +35,15 @@ printf '%s\n' 'DELETE DATA { <urn:s> <urn:p> 1 }' > work/delete.ru
 to stdout and successful operation I/O counters to stderr. The query result
 also contains its version and reader metrics. The latter cover the data
 scan, while the database counters include metadata and pin traffic.
+The CLI streams the answer inside that JSON object and writes final metrics
+after the last row. A failed query can leave a partial document. Check the
+process exit status before accepting it.
+
+`Snapshot::query_stream(text)` and `PreparedSnapshot::execute_stream()`
+borrow their pinned snapshots until the stream is dropped. Releasing a
+stream stops evaluation. The owner keeps its pin until the owner is
+dropped. For uncommitted data, `tx.query_with(text, |stream| ...)` holds
+the private view for the callback. See [streaming results](README.md#streaming-results).
 
 For S3, set up the [HTTPS client environment](README.md#s3-reads). Use
 `s3graph tx "$PREFIX" --bucket "$BUCKET" update --id seed-1 work/seed.ru`
@@ -179,19 +188,26 @@ control. `clear_metadata_cache()` leaves open views valid.
   graphs in that operation identifies one node. Repeated triples have set
   semantics in each graph. Deleting a triple masks every visible copy.
   Reinsertion creates a fresh part. A DELETE in one graph leaves others alone.
+- `Transaction::insert_nquads(&[u8])` appends a document to the private
+  transaction with one blank node scope per call. It preserves the default
+  and IRI-named graphs. A parse failure aborts the transaction.
 - CREATE registers an empty graph. CLEAR retains its name. DROP removes it.
   DEFAULT, NAMED, ALL and SILENT are supported where applicable. The default
   graph always exists. LOAD, remote graph fetching and blank graph names
-  are unsupported. There is no HTTP update service.
+  are unsupported. The [HTTP server](HTTP.md) uses the same update path.
 - Queries run on a pinned view. Successful writes serialize at replacement
   of the one HEAD, across all graphs in the database. Writers based on an
   older HEAD lose the conditional write, even for changes to unrelated graphs.
-  Only blind INSERT DATA batches can retry automatically. They reuse prepared
+  Blind INSERT DATA and N-Quads batches reuse prepared
   segments, remap graph IDs by IRI and retry against the latest roots,
   giving up at 16 conflicts. A transaction that called `query`, a WHERE
   operation, deletion or compaction returns `tx::Conflict` on stale publication.
   Start a new transaction and reevaluate on the new snapshot. A read through
   a separate snapshot creates no dependency for a later blind append.
+- The [HTTP server](HTTP.md#publication-and-retry) can replay an entire
+  read-dependent request on a fresh snapshot after a confirmed conflict.
+  Explicit Rust transactions and the transaction CLI leave that choice to
+  the caller. Failed attempts may leave unreferenced objects for GC.
 - These guarantees require all clients to use the protocol, atomic local
   rename and working file locks, or strongly consistent GET and LIST with
   atomic conditional PUT. There is no transaction across separate prefixes.
@@ -357,7 +373,8 @@ re-encodes the selected metadata. Reader and writer pins use separate
 Receipts map SHA-256 of the request ID to its original version and intent
 digest. The intent hashes each operation kind followed by the little-endian
 u64 payload length and the payload bytes. Updates use the exact UTF-8 text
-per `apply` call, imports the original pin bytes, restore a u64 target version
+per `apply` call, N-Quads the raw document bytes with a distinct `nquads`
+operation tag, imports the original pin bytes, restore a u64 target version
 and compaction an empty payload. A retry with a committed ID skips mutation and validates the digest
 at commit. A mismatched request fails. Retried interactive transactions
 must resubmit their original writes without repeating intermediate queries.
@@ -492,7 +509,11 @@ pages once and sweeps only previously listed, unreferenced transaction
 keys. Expired versions immediately become inaccessible. The next commit
 trims expired history keys. Packs that contain even one live page survive
 until that page becomes unreachable and another collection runs. On disk
-it needs an exclusive `.tx-readers` lock. On S3 it checks for pins, lists
+it needs an exclusive `.tx-readers` lock. Every local reader or transaction
+has a shared lock. Dropping the final reference to a lease explicitly
+unlocks its file so a transient duplicate descriptor from a concurrent
+process launch cannot prolong the lease. Other leases keep their own locks.
+On S3 it checks for pins, lists
 candidates, conditionally advances the retention fence, then checks pins
 and the fence again before deletion. New writers use fresh names. A race
 can leave the newer retention bound in effect with deletion deferred.
@@ -523,8 +544,10 @@ Removing a live pin can destroy an active snapshot.
   borrow the request text. Prefix expansion, escapes, blank nodes and other
   normalization can require owned terms. A compound request still goes
   through the standard parser, including cross-operation blank-node checks.
+- The N-Quads parser consumes one quad at a time from the buffered input
+  and interns owned term strings into graph-local ID tables.
 - The writer sorts local IDs in memory and stages one RDF segment per
-  nonempty graph in each INSERT DATA operation. It deduplicates within
+  nonempty graph in each INSERT DATA or N-Quads operation. It deduplicates within
   the graph. An operation still allows 250,000 candidate changes before
   deduplication. Serialized terms must be shorter than 65,535 bytes.
   Read-dependent changes and compaction keep a 32 MiB staging target,

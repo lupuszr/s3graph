@@ -179,11 +179,11 @@ of operator. On Q12 changing LLL to HLH reduced calls from 795 to 18.
   Import, inference, opening, JSON output and digest checks are outside
   this timer. OS caches are not flushed. Measurements are single-client
   local disk runs.
-* Q6 and Q14 return 99,566 and 75,547 rows respectively. Both exceed
-  the CLI default ceiling of 65,536. All three s3graph benchmarks set
-  the Rust reader's `Policy::max_select_rows` to 131,072. The 16 MiB
-  answer-content limit, 64 MiB reader page cache, 32 MiB join budget
-  and planner weights are unchanged. No query was truncated or rewritten.
+* Q6 and Q14 return 99,566 and 75,547 rows respectively. This historical
+  series used a 131,072-row override and a 16 MiB answer-content ceiling.
+  The [current CLI](evidence/streaming-read.json) verified both result
+  hashes with default settings after removal of those ceilings. The original
+  series used a 64 MiB reader page cache and 32 MiB join budget. No query was truncated or rewritten.
   The same 256 MiB RSS watchdog and 120-second deadline applied to each
   query worker. Generation and database loading are separate from those
   limits.

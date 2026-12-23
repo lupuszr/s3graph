@@ -69,11 +69,17 @@ pub(super) struct Backend {
 }
 pub(super) struct Lease {
     pub backend: Arc<Backend>,
-    _lock: Option<File>,
+    reader_lock: Option<File>,
     pin: Option<String>,
 }
 impl Drop for Lease {
     fn drop(&mut self) {
+        if let Some(file) = &self.reader_lock {
+            // Release this lease at the last Arc drop, even if a concurrent
+            // child launch still holds a duplicate of the file descriptor.
+            // Other leases lock independent open file descriptions.
+            let _ = file.unlock();
+        }
         if let Some(pin) = self.pin.take() {
             // Failure only postpones reclamation. Never expire an active reader.
             let _ = self.backend.remove(&pin);
@@ -111,14 +117,14 @@ impl Backend {
     pub fn lease(self: &Arc<Self>) -> Result<Arc<Lease>> {
         let mut guard = Lease {
             backend: self.clone(),
-            _lock: None,
+            reader_lock: None,
             pin: None,
         };
         match &self.storage {
             Medium::Disk(dir) => {
                 let file = lock_file(dir, ".tx-readers")?;
                 file.lock_shared()?;
-                guard._lock = Some(file);
+                guard.reader_lock = Some(file);
             }
             Medium::S3(_) => {
                 let pin = unique(PIN);
@@ -359,4 +365,23 @@ impl Backend {
             }
         }
     }
+}
+
+#[cfg(all(test, unix))]
+#[test]
+fn only_live_leases_block_gc_with_duplicate_descriptors() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = super::Database::local(dir.path())?;
+    db.update("base", "INSERT DATA { <urn:s> <urn:p> 1 }")?;
+    let first = db.0.lease()?;
+    // A concurrent process launch can temporarily duplicate the open file.
+    let duplicate = first.reader_lock.as_ref().unwrap().try_clone()?;
+    let second = db.snapshot(None)?;
+    assert!(db.gc(1).is_err());
+    drop(first);
+    assert!(db.gc(1).is_err());
+    drop(second);
+    db.gc(1)?;
+    drop(duplicate);
+    Ok(())
 }

@@ -6,16 +6,12 @@ use std::{env, fs, io, time::Instant};
 fn main() -> Result<()> {
     let mut args = env::args().skip(1).peekable();
     let static_plan = args.next_if(|arg| arg == "--static").is_some();
-    let large = args.next_if(|arg| arg == "--large-results").is_some();
     let queries = args
         .map(fs::read_to_string)
         .collect::<io::Result<Vec<_>>>()?;
     let start = Instant::now();
     let pin = serde_json::from_slice(&fs::read("snapshot/pin.json")?)?;
     let mut reader = Reader::open(Box::new(Local("snapshot".into())), &pin, Default::default())?;
-    if large {
-        reader.policy.max_select_rows = 131_072;
-    }
     if static_plan {
         reader.policy.adaptive_joins = false;
     }

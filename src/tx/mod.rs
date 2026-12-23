@@ -19,7 +19,11 @@ mod wire;
 pub use backend::Io;
 pub(crate) use backend::valid_key;
 
-use crate::{query::Answer, reader::Reader, s3::S3};
+use crate::{
+    query::{Answer, QueryStream},
+    reader::Reader,
+    s3::S3,
+};
 use anyhow::{Context, Result, ensure};
 use backend::{Backend, DATA, HEAD, Lease, Medium, PIN, VERSION, matches_key, sha, unique};
 use manifest::{Head, Manifest, Receipt};
@@ -67,6 +71,10 @@ impl Snapshot {
     pub fn query(&self, text: &str) -> Result<Answer> {
         self.reader.query(text)
     }
+    /// The returned stream borrows this snapshot and its version pin.
+    pub fn query_stream(&self, text: &str) -> Result<QueryStream<'_>> {
+        self.reader.query_stream(text)
+    }
 }
 #[derive(Debug, Serialize)]
 pub struct Commit {
@@ -87,6 +95,43 @@ impl std::fmt::Display for Conflict {
     }
 }
 impl std::error::Error for Conflict {}
+
+/// Stable client errors distinguish invalid requests from storage failures.
+/// Callers can downcast an anyhow error without inspecting its message.
+#[derive(Clone, Copy, Debug)]
+pub enum RequestError {
+    RequestIdMismatch,
+    GraphExists,
+    UnknownGraph,
+    UnsupportedLoad,
+    UnsupportedFrom,
+    InvalidNQuads,
+    BlankGraphName,
+    TermTooLong,
+    TooManyChanges,
+}
+impl std::fmt::Display for RequestError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::RequestIdMismatch => "request ID already committed with different contents",
+            Self::GraphExists => "graph exists",
+            Self::UnknownGraph => "unknown graph",
+            Self::UnsupportedLoad => "LOAD is unsupported",
+            Self::UnsupportedFrom => "FROM is unsupported",
+            Self::InvalidNQuads => "invalid N-Quads",
+            Self::BlankGraphName => "graph names must be IRIs",
+            Self::TermTooLong => "term exceeds dictionary contract",
+            Self::TooManyChanges => {
+                return write!(
+                    f,
+                    "update exceeds {} candidate changes",
+                    update::MAX_CHANGES
+                );
+            }
+        })
+    }
+}
+impl std::error::Error for RequestError {}
 
 impl Database {
     pub fn local(dir: impl AsRef<Path>) -> Result<Self> {
@@ -125,6 +170,10 @@ impl Database {
     /// Drop cross-snapshot metadata buffers without affecting pinned readers.
     pub fn clear_metadata_cache(&self) {
         self.0.cache.lock().unwrap().clear();
+    }
+    /// Read cumulative counters across clones without resetting them.
+    pub fn io(&self) -> Io {
+        *self.0.io.lock().unwrap()
     }
     /// Return totals across all clones and reset them atomically.
     pub fn take_io(&self) -> Io {
@@ -316,6 +365,10 @@ impl Transaction {
     pub fn base_version(&self) -> u64 {
         self.head.version
     }
+    /// Blind appends can reuse staged segments across publication conflicts.
+    pub fn is_append_only(&self) -> bool {
+        self.append_only
+    }
     fn expand(&mut self) -> Result<()> {
         self.state.expand(&self.lease.backend, &mut self.work)
     }
@@ -332,12 +385,23 @@ impl Transaction {
         self.intent.update(bytes);
     }
     pub fn query(&mut self, text: &str) -> Result<Answer> {
+        self.query_with(text, |stream| stream.collect())
+    }
+
+    /// Consume a streaming read of the transaction's private working set.
+    /// The temporary reader and its lease live until the callback returns.
+    pub fn query_with<T>(
+        &mut self,
+        text: &str,
+        consume: impl FnOnce(QueryStream<'_>) -> Result<T>,
+    ) -> Result<T> {
         ensure!(
             !self.failed && !self.replay(),
             "failed or already committed transaction"
         );
         self.append_only = false;
-        self.reader()?.query(text)
+        let reader = self.reader()?;
+        consume(reader.query_stream(text)?)
     }
     /// Apply the whole SPARQL Update request privately. Any failure aborts
     /// the transaction. A replay validates the request digest at commit.
@@ -352,7 +416,7 @@ impl Transaction {
         self.failed = false;
         Ok(())
     }
-    /// Publish once or resolve a retry. Only blind INSERT DATA batches
+    /// Publish once or resolve a retry. Only blind RDF appends
     /// rebase automatically. Downcast the error to [Conflict] for stale work.
     pub fn commit(mut self) -> Result<Commit> {
         ensure!(!self.failed, "transaction is aborted");
@@ -363,10 +427,7 @@ impl Transaction {
             let Some(r) = m.receipts.get(&self.id) else {
                 return Ok(None);
             };
-            ensure!(
-                r.intent == intent,
-                "request ID already committed with different contents"
-            );
+            ensure!(r.intent == intent, RequestError::RequestIdMismatch);
             // A previous writer may have exited between rename and sync.
             if let Medium::Disk(dir) = &backend.storage {
                 File::open(dir)?.sync_all()?;

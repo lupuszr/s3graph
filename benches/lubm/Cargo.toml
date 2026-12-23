@@ -42,3 +42,7 @@ trace = ["s3graph", "oxrdf", "spargebra", "spareval"]
 name = "trace-lubm"
 path = "src/trace.rs"
 required-features = ["trace"]
+
+# Cargo only applies patches from the root of this benchmark workspace.
+[patch.crates-io]
+spargebra = { path = "../../vendor/spargebra-zero-copy-stream" }

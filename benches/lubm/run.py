@@ -57,8 +57,7 @@ def check_input():
 
 
 def worker(engine, queries, trial, series):
-    extra = ["--large-results"] if SCALE == 10 and engine in ("s3graph", "lateral", "hash") else []
-    args = COMMANDS[engine] + extra + [f"queries/{q}.rq" for q in queries]
+    args = COMMANDS[engine] + [f"queries/{q}.rq" for q in queries]
     record = dict(engine=engine, series=series, trial=trial, order=queries, runs=[])
     high = 0
     error = None

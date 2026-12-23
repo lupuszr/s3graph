@@ -35,6 +35,8 @@ fn official_without_optimizations() -> Result<()> {
     run_suite(
         PredicateMode::Frequent,
         Policy {
+            graph_dedup: false,
+            share_terms: false,
             graph_index: false,
             adaptive_joins: false,
             subject_cache: false,
