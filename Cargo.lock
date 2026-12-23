@@ -1527,6 +1527,7 @@ dependencies = [
  "sparesults",
  "spareval",
  "spargebra",
+ "sparopt",
  "tempfile",
  "zstd",
 ]

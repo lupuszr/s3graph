@@ -1,7 +1,10 @@
-//! Exact, catalog-wide predicate postings. Section ordinals follow catalog
+//! Catalog-wide predicate postings. Section ordinals follow catalog
 //! order and survive physical compaction. A local ID never crosses a section.
+use crate::cardinality::Collector;
+pub use crate::cardinality::Frequency;
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, clap::ValueEnum, Serialize, Deserialize)]
@@ -14,8 +17,12 @@ pub enum PredicateMode {
     /// Include every occurrence's section-local dictionary ID.
     Local,
     /// Include IDs only for predicates occurring in four or more sections.
-    #[default]
     Frequent,
+    /// Frequent IDs plus a Bloom filter over rare (section, predicate) pairs.
+    #[default]
+    #[serde(rename = "bloom-v1")]
+    #[value(name = "bloom-v1")]
+    BloomV1,
 }
 const MIN_SECTIONS: usize = 4;
 
@@ -24,28 +31,94 @@ pub struct PredicateIndex {
     pub mode: PredicateMode,
     // Sorted full terms with flat [section] or [section, local ID] lists.
     pub entries: Vec<(String, Vec<u32>)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rare: Option<Bloom>,
+    /// Cost hints only. Never used to rule out a candidate.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub frequencies: BTreeMap<String, Vec<Frequency>>,
 }
 
-pub(crate) struct Postings<'a> {
-    data: &'a [u32],
-    stride: usize,
+/// A versioned, byte-packed filter. The catalog pin covers the entire filter.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Bloom(#[serde(with = "hex_bytes")] Vec<u8>);
+
+mod hex_bytes {
+    use super::Bloom;
+    use serde::{Deserialize, Deserializer, Serializer, de::Error};
+    pub fn serialize<S: Serializer>(b: &[u8], ser: S) -> Result<S::Ok, S::Error> {
+        ser.serialize_str(&hex::encode(b))
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(de: D) -> Result<Vec<u8>, D::Error> {
+        let text = String::deserialize(de)?;
+        if !(16..=2 * Bloom::MAX_BYTES).contains(&text.len()) {
+            return Err(D::Error::custom("invalid Bloom length"));
+        }
+        hex::decode(text).map_err(D::Error::custom)
+    }
+}
+
+impl Bloom {
+    const MAX_BYTES: usize = 1 << 20;
+    fn new(count: usize) -> Self {
+        Self(vec![0; (count * 10).div_ceil(8).max(8)])
+    }
+
+    fn positions(bytes: usize, section: u32, term: &str) -> impl Iterator<Item = usize> {
+        let hash = Sha256::new()
+            .chain_update(section.to_le_bytes())
+            .chain_update(term.as_bytes())
+            .finalize();
+        let start = u64::from_le_bytes(hash[..8].try_into().unwrap());
+        let step = u64::from_le_bytes(hash[8..16].try_into().unwrap()) | 1;
+        (0..7)
+            .map(move |i| (start.wrapping_add(step.wrapping_mul(i)) % (bytes as u64 * 8)) as usize)
+    }
+    fn add(&mut self, section: u32, term: &str) {
+        for bit in Self::positions(self.0.len(), section, term) {
+            self.0[bit / 8] |= 1 << (bit % 8);
+        }
+    }
+    pub fn bytes(&self) -> usize {
+        self.0.len()
+    }
+    fn contains(&self, section: u32, term: &str) -> bool {
+        Self::positions(self.0.len(), section, term)
+            .all(|bit| self.0[bit / 8] & (1 << (bit % 8)) != 0)
+    }
+}
+
+pub(crate) enum Postings<'a> {
+    Exact { data: &'a [u32], stride: usize },
+    Rare(&'a Bloom, &'a str),
 }
 pub(crate) enum Match {
     Absent,
     Lookup,
+    Maybe,
     Local(u32),
 }
 impl Postings<'_> {
     pub fn section(&self, ordinal: usize) -> Match {
         let ordinal = ordinal as u32;
-        if self.stride == 1 {
-            return if self.data.binary_search(&ordinal).is_ok() {
+        let (data, stride) = match self {
+            Self::Rare(filter, term) => {
+                return if filter.contains(ordinal, term) {
+                    Match::Maybe
+                } else {
+                    Match::Absent
+                };
+            }
+            Self::Exact { data, stride } => (*data, *stride),
+        };
+        if stride == 1 {
+            return if data.binary_search(&ordinal).is_ok() {
                 Match::Lookup
             } else {
                 Match::Absent
             };
         }
-        let (pairs, _) = self.data.as_chunks::<2>();
+        let (pairs, _) = data.as_chunks::<2>();
         match pairs.binary_search_by_key(&ordinal, |pair| pair[0]) {
             Ok(i) => Match::Local(pairs[i][1]),
             Err(_) => Match::Absent,
@@ -53,6 +126,13 @@ impl Postings<'_> {
     }
 }
 impl PredicateIndex {
+    /// False proves absence. A missing partial posting is always a candidate.
+    pub fn may_contain(&self, term: &str, section: u32) -> bool {
+        !matches!(
+            self.lookup(term).map(|p| p.section(section as usize)),
+            Some(Match::Absent)
+        )
+    }
     fn stride(&self) -> usize {
         if self.mode == PredicateMode::Presence {
             1
@@ -63,9 +143,33 @@ impl PredicateIndex {
     pub(crate) fn validate(&self, sections: usize) -> Result<()> {
         ensure!(sections <= u32::MAX as usize, "too many sections");
         ensure!(
-            self.mode != PredicateMode::Off && !self.entries.is_empty(),
+            self.mode != PredicateMode::Off && (!self.entries.is_empty() || self.rare.is_some()),
             "empty predicate table"
         );
+        ensure!(
+            (self.mode == PredicateMode::BloomV1) == self.rare.is_some(),
+            "wrong Bloom mode"
+        );
+        if let Some(bits) = &self.rare {
+            ensure!(
+                (8..=Bloom::MAX_BYTES).contains(&bits.bytes()),
+                "invalid Bloom length"
+            );
+        }
+        for (key, records) in &self.frequencies {
+            ensure!(key.starts_with('<') && key.ends_with('>') && !records.is_empty());
+            ensure!(records.windows(2).all(|r| r[0].0 < r[1].0));
+            for &Frequency(i, n, subjects, objects, bytes) in records {
+                ensure!(
+                    (i as usize) < sections
+                        && n > 0
+                        && bytes > 0
+                        && (1..=n).contains(&subjects)
+                        && (1..=n).contains(&objects),
+                    "invalid predicate frequencies"
+                );
+            }
+        }
         let mut prev = None;
         for (term, list) in &self.entries {
             ensure!(
@@ -91,16 +195,19 @@ impl PredicateIndex {
         }
         Ok(())
     }
-    pub(crate) fn lookup(&self, term: &str) -> Option<Postings<'_>> {
+    pub(crate) fn lookup<'a>(&'a self, term: &'a str) -> Option<Postings<'a>> {
         let data = match self
             .entries
             .binary_search_by(|(key, _)| key.as_str().cmp(term))
         {
             Ok(i) => self.entries[i].1.as_slice(),
             Err(_) if self.mode == PredicateMode::Frequent => return None,
+            Err(_) if self.mode == PredicateMode::BloomV1 => {
+                return Some(Postings::Rare(self.rare.as_ref()?, term));
+            }
             Err(_) => &[],
         };
-        Some(Postings {
+        Some(Postings::Exact {
             data,
             stride: self.stride(),
         })
@@ -116,6 +223,7 @@ pub struct PredicateBuilder {
     ids: Vec<u32>,
     section: u32,
     budget: usize,
+    pub(crate) collector: Collector,
 }
 impl PredicateBuilder {
     pub fn new(mode: PredicateMode) -> Self {
@@ -125,11 +233,13 @@ impl PredicateBuilder {
             ids: vec![],
             section: 0,
             budget: 8 << 20,
+            collector: Collector::new(mode != PredicateMode::Off),
         }
     }
     fn reserve(&mut self, n: usize) -> bool {
         if n > self.budget {
             self.mode = PredicateMode::Off;
+            self.collector = Collector::new(false);
             self.entries.clear();
             self.ids.clear();
             return false;
@@ -168,6 +278,7 @@ impl PredicateBuilder {
                 }
                 self.entries.entry(term.clone()).or_default()
             };
+            self.collector.record(self.section, id, term);
             list.push(self.section);
             if self.mode != PredicateMode::Presence {
                 list.push(id)
@@ -180,6 +291,7 @@ impl PredicateBuilder {
             "predicate ID out of bounds"
         );
         self.ids.clear();
+        self.collector.next_section();
         self.section = self
             .section
             .checked_add(1)
@@ -192,17 +304,35 @@ impl PredicateBuilder {
             self.section as usize == sections && self.ids.is_empty(),
             "incomplete predicate coverage"
         );
-        let entries: Vec<_> = self
-            .entries
-            .into_iter()
-            .filter(|(_, list)| {
-                self.mode != PredicateMode::Frequent || list.len() / 2 >= MIN_SECTIONS
-            })
-            .collect();
-        catalog.predicate_index = (!entries.is_empty()).then_some(PredicateIndex {
-            mode: self.mode,
-            entries,
+        let partial = matches!(self.mode, PredicateMode::Frequent | PredicateMode::BloomV1);
+        let mut rare = (self.mode == PredicateMode::BloomV1).then(|| {
+            Bloom::new(
+                self.entries
+                    .values()
+                    .filter(|v| v.len() / 2 < MIN_SECTIONS)
+                    .map(|v| v.len() / 2)
+                    .sum(),
+            )
         });
+        let mut entries = Vec::new();
+        for (term, list) in self.entries {
+            if partial && list.len() / 2 < MIN_SECTIONS {
+                if let Some(filter) = &mut rare {
+                    for pair in list.chunks_exact(2) {
+                        filter.add(pair[0], &term);
+                    }
+                }
+            } else {
+                entries.push((term, list));
+            }
+        }
+        catalog.predicate_index =
+            (!entries.is_empty() || rare.is_some()).then_some(PredicateIndex {
+                mode: self.mode,
+                entries,
+                rare,
+                frequencies: self.collector.done,
+            });
         Ok(())
     }
 }

@@ -890,3 +890,318 @@ fn cli_frame_default_preserves_raw_and_legacy_builds() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn subject_ranges_are_scoped_and_never_cache_a_partial_leaf() -> Result<()> {
+    let data =
+        "<urn:s> <urn:a> <urn:one> .\n<urn:s> <urn:b> <urn:two> .\n<urn:s> <urn:b> <urn:three> .";
+    let t = dataset(
+        &[
+            ("urn:g", data),
+            (
+                "urn:g",
+                "<urn:a> <urn:x> <urn:a> .\n<urn:s> <urn:b> <urn:four> .",
+            ),
+            ("urn:h", "<urn:s> <urn:b> <urn:five> ."),
+        ],
+        Options::default(),
+    )?;
+    let policy = Policy::default();
+    let rd = open(&t, policy)?;
+    let query = "SELECT ?v WHERE { GRAPH <urn:g> { <urn:s> <urn:b> ?v } }";
+    let expected = rows(&rd, query)?;
+    assert_eq!(expected.len(), 3);
+    rd.query("SELECT ?v WHERE { GRAPH <urn:h> { <urn:s> <urn:b> ?v } }")?;
+    assert_eq!(rows(&rd, query)?, expected);
+    assert!(rd.metrics().subject_hits >= 2);
+    assert_eq!(rd.metrics().copied, 0);
+    let large = (0..ROWS + 20)
+        .map(|i| format!("<urn:s> <urn:b> <urn:z{i:05}> .\n"))
+        .collect::<String>();
+    let t = dataset(&[("urn:g", large.as_str())], Options::default())?;
+    let rd = open(&t, policy)?;
+    for _ in 0..2 {
+        assert_eq!(rows(&rd, query)?.len(), ROWS + 20);
+    }
+    assert_eq!(rd.metrics().subject_hits, 0);
+    assert_eq!(rd.metrics().subject_ranges, 0);
+    Ok(())
+}
+
+#[test]
+fn graph_directory_matches_scan_for_split_and_interleaved_graphs() -> Result<()> {
+    let nt = "<urn:s> <urn:p> <urn:o> .";
+    let tmp = dataset(
+        &[
+            ("urn:z", nt),
+            ("", nt),
+            ("urn:a", nt),
+            ("urn:z", "<urn:s> <urn:q> <urn:x> ."),
+            ("urn:b", nt),
+            ("urn:empty", ""),
+            ("urn:z", nt),
+        ],
+        Options::default(),
+    )?;
+    let packed = tmp.path().join("packed");
+    s3graph::compact::compact(&tmp.path().join("store"), &packed, u64::MAX)?;
+    for path in [tmp.path().join("store"), packed] {
+        let mut base = open_snapshot(
+            &path,
+            Policy {
+                graph_index: false,
+                subject_cache: false,
+                prune_optional: false,
+                ..Policy::default()
+            },
+        )?;
+        let mut rd = open_snapshot(&path, Policy::default())?;
+        let fixed = "SELECT ?p WHERE { GRAPH <urn:z> { <urn:s> ?p ?o } }";
+        assert_eq!(rows(&rd, fixed)?, rows(&base, fixed)?);
+        assert_eq!(rd.metrics().segment_checks, 3);
+        assert_eq!(base.metrics().segment_checks, 6);
+        for query in [
+            "SELECT ?g WHERE { GRAPH ?g {} }",
+            "SELECT ?g ?v WHERE { GRAPH ?g { ?s <urn:p> ?o OPTIONAL { ?s <urn:q> ?v } } }",
+            "SELECT ?g ?v WHERE { VALUES ?g { <urn:z> <urn:absent> <urn:z> <urn:a> } GRAPH ?g { ?s <urn:p> ?o OPTIONAL { ?s <urn:q> ?v } } }",
+            "SELECT * WHERE { GRAPH <urn:absent> { ?s ?p ?o } }",
+            "SELECT * WHERE { ?s ?p ?o }",
+        ] {
+            assert_eq!(rows(&rd, query)?, rows(&base, query)?, "{query}");
+        }
+        rd.policy.union = true;
+        base.policy.union = true;
+        let q = "SELECT ?s ?v WHERE { ?s <urn:p> ?o OPTIONAL { ?s <urn:q> ?v } }";
+        assert_eq!(rows(&rd, q)?, rows(&base, q)?);
+    }
+    Ok(())
+}
+
+#[test]
+fn cli_defaults_use_bloom_graph_routing_subject_ranges_and_pruning() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let input = tmp.path().join("data.nt");
+    fs::write(
+        &input,
+        "<urn:s> <urn:a> <urn:x> .\n<urn:s> <urn:b> <urn:y> .\n",
+    )?;
+    let dir = tmp.path().join("store");
+    let cli = || std::process::Command::new(env!("CARGO_BIN_EXE_s3graph"));
+    let build = cli()
+        .arg("build")
+        .arg(&dir)
+        .arg(format!("urn:g={}", input.display()))
+        .arg(format!("urn:h={}", input.display()))
+        .output()?;
+    ensure!(
+        build.status.success(),
+        "{}",
+        String::from_utf8_lossy(&build.stderr)
+    );
+    let rd = open_snapshot(&dir, Policy::default())?;
+    let index = rd.catalog.predicate_index.as_ref().unwrap();
+    assert_eq!(index.mode, s3graph::predicates::PredicateMode::BloomV1);
+    assert!(index.rare.is_some());
+
+    let file = tmp.path().join("query.rq");
+    fs::write(
+        &file,
+        "SELECT ?x ?y ?z WHERE { GRAPH <urn:g> {
+        <urn:s> <urn:a> ?x . <urn:s> <urn:b> ?y .
+        OPTIONAL { <urn:s> <urn:missing> ?z }
+    } }",
+    )?;
+    let query = cli().arg("query").arg(&dir).arg(file).output()?;
+    ensure!(
+        query.status.success(),
+        "{}",
+        String::from_utf8_lossy(&query.stderr)
+    );
+    let answer: serde_json::Value = serde_json::from_slice(&query.stdout)?;
+    assert_eq!(
+        answer["Select"]["rows"],
+        serde_json::json!([["<urn:x>", "<urn:y>", null]])
+    );
+    let io: serde_json::Value = serde_json::from_slice(&query.stderr)?;
+    assert_eq!(io["calls"], 2);
+    assert_eq!(io["segment_checks"], 2);
+    assert_eq!(io["optionals_removed"], 1);
+    assert_eq!(io["subject_hits"], 1);
+    assert_eq!(io["copied"], 0);
+    Ok(())
+}
+
+#[test]
+fn predicate_frequencies_count_distinct_terms_across_boundaries() -> Result<()> {
+    // The same (s,p) spans two SPO pages. The shared object also crosses POS pages.
+    let mut nt = String::new();
+    for i in 0..ROWS + 7 {
+        nt.push_str(&format!(
+            "<urn:a> <urn:p> <urn:id{i}> .\n<urn:id{i}> <urn:p> <urn:z> .\n"
+        ));
+    }
+    let tmp = dataset(&[("", &nt)], Options::default())?;
+    let rd = open(&tmp, Policy::default())?;
+    let freq = &rd.catalog.predicate_index.as_ref().unwrap().frequencies["<urn:p>"];
+    assert_eq!(freq.len(), 1);
+    let s3graph::predicates::Frequency(section, n, subjects, objects, bytes) = freq[0];
+    assert_eq!(section, 0);
+    assert_eq!(n as usize, 2 * (ROWS + 7));
+    assert_eq!((subjects as usize, objects as usize), (ROWS + 8, ROWS + 8));
+    let s = &rd.catalog.segments[0].sections[0];
+    let view = rd.section(0, s);
+    let pos = view.leaves(1, [0; 3], [u32::MAX; 3])?;
+    assert_eq!(
+        bytes,
+        pos.iter().map(|leaf| u64::from(leaf.pin.1)).sum::<u64>()
+    );
+    let mut bad = rd.catalog.clone();
+    bad.predicate_index
+        .as_mut()
+        .unwrap()
+        .frequencies
+        .get_mut("<urn:p>")
+        .unwrap()[0]
+        .2 = 0;
+    assert!(writer::save(tmp.path(), &bad, Default::default()).is_err());
+    Ok(())
+}
+
+#[cfg(feature = "lateral")]
+#[test]
+fn adaptive_joins_keep_bags_keys_graphs_and_fallbacks() -> Result<()> {
+    let mut nt = String::new();
+    for i in 0..3200 {
+        nt.push_str(&format!("<urn:v{i}> <urn:large> \"{i}\"@en .\n"));
+    }
+    for i in 0..64 {
+        nt.push_str(&format!("<urn:s{i}> <urn:class> <urn:t> .\n<urn:s{i}> <urn:p> <urn:v{i}> .\n<urn:s{i}> <urn:p> <urn:v{}> .\n<urn:s{i}> <urn:q> <urn:v{i}> .\n",i+1));
+    }
+    let extra = "<urn:s0> <urn:p> <urn:v1> .\n<urn:s1> <urn:q> <urn:v2> .\n<urn:s2> <urn:q> _:d .";
+    let tmp = dataset(
+        &[
+            ("urn:g", &nt),
+            ("urn:g", extra),
+            ("urn:h", "<urn:s0> <urn:p> <urn:v9> ."),
+        ],
+        Options::default(),
+    )?;
+    let mut rd = open(&tmp, Policy::default())?;
+    let mut reference = open(
+        &tmp,
+        Policy {
+            adaptive_joins: false,
+            ..Default::default()
+        },
+    )?;
+    let body = "?s <urn:class> <urn:t> . ?s <urn:p> ?v . ?v <urn:large> ?label";
+    let mixed = format!("SELECT ?s ?missing WHERE {{ GRAPH <urn:g> {{ {body} }} }}");
+    let got = rows(&rd, &mixed)?;
+    assert_eq!(got, rows(&reference, &mixed)?);
+    assert_eq!(got.len(), 128);
+    rd.policy.max_select_rows = 127;
+    assert!(
+        rd.query(&mixed)
+            .unwrap_err()
+            .to_string()
+            .contains("answer budget")
+    );
+    rd.policy.max_select_rows = 128;
+    rd.replay();
+    assert_eq!(rows(&rd, &mixed)?, got);
+    rd.policy.max_select_rows = Policy::default().max_select_rows;
+    assert_eq!(got[0], got[1]);
+    assert_eq!(got[0][1], None);
+    let metrics = rd.metrics();
+    assert_eq!(
+        metrics.joins.iter().map(|j| j.strategy).collect::<Vec<_>>(),
+        ["hash", "lateral"]
+    );
+    assert_eq!(metrics.joins[0].left_rows, 64);
+    assert_eq!(metrics.joins[1].left_rows, 128);
+    for q in [
+        "SELECT ?s ?v WHERE { GRAPH <urn:g> { ?s <urn:p> ?v . ?s <urn:q> ?v } }",
+        "SELECT ?s ?v WHERE { GRAPH <urn:g> { ?s <urn:p> ?t . ?s <urn:q> ?v } }",
+        "SELECT ?s WHERE { GRAPH <urn:g> { ?s <urn:class> <urn:t> . ?s <urn:absent> ?v } }",
+    ] {
+        rd.replay();
+        assert_eq!(rows(&rd, q)?, rows(&reference, q)?);
+        assert!(!rd.metrics().joins.is_empty());
+    }
+    for q in [
+        "SELECT ?s WHERE { GRAPH ?g { ?s <urn:p> ?v . ?s <urn:q> ?v } }",
+        "SELECT ?s WHERE { GRAPH <urn:g> { ?s <urn:p> ?v . ?s <urn:q> ?s } }",
+        "SELECT ?s WHERE { GRAPH <urn:g> { ?s <urn:p> ?v OPTIONAL { ?s <urn:q> ?v } } }",
+        "SELECT ?s WHERE { GRAPH <urn:g> { ?s <urn:p> ?v . ?s <urn:q> ?v } } LIMIT 1",
+    ] {
+        rd.replay();
+        assert_eq!(rows(&rd, q)?, rows(&reference, q)?);
+        assert!(rd.metrics().joins.is_empty());
+    }
+    let union = format!("SELECT ?s ?v ?label WHERE {{ {body} }}");
+    assert!(rows(&rd, &union)?.is_empty());
+    rd.policy.union = true;
+    reference.policy.union = true;
+    let expected = rows(&reference, &union)?;
+    assert_eq!(expected.len(), 129);
+    assert_eq!(rows(&rd, &union)?, expected);
+    rd.catalog
+        .predicate_index
+        .as_mut()
+        .unwrap()
+        .frequencies
+        .remove("<urn:p>");
+    assert_eq!(rows(&rd, &union)?, expected);
+    rd.catalog
+        .predicate_index
+        .as_mut()
+        .unwrap()
+        .frequencies
+        .clear();
+    rd.replay();
+    assert_eq!(rows(&rd, &union)?, expected);
+    assert!(rd.metrics().joins.is_empty());
+    Ok(())
+}
+
+#[test]
+fn subject_descriptors_keep_several_subjects_in_one_section() -> Result<()> {
+    let tmp = dataset(
+        &[("", "<urn:a> <urn:p> <urn:x> .\n<urn:b> <urn:p> <urn:y> .")],
+        Options::default(),
+    )?;
+    let mut rd = open(&tmp, Policy::default())?;
+    let query = |s| format!("SELECT ?x WHERE {{ <urn:{s}> <urn:p> ?x }}");
+    let a = rows(&rd, &query("a"))?;
+    let b = rows(&rd, &query("b"))?;
+    rd.replay();
+    assert_ne!(a, b);
+    assert_eq!(rows(&rd, &query("a"))?, a);
+    assert_eq!(rows(&rd, &query("b"))?, b);
+    assert_eq!(rd.metrics().subject_hits, 2);
+    Ok(())
+}
+
+#[test]
+fn select_budget_is_per_answer_and_never_truncates() -> Result<()> {
+    let tmp = dataset(
+        &[("", "<urn:a> <urn:p> <urn:x> .\n<urn:b> <urn:p> <urn:y> .")],
+        Options::default(),
+    )?;
+    let mut reader = open(&tmp, Policy::default())?;
+    assert_eq!(reader.policy.max_select_rows, 65_536);
+    let q = "SELECT ?s WHERE { ?s <urn:p> ?v }";
+    reader.policy.max_select_rows = 1;
+    assert!(
+        reader
+            .query(q)
+            .unwrap_err()
+            .to_string()
+            .contains("answer budget")
+    );
+    reader.policy.max_select_rows = 2;
+    for _ in 0..2 {
+        assert_eq!(rows(&reader, q)?.len(), 2);
+    }
+    Ok(())
+}

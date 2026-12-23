@@ -1,13 +1,12 @@
 # Bound predicate lookup on 544 DKG snapshots
 
-The default **frequent** index stores section-local IDs for 45 predicates.
+The **frequent** index in this experiment stores section-local IDs for 45 predicates.
 It reduced the variable query's cold MinIO GET count from 648 to 322
 and the response payload by 88.9%. The compressed catalog grew by 13,692
 bytes. No data object changed. The full presence table had the lowest
 cold MinIO median in this run. Its timing range overlaps the other indexed
-variants. We selected frequent for the small catalog, few requests and
-low local opening cost. A workload centered on rare predicates may benefit
-from the complete local index instead.
+variants. The [current writer](OPTIONAL.md) adds a Bloom filter for rare predicates
+to those exact entries.
 
 [All 80 pairs](evidence/predicate-pairs.jsonl) · [Sizes](evidence/predicate-storage.jsonl)
 · [Verification](evidence/predicate-checks.json) · [Run instructions](benches/README.md#predicate-index-comparison)

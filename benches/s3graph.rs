@@ -58,10 +58,14 @@ enum Command {
         out: PathBuf,
     },
     PredicateBuild {
+        #[arg(long)]
+        joins: bool,
         source: PathBuf,
         out: PathBuf,
     },
     PredicateStorage {
+        #[arg(long)]
+        joins: bool,
         base: PathBuf,
     },
     Prefixes {
@@ -123,8 +127,10 @@ fn main() -> Result<()> {
             cache_mib,
         } => return frames::trace(&base, &query, cache_mib),
         Command::FrameBuild { source, out } => return frames::build(&source, &out),
-        Command::PredicateBuild { source, out } => return predicates::build(&source, &out),
-        Command::PredicateStorage { base } => return predicates::storage(&base),
+        Command::PredicateBuild { source, out, joins } => {
+            return predicates::build(&source, &out, joins);
+        }
+        Command::PredicateStorage { base, joins } => return predicates::storage(&base, joins),
         Command::Prefixes { dir, map } => return prefixes::run(&dir, &map),
         Command::Criterion { dir } => return micro(&dir),
         Command::Stage { dir } => return minio::stage(&dir, false),

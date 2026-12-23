@@ -1,0 +1,162 @@
+{
+  "matrix-minio-bloom": {
+    "cleanup": {
+      "deleted": 545,
+      "remaining": 0
+    },
+    "stage": {
+      "bytes": 26034788,
+      "staged": 545
+    }
+  },
+  "matrix-minio-frequent": {
+    "cleanup": {
+      "deleted": 545,
+      "remaining": 0
+    },
+    "stage": {
+      "bytes": 26006132,
+      "staged": 545
+    }
+  },
+  "matrix-minio-local": {
+    "cleanup": {
+      "deleted": 545,
+      "remaining": 0
+    },
+    "stage": {
+      "bytes": 26103851,
+      "staged": 545
+    }
+  },
+  "matrix-minio-presence": {
+    "cleanup": {
+      "deleted": 545,
+      "remaining": 0
+    },
+    "stage": {
+      "bytes": 26034924,
+      "staged": 545
+    }
+  },
+  "matrix-rustfs-bloom": {
+    "cleanup": {
+      "deleted": 545,
+      "remaining": 0
+    },
+    "stage": {
+      "bytes": 26034788,
+      "staged": 545
+    }
+  },
+  "matrix-rustfs-frequent": {
+    "cleanup": {
+      "deleted": 545,
+      "remaining": 0
+    },
+    "stage": {
+      "bytes": 26006132,
+      "staged": 545
+    }
+  },
+  "matrix-rustfs-local": {
+    "cleanup": {
+      "deleted": 545,
+      "remaining": 0
+    },
+    "stage": {
+      "bytes": 26103851,
+      "staged": 545
+    }
+  },
+  "matrix-rustfs-presence": {
+    "cleanup": {
+      "deleted": 545,
+      "remaining": 0
+    },
+    "stage": {
+      "bytes": 26034924,
+      "staged": 545
+    }
+  },
+  "rare-minio-bloom": {
+    "cleanup": {
+      "deleted": 545,
+      "remaining": 0
+    },
+    "stage": {
+      "bytes": 26034788,
+      "staged": 545
+    }
+  },
+  "rare-minio-frequent": {
+    "cleanup": {
+      "deleted": 545,
+      "remaining": 0
+    },
+    "stage": {
+      "bytes": 26006132,
+      "staged": 545
+    }
+  },
+  "rare-minio-local": {
+    "cleanup": {
+      "deleted": 545,
+      "remaining": 0
+    },
+    "stage": {
+      "bytes": 26103851,
+      "staged": 545
+    }
+  },
+  "rare-minio-presence": {
+    "cleanup": {
+      "deleted": 545,
+      "remaining": 0
+    },
+    "stage": {
+      "bytes": 26034924,
+      "staged": 545
+    }
+  },
+  "rare-rustfs-bloom": {
+    "cleanup": {
+      "deleted": 545,
+      "remaining": 0
+    },
+    "stage": {
+      "bytes": 26034788,
+      "staged": 545
+    }
+  },
+  "rare-rustfs-frequent": {
+    "cleanup": {
+      "deleted": 545,
+      "remaining": 0
+    },
+    "stage": {
+      "bytes": 26006132,
+      "staged": 545
+    }
+  },
+  "rare-rustfs-local": {
+    "cleanup": {
+      "deleted": 545,
+      "remaining": 0
+    },
+    "stage": {
+      "bytes": 26103851,
+      "staged": 545
+    }
+  },
+  "rare-rustfs-presence": {
+    "cleanup": {
+      "deleted": 545,
+      "remaining": 0
+    },
+    "stage": {
+      "bytes": 26034924,
+      "staged": 545
+    }
+  }
+}

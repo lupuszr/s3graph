@@ -49,7 +49,7 @@ enum Command {
     /// Import one or more default or named documents (IRI=path).
     Build {
         out: PathBuf,
-        /// Add exact predicate postings to the catalog.
+        /// Choose how the catalog indexes predicates.
         #[arg(long,value_enum,default_value_t=s3graph::predicates::PredicateMode::default())]
         predicate_index: s3graph::predicates::PredicateMode,
         #[arg(required = true)]

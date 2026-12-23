@@ -1,8 +1,9 @@
 use anyhow::{Result, ensure};
 use oxrdfio::{RdfFormat, RdfParser};
 use s3graph::{
+    predicates::PredicateMode,
     prepare::{digest, prepare, prepare_with},
-    writer::{Options, Sizes, from_prepared},
+    writer::{Options, Sizes, from_prepared_with_index},
 };
 use std::{
     fs,
@@ -83,5 +84,10 @@ pub fn reference(inputs: &Path, out: &Path) -> Result<()> {
 }
 pub fn real(src: &Path, out: &Path, opts: Options) -> Result<Sizes> {
     let dirs = REAL.map(|(name, _, g)| (src.join(name), g));
-    from_prepared(dirs.iter().map(|(p, g)| (p.as_path(), *g)), out, opts)
+    from_prepared_with_index(
+        dirs.iter().map(|(p, g)| (p.as_path(), *g)),
+        out,
+        opts,
+        PredicateMode::Frequent,
+    )
 }

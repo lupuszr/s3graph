@@ -20,7 +20,7 @@ bytes of `catalog.z`. Its payload is UTF-8 JSON.
 | alignment | 1 for compact, 8 for aligning each stored page start with 0–7 zero bytes |
 | graphs | Array of distinct named graph IRIs, without angle brackets |
 | objects | V2 array of physical lengths in bytes, in object ID order. Omitted for an empty snapshot and absent in v1 |
-| predicate_index | Optional exact predicate postings shared across all sections in either catalog version |
+| predicate_index | Optional predicate postings and, in bloom-v1 mode, a filter shared by all sections |
 | segments | Array in logical segment order. V1 uses the segment index as the object ID |
 
 Each segment has `graph_id` (null for default or a zero-based graph index),
@@ -37,8 +37,8 @@ IRI in every dictionary it opens against the selected catalog graph.
 
 `predicate_index` has a `mode` and an `entries` array. An entry is
 `[serialized_predicate, list]`. Keys are complete angle-bracketed IRIs in
-strict UTF-8 byte order. Entries and lists are nonempty. The section ordinal
-is zero based across the entire catalog, traversing segments in order and
+strict UTF-8 byte order. Posting lists are nonempty. Only the default
+`bloom-v1` mode allows zero exact entries. The section ordinal is zero based across the entire catalog, traversing segments in order and
 then each segment's sections in order. It is independent of the physical
 object ID and graph ID. Compaction preserves these ordinals.
 
@@ -47,6 +47,7 @@ object ID and graph ID. Compaction preserves these ordinals.
 | `presence` | `[section, section, ...]` | No matches |
 | `local` | `[section, local_id, section, local_id, ...]` | No matches |
 | `frequent` | Same pairs for keys present in at least four sections | Fall back to ordinary lookup |
+| `bloom-v1` | Same exact pairs as frequent | Probe the rare filter for the candidate section |
 
 For example, `["<urn:p>",[0,19,3,6]]` in local mode assigns predicate
 IDs 19 and 6 in sections 0 and 3 respectively. An indexed key always
@@ -64,7 +65,52 @@ distinct predicate. This is an accounting heuristic. If exhausted, the
 writer drops the **entire** optional index. A missing table always permits
 the original lookup path, as does a missing key in frequent mode.
 The table lives inside the checked zlib catalog and needs no extra GET,
-per-row bytes or padding. Readers unaware of this optional field can ignore it.
+per-row bytes or padding.
+
+### Join statistics
+
+The optional JSON object `predicate_index.frequencies` maps serialized
+predicate IRIs to arrays of records in strictly increasing section order.
+Each record is `[section, triples, subjects, objects, pos_bytes]`. The
+section ordinal fits u32. The other four fields are positive u64 counts.
+Subjects and objects are distinct local terms for this predicate, each
+at most the triple count. POS bytes are the sum of stored leaf payload
+lengths covering the predicate. A shared leaf contributes once to each
+predicate it contains. Adding these values across keys can double count
+bytes. The structure is inside the existing zlib stream and covered by
+the catalog pin. Index and dictionary bytes, offsets and padding are unchanged.
+
+The writer collects these hints for sections larger than one leaf
+(2,730 rows). Adjacent (subject, predicate) pairs in SPO and (predicate,
+object) pairs in POS are counted across leaf boundaries during encoding.
+The writer charges a separate 2 MiB budget, 192 bytes per tracked
+section and predicate pair plus the serialized key length when saved.
+A partial collection is allowed. Missing statistics never exclude a
+section. The planner uses the section's total triple count as a conservative
+scan estimate for missing keys. If the entire table is missing or empty,
+the reader uses the general evaluator. Only the predicate postings and
+the Bloom test described here can prove predicate absence in the index.
+
+### Rare predicate Bloom filter
+
+Only `bloom-v1` includes the required `predicate_index.rare` field. This
+is a lowercase hex string of packed bytes inside the pinned JSON. The
+writer inserts every (section ordinal, predicate) pair omitted from the
+exact list. For N such pairs the array length is `max(8, ceil(10*N/8))`
+bytes. The reader accepts 8 bytes through 1 MiB. A catalog may have only
+rare predicates, or a zero-filled filter if all keys are frequent.
+
+Each insertion computes SHA-256 over the section ordinal as a little-endian
+u32 followed immediately by the angle-bracketed predicate in UTF-8. Read
+digest bytes 0–7 as little-endian u64 A and 8–15 as little-endian u64 B.
+Set B's low bit. For i from 0 through 6 the bit position is
+`((A + i * B) mod 2^64) mod (8 * array_length)`. Bit zero is the low bit
+of byte zero. Any unset bit proves absence in that section. Seven set
+bits require normal lookup. Exact postings take precedence for their
+keys. Compaction keeps section ordinals and the bit array unchanged.
+
+The subject cache and graph directory are ephemeral reader structures.
+They add no fields or alignment bytes to any catalog or data object.
 
 ### Physical placement
 
@@ -103,8 +149,8 @@ following layout in `00000.bin` with the default writer.
 
 The second root pin still stores offset 504. The reader adds 612 at the
 storage boundary. The 1,237 payload bytes exactly match the concatenated
-source files. In this example the compressed catalog grew from 415 to
-453 bytes. Its size depends on the catalog content and compressor.
+source files. In this example the compressed catalog grew from 459 to
+499 bytes. Its size depends on the catalog content and compressor.
 
 One graph can span many objects. Terms are sorted within each section and
 assigned zero-based IDs. Equal integers from two sections have no identity

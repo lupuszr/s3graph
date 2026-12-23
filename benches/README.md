@@ -1,7 +1,9 @@
 # Reproduce the trials
 
-All data processing, page codecs, query execution, result checks, S3
-operations and statistics are Rust. POSIX shell scripts select the matrix
+For the [three-engine LUBM comparison](lubm/README.md), use its separate
+Rust, Java and Python harness. The s3graph-only benchmarks below implement
+data processing, page codecs, query execution, result checks, S3 operations
+and statistics in Rust. POSIX shell scripts select the matrix
 and launch fresh processes. No Python or external C++ sorter is required.
 Criterion and the benchmark dependencies live under dev-dependencies.
 
@@ -262,3 +264,76 @@ workload. The reader now derives a candidate graph list when VALUES
 binds the graph variable of a single supported GRAPH pattern. The
 original VALUES join still determines row multiplicity. UNDEF, nested
 graph scopes and unsupported expressions fall back to normal evaluation.
+
+## Query optimization matrix
+
+The CLI and Rust defaults enable graph routing, subject range reuse,
+OPTIONAL pruning and the `bloom-v1` catalog. The benchmark `pair` driver
+starts with the three reader optimizations disabled so it can measure
+each independently. The scripts select all eight combinations with
+`--graph-index`, `--subject-cache` and `--prune-optional`. The benchmark
+layout named `bloom` stores the default `bloom-v1` index.
+
+Use the [same source inventory](#predicate-index-comparison), runner and
+[checked partition query](#optional-joins-across-five-named-graphs).
+Use an empty destination. All four catalogs share byte-identical data
+objects. Storage verification checks every known predicate against
+every section using the exact presence table.
+
+```sh
+base=work/optional-run
+"$runner" predicate-build "$SOURCE" "$base" --joins > work/optional-storage.jsonl
+"$runner" predicate-storage "$base" --joins > work/optional-recheck.jsonl
+cmp work/optional-storage.jsonl work/optional-recheck.jsonl
+sh benches/optional.sh "$runner" "$base" work/partition.rq disk > work/optional-disk.jsonl
+```
+
+For the dense control, copy the original graph list into a query with six
+properties present for every selected subject. For rare predicates, use
+one unscoped named-graph query per property. The expected hashes are in
+[optional.sh](optional.sh). The two ordered tests check the header and
+all rows before sorting a second time for the multiset check.
+
+```sh
+{
+    cat <<'RQ'
+PREFIX dp: <urn:defender:p:>
+PREFIX schema: <http://schema.org/>
+SELECT ?sourceGraph ?threat ?severity ?name ?description ?packageName ?packageVersion ?packageEcosystem WHERE {
+RQ
+    sed -n '/VALUES ?sourceGraph /p' work/partition.rq
+    cat <<'RQ'
+  GRAPH ?sourceGraph {
+    ?threat a <urn:defender:DependencySignal> .
+    OPTIONAL { ?threat dp:severity ?severity }
+    OPTIONAL { ?threat schema:name ?name }
+    OPTIONAL { ?threat schema:description ?description }
+    OPTIONAL { ?threat dp:package ?packageName }
+    OPTIONAL { ?threat dp:version ?packageVersion }
+    OPTIONAL { ?threat dp:ecosystem ?packageEcosystem }
+  }
+} ORDER BY ?sourceGraph ?threat
+RQ
+} > work/dense.rq
+mkdir -p work/rare
+for p in containedInPlace isPartOf touristType; do
+    printf 'SELECT ?g ?s ?o WHERE { GRAPH ?g { ?s <https://schema.org/%s> ?o } }\n' "$p" > "work/rare/$p.rq"
+done
+sh benches/optional.sh "$runner" "$base" work/dense.rq disk > work/optional-dense.jsonl
+sh benches/optional.sh "$runner" "$base" work/rare disk > work/optional-rare-disk.jsonl
+sh benches/optional-controls.sh "$runner" work/local-run "$base/frequent" "$SOURCE" > work/optional-controls.jsonl
+```
+
+The last command also uses the `real`, `n1000` and `n10000` directories
+from [run.sh](run.sh). Repeat the partition and rare commands with the
+last argument changed from `disk` to `minio` or `rustfs` and save each
+output separately. Switch the local HTTPS environment between backends
+as in the [frame comparison](#dictionary-frame-comparison). Each S3
+invocation stages and cleans four independent prefixes. Archive its stage
+and cleanup JSON files before the next invocation on the same backend.
+
+For the [report](../OPTIONAL.md), group pairs by backend, dataset, query
+and the three reader settings. Use the median of five `runs[0].ms` values
+for first including open, and the median of `runs[1].ms` for repeat.
+Use the maximum process high-water mark for memory. Compare
+`runs[*].io` counters separately from the timing fields.

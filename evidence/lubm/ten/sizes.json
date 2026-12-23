@@ -1,0 +1,25 @@
+{
+  "triples": 2160529,
+  "terms": 315061,
+  "index_payload": 20135011,
+  "index_metadata": 143820,
+  "dictionary_payload": 1103545,
+  "dictionary_root": 70533,
+  "raw_pages": 0,
+  "packed_pages": 2376,
+  "column_modes": [
+    4354,
+    2214,
+    251,
+    309
+  ],
+  "tail_bits": 25963,
+  "alignment_bytes": 0,
+  "virtual_4k_page_fill": 7755667,
+  "unused_final_row_slots": 4893,
+  "unused_final_term_slots": 331,
+  "virtual_slot64_padding": 1843920,
+  "over64": 100208,
+  "catalog_bytes": 1201,
+  "objects_bytes": 21452909
+}

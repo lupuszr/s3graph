@@ -11,15 +11,33 @@ use bytes::Bytes;
 use lru::LruCache;
 use rayon::prelude::*;
 use serde::Serialize;
-use std::{cell::RefCell, collections::HashSet, num::NonZeroUsize, rc::Rc, time::Instant};
+use std::{
+    cell::RefCell,
+    collections::HashSet,
+    hash::{DefaultHasher, Hash, Hasher},
+    num::NonZeroUsize,
+    rc::Rc,
+    time::Instant,
+};
 /// Byte budget for cached page buffers, excluding the root cache.
 pub const DEFAULT_CACHE_MIB: usize = 64;
 pub const CACHE: usize = DEFAULT_CACHE_MIB << 20;
-const SMALL: u64 = 64 << 10;
+pub(crate) const SMALL: u64 = 64 << 10;
 pub const BATCH: usize = 16;
 pub const DEFAULT_GAP: u64 = 4096;
 pub const DEFAULT_RANGE: u64 = 1 << 20;
 pub const PREFETCH_BYTES: u64 = 16 << 20;
+
+/// One physical decision, made after receiving a batch of bindings.
+#[derive(Clone, Debug, Serialize)]
+pub struct JoinDecision {
+    pub step: usize,
+    pub strategy: &'static str,
+    pub left_rows: usize,
+    pub scan_rows: u64,
+    pub lateral_cost: f64,
+    pub hash_cost: f64,
+}
 
 #[derive(Default, Clone, Debug, Serialize)]
 pub struct Metrics {
@@ -38,6 +56,14 @@ pub struct Metrics {
     pub prefix_lookups: u64,
     pub roots_parsed: u64,
     pub calls: u64,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub joins: Vec<JoinDecision>,
+    pub segment_checks: u64,
+    pub subject_hits: u64,
+    pub subject_misses: u64,
+    pub subject_ranges: u64,
+    pub optionals_removed: u64,
+    pub planning_lookups: u64,
     pub yielded: u64,
     pub cache_bytes: usize,
     pub cache_limit_bytes: usize,
@@ -50,6 +76,15 @@ pub struct Metrics {
 }
 #[derive(Copy, Clone)]
 pub struct Policy {
+    /// Build the graph-to-segment directory when the reader opens.
+    pub graph_index: bool,
+    /// Choose the join operator after observing the input batch.
+    pub adaptive_joins: bool,
+    /// Maximum number of SELECT bindings collected in an answer. The
+    /// independent 16 MiB serialized-term budget always applies.
+    pub max_select_rows: usize,
+    pub subject_cache: bool,
+    pub prune_optional: bool,
     pub single: bool,
     pub copy: bool,
     pub full: bool,
@@ -60,6 +95,11 @@ pub struct Policy {
 impl Default for Policy {
     fn default() -> Self {
         Self {
+            graph_index: true,
+            adaptive_joins: cfg!(feature = "lateral"),
+            max_select_rows: 65_536,
+            subject_cache: true,
+            prune_optional: true,
             single: false,
             copy: false,
             full: false,
@@ -140,12 +180,29 @@ struct Prefetch {
     range: ObjectRange,
     slices: Vec<(Key, std::ops::Range<usize>)>,
 }
+// Multiple subjects in a batch can belong to the same section. Use a
+// fingerprint to avoid allocating on lookup, then compare the entire key.
+// Collisions only evict a descriptor. No descriptor owns a page buffer.
+type SubjectKey = (usize, u64, u64);
+fn subject_key(segment: usize, start: u64, term: &str) -> SubjectKey {
+    let mut h = DefaultHasher::new();
+    term.hash(&mut h);
+    (segment, start, h.finish())
+}
+struct SubjectRange {
+    term: String,
+    id: u32,
+    page: Pin,
+    bytes: std::ops::Range<usize>,
+}
 pub struct Reader {
     pub catalog: Catalog,
+    pub(crate) routes: Option<crate::routing::GraphIndex>,
     pub source: Box<dyn Store>,
     pub policy: Policy,
     pub stats: RefCell<Metrics>,
     cache: RefCell<Cache>,
+    subjects: RefCell<LruCache<SubjectKey, SubjectRange>>,
     roots: RefCell<LruCache<(usize, u64), Rc<Dict>>>,
     pool: rayon::ThreadPool,
     start: Instant,
@@ -174,6 +231,9 @@ impl Reader {
     }
     pub(crate) fn new(catalog: Catalog, source: Box<dyn Store>, policy: Policy) -> Result<Self> {
         Ok(Self {
+            routes: policy
+                .graph_index
+                .then(|| crate::routing::GraphIndex::new(&catalog)),
             catalog,
             source,
             policy,
@@ -183,6 +243,7 @@ impl Reader {
                 limit: CACHE,
                 bytes: 0,
             }),
+            subjects: RefCell::new(LruCache::new(NonZeroUsize::new(128).unwrap())),
             roots: RefCell::new(LruCache::new(NonZeroUsize::new(8).unwrap())),
             pool: rayon::ThreadPoolBuilder::new().num_threads(BATCH).build()?,
             start: Instant::now(),
@@ -320,6 +381,9 @@ impl Reader {
         }
         Ok(used)
     }
+    pub(crate) fn has_small(&self, i: usize, s: &Section) -> bool {
+        self.cache.borrow().items.contains(&(i, s.start, 0))
+    }
     pub fn prefetch(&self, mut batch: &[(usize, &Section)]) -> Result<()> {
         while !batch.is_empty() {
             batch = &batch[self.prefetch_batch(batch)?..];
@@ -368,6 +432,47 @@ impl Kind {
     }
 }
 impl View<'_> {
+    pub(crate) fn subject_range(&self, term: &str) -> Result<Option<(u32, Bytes)>> {
+        let mut subjects = self.rd.subjects.borrow_mut();
+        let Some(hit) = subjects
+            .get(&subject_key(self.i, self.s.start, term))
+            .filter(|v| v.term == term)
+        else {
+            return Ok(None);
+        };
+        let p = &hit.page;
+        let page = if self.small.is_some() && p.1 == p.2 {
+            // Raw leaf inside a verified small object. Slice without copying.
+            self.page(p, Kind::Index)?
+        } else if let Some(data) = self.rd.cache.borrow_mut().get(key(self.i, p)) {
+            data
+        } else {
+            return Ok(None);
+        };
+        Ok(Some((hit.id, page.slice(hit.bytes.clone()))))
+    }
+    pub(crate) fn remember_subject(&self, term: &str, id: u32, pin: &Pin, data: &[u8]) {
+        let (rows, _) = data.as_chunks::<12>();
+        let start = rows.partition_point(|r| pack::row(r)[0] < id);
+        let end = rows.partition_point(|r| pack::row(r)[0] <= id);
+        // This leaf must prove the entire range. Never treat a fragment at
+        // the edge of a multi-page section as a complete set of properties.
+        if start == end
+            || (rows.len() as u64 != self.s.triples && (start == 0 || end == rows.len()))
+        {
+            return;
+        }
+        self.rd.subjects.borrow_mut().put(
+            subject_key(self.i, self.s.start, term),
+            SubjectRange {
+                term: term.to_owned(),
+                id,
+                page: pin.clone(),
+                bytes: start * 12..end * 12,
+            },
+        );
+        self.rd.stats.borrow_mut().subject_ranges += 1;
+    }
     pub fn graph(&self) -> &str {
         self.rd.catalog.segments[self.i]
             .graph_id

@@ -1,0 +1,44 @@
+[workspace]
+
+[package]
+name = "lubm-runner"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+oxigraph = { version = "=0.5.14", features = ["rocksdb-pkg-config"], optional = true }
+s3graph = { path = "../..", optional = true, default-features = false }
+serde_json = "1"
+
+[[bin]]
+name = "sg-lubm"
+path = "src/sg.rs"
+required-features = ["s3graph"]
+
+[[bin]]
+name = "oxi-lubm"
+path = "src/oxi.rs"
+required-features = ["oxigraph"]
+
+[dependencies.oxrdf]
+version = "=0.3.6"
+optional = true
+
+[dependencies.spargebra]
+version = "=0.4.9"
+optional = true
+
+[dependencies.spareval]
+version = "=0.2.10"
+optional = true
+
+[features]
+default = ["s3graph?/lateral"]
+trace = ["s3graph", "oxrdf", "spargebra", "spareval"]
+
+[[bin]]
+name = "trace-lubm"
+path = "src/trace.rs"
+required-features = ["trace"]

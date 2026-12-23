@@ -1,5 +1,5 @@
 //! Reproduce the four writer layouts from an ordered local snapshot inventory.
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use s3graph::{
     format::object,
     predicates::PredicateMode,
@@ -36,25 +36,34 @@ pub fn prepare_inputs(source: &Path, tmp: &Path) -> Result<Vec<(std::path::PathB
     }
     Ok(prepared)
 }
-pub fn build(source: &Path, out: &Path) -> Result<()> {
+const JOIN_MODES: [(&str, PredicateMode); 4] = [
+    ("frequent", PredicateMode::Frequent),
+    ("bloom", PredicateMode::BloomV1),
+    ("presence", PredicateMode::Presence),
+    ("local", PredicateMode::Local),
+];
+
+pub fn build(source: &Path, out: &Path, joins: bool) -> Result<()> {
+    let modes = if joins { JOIN_MODES } else { MODES };
     let tmp = tempfile::tempdir()?;
     let prepared = prepare_inputs(source, tmp.path())?;
     fs::create_dir(out)?;
-    for (name, mode) in MODES {
+    for (name, mode) in modes {
         let dest = out.join(name);
         writer::from_prepared_with_index(
             prepared.iter().map(|(p, g)| (p.as_path(), g.as_str())),
             &dest,
-            Options::default().with_frame_terms(512)?,
+            Options::default().with_frame_terms(if joins { 64 } else { 512 })?,
             mode,
         )?;
     }
-    storage(out)
+    storage(out, joins)
 }
 
-pub fn storage(base: &Path) -> Result<()> {
+pub fn storage(base: &Path, joins: bool) -> Result<()> {
+    let modes = if joins { JOIN_MODES } else { MODES };
     let mut expected = None;
-    for (name, mode) in MODES {
+    for (name, mode) in modes {
         let dir = base.join(name);
         let data = fs::read(dir.join("catalog.z"))?;
         let pin = serde_json::from_slice(&fs::read(dir.join("pin.json"))?)?;
@@ -64,6 +73,36 @@ pub fn storage(base: &Path) -> Result<()> {
             idx.map_or(PredicateMode::Off, |i| i.mode) == mode,
             "wrong catalog mode"
         );
+        let check = if mode == PredicateMode::BloomV1 {
+            let presence = base.join("presence");
+            let anchor = serde_json::from_slice(&fs::read(presence.join("pin.json"))?)?;
+            let exact = writer::load_catalog(&fs::read(presence.join("catalog.z"))?, &anchor)?;
+            let reference = exact.predicate_index.context("missing presence postings")?;
+            ensure!(reference.mode == PredicateMode::Presence);
+            let sections =
+                u32::try_from(cat.segments.iter().map(|s| s.sections.len()).sum::<usize>())?;
+            let bloom = idx.context("missing Bloom index")?;
+            let mut positive = 0u64;
+            let mut negative = 0u64;
+            let mut fp = 0u64;
+            for (term, ids) in &reference.entries {
+                for section in 0..sections {
+                    let hit = bloom.may_contain(term, section);
+                    if ids.binary_search(&section).is_ok() {
+                        ensure!(hit, "Bloom false negative");
+                        positive += 1;
+                    } else {
+                        negative += 1;
+                        fp += u64::from(hit);
+                    }
+                }
+            }
+            Some(
+                serde_json::json!({"present":positive,"absent":negative,"false_positives":fp,"false_negatives":0}),
+            )
+        } else {
+            None
+        };
         let mut logical = 0;
         let mut allocated = 0;
         let mut add = |file: &str| -> Result<()> {
@@ -113,7 +152,7 @@ pub fn storage(base: &Path) -> Result<()> {
             "{}",
             serde_json::json!({"dataset":name,"graphs":cat.graphs.len(),"objects":cat.object_sizes().len(),
         "quads":triples,"logical_bytes":logical,"allocated_bytes":allocated,"catalog_bytes":pin.bytes,
-        "catalog_decoded":decoded,"predicates":entries,"postings":postings,"catalog_sha256":pin.sha256})
+        "catalog_decoded":decoded,"membership_check":check,"bloom_bytes":idx.and_then(|i|i.rare.as_ref()).map_or(0,|b|b.bytes()),"predicates":entries,"postings":postings,"catalog_sha256":pin.sha256})
         );
     }
     Ok(())

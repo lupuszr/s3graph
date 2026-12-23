@@ -8,7 +8,7 @@ publish = false
 
 [features]
 default = ["lateral"]
-lateral = ["spareval/sep-0006"]
+lateral = ["spareval/sep-0006", "dep:sparopt", "sparopt/sep-0006"]
 
 [dependencies]
 anyhow = "1"
@@ -24,6 +24,7 @@ serde = {version="1",features=["derive"]}
 serde_json = "1"
 spareval = "=0.2.10"
 spargebra = "=0.4.9"
+sparopt = { version = "=0.3.10", optional = true }
 oxrdf = "=0.3.6"
 oxrdfio = "0.2"
 zstd = "0.13"

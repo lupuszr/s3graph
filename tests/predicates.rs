@@ -82,6 +82,7 @@ fn answers_across_local_ids_graphs_and_partial_indexes() -> Result<()> {
         PredicateMode::Presence,
         PredicateMode::Local,
         PredicateMode::Frequent,
+        PredicateMode::BloomV1,
     ] {
         let tmp = build(mode)?;
         let src = tmp.path().join("store");
@@ -211,5 +212,84 @@ fn invalid_postings_and_out_of_range_predicate_ids_fail() -> Result<()> {
         rd.query("SELECT * WHERE { GRAPH ?g { ?s <urn:p> ?o } }")
             .is_err()
     );
+    Ok(())
+}
+
+#[test]
+fn pruning_is_scoped_and_preserves_unbound_columns() -> Result<()> {
+    let baseline = build(PredicateMode::Off)?;
+    let mut original = open(&baseline.path().join("store"), false)?;
+    original.policy.subject_cache = false;
+    original.policy.prune_optional = false;
+    for mode in [
+        PredicateMode::Off,
+        PredicateMode::Frequent,
+        PredicateMode::BloomV1,
+        PredicateMode::Presence,
+        PredicateMode::Local,
+    ] {
+        let tmp = build(mode)?;
+        let path = tmp.path().join("store");
+        let compacted = tmp.path().join("packed");
+        compact(&path, &compacted, u64::MAX)?;
+        let mut rd = open(&compacted, false)?;
+        original.policy.union = false;
+        for q in [
+            "SELECT * WHERE { VALUES ?g { <urn:g0> <urn:g0> } GRAPH ?g { ?s <urn:p> ?v OPTIONAL { ?s <urn:q> ?x } } }",
+            "SELECT ?s ?x WHERE { GRAPH <urn:g1> { ?s <urn:p> ?v OPTIONAL { ?s <urn:missing> ?x } } } ORDER BY ?s",
+            "SELECT ?x WHERE { GRAPH <urn:g0> { ?s <urn:p> ?v OPTIONAL { ?s <urn:q> ?x } OPTIONAL { ?s <urn:p> ?x } } }",
+        ] {
+            rd.replay();
+            assert_eq!(rd.query(q)?, original.query(q)?, "{mode:?} {q}");
+            assert_eq!(rd.metrics().optionals_removed, 1, "{mode:?} {q}");
+        }
+        for q in [
+            "SELECT ?g ?x WHERE { GRAPH ?g { ?s <urn:p> ?o OPTIONAL { ?s <urn:q> ?x } } } ORDER BY ?g ?s",
+            "SELECT ?s ?x WHERE { GRAPH <urn:g1> { ?s <urn:p> ?o OPTIONAL { ?s <urn:q> ?x } } } ORDER BY ?s",
+            "SELECT * WHERE { GRAPH <urn:g0> { ?s <urn:p> ?o OPTIONAL { ?s ?p ?x } } }",
+            "SELECT ?s ?x WHERE { GRAPH <urn:g0> { ?s <urn:p> ?o OPTIONAL { ?s <urn:missing> ?x . ?s <urn:p> ?z } } }",
+        ] {
+            rd.replay();
+            assert_eq!(rd.query(q)?, original.query(q)?, "{mode:?} {q}");
+            assert_eq!(rd.metrics().optionals_removed, 0);
+        }
+        let q = "SELECT ?s ?v ?x WHERE { ?s <urn:p> ?v OPTIONAL { ?s <urn:q> ?x } } ORDER BY ?s ?v";
+        for union in [false, true] {
+            rd.replay();
+            original.policy.union = union;
+            rd.policy.union = union;
+            assert_eq!(rd.query(q)?, original.query(q)?);
+            if union {
+                assert_eq!(rd.metrics().optionals_removed, 0);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn bloom_only_catalog_and_malformed_filter() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let src = tmp.path().join("test.nt");
+    fs::write(&src, "<urn:x> <urn:p> <urn:y> .")?;
+    let dir = tmp.path().join("prepared");
+    prepare::prepare(&src, &dir, "d")?;
+    let path = tmp.path().join("store");
+    writer::from_prepared([(dir.as_path(), "urn:g")], &path, Options::default())?;
+    let rd = open(&path, false)?;
+    let index = rd.catalog.predicate_index.as_ref().unwrap();
+    assert_eq!(index.mode, PredicateMode::BloomV1);
+    assert!(index.entries.is_empty());
+    assert!(index.may_contain("<urn:p>", 0));
+    let mut json = serde_json::to_value(index)?;
+    for value in ["", "ab", "not-hexadecimal!"] {
+        json["rare"] = value.into();
+        assert!(
+            serde_json::from_value::<s3graph::predicates::PredicateIndex>(json.clone()).is_err()
+        );
+    }
+    let mut cat = rd.catalog.clone();
+    cat.predicate_index.as_mut().unwrap().rare = None;
+    assert!(writer::save(tmp.path(), &cat, Default::default()).is_err());
     Ok(())
 }

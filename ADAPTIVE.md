@@ -1,0 +1,157 @@
+# Choosing a join at execution time
+
+On one LUBM university the default reader took **95.47 ms** for the
+second pass through all 14 queries. That is 7.34 times as fast as the
+lateral control and 1.85 times as fast as the static hash control.
+The comparison includes changes to both operator selection and execution.
+The separate operator experiment below isolates selection.
+
+See [the ten-university run](LUBM10.md) for the larger workload, where
+the default planner loses to both external engines and static hash.
+
+## Full local comparison
+
+Five trials rotated engine order and the starting query. Each shared
+session opened one store and ran the 14 queries twice. Times are medians
+of whole passes in milliseconds, excluding open. Peak RSS is the highest
+session reading across five trials. Each worker had a 256 MiB RSS limit.
+The first pass starts with a new reader. The OS file cache was not cleared.
+
+| Configuration | Open | First | Second | Second min–max | Peak MiB | Pattern calls on pass 2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| s3graph adaptive | 0.222 | 101.61 | 95.47 | 94.92–96.44 | 23.66 | 265 |
+| s3graph lateral | 0.218 | 703.47 | 700.92 | 697.06–702.67 | 17.31 | 49,410 |
+| s3graph hash | 0.241 | 179.99 | 177.07 | 175.84–186.19 | 23.42 | 43 |
+| Oxigraph | 2.455 | 184.72 | 176.24 | 175.59–179.92 | 29.17 | — |
+| Blazegraph | 281.015 | 589.27 | 289.41 | 274.63–338.68 | 177.22 | — |
+
+The shared second pass required zero further reads in all three s3graph
+configurations. A call is one request to the in-process quad iterator.
+The static hash plan made the fewest calls but scanned many unnecessary
+rows on selective queries. On Q13 only one binding reached the join.
+
+Each cell below is a median second-pass query time in ms. H is a hash
+join, L is a bound lookup per input row. Plans list executed joins only.
+On Q2 the result became empty before the last pattern. Q6 and Q14 have
+one pattern each. Ties in displayed values can occur due to rounding.
+
+| Query | Rows | Plan | Adaptive | Lateral | Hash | Oxigraph | Blazegraph | Calls lateral → adaptive |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Q1 | 4 | L | 0.061 | 0.158 | 1.467 | 0.052 | 14.282 | 5 → 5 |
+| Q2 | 0 | HHHH | 11.199 | 94.041 | 12.633 | 18.781 | 16.550 | 7,497 → 5 |
+| Q3 | 6 | L | 0.084 | 0.243 | 4.924 | 0.072 | 14.776 | 7 → 7 |
+| Q4 | 34 | LLLL | 0.714 | 1.653 | 30.125 | 0.594 | 14.385 | 144 → 144 |
+| Q5 | 719 | H | 6.750 | 18.209 | 7.400 | 3.111 | 6.657 | 720 → 2 |
+| Q6 | 7,790 | — | 8.483 | 8.423 | 8.501 | 10.444 | 9.406 | 1 → 1 |
+| Q7 | 67 | LLL | 0.504 | 1.872 | 19.426 | 0.453 | 14.914 | 76 → 76 |
+| Q8 | 7,790 | HHHH | 32.299 | 257.561 | 38.976 | 73.071 | 90.384 | 16,375 → 5 |
+| Q9 | 208 | HHHHH | 27.447 | 284.126 | 31.952 | 58.590 | 53.111 | 23,542 → 6 |
+| Q10 | 4 | L | 0.080 | 0.176 | 5.995 | 0.069 | 14.086 | 5 → 5 |
+| Q11 | 224 | H | 0.500 | 6.435 | 0.584 | 1.050 | 2.324 | 240 → 2 |
+| Q12 | 15 | HHH | 0.892 | 19.425 | 1.016 | 2.072 | 16.628 | 795 → 4 |
+| Q13 | 1 | L | 0.023 | 0.096 | 6.457 | 0.032 | 16.443 | 2 → 2 |
+| Q14 | 5,916 | — | 6.568 | 6.648 | 6.653 | 7.842 | 8.741 | 1 → 1 |
+
+s3graph beat Oxigraph on 8 of 14 queries and Blazegraph on 13 of 14.
+Oxigraph won Q1, Q3, Q4, Q5, Q7 and Q10. Blazegraph also beat s3graph
+on Q5. Large savings on Q8 and Q9 drive the sum. Every run used the
+[original input and SPARQL hashes](evidence/lubm/input.json), one
+default graph, and the same 173,606 ground triples after offline OWL RL
+materialization. The [environment and timer boundaries](LUBM.md#inputs-and-limits)
+are unchanged. This measures local disk on a single Apple M3 with a
+working set that fits in memory. Larger graphs and S3 need separate tests.
+
+Across **375 workers and 1,400 measured query executions**, all five
+configurations matched the independent [SQLite reference](evidence/lubm/answers.json).
+The check covers variable order, row count and SHA-256 of sorted RDF
+bindings with duplicates retained. Results include isolated two-query
+pairs and shared sessions. Each query had the same adaptive decisions
+in all 20 measured runs.
+
+[Complete timings and I/O](evidence/lubm/adaptive/runs.jsonl) ·
+[Aggregates and decisions](evidence/lubm/adaptive/summary.json) ·
+[Reproduce](benches/lubm/README.md)
+
+## Did the planner pick a good operator?
+
+The two static controls run through spareval. To isolate the choice
+itself, a separate release test forced every H/L combination **inside
+the same s3graph executor**, keeping the join order fixed. One query
+per reader, one warm-up per option, five shuffled trials, zero additional
+reads after warm-up. Each query also ran with selection enabled.
+There were 29 reached join steps, 108 combinations across 12 queries,
+610 measured executions and 122 warm-ups, all verified. Peak RSS for
+the enumeration process was 39.48 MiB.
+
+The selected combination had the lowest forced median for all 12.
+Q8 was effectively tied. Its two fastest medians differ by 0.032 ms,
+and the trial ranges overlap. The query suite helped motivate the model.
+This is an in-sample check of hash versus lateral joins for one order,
+with no search over pattern order, merge joins or other algorithms.
+
+| Query | Choices | Selected | Forced median ms | Runner-up | Median ms |
+| --- | ---: | --- | ---: | --- | ---: |
+| Q1 | 2 | L | 0.066 | H | 1.649 |
+| Q2 | 16 | HHHH | 11.276 | HHLH | 28.071 |
+| Q3 | 2 | L | 0.075 | H | 4.552 |
+| Q4 | 16 | LLLL | 0.721 | HLLL | 0.861 |
+| Q5 | 2 | H | 6.664 | L | 17.501 |
+| Q7 | 8 | LLL | 0.476 | HLL | 1.570 |
+| Q8 | 16 | HHHH | 32.738 | HLHH | 32.770 |
+| Q9 | 32 | HHHHH | 27.666 | HHHHL | 31.366 |
+| Q10 | 2 | L | 0.050 | H | 5.499 |
+| Q11 | 2 | H | 0.490 | L | 5.928 |
+| Q12 | 8 | HHH | 0.908 | HLH | 1.184 |
+| Q13 | 2 | L | 0.019 | H | 5.954 |
+
+[Forced and automatic runs](evidence/lubm/adaptive/choices.jsonl) ·
+[All plan medians](evidence/lubm/adaptive/choices-summary.json)
+
+## How the planner decides
+
+* The default reader accepts connected SELECT basic graph patterns
+  with 2–32 fixed-predicate triples, in the default graph, explicit
+  union view or one fixed named graph. It preserves the left-deep
+  pattern order chosen by sparopt. Other algebra, including OPTIONAL,
+  FILTER, DISTINCT, variable graphs, repeated variables within a triple,
+  and queries without catalog statistics, uses the general evaluator.
+* The [writer](src/cardinality.rs) collects per-section counts and POS
+  bytes while encoding. On this dataset 32 predicates grew the compressed
+  catalog from 440 to 1,156 bytes. A byte comparison confirmed the
+  1,635,528-byte data object was unchanged. See the [wire format](FORMAT.md#join-statistics)
+  and [snapshot sizes](evidence/lubm/adaptive/sizes.json).
+* Each join sees an actual batch of N left bindings. For each candidate
+  section the estimated number of matches is the predicate count if
+  unconstrained, divided by the appropriate distinct count for one
+  bound endpoint (rounded up), or one with both endpoints bound.
+  Lateral cost sums N × (16 + estimated matches per bound probe).
+  Hash cost starts at 0.25 × N and adds 16 plus estimated rows for each
+  right scan with only the query constants bound. The units are relative
+  work estimates. A cheaper hash wins if memory permits. If postings
+  exclude all sections, a single empty scan can replace repeated misses.
+  For Q9 the first step sees 7,790 students and a 3,101-row advisor scan.
+  For Q13 one candidate makes a single targeted probe attractive.
+* Remote estimates include a heuristic cost of 1,000 units per range
+  plus one unit per 100 stored bytes, using POS density, 2,730 rows
+  per leaf and the configured range size. Fully cached small sections
+  skip this surcharge. The estimator does not model individual resident
+  leaves of a large section or actual network latency. Planning issues
+  no GETs. No S3 performance claim follows from this benchmark.
+* The [executor](src/adaptive.rs) divides 32 MiB of logical charges among
+  join stages. Each row costs 192 bytes plus its term vector capacity
+  in bytes and RDF payload lengths. It hashes borrowed keys on the left
+  and streams matching right rows, preserving every duplicate through
+  links into the input batch. Terms crossing sections use full RDF
+  identity. Advancing to the next batch can rescan the right pattern.
+  Oversized individual bindings use lateral lookup. The hash path also
+  checks the 250,000-match cross-section deduplication budget. The batch
+  budget excludes reader caches, scan state, pending bindings, result
+  strings and allocator overhead. It is not an RSS limit.
+* The first implementation processed a batch one predicate at a time
+  while retaining only one subject per section. On Q4 that caused zero
+  subject hits and 3.586 ms on the shared second pass. The current
+  reader keeps up to 128 subject descriptors across all sections, checks
+  the full subject after a fingerprint hit and borrows a verified page
+  slice. Q4 now takes 0.714 ms. The isolated pair gets 102 and 143 hits
+  on the two executions. All s3graph controls in the final run share
+  the improved cache. [Earlier measurements](evidence/lubm/adaptive/before-cache.json).

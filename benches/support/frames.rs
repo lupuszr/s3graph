@@ -2,6 +2,7 @@
 use anyhow::{Result, ensure};
 use s3graph::{
     format::{TERMS, object},
+    predicates::PredicateMode,
     reader::{Policy, Reader},
     store::Local,
     writer::{self, Options},
@@ -18,10 +19,11 @@ pub fn build(source: &Path, base: &Path) -> Result<()> {
         let name = format!("f{width}");
         let dir = base.join(&name);
         let start = Instant::now();
-        let sizes = writer::from_prepared(
+        let sizes = writer::from_prepared_with_index(
             prepared.iter().map(|(p, g)| (p.as_path(), g.as_str())),
             &dir,
             Options::default().with_frame_terms(width)?,
+            PredicateMode::Frequent,
         )?;
         let encode_ms = start.elapsed().as_secs_f64() * 1000.;
         let anchor = serde_json::from_slice(&fs::read(dir.join("pin.json"))?)?;

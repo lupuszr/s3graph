@@ -1,0 +1,1352 @@
+{
+  "workers": 375,
+  "executions": 1400,
+  "storage": {
+    "s3graph": {
+      "logical": 1636783,
+      "allocated": 1646592
+    },
+    "oxigraph": {
+      "logical": 12803737,
+      "allocated": 12832768
+    },
+    "blazegraph": {
+      "logical": 90177536,
+      "allocated": 18464768
+    }
+  },
+  "sessions": {
+    "s3graph": {
+      "open": 0.223583,
+      "first_incl_open": 104.52779100000001,
+      "first": 104.304208,
+      "second": 99.79824900000003,
+      "second_min": 99.35249999999999,
+      "second_max": 100.633418,
+      "session_peak_mib": 24.390625,
+      "pair_peak_mib": 22.84375
+    },
+    "lateral": {
+      "open": 0.22325,
+      "first_incl_open": 870.6426239999998,
+      "first": 870.4179159999999,
+      "second": 867.198418,
+      "second_min": 856.4713340000001,
+      "second_max": 936.573749,
+      "session_peak_mib": 17.921875,
+      "pair_peak_mib": 13.78125
+    },
+    "hash": {
+      "open": 0.222542,
+      "first_incl_open": 179.767124,
+      "first": 179.546998,
+      "second": 175.45587600000002,
+      "second_min": 174.84266699999998,
+      "second_max": 178.61600199999998,
+      "session_peak_mib": 23.015625,
+      "pair_peak_mib": 21.546875
+    },
+    "oxigraph": {
+      "open": 2.302208,
+      "first_incl_open": 187.233085,
+      "first": 184.73271,
+      "second": 176.245376,
+      "second_min": 175.25683400000003,
+      "second_max": 178.898667,
+      "session_peak_mib": 28.921875,
+      "pair_peak_mib": 26.78125
+    },
+    "blazegraph": {
+      "open": 277.276584,
+      "first_incl_open": 900.3965390000001,
+      "first": 624.936998,
+      "second": 305.11979099999996,
+      "second_min": 278.059668,
+      "second_max": 329.04304099999996,
+      "session_peak_mib": 177.4375,
+      "pair_peak_mib": 167.453125
+    }
+  },
+  "queries": {
+    "q01": {
+      "rows": 4,
+      "s3graph": {
+        "incl_open": 0.772374,
+        "first": 0.551,
+        "repeat": 0.151292,
+        "repeat_min": 0.146125,
+        "repeat_max": 0.210958,
+        "shared": 0.152583,
+        "counters": {
+          "reads": [
+            12,
+            0
+          ],
+          "bytes": [
+            56868,
+            0
+          ],
+          "decoded": [
+            124222,
+            0
+          ],
+          "calls": [
+            5,
+            5
+          ],
+          "prefix_lookups": [
+            100,
+            100
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        },
+        "calls": 5
+      },
+      "lateral": {
+        "incl_open": 0.7639589999999999,
+        "first": 0.55275,
+        "repeat": 0.158667,
+        "repeat_min": 0.155459,
+        "repeat_max": 0.16525,
+        "shared": 0.168083,
+        "calls": 5
+      },
+      "hash": {
+        "incl_open": 2.2910000000000004,
+        "first": 2.0755,
+        "repeat": 1.478333,
+        "repeat_min": 1.428083,
+        "repeat_max": 1.53325,
+        "shared": 1.461459,
+        "calls": 2
+      },
+      "oxigraph": {
+        "incl_open": 2.460499,
+        "first": 0.195333,
+        "repeat": 0.0525,
+        "repeat_min": 0.0495,
+        "repeat_max": 0.056166,
+        "shared": 0.047583
+      },
+      "blazegraph": {
+        "incl_open": 366.84054199999997,
+        "first": 87.678375,
+        "repeat": 16.743917,
+        "repeat_min": 12.879458,
+        "repeat_max": 17.747375,
+        "shared": 13.081292
+      },
+      "decisions": [
+        {
+          "step": 1,
+          "strategy": "lateral",
+          "left_rows": 4,
+          "scan_rows": 1910,
+          "lateral_cost": 68.0,
+          "hash_cost": 1927.0
+        }
+      ],
+      "plan": "L"
+    },
+    "q02": {
+      "rows": 0,
+      "s3graph": {
+        "incl_open": 13.074916,
+        "first": 12.879166,
+        "repeat": 11.207792,
+        "repeat_min": 10.994291,
+        "repeat_max": 11.535125,
+        "shared": 11.192875,
+        "counters": {
+          "reads": [
+            27,
+            0
+          ],
+          "bytes": [
+            182456,
+            0
+          ],
+          "decoded": [
+            510719,
+            0
+          ],
+          "calls": [
+            5,
+            5
+          ],
+          "prefix_lookups": [
+            15490,
+            15490
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        },
+        "calls": 5
+      },
+      "lateral": {
+        "incl_open": 150.483667,
+        "first": 150.272792,
+        "repeat": 146.780875,
+        "repeat_min": 145.473459,
+        "repeat_max": 147.476333,
+        "shared": 148.54375,
+        "calls": 7497
+      },
+      "hash": {
+        "incl_open": 14.544583999999999,
+        "first": 14.311625,
+        "repeat": 12.487666,
+        "repeat_min": 12.382458,
+        "repeat_max": 12.971,
+        "shared": 12.529542,
+        "calls": 5
+      },
+      "oxigraph": {
+        "incl_open": 24.452499,
+        "first": 22.217166,
+        "repeat": 18.826333,
+        "repeat_min": 18.800667,
+        "repeat_max": 19.023834,
+        "shared": 19.260333
+      },
+      "blazegraph": {
+        "incl_open": 358.859501,
+        "first": 87.412667,
+        "repeat": 15.391875,
+        "repeat_min": 13.068958,
+        "repeat_max": 17.949125,
+        "shared": 16.367042
+      },
+      "decisions": [
+        {
+          "step": 1,
+          "strategy": "hash",
+          "left_rows": 1874,
+          "scan_rows": 8330,
+          "lateral_cost": 31858.0,
+          "hash_cost": 8814.5
+        },
+        {
+          "step": 2,
+          "strategy": "hash",
+          "left_rows": 1874,
+          "scan_rows": 1910,
+          "lateral_cost": 31858.0,
+          "hash_cost": 2394.5
+        },
+        {
+          "step": 3,
+          "strategy": "hash",
+          "left_rows": 1874,
+          "scan_rows": 463,
+          "lateral_cost": 33732.0,
+          "hash_cost": 947.5
+        },
+        {
+          "step": 4,
+          "strategy": "hash",
+          "left_rows": 1874,
+          "scan_rows": 2414,
+          "lateral_cost": 31858.0,
+          "hash_cost": 2898.5
+        }
+      ],
+      "plan": "HHHH"
+    },
+    "q03": {
+      "rows": 6,
+      "s3graph": {
+        "incl_open": 0.772166,
+        "first": 0.547583,
+        "repeat": 0.218125,
+        "repeat_min": 0.216917,
+        "repeat_max": 0.234958,
+        "shared": 0.213458,
+        "counters": {
+          "reads": [
+            10,
+            0
+          ],
+          "bytes": [
+            42445,
+            0
+          ],
+          "decoded": [
+            87678,
+            0
+          ],
+          "calls": [
+            7,
+            7
+          ],
+          "prefix_lookups": [
+            129,
+            129
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        },
+        "calls": 7
+      },
+      "lateral": {
+        "incl_open": 0.755167,
+        "first": 0.541,
+        "repeat": 0.232208,
+        "repeat_min": 0.211583,
+        "repeat_max": 0.23775,
+        "shared": 0.251625,
+        "calls": 7
+      },
+      "hash": {
+        "incl_open": 6.185916000000001,
+        "first": 5.966083,
+        "repeat": 4.969,
+        "repeat_min": 4.91925,
+        "repeat_max": 5.222583,
+        "shared": 4.916208,
+        "calls": 2
+      },
+      "oxigraph": {
+        "incl_open": 2.470625,
+        "first": 0.2035,
+        "repeat": 0.060833,
+        "repeat_min": 0.059667,
+        "repeat_max": 0.08375,
+        "shared": 0.062125
+      },
+      "blazegraph": {
+        "incl_open": 383.385624,
+        "first": 87.033666,
+        "repeat": 17.904625,
+        "repeat_min": 17.844792,
+        "repeat_max": 17.9785,
+        "shared": 12.561875
+      },
+      "decisions": [
+        {
+          "step": 1,
+          "strategy": "lateral",
+          "left_rows": 6,
+          "scan_rows": 1910,
+          "lateral_cost": 102.0,
+          "hash_cost": 1927.5
+        }
+      ],
+      "plan": "L"
+    },
+    "q04": {
+      "rows": 34,
+      "s3graph": {
+        "incl_open": 4.322459,
+        "first": 4.098,
+        "repeat": 3.625125,
+        "repeat_min": 3.551125,
+        "repeat_max": 3.676292,
+        "shared": 3.586125,
+        "counters": {
+          "reads": [
+            16,
+            0
+          ],
+          "bytes": [
+            71257,
+            0
+          ],
+          "decoded": [
+            174147,
+            0
+          ],
+          "calls": [
+            144,
+            144
+          ],
+          "prefix_lookups": [
+            2105,
+            2105
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        },
+        "calls": 144
+      },
+      "lateral": {
+        "incl_open": 2.4453329999999998,
+        "first": 2.234292,
+        "repeat": 1.669959,
+        "repeat_min": 1.60875,
+        "repeat_max": 1.719125,
+        "shared": 1.680041,
+        "calls": 144
+      },
+      "hash": {
+        "incl_open": 32.872958,
+        "first": 32.6545,
+        "repeat": 30.252875,
+        "repeat_min": 29.810458,
+        "repeat_max": 30.490958,
+        "shared": 30.085334,
+        "calls": 5
+      },
+      "oxigraph": {
+        "incl_open": 3.319999,
+        "first": 1.053833,
+        "repeat": 0.581292,
+        "repeat_min": 0.563792,
+        "repeat_max": 0.622167,
+        "shared": 0.61625
+      },
+      "blazegraph": {
+        "incl_open": 390.50545800000003,
+        "first": 104.859375,
+        "repeat": 22.686375,
+        "repeat_min": 21.052875,
+        "repeat_max": 23.123042,
+        "shared": 16.513542
+      },
+      "decisions": [
+        {
+          "step": 1,
+          "strategy": "lateral",
+          "left_rows": 41,
+          "scan_rows": 1910,
+          "lateral_cost": 697.0,
+          "hash_cost": 1936.25
+        },
+        {
+          "step": 2,
+          "strategy": "lateral",
+          "left_rows": 34,
+          "scan_rows": 15972,
+          "lateral_cost": 578.0,
+          "hash_cost": 15996.5
+        },
+        {
+          "step": 3,
+          "strategy": "lateral",
+          "left_rows": 34,
+          "scan_rows": 8330,
+          "lateral_cost": 578.0,
+          "hash_cost": 8354.5
+        },
+        {
+          "step": 4,
+          "strategy": "lateral",
+          "left_rows": 34,
+          "scan_rows": 8330,
+          "lateral_cost": 578.0,
+          "hash_cost": 8354.5
+        }
+      ],
+      "plan": "LLLL"
+    },
+    "q05": {
+      "rows": 719,
+      "s3graph": {
+        "incl_open": 7.989375,
+        "first": 7.7855,
+        "repeat": 6.629708,
+        "repeat_min": 6.55,
+        "repeat_max": 6.878,
+        "shared": 6.686542,
+        "counters": {
+          "reads": [
+            13,
+            0
+          ],
+          "bytes": [
+            94282,
+            0
+          ],
+          "decoded": [
+            337480,
+            0
+          ],
+          "calls": [
+            2,
+            2
+          ],
+          "prefix_lookups": [
+            10209,
+            10209
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        },
+        "calls": 2
+      },
+      "lateral": {
+        "incl_open": 19.758833,
+        "first": 19.5525,
+        "repeat": 19.092375,
+        "repeat_min": 18.705125,
+        "repeat_max": 19.343583,
+        "shared": 19.165208,
+        "calls": 720
+      },
+      "hash": {
+        "incl_open": 9.005082999999999,
+        "first": 8.792708,
+        "repeat": 7.465583,
+        "repeat_min": 7.430334,
+        "repeat_max": 7.676,
+        "shared": 7.415833,
+        "calls": 2
+      },
+      "oxigraph": {
+        "incl_open": 7.742833,
+        "first": 5.417416,
+        "repeat": 3.084333,
+        "repeat_min": 3.062542,
+        "repeat_max": 9.740458,
+        "shared": 3.140875
+      },
+      "blazegraph": {
+        "incl_open": 389.245584,
+        "first": 106.5095,
+        "repeat": 14.020917,
+        "repeat_min": 13.128,
+        "repeat_max": 15.849583,
+        "shared": 5.823584
+      },
+      "decisions": [
+        {
+          "step": 1,
+          "strategy": "hash",
+          "left_rows": 719,
+          "scan_rows": 1910,
+          "lateral_cost": 12223.0,
+          "hash_cost": 2105.75
+        }
+      ],
+      "plan": "H"
+    },
+    "q06": {
+      "rows": 7790,
+      "s3graph": {
+        "incl_open": 9.606834000000001,
+        "first": 9.375125,
+        "repeat": 8.624958,
+        "repeat_min": 8.490625,
+        "repeat_max": 8.8105,
+        "shared": 8.40225,
+        "counters": {
+          "reads": [
+            11,
+            0
+          ],
+          "bytes": [
+            84488,
+            0
+          ],
+          "decoded": [
+            219376,
+            0
+          ],
+          "calls": [
+            1,
+            1
+          ],
+          "prefix_lookups": [
+            8850,
+            8850
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        },
+        "calls": 1
+      },
+      "lateral": {
+        "incl_open": 9.598083,
+        "first": 9.378583,
+        "repeat": 8.604708,
+        "repeat_min": 8.556375,
+        "repeat_max": 8.867458,
+        "shared": 8.495583,
+        "calls": 1
+      },
+      "hash": {
+        "incl_open": 9.596333,
+        "first": 9.39625,
+        "repeat": 8.477959,
+        "repeat_min": 8.29075,
+        "repeat_max": 8.5985,
+        "shared": 8.491042,
+        "calls": 1
+      },
+      "oxigraph": {
+        "incl_open": 14.003957999999999,
+        "first": 11.806916,
+        "repeat": 10.592875,
+        "repeat_min": 10.469875,
+        "repeat_max": 10.839125,
+        "shared": 10.400375
+      },
+      "blazegraph": {
+        "incl_open": 421.547876,
+        "first": 148.100167,
+        "repeat": 20.9105,
+        "repeat_min": 18.243833,
+        "repeat_max": 30.77425,
+        "shared": 9.720209
+      },
+      "decisions": [],
+      "plan": ""
+    },
+    "q07": {
+      "rows": 67,
+      "s3graph": {
+        "incl_open": 2.746291,
+        "first": 2.518375,
+        "repeat": 1.935834,
+        "repeat_min": 1.894834,
+        "repeat_max": 1.953208,
+        "shared": 1.964,
+        "counters": {
+          "reads": [
+            16,
+            0
+          ],
+          "bytes": [
+            90042,
+            0
+          ],
+          "decoded": [
+            229292,
+            0
+          ],
+          "calls": [
+            76,
+            76
+          ],
+          "prefix_lookups": [
+            1451,
+            1451
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        },
+        "calls": 76
+      },
+      "lateral": {
+        "incl_open": 2.783499,
+        "first": 2.600833,
+        "repeat": 2.027334,
+        "repeat_min": 2.00625,
+        "repeat_max": 2.048,
+        "shared": 2.081958,
+        "calls": 76
+      },
+      "hash": {
+        "incl_open": 21.306541999999997,
+        "first": 21.079917,
+        "repeat": 19.620833,
+        "repeat_min": 19.451584,
+        "repeat_max": 20.140208,
+        "shared": 19.435292,
+        "calls": 4
+      },
+      "oxigraph": {
+        "incl_open": 3.617834,
+        "first": 1.355,
+        "repeat": 0.462875,
+        "repeat_min": 0.392917,
+        "repeat_max": 0.469167,
+        "shared": 0.448625
+      },
+      "blazegraph": {
+        "incl_open": 381.414667,
+        "first": 101.516917,
+        "repeat": 18.622167,
+        "repeat_min": 17.140875,
+        "repeat_max": 20.8645,
+        "shared": 16.924791
+      },
+      "decisions": [
+        {
+          "step": 1,
+          "strategy": "lateral",
+          "left_rows": 4,
+          "scan_rows": 1910,
+          "lateral_cost": 68.0,
+          "hash_cost": 1927.0
+        },
+        {
+          "step": 2,
+          "strategy": "lateral",
+          "left_rows": 4,
+          "scan_rows": 21489,
+          "lateral_cost": 120.0,
+          "hash_cost": 21506.0
+        },
+        {
+          "step": 3,
+          "strategy": "lateral",
+          "left_rows": 67,
+          "scan_rows": 1910,
+          "lateral_cost": 1139.0,
+          "hash_cost": 1942.75
+        }
+      ],
+      "plan": "LLL"
+    },
+    "q08": {
+      "rows": 7790,
+      "s3graph": {
+        "incl_open": 34.188667,
+        "first": 33.955125,
+        "repeat": 32.331416,
+        "repeat_min": 31.912708,
+        "repeat_max": 32.670083,
+        "shared": 31.656209,
+        "counters": {
+          "reads": [
+            20,
+            0
+          ],
+          "bytes": [
+            208528,
+            0
+          ],
+          "decoded": [
+            841816,
+            0
+          ],
+          "calls": [
+            5,
+            5
+          ],
+          "prefix_lookups": [
+            27955,
+            27955
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        },
+        "calls": 5
+      },
+      "lateral": {
+        "incl_open": 259.461082,
+        "first": 259.244291,
+        "repeat": 254.318083,
+        "repeat_min": 251.414917,
+        "repeat_max": 259.471041,
+        "shared": 257.91975,
+        "calls": 16375
+      },
+      "hash": {
+        "incl_open": 40.97275,
+        "first": 40.750875,
+        "repeat": 38.87475,
+        "repeat_min": 38.649333,
+        "repeat_max": 40.024375,
+        "shared": 38.655834,
+        "calls": 5
+      },
+      "oxigraph": {
+        "incl_open": 81.54625,
+        "first": 79.30525,
+        "repeat": 72.639084,
+        "repeat_min": 71.874333,
+        "repeat_max": 73.289958,
+        "shared": 72.529
+      },
+      "blazegraph": {
+        "incl_open": 640.207208,
+        "first": 361.10375,
+        "repeat": 174.515833,
+        "repeat_min": 166.660667,
+        "repeat_max": 179.971541,
+        "shared": 103.248959
+      },
+      "decisions": [
+        {
+          "step": 1,
+          "strategy": "hash",
+          "left_rows": 239,
+          "scan_rows": 1910,
+          "lateral_cost": 4063.0,
+          "hash_cost": 1985.75
+        },
+        {
+          "step": 2,
+          "strategy": "hash",
+          "left_rows": 15,
+          "scan_rows": 8330,
+          "lateral_cost": 8580.0,
+          "hash_cost": 8349.75
+        },
+        {
+          "step": 3,
+          "strategy": "hash",
+          "left_rows": 8330,
+          "scan_rows": 1910,
+          "lateral_cost": 141610.0,
+          "hash_cost": 4008.5
+        },
+        {
+          "step": 4,
+          "strategy": "hash",
+          "left_rows": 7790,
+          "scan_rows": 8330,
+          "lateral_cost": 132430.0,
+          "hash_cost": 10293.5
+        }
+      ],
+      "plan": "HHHH"
+    },
+    "q09": {
+      "rows": 208,
+      "s3graph": {
+        "incl_open": 29.800292,
+        "first": 29.603792,
+        "repeat": 27.783916,
+        "repeat_min": 27.574209,
+        "repeat_max": 28.262667,
+        "shared": 27.683791,
+        "counters": {
+          "reads": [
+            16,
+            0
+          ],
+          "bytes": [
+            194279,
+            0
+          ],
+          "decoded": [
+            731564,
+            0
+          ],
+          "calls": [
+            6,
+            6
+          ],
+          "prefix_lookups": [
+            29184,
+            29184
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        },
+        "calls": 6
+      },
+      "lateral": {
+        "incl_open": 392.746833,
+        "first": 392.524,
+        "repeat": 390.673958,
+        "repeat_min": 388.073583,
+        "repeat_max": 396.811042,
+        "shared": 394.878083,
+        "calls": 23542
+      },
+      "hash": {
+        "incl_open": 33.649834,
+        "first": 33.430084,
+        "repeat": 31.337208,
+        "repeat_min": 31.062875,
+        "repeat_max": 31.806125,
+        "shared": 32.466958,
+        "calls": 6
+      },
+      "oxigraph": {
+        "incl_open": 68.687625,
+        "first": 66.062166,
+        "repeat": 58.395709,
+        "repeat_min": 57.740167,
+        "repeat_max": 60.703083,
+        "shared": 58.956458
+      },
+      "blazegraph": {
+        "incl_open": 509.707043,
+        "first": 229.222833,
+        "repeat": 105.504375,
+        "repeat_min": 97.404167,
+        "repeat_max": 110.742708,
+        "shared": 55.75825
+      },
+      "decisions": [
+        {
+          "step": 1,
+          "strategy": "hash",
+          "left_rows": 7790,
+          "scan_rows": 3101,
+          "lateral_cost": 132430.0,
+          "hash_cost": 5064.5
+        },
+        {
+          "step": 2,
+          "strategy": "hash",
+          "left_rows": 3101,
+          "scan_rows": 1910,
+          "lateral_cost": 52717.0,
+          "hash_cost": 2701.25
+        },
+        {
+          "step": 3,
+          "strategy": "hash",
+          "left_rows": 3101,
+          "scan_rows": 1627,
+          "lateral_cost": 62020.0,
+          "hash_cost": 2418.25
+        },
+        {
+          "step": 4,
+          "strategy": "hash",
+          "left_rows": 9341,
+          "scan_rows": 21489,
+          "lateral_cost": 158797.0,
+          "hash_cost": 23840.25
+        },
+        {
+          "step": 5,
+          "strategy": "hash",
+          "left_rows": 208,
+          "scan_rows": 1910,
+          "lateral_cost": 3536.0,
+          "hash_cost": 1978.0
+        }
+      ],
+      "plan": "HHHHH"
+    },
+    "q10": {
+      "rows": 4,
+      "s3graph": {
+        "incl_open": 0.757416,
+        "first": 0.5395,
+        "repeat": 0.14775,
+        "repeat_min": 0.140917,
+        "repeat_max": 0.163958,
+        "shared": 0.162084,
+        "counters": {
+          "reads": [
+            12,
+            0
+          ],
+          "bytes": [
+            56868,
+            0
+          ],
+          "decoded": [
+            123258,
+            0
+          ],
+          "calls": [
+            5,
+            5
+          ],
+          "prefix_lookups": [
+            92,
+            92
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        },
+        "calls": 5
+      },
+      "lateral": {
+        "incl_open": 0.744625,
+        "first": 0.543667,
+        "repeat": 0.15525,
+        "repeat_min": 0.140958,
+        "repeat_max": 0.157625,
+        "shared": 0.186084,
+        "calls": 5
+      },
+      "hash": {
+        "incl_open": 7.274667,
+        "first": 7.062375,
+        "repeat": 6.070709,
+        "repeat_min": 5.985583,
+        "repeat_max": 6.120458,
+        "shared": 5.983708,
+        "calls": 2
+      },
+      "oxigraph": {
+        "incl_open": 2.597333,
+        "first": 0.338416,
+        "repeat": 0.051167,
+        "repeat_min": 0.047208,
+        "repeat_max": 0.058375,
+        "shared": 0.069875
+      },
+      "blazegraph": {
+        "incl_open": 366.208541,
+        "first": 87.872875,
+        "repeat": 14.2075,
+        "repeat_min": 3.189292,
+        "repeat_max": 17.926542,
+        "shared": 15.492458
+      },
+      "decisions": [
+        {
+          "step": 1,
+          "strategy": "lateral",
+          "left_rows": 4,
+          "scan_rows": 1910,
+          "lateral_cost": 68.0,
+          "hash_cost": 1927.0
+        }
+      ],
+      "plan": "L"
+    },
+    "q11": {
+      "rows": 224,
+      "s3graph": {
+        "incl_open": 1.233542,
+        "first": 1.02,
+        "repeat": 0.488708,
+        "repeat_min": 0.459916,
+        "repeat_max": 0.495833,
+        "shared": 0.493,
+        "counters": {
+          "reads": [
+            10,
+            0
+          ],
+          "bytes": [
+            88455,
+            0
+          ],
+          "decoded": [
+            107438,
+            0
+          ],
+          "calls": [
+            2,
+            2
+          ],
+          "prefix_lookups": [
+            490,
+            490
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        },
+        "calls": 2
+      },
+      "lateral": {
+        "incl_open": 8.543625,
+        "first": 8.33925,
+        "repeat": 6.44925,
+        "repeat_min": 6.284792,
+        "repeat_max": 6.474709,
+        "shared": 6.474875,
+        "calls": 240
+      },
+      "hash": {
+        "incl_open": 1.320834,
+        "first": 1.106959,
+        "repeat": 0.574791,
+        "repeat_min": 0.54,
+        "repeat_max": 0.594417,
+        "shared": 0.573167,
+        "calls": 2
+      },
+      "oxigraph": {
+        "incl_open": 4.339375,
+        "first": 2.063875,
+        "repeat": 0.992792,
+        "repeat_min": 0.97675,
+        "repeat_max": 1.004708,
+        "shared": 1.065833
+      },
+      "blazegraph": {
+        "incl_open": 374.377667,
+        "first": 88.376875,
+        "repeat": 8.782416,
+        "repeat_min": 7.153959,
+        "repeat_max": 9.912417,
+        "shared": 2.374042
+      },
+      "decisions": [
+        {
+          "step": 1,
+          "strategy": "hash",
+          "left_rows": 239,
+          "scan_rows": 1910,
+          "lateral_cost": 4063.0,
+          "hash_cost": 1985.75
+        }
+      ],
+      "plan": "H"
+    },
+    "q12": {
+      "rows": 15,
+      "s3graph": {
+        "incl_open": 2.035417,
+        "first": 1.809292,
+        "repeat": 0.913125,
+        "repeat_min": 0.891083,
+        "repeat_max": 1.035208,
+        "shared": 0.903292,
+        "counters": {
+          "reads": [
+            14,
+            0
+          ],
+          "bytes": [
+            113045,
+            0
+          ],
+          "decoded": [
+            229501,
+            0
+          ],
+          "calls": [
+            4,
+            4
+          ],
+          "prefix_lookups": [
+            883,
+            883
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        },
+        "calls": 4
+      },
+      "lateral": {
+        "incl_open": 22.892167,
+        "first": 22.692917,
+        "repeat": 19.463792,
+        "repeat_min": 19.045833,
+        "repeat_max": 19.490125,
+        "shared": 19.502625,
+        "calls": 795
+      },
+      "hash": {
+        "incl_open": 2.153958,
+        "first": 1.936958,
+        "repeat": 1.028458,
+        "repeat_min": 0.99225,
+        "repeat_max": 1.051666,
+        "shared": 1.019292,
+        "calls": 4
+      },
+      "oxigraph": {
+        "incl_open": 6.128666,
+        "first": 3.916417,
+        "repeat": 2.206125,
+        "repeat_min": 2.066875,
+        "repeat_max": 2.59275,
+        "shared": 2.194167
+      },
+      "blazegraph": {
+        "incl_open": 386.97074999999995,
+        "first": 108.982875,
+        "repeat": 17.380375,
+        "repeat_min": 17.309208,
+        "repeat_max": 21.211875,
+        "shared": 16.765375
+      },
+      "decisions": [
+        {
+          "step": 1,
+          "strategy": "hash",
+          "left_rows": 239,
+          "scan_rows": 1910,
+          "lateral_cost": 4063.0,
+          "hash_cost": 1985.75
+        },
+        {
+          "step": 2,
+          "strategy": "hash",
+          "left_rows": 15,
+          "scan_rows": 540,
+          "lateral_cost": 780.0,
+          "hash_cost": 559.75
+        },
+        {
+          "step": 3,
+          "strategy": "hash",
+          "left_rows": 540,
+          "scan_rows": 1910,
+          "lateral_cost": 9180.0,
+          "hash_cost": 2061.0
+        }
+      ],
+      "plan": "HHH"
+    },
+    "q13": {
+      "rows": 1,
+      "s3graph": {
+        "incl_open": 0.616958,
+        "first": 0.381083,
+        "repeat": 0.071625,
+        "repeat_min": 0.070959,
+        "repeat_max": 0.073459,
+        "shared": 0.06925,
+        "counters": {
+          "reads": [
+            9,
+            0
+          ],
+          "bytes": [
+            41752,
+            0
+          ],
+          "decoded": [
+            85084,
+            0
+          ],
+          "calls": [
+            2,
+            2
+          ],
+          "prefix_lookups": [
+            34,
+            34
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        },
+        "calls": 2
+      },
+      "lateral": {
+        "incl_open": 0.5790420000000001,
+        "first": 0.378042,
+        "repeat": 0.0825,
+        "repeat_min": 0.081208,
+        "repeat_max": 0.083833,
+        "shared": 0.084166,
+        "calls": 2
+      },
+      "hash": {
+        "incl_open": 8.033249,
+        "first": 7.816208,
+        "repeat": 6.485834,
+        "repeat_min": 6.316834,
+        "repeat_max": 6.667875,
+        "shared": 6.377459,
+        "calls": 2
+      },
+      "oxigraph": {
+        "incl_open": 2.319918,
+        "first": 0.155083,
+        "repeat": 0.037167,
+        "repeat_min": 0.035417,
+        "repeat_max": 0.039125,
+        "shared": 0.032416
+      },
+      "blazegraph": {
+        "incl_open": 363.982459,
+        "first": 86.423334,
+        "repeat": 17.50975,
+        "repeat_min": 2.453834,
+        "repeat_max": 17.648917,
+        "shared": 11.962459
+      },
+      "decisions": [
+        {
+          "step": 1,
+          "strategy": "lateral",
+          "left_rows": 1,
+          "scan_rows": 1910,
+          "lateral_cost": 17.0,
+          "hash_cost": 1926.25
+        }
+      ],
+      "plan": "L"
+    },
+    "q14": {
+      "rows": 5916,
+      "s3graph": {
+        "incl_open": 7.569458,
+        "first": 7.346958,
+        "repeat": 6.710542,
+        "repeat_min": 6.672167,
+        "repeat_max": 6.816167,
+        "shared": 6.592583,
+        "counters": {
+          "reads": [
+            10,
+            0
+          ],
+          "bytes": [
+            81906,
+            0
+          ],
+          "decoded": [
+            171310,
+            0
+          ],
+          "calls": [
+            1,
+            1
+          ],
+          "prefix_lookups": [
+            6761,
+            6761
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        },
+        "calls": 1
+      },
+      "lateral": {
+        "incl_open": 7.647126,
+        "first": 7.431459,
+        "repeat": 6.687458,
+        "repeat_min": 6.5755,
+        "repeat_max": 6.79025,
+        "shared": 6.577042,
+        "calls": 1
+      },
+      "hash": {
+        "incl_open": 7.545708,
+        "first": 7.339791,
+        "repeat": 6.635542,
+        "repeat_min": 6.544125,
+        "repeat_max": 6.908667,
+        "shared": 6.546208,
+        "calls": 1
+      },
+      "oxigraph": {
+        "incl_open": 11.538625999999999,
+        "first": 9.315209,
+        "repeat": 8.075916,
+        "repeat_min": 7.96175,
+        "repeat_max": 8.2825,
+        "shared": 7.890459
+      },
+      "blazegraph": {
+        "incl_open": 402.628458,
+        "first": 127.000125,
+        "repeat": 15.186333,
+        "repeat_min": 14.821375,
+        "repeat_max": 25.583583,
+        "shared": 7.624583
+      },
+      "decisions": [],
+      "plan": ""
+    }
+  }
+}

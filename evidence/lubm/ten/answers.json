@@ -1,0 +1,111 @@
+{
+  "q01": {
+    "columns": [
+      "x"
+    ],
+    "rows": 4,
+    "sha256": "55dfacc951045f95368bef9736e0c9265a4d9d256490763159955973cc4cbbf3"
+  },
+  "q02": {
+    "columns": [
+      "x",
+      "y",
+      "z"
+    ],
+    "rows": 28,
+    "sha256": "ba5c0e2e9291173f54944fdf687772313e1efb144da5ef46d53225223106da9a"
+  },
+  "q03": {
+    "columns": [
+      "x"
+    ],
+    "rows": 6,
+    "sha256": "ddfc26ec552c8893040cb295f6c4fcb628035ac31ee65bac96ac5fadf6ed76b8"
+  },
+  "q04": {
+    "columns": [
+      "x",
+      "y1",
+      "y2",
+      "y3"
+    ],
+    "rows": 34,
+    "sha256": "51caee25f3c8e90c75937fb2e6ad3f938d03002469856d4e51aa220c185f8487"
+  },
+  "q05": {
+    "columns": [
+      "x"
+    ],
+    "rows": 719,
+    "sha256": "12bae667f59b63b455a95950f913347b34bed377e5f7140a93257e51ce15e2a7"
+  },
+  "q06": {
+    "columns": [
+      "x"
+    ],
+    "rows": 99566,
+    "sha256": "b1a0611fe17da047a56a4412f4a190f030c6afaf5843d8c9619774f260789bee"
+  },
+  "q07": {
+    "columns": [
+      "x",
+      "y"
+    ],
+    "rows": 67,
+    "sha256": "adf2b83e796fbb904f245643f7e77d30353bf3dad64c0d698f4ce8b90a9571fb"
+  },
+  "q08": {
+    "columns": [
+      "x",
+      "y",
+      "z"
+    ],
+    "rows": 7790,
+    "sha256": "e7a64683f1ebac6cb4ef8100e8979446d15f7edc7421f481c070843f804c04fd"
+  },
+  "q09": {
+    "columns": [
+      "x",
+      "y",
+      "z"
+    ],
+    "rows": 2540,
+    "sha256": "dff6cc6db73b0cc77096ddc3f0db552430fe679a5ee2316e63a59287e7ff947c"
+  },
+  "q10": {
+    "columns": [
+      "x"
+    ],
+    "rows": 4,
+    "sha256": "55dfacc951045f95368bef9736e0c9265a4d9d256490763159955973cc4cbbf3"
+  },
+  "q11": {
+    "columns": [
+      "x"
+    ],
+    "rows": 224,
+    "sha256": "e8c1e9918e917c9d5dc4a7ff36c7a94515fd50b973fba18d904a2e22c86afd2e"
+  },
+  "q12": {
+    "columns": [
+      "x",
+      "y"
+    ],
+    "rows": 15,
+    "sha256": "0b89bf07dc726956cb8cd775aff36c7b2ef84f8b65b293879a11a18a681d024e"
+  },
+  "q13": {
+    "columns": [
+      "x"
+    ],
+    "rows": 33,
+    "sha256": "7f7317c9c8e05643383892563a39efc6a411da2ea0d2882e7536394e715b3293"
+  },
+  "q14": {
+    "columns": [
+      "x"
+    ],
+    "rows": 75547,
+    "sha256": "28a206f1b132f65e2e9ef96ab21967b04296f14876c44129f139a454796317f7"
+  }
+}

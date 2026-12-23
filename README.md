@@ -45,6 +45,28 @@ index ranges and dictionary layout.
 
 ## Benchmarks
 
+The two DKG engine comparisons used the `frequent` catalog and the
+baseline reader. The [optimization study](#query-optimizations) measures
+the current defaults on the same input, with each change isolated.
+
+### LUBM joins
+
+With [ten universities](LUBM10.md) and 2,160,529 triples, the adaptive
+reader took **4.30 s** for the second pass, compared with 2.20 s for
+the static hash control, 1.49 s for Oxigraph and 1.40 s for Blazegraph.
+Q9 accounted for about 78% of the adaptive time. It performed 117,103
+individual enrollment checks. All 1,400 executions matched the reference.
+The benchmark raised the SELECT row ceiling for the larger result sets.
+
+On [one university](ADAPTIVE.md), all 14 queries matched the independent reference
+on all three engines. On the second pass, the
+default took **95.47 ms**, Oxigraph 176.24 ms and Blazegraph 289.41 ms.
+Oxigraph was faster on six queries. With the same s3graph snapshot and
+cache settings, static hash took 177.07 ms and lateral took 700.92 ms.
+The new executor uses the actual left input size to choose at each join.
+All five configurations ran locally on 173,606 materialized triples.
+[Reproduce the run](benches/lubm/README.md) · [Original comparison](LUBM.md).
+
 ### One predicate across 544 named graphs
 
 We ran the same query on **2,523,009 quads** from 544 public DKG testnet
@@ -111,6 +133,29 @@ With only the SPARQL text, a separate **single pair** on Oxigraph took
 selection makes a large difference for this particular query.
 
 [Join workload and checks](benches/README.md#optional-joins-across-five-named-graphs) · [Raw timings and I/O](evidence/join-pairs.jsonl)
+
+### Query optimizations
+
+New snapshots use **`bloom-v1`**. The writer stores section-local IDs
+for frequent predicates and a Bloom filter for rare ones. The reader
+automatically routes bound graphs to their segments, reuses verified SPO
+subject ranges and removes simple `OPTIONAL` branches when it can prove
+the predicate is absent. The quick start uses all four defaults.
+
+In a [separate controlled run](OPTIONAL.md), the same 500-row rule lookup
+went from 16,535 to 3,535 in-process calls. All settings made six reads
+on the first query and zero on repeat. Times are medians in milliseconds.
+
+| Storage | Baseline first / repeat | Current defaults first / repeat | Default peak RSS |
+| --- | ---: | ---: | ---: |
+| Disk | 90.50 / 88.51 | 17.71 / 15.22 | 11.02 MiB |
+| MinIO | 102.52 / 89.07 | 30.18 / 15.16 | 14.62 MiB |
+| RustFS | 101.61 / 89.26 | 26.51 / 15.59 | 14.70 MiB |
+
+Bloom adds 28,656 bytes to the 80,488-byte catalog. Its biggest benefit
+was on a separate rare-predicate lookup across all 544 graphs. First-query
+GETs fell from 677 to 11. The exact `presence` index used three.
+See the [measurements and trade-offs](OPTIONAL.md) for all variants.
 
 ### Storage for the same data
 
@@ -217,8 +262,12 @@ fn main() -> anyhow::Result<()> {
    as few as 64 terms from a full page. Decoding packed IDs, decompressing
    frames and reconstructing RDF terms can allocate memory.
 4. **Join.** The [SPARQL adapter](src/query.rs) resolves IDs to RDF terms
-   before comparing them across sections. It feeds quads directly to
-   `spareval` in the same Rust process.
+   before comparing them across sections. The default [adaptive executor](src/adaptive.rs)
+   keeps the pattern order from `sparopt` and chooses a bound lookup or
+   hash join per batch for eligible SELECT queries. Both it and the
+   general `spareval` evaluator use the same verified quad iterator.
+   The `joins` metric shows the first 128 decisions, input sizes and
+   relative cost estimates. [Selection rules and measurements](ADAPTIVE.md).
 
 ### Graph semantics
 
@@ -258,7 +307,7 @@ offset. Both original and compacted snapshots remain readable.
 | `build --codec` | `adaptive-v1` | Choose adaptive packing, `packed-v1` or `raw` u32 IDs. |
 | `build --frame-terms` | `64` | Use 16, 32, 64 or 128 terms per Zstd frame, or 512 for the original layout. |
 | `build --flags` | `7` | Combine namespace prefixes (1), front coding (2) and Zstd (4). Uncompressed pages use 512 terms. |
-| `build --predicate-index` | `frequent` | Store local IDs for predicates in at least four sections. Use `local` for all IDs, `presence` for membership only or `off`. |
+| `build --predicate-index` | `bloom-v1` | Store IDs for predicates in at least four sections and filter rarer keys. Other modes are `frequent` (IDs only for common keys), `local` (all IDs), `presence` (exact membership) and `off`. |
 | `build --aligned` | Off | Align stored page starts to eight bytes. |
 | `query --cache-mib` | `64` | Set the per-reader limit for retained page buffers. Memory is allocated on demand. |
 | `query --max-gap-bytes` | `4096` | Limit intervening bytes in one merged read. Zero allows adjacent ranges only. |
@@ -273,7 +322,9 @@ to see how much of the budget is in use. The Rust equivalent of
 `--cache-mib` is `Reader::set_cache_mib`.
 
 `predicate_skips`, `predicate_lookups` and `predicate_id_hits` report
-routing decisions. `dictionary_frames` and `dictionary_decoded` count
+routing decisions. `segment_checks` counts segments visited by scans,
+`subject_hits` counts reused SPO ranges and `optionals_removed` counts
+branches removed before evaluation. `dictionary_frames` and `dictionary_decoded` count
 decompressions and dictionary output bytes. `copied` measures only the
 explicit page-copy experiment. See the [wire format](FORMAT.md) for
 frame offsets, flag bytes, integrity checks and legacy layouts.
@@ -289,10 +340,11 @@ the query process. Library callers must manage their own process limits.
 | Scope | Limits |
 | --- | --- |
 | Import per document | 24 million temporary IDs, 192 runs, 500,000 blank nodes and one million rows per sort chunk. Temporary disk is required. |
-| Reader | 64 MiB of page buffers by default, plus eight parsed dictionary roots. A scan can hold one oversized page separately. |
+| Reader | 64 MiB of page buffers by default, plus eight parsed dictionary roots, 128 subject descriptors and the graph directory. A scan can hold one oversized page separately. |
+| Adaptive joins | 32 MiB of logical charges shared by the join stages. This excludes page buffers, scan state, in-flight rows and results. |
 | Prefetch | Sections up to 64 KiB, at most 16 physical ranges and 16 MiB per batch. |
 | Query budget interval | 32,768 reads, 128 MiB transferred, 512 MiB of page materialization and a 180-second time check at reads. |
-| Results | 65,536 SELECT rows, 16 MiB of serialized term content and 250,000 unique matches per pattern for cross-section deduplication. |
+| Results | 65,536 SELECT rows by default (Rust `Policy::max_select_rows`), 16 MiB of serialized term content and 250,000 unique matches per pattern for cross-section deduplication. |
 
 ## Tests
 

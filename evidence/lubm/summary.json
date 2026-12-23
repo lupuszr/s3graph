@@ -1,0 +1,794 @@
+{
+  "workers": 225,
+  "executions": 840,
+  "storage": {
+    "s3graph": {
+      "logical": 1636066,
+      "allocated": 1646592
+    },
+    "oxigraph": {
+      "logical": 12803737,
+      "allocated": 12832768
+    },
+    "blazegraph": {
+      "logical": 90177536,
+      "allocated": 18464768
+    }
+  },
+  "sessions": {
+    "s3graph": {
+      "open": 0.207333,
+      "first_incl_open": 862.489831,
+      "first": 862.268915,
+      "second": 855.2503320000001,
+      "second_min": 852.797875,
+      "second_max": 879.5323330000001,
+      "session_peak_mib": 17.6875,
+      "pair_peak_mib": 13.203125
+    },
+    "oxigraph": {
+      "open": 2.2265,
+      "first_incl_open": 187.20174899999995,
+      "first": 185.10020699999995,
+      "second": 179.94387400000002,
+      "second_min": 176.657375,
+      "second_max": 180.50437399999996,
+      "session_peak_mib": 29.296875,
+      "pair_peak_mib": 26.40625
+    },
+    "blazegraph": {
+      "open": 276.569167,
+      "first_incl_open": 894.3840849999999,
+      "first": 591.479293,
+      "second": 302.122752,
+      "second_min": 275.62879100000004,
+      "second_max": 327.01887500000004,
+      "session_peak_mib": 178.28125,
+      "pair_peak_mib": 167.75
+    }
+  },
+  "queries": {
+    "q01": {
+      "rows": 4,
+      "s3graph": {
+        "incl_open": 0.7898339999999999,
+        "first": 0.588,
+        "repeat": 0.160042,
+        "repeat_min": 0.157542,
+        "repeat_max": 0.167875,
+        "shared": 0.16625,
+        "counters": {
+          "reads": [
+            12,
+            0
+          ],
+          "bytes": [
+            56152,
+            0
+          ],
+          "decoded": [
+            124222,
+            0
+          ],
+          "calls": [
+            5,
+            5
+          ],
+          "prefix_lookups": [
+            100,
+            100
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        }
+      },
+      "oxigraph": {
+        "incl_open": 2.5072509999999997,
+        "first": 0.189625,
+        "repeat": 0.050917,
+        "repeat_min": 0.049916,
+        "repeat_max": 0.055541,
+        "shared": 0.082458
+      },
+      "blazegraph": {
+        "incl_open": 364.536876,
+        "first": 85.613583,
+        "repeat": 15.237708,
+        "repeat_min": 13.022625,
+        "repeat_max": 15.426625,
+        "shared": 13.259333
+      }
+    },
+    "q02": {
+      "rows": 0,
+      "s3graph": {
+        "incl_open": 150.67933399999998,
+        "first": 150.482792,
+        "repeat": 147.541042,
+        "repeat_min": 145.650959,
+        "repeat_max": 150.257084,
+        "shared": 146.54075,
+        "counters": {
+          "reads": [
+            66,
+            0
+          ],
+          "bytes": [
+            538676,
+            0
+          ],
+          "decoded": [
+            1505487,
+            0
+          ],
+          "calls": [
+            7497,
+            7497
+          ],
+          "prefix_lookups": [
+            134987,
+            134987
+          ],
+          "subject_hits": [
+            1872,
+            1872
+          ]
+        }
+      },
+      "oxigraph": {
+        "incl_open": 24.547124,
+        "first": 22.122417,
+        "repeat": 19.377416,
+        "repeat_min": 19.001875,
+        "repeat_max": 19.497792,
+        "shared": 19.778792
+      },
+      "blazegraph": {
+        "incl_open": 363.05325,
+        "first": 85.928666,
+        "repeat": 14.879916,
+        "repeat_min": 13.77525,
+        "repeat_max": 15.611125,
+        "shared": 13.997375
+      }
+    },
+    "q03": {
+      "rows": 6,
+      "s3graph": {
+        "incl_open": 0.9625840000000001,
+        "first": 0.76775,
+        "repeat": 0.2285,
+        "repeat_min": 0.223667,
+        "repeat_max": 0.251708,
+        "shared": 0.252333,
+        "counters": {
+          "reads": [
+            10,
+            0
+          ],
+          "bytes": [
+            41729,
+            0
+          ],
+          "decoded": [
+            87678,
+            0
+          ],
+          "calls": [
+            7,
+            7
+          ],
+          "prefix_lookups": [
+            129,
+            129
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        }
+      },
+      "oxigraph": {
+        "incl_open": 2.665416,
+        "first": 0.237458,
+        "repeat": 0.064958,
+        "repeat_min": 0.060125,
+        "repeat_max": 0.0725,
+        "shared": 0.114166
+      },
+      "blazegraph": {
+        "incl_open": 367.96891700000003,
+        "first": 85.006417,
+        "repeat": 14.889083,
+        "repeat_min": 12.932542,
+        "repeat_max": 16.747625,
+        "shared": 13.923375
+      }
+    },
+    "q04": {
+      "rows": 34,
+      "s3graph": {
+        "incl_open": 2.742041,
+        "first": 2.409166,
+        "repeat": 1.623958,
+        "repeat_min": 1.613959,
+        "repeat_max": 1.731625,
+        "shared": 1.645917,
+        "counters": {
+          "reads": [
+            16,
+            0
+          ],
+          "bytes": [
+            70541,
+            0
+          ],
+          "decoded": [
+            174147,
+            0
+          ],
+          "calls": [
+            144,
+            144
+          ],
+          "prefix_lookups": [
+            1793,
+            1793
+          ],
+          "subject_hits": [
+            102,
+            102
+          ]
+        }
+      },
+      "oxigraph": {
+        "incl_open": 3.3015420000000004,
+        "first": 1.057792,
+        "repeat": 0.581083,
+        "repeat_min": 0.567375,
+        "repeat_max": 0.639459,
+        "shared": 0.66525
+      },
+      "blazegraph": {
+        "incl_open": 386.022375,
+        "first": 101.442125,
+        "repeat": 19.235375,
+        "repeat_min": 9.669334,
+        "repeat_max": 21.24375,
+        "shared": 15.679583
+      }
+    },
+    "q05": {
+      "rows": 719,
+      "s3graph": {
+        "incl_open": 19.769375,
+        "first": 19.552459,
+        "repeat": 18.688708,
+        "repeat_min": 18.573041,
+        "repeat_max": 19.223042,
+        "shared": 18.658334,
+        "counters": {
+          "reads": [
+            16,
+            0
+          ],
+          "bytes": [
+            88305,
+            0
+          ],
+          "decoded": [
+            229590,
+            0
+          ],
+          "calls": [
+            720,
+            720
+          ],
+          "prefix_lookups": [
+            16612,
+            16612
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        }
+      },
+      "oxigraph": {
+        "incl_open": 7.61975,
+        "first": 5.286292,
+        "repeat": 3.066375,
+        "repeat_min": 3.011583,
+        "repeat_max": 3.185291,
+        "shared": 3.231042
+      },
+      "blazegraph": {
+        "incl_open": 384.88475,
+        "first": 106.26725,
+        "repeat": 15.101291,
+        "repeat_min": 13.32375,
+        "repeat_max": 16.083,
+        "shared": 17.143
+      }
+    },
+    "q06": {
+      "rows": 7790,
+      "s3graph": {
+        "incl_open": 9.712333000000001,
+        "first": 9.541,
+        "repeat": 8.522416,
+        "repeat_min": 8.406292,
+        "repeat_max": 8.646208,
+        "shared": 8.530208,
+        "counters": {
+          "reads": [
+            11,
+            0
+          ],
+          "bytes": [
+            83772,
+            0
+          ],
+          "decoded": [
+            219376,
+            0
+          ],
+          "calls": [
+            1,
+            1
+          ],
+          "prefix_lookups": [
+            8850,
+            8850
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        }
+      },
+      "oxigraph": {
+        "incl_open": 14.3505,
+        "first": 11.835292,
+        "repeat": 10.467875,
+        "repeat_min": 10.315666,
+        "repeat_max": 10.600209,
+        "shared": 10.673792
+      },
+      "blazegraph": {
+        "incl_open": 461.30987500000003,
+        "first": 150.152625,
+        "repeat": 30.853667,
+        "repeat_min": 19.125125,
+        "repeat_max": 34.805542,
+        "shared": 11.213875
+      }
+    },
+    "q07": {
+      "rows": 67,
+      "s3graph": {
+        "incl_open": 2.966667,
+        "first": 2.767542,
+        "repeat": 2.004125,
+        "repeat_min": 1.994542,
+        "repeat_max": 2.081542,
+        "shared": 2.030542,
+        "counters": {
+          "reads": [
+            15,
+            0
+          ],
+          "bytes": [
+            89326,
+            0
+          ],
+          "decoded": [
+            229292,
+            0
+          ],
+          "calls": [
+            76,
+            76
+          ],
+          "prefix_lookups": [
+            1451,
+            1451
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        }
+      },
+      "oxigraph": {
+        "incl_open": 3.4497919999999995,
+        "first": 1.268459,
+        "repeat": 0.435292,
+        "repeat_min": 0.42875,
+        "repeat_max": 0.464375,
+        "shared": 0.435208
+      },
+      "blazegraph": {
+        "incl_open": 379.138959,
+        "first": 98.316209,
+        "repeat": 19.263667,
+        "repeat_min": 8.159458,
+        "repeat_max": 19.7385,
+        "shared": 14.125416
+      }
+    },
+    "q08": {
+      "rows": 7790,
+      "s3graph": {
+        "incl_open": 262.486791,
+        "first": 262.27875,
+        "repeat": 255.174208,
+        "repeat_min": 253.58425,
+        "repeat_max": 260.020417,
+        "shared": 254.79925,
+        "counters": {
+          "reads": [
+            96,
+            0
+          ],
+          "bytes": [
+            797640,
+            0
+          ],
+          "decoded": [
+            2536205,
+            0
+          ],
+          "calls": [
+            16375,
+            16375
+          ],
+          "prefix_lookups": [
+            247466,
+            247466
+          ],
+          "subject_hits": [
+            7752,
+            7752
+          ]
+        }
+      },
+      "oxigraph": {
+        "incl_open": 81.679583,
+        "first": 79.395,
+        "repeat": 73.163167,
+        "repeat_min": 72.857291,
+        "repeat_max": 73.8745,
+        "shared": 73.312917
+      },
+      "blazegraph": {
+        "incl_open": 628.38725,
+        "first": 348.829375,
+        "repeat": 187.193542,
+        "repeat_min": 175.870584,
+        "repeat_max": 217.410375,
+        "shared": 93.5265
+      }
+    },
+    "q09": {
+      "rows": 208,
+      "s3graph": {
+        "incl_open": 394.890125,
+        "first": 394.691458,
+        "repeat": 390.433708,
+        "repeat_min": 389.238791,
+        "repeat_max": 410.055417,
+        "shared": 389.626125,
+        "counters": {
+          "reads": [
+            74,
+            0
+          ],
+          "bytes": [
+            734272,
+            0
+          ],
+          "decoded": [
+            2307944,
+            0
+          ],
+          "calls": [
+            23542,
+            23542
+          ],
+          "prefix_lookups": [
+            407114,
+            407114
+          ],
+          "subject_hits": [
+            9171,
+            9171
+          ]
+        }
+      },
+      "oxigraph": {
+        "incl_open": 68.27908300000001,
+        "first": 65.870125,
+        "repeat": 58.350709,
+        "repeat_min": 58.014666,
+        "repeat_max": 58.560292,
+        "shared": 59.669667
+      },
+      "blazegraph": {
+        "incl_open": 516.320291,
+        "first": 235.6485,
+        "repeat": 101.254708,
+        "repeat_min": 91.673041,
+        "repeat_max": 107.983333,
+        "shared": 56.651791
+      }
+    },
+    "q10": {
+      "rows": 4,
+      "s3graph": {
+        "incl_open": 0.771583,
+        "first": 0.559625,
+        "repeat": 0.154333,
+        "repeat_min": 0.150333,
+        "repeat_max": 0.166375,
+        "shared": 0.185625,
+        "counters": {
+          "reads": [
+            12,
+            0
+          ],
+          "bytes": [
+            56152,
+            0
+          ],
+          "decoded": [
+            123258,
+            0
+          ],
+          "calls": [
+            5,
+            5
+          ],
+          "prefix_lookups": [
+            92,
+            92
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        }
+      },
+      "oxigraph": {
+        "incl_open": 2.595709,
+        "first": 0.218541,
+        "repeat": 0.051291,
+        "repeat_min": 0.04975,
+        "repeat_max": 0.059167,
+        "shared": 0.080208
+      },
+      "blazegraph": {
+        "incl_open": 361.402,
+        "first": 85.827,
+        "repeat": 13.852667,
+        "repeat_min": 12.933792,
+        "repeat_max": 15.30875,
+        "shared": 13.574625
+      }
+    },
+    "q11": {
+      "rows": 224,
+      "s3graph": {
+        "incl_open": 8.664459,
+        "first": 8.485167,
+        "repeat": 6.371209,
+        "repeat_min": 6.342125,
+        "repeat_max": 6.576,
+        "shared": 6.367667,
+        "counters": {
+          "reads": [
+            41,
+            0
+          ],
+          "bytes": [
+            403817,
+            0
+          ],
+          "decoded": [
+            1095665,
+            0
+          ],
+          "calls": [
+            240,
+            240
+          ],
+          "prefix_lookups": [
+            4810,
+            4810
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        }
+      },
+      "oxigraph": {
+        "incl_open": 4.334542,
+        "first": 2.067083,
+        "repeat": 1.007375,
+        "repeat_min": 0.9855,
+        "repeat_max": 1.095,
+        "shared": 1.126583
+      },
+      "blazegraph": {
+        "incl_open": 366.093417,
+        "first": 87.140459,
+        "repeat": 8.691625,
+        "repeat_min": 7.171792,
+        "repeat_max": 10.428083,
+        "shared": 2.376167
+      }
+    },
+    "q12": {
+      "rows": 15,
+      "s3graph": {
+        "incl_open": 23.025583,
+        "first": 22.808208,
+        "repeat": 19.191334,
+        "repeat_min": 19.072125,
+        "repeat_max": 19.592458,
+        "shared": 19.19,
+        "counters": {
+          "reads": [
+            62,
+            0
+          ],
+          "bytes": [
+            603829,
+            0
+          ],
+          "decoded": [
+            1758835,
+            0
+          ],
+          "calls": [
+            795,
+            795
+          ],
+          "prefix_lookups": [
+            12441,
+            12441
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        }
+      },
+      "oxigraph": {
+        "incl_open": 6.043959,
+        "first": 3.803375,
+        "repeat": 2.113291,
+        "repeat_min": 2.083875,
+        "repeat_max": 2.215,
+        "shared": 2.159125
+      },
+      "blazegraph": {
+        "incl_open": 380.34091700000005,
+        "first": 103.343375,
+        "repeat": 16.886208,
+        "repeat_min": 16.32725,
+        "repeat_max": 20.619334,
+        "shared": 14.830875
+      }
+    },
+    "q13": {
+      "rows": 1,
+      "s3graph": {
+        "incl_open": 0.607874,
+        "first": 0.400291,
+        "repeat": 0.082208,
+        "repeat_min": 0.0805,
+        "repeat_max": 0.087167,
+        "shared": 0.088,
+        "counters": {
+          "reads": [
+            9,
+            0
+          ],
+          "bytes": [
+            41036,
+            0
+          ],
+          "decoded": [
+            85084,
+            0
+          ],
+          "calls": [
+            2,
+            2
+          ],
+          "prefix_lookups": [
+            34,
+            34
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        }
+      },
+      "oxigraph": {
+        "incl_open": 2.3707510000000003,
+        "first": 0.156667,
+        "repeat": 0.037792,
+        "repeat_min": 0.036709,
+        "repeat_max": 0.039584,
+        "shared": 0.030958
+      },
+      "blazegraph": {
+        "incl_open": 361.65595699999994,
+        "first": 84.8095,
+        "repeat": 14.999833,
+        "repeat_min": 13.978375,
+        "repeat_max": 15.086375,
+        "shared": 13.83775
+      }
+    },
+    "q14": {
+      "rows": 5916,
+      "s3graph": {
+        "incl_open": 7.623416,
+        "first": 7.42925,
+        "repeat": 6.747459,
+        "repeat_min": 6.549666,
+        "repeat_max": 7.284,
+        "shared": 6.61525,
+        "counters": {
+          "reads": [
+            10,
+            0
+          ],
+          "bytes": [
+            81190,
+            0
+          ],
+          "decoded": [
+            171310,
+            0
+          ],
+          "calls": [
+            1,
+            1
+          ],
+          "prefix_lookups": [
+            6761,
+            6761
+          ],
+          "subject_hits": [
+            0,
+            0
+          ]
+        }
+      },
+      "oxigraph": {
+        "incl_open": 11.480667,
+        "first": 9.241875,
+        "repeat": 7.761833,
+        "repeat_min": 7.729209,
+        "repeat_max": 8.122583,
+        "shared": 7.943791
+      },
+      "blazegraph": {
+        "incl_open": 404.145542,
+        "first": 125.499292,
+        "repeat": 15.9055,
+        "repeat_min": 15.570833,
+        "repeat_max": 26.449167,
+        "shared": 9.049584
+      }
+    }
+  }
+}

@@ -1,7 +1,14 @@
 use anyhow::{Result, ensure};
 use oxrdf::{Graph, Triple, graph::CanonicalizationAlgorithm};
 use oxrdfio::{RdfFormat, RdfParser};
-use s3graph::{prepare, query::Answer, reader::Reader, store::Local, writer};
+use s3graph::{
+    predicates::PredicateMode,
+    prepare,
+    query::Answer,
+    reader::{Policy, Reader},
+    store::Local,
+    writer,
+};
 use sparesults::{QueryResultsFormat, QueryResultsParser, ReaderQueryResultsParserOutput};
 use std::{
     fs::{self, File},
@@ -19,6 +26,25 @@ fn graph(iter: impl IntoIterator<Item = Triple>) -> Graph {
 #[test]
 #[ignore = "set W3C_SUITE to the pinned rdf-tests checkout"]
 fn official() -> Result<()> {
+    run_suite(PredicateMode::default(), Policy::default())
+}
+
+#[test]
+#[ignore = "set W3C_SUITE to the pinned rdf-tests checkout"]
+fn official_without_optimizations() -> Result<()> {
+    run_suite(
+        PredicateMode::Frequent,
+        Policy {
+            graph_index: false,
+            adaptive_joins: false,
+            subject_cache: false,
+            prune_optional: false,
+            ..Policy::default()
+        },
+    )
+}
+
+fn run_suite(mode: PredicateMode, policy: Policy) -> Result<()> {
     let suite = PathBuf::from(std::env::var("W3C_SUITE")?);
     let pin = std::process::Command::new("git")
         .current_dir(&suite)
@@ -93,16 +119,17 @@ fn official() -> Result<()> {
                 prepared.push((p, g))
             }
             let out = tmp.path().join("out");
-            writer::from_prepared(
+            writer::from_prepared_with_index(
                 prepared.iter().map(|(p, g)| (p.as_path(), g.as_str())),
                 &out,
                 Default::default(),
+                mode,
             )?;
             let packed = tmp.path().join("compact");
             s3graph::compact::compact(&out, &packed, u64::MAX)?;
             for out in [out, packed] {
                 let anchor = serde_json::from_slice(&fs::read(out.join("pin.json"))?)?;
-                let rd = Reader::open(Box::new(Local(out)), &anchor, Default::default())?;
+                let rd = Reader::open(Box::new(Local(out)), &anchor, policy)?;
                 let result = rd.query(&q)?;
                 if kind == "construct" {
                     let Answer::Graph(actual) = result else {

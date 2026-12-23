@@ -52,6 +52,9 @@ pub struct Pair {
     pub query_file: Option<PathBuf>,
     #[arg(long, requires = "query_file")]
     pub answer_sha256: Option<String>,
+    /// Digest of column names followed by all bindings in exact output order.
+    #[arg(long, requires = "query_file", conflicts_with = "second_query")]
+    pub ordered_sha256: Option<String>,
     /// Run a different pinned SELECT on the same handle for the second query.
     #[arg(long, requires_all = ["query_file","second_sha256"])]
     pub second_query: Option<PathBuf>,
@@ -65,6 +68,12 @@ pub struct Pair {
     pub copy: bool,
     #[arg(long)]
     pub single: bool,
+    #[arg(long)]
+    pub graph_index: bool,
+    #[arg(long)]
+    pub subject_cache: bool,
+    #[arg(long)]
+    pub prune_optional: bool,
     #[arg(long)]
     pub full: bool,
     #[arg(long,default_value="real",value_parser=["variable","fixed","default","union","real"])]
@@ -99,7 +108,10 @@ pub fn run(a: Pair) -> Result<()> {
     };
     let anchor = serde_json::from_slice(&fs::read(a.dir.join("pin.json"))?)?;
     let policy = Policy {
+        graph_index: a.graph_index,
         single: a.single,
+        subject_cache: a.subject_cache,
+        prune_optional: a.prune_optional,
         copy: a.copy,
         full: a.full,
         union: a.view == "union",
@@ -118,14 +130,15 @@ pub fn run(a: Pair) -> Result<()> {
         .map(fs::read_to_string)
         .transpose()?;
     let mut runs = vec![];
-    let mut start = Instant::now();
+    let start = Instant::now();
     let mut rd = Reader::open(src, &anchor, policy)?;
     rd.set_cache_mib(a.cache_mib)?;
     let open_ms = start.elapsed().as_secs_f64() * 1000.;
+    let open_peak = crate::rss();
+    let open_footprint = footprint();
     for phase in ["cold", "warm"] {
         if phase == "warm" {
             rd.replay();
-            start = Instant::now()
         }
         let (query, expected) = if phase == "warm"
             && let Some(q) = &second
@@ -137,11 +150,19 @@ pub fn run(a: Pair) -> Result<()> {
         let query_start = Instant::now();
         let result = rd.query(query)?;
         let query_ms = query_start.elapsed().as_secs_f64() * 1000.;
-        let ms = start.elapsed().as_secs_f64() * 1000.;
+        let ms = query_ms + if phase == "cold" { open_ms } else { 0.0 };
         let stats = rd.metrics();
         let Answer::Select { vars, mut rows } = result else {
             anyhow::bail!("SELECT required")
         };
+        if let Some(expected) = &a.ordered_sha256 {
+            rows.insert(0, vars.iter().cloned().map(Some).collect());
+            ensure!(
+                digest(&rows)? == *expected,
+                "ordered bindings or projection mismatch"
+            );
+            rows.remove(0);
+        }
         rows.sort();
         let sha = digest(&rows)?;
         if let Some(expected) = expected {
@@ -191,13 +212,13 @@ pub fn run(a: Pair) -> Result<()> {
     if let Some(file) = a.query_file {
         println!(
             "{}",
-            serde_json::json!({"backend":backend,"dataset":a.dir.file_name().and_then(|n|n.to_str()),"minio":a.minio,"second_query":a.second_query.as_ref().and_then(|p|p.file_stem()?.to_str()),"query":file.file_stem().and_then(|s|s.to_str()),"trial":a.trial,"open_ms":open_ms,"peak_bytes":peak,"footprint_bytes":footprint(),"runs":runs,"verified":true})
+            serde_json::json!({"graph_index":a.graph_index,"open_peak_bytes":open_peak,"open_footprint_bytes":open_footprint,"ordered_sha256":a.ordered_sha256,"subject_cache":a.subject_cache,"prune_optional":a.prune_optional,"backend":backend,"dataset":a.dir.file_name().and_then(|n|n.to_str()),"minio":a.minio,"second_query":a.second_query.as_ref().and_then(|p|p.file_stem()?.to_str()),"query":file.file_stem().and_then(|s|s.to_str()),"trial":a.trial,"open_ms":open_ms,"peak_bytes":peak,"footprint_bytes":footprint(),"runs":runs,"verified":true})
         );
         return Ok(());
     }
     println!(
         "{}",
-        serde_json::json!({"backend":backend,"dataset":a.dir.file_name().and_then(|n|n.to_str()),"objects":rd.catalog.object_sizes().count(),"segments":rd.catalog.segments.len(),"minio":a.minio,"copy":a.copy,"full":a.full,"single":a.single,"lateral":cfg!(feature="lateral"),"view":a.view,"case":a.case,"trial":a.trial,"runs":runs,"peak_bytes":peak,"verified":true})
+        serde_json::json!({"graph_index":a.graph_index,"open_peak_bytes":open_peak,"open_footprint_bytes":open_footprint,"ordered_sha256":a.ordered_sha256,"subject_cache":a.subject_cache,"prune_optional":a.prune_optional,"backend":backend,"dataset":a.dir.file_name().and_then(|n|n.to_str()),"objects":rd.catalog.object_sizes().count(),"segments":rd.catalog.segments.len(),"minio":a.minio,"copy":a.copy,"full":a.full,"single":a.single,"lateral":cfg!(feature="lateral"),"view":a.view,"case":a.case,"trial":a.trial,"runs":runs,"peak_bytes":peak,"verified":true})
     );
     Ok(())
 }

@@ -191,8 +191,9 @@ or S3 transport is involved in either embedded database.
 New builds use 64 terms per independent frame. The logical page still has
 up to 512 terms. Each reader allows 64 MiB of retained page buffers by
 default. The library and CLI can override the limit. Existing snapshots
-retain their encoding. A new build with no overrides reproduced all 544
-f64 objects and metadata byte for byte.
+retain their encoding. This experiment used the `frequent` catalog and the
+reader baseline. The [current query defaults](OPTIONAL.md) use the same
+544 data objects and add a rare-predicate Bloom filter to the catalog.
 
 [All 95 pairs](evidence/default64-pairs.jsonl) contain 190 verified SELECT
 executions. The source snapshots, two original queries, machines, engines

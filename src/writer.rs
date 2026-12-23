@@ -154,7 +154,7 @@ impl<'a, W: Write> Writer<'a, W> {
         &mut self,
         mut stream: impl Iterator<Item = Result<Row>>,
         expected: u64,
-        pos: bool,
+        order: usize,
     ) -> Result<Pin> {
         let mut leaves = Vec::new();
         let mut prev = None;
@@ -169,11 +169,19 @@ impl<'a, W: Write> Writer<'a, W> {
                 "unsorted index"
             );
             prev = a.last().copied();
-            if pos && let Some(builder) = &mut self.predicates {
+            if order == 1
+                && let Some(builder) = &mut self.predicates
+            {
                 builder.observe(&a);
             }
             n += a.len() as u64;
             let page = pack::encode(&a, self.opts.codec);
+            if expected > ROWS as u64
+                && order < 2
+                && let Some(builder) = &mut self.predicates
+            {
+                builder.collector.observe(order, &a, page.data.len());
+            }
             if page.data.len() == a.len() * 12 {
                 self.sizes.raw_pages += 1
             } else {
@@ -255,10 +263,10 @@ impl<'a, W: Write> Writer<'a, W> {
         let st: prepare::Stats = serde_json::from_slice(&fs::read(dir.join("stats.json"))?)?;
         let start = self.sizes.objects_bytes;
         let mut indexes = Vec::new();
-        for order in prepare::ORDERS {
+        for (i, order) in prepare::ORDERS.into_iter().enumerate() {
             let mut r = BufReader::new(File::open(dir.join(order))?);
             let it = std::iter::from_fn(|| prepare::read_row(&mut r).transpose());
-            indexes.push(self.index(it, st.triples, order == "pos")?)
+            indexes.push(self.index(it, st.triples, i)?)
         }
         let mut names = dict::Names::default();
         if self.opts.flags & PREFIX != 0 {
@@ -286,7 +294,7 @@ impl<'a, W: Write> Writer<'a, W> {
         ensure!(rows.iter().flatten().all(|v| (*v as usize) < terms.len()));
         for order in 0..3 {
             rows.sort_unstable();
-            indexes.push(self.index(rows.iter().copied().map(Ok), triples, order == 1)?);
+            indexes.push(self.index(rows.iter().copied().map(Ok), triples, order)?);
             for row in rows.iter_mut() {
                 row.rotate_left(1)
             }

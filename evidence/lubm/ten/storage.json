@@ -1,0 +1,14 @@
+{
+  "s3graph": {
+    "logical": 21454209,
+    "allocated": 21463040
+  },
+  "oxigraph": {
+    "logical": 287149490,
+    "allocated": 287240192
+  },
+  "blazegraph": {
+    "logical": 274202624,
+    "allocated": 225984512
+  }
+}

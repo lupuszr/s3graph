@@ -4,10 +4,11 @@ use crate::{
     pack,
     predicates::Match,
     reader::{Kind, Reader},
+    routing::Scope as GraphScope,
 };
 use anyhow::{Context, Result, ensure};
 use genawaiter::rc::{Co, Gen};
-use oxrdf::{NamedNode, NamedOrBlankNode, Term};
+use oxrdf::{NamedNode, Term};
 use serde::Serialize;
 use spareval::{InternalQuad, QueryEvaluator, QueryResults, QueryableDataset};
 use spargebra::{
@@ -19,6 +20,7 @@ use std::{
     collections::{BTreeSet, HashMap, HashSet},
     io,
 };
+pub(crate) const MAX_SEEN: usize = 250_000;
 type Item = io::Result<InternalQuad<Term>>;
 type Scope = Option<Option<Term>>;
 type Pattern = [Option<String>; 3];
@@ -40,7 +42,7 @@ fn single_scope(p: &G) -> bool {
     }
 }
 
-fn graph_selection(q: &Query, catalog: &[String]) -> Option<Vec<NamedOrBlankNode>> {
+fn graph_selection(q: &Query, rd: &Reader) -> Option<Vec<u32>> {
     let Query::Select { pattern, .. } = q else {
         return None;
     };
@@ -96,11 +98,23 @@ fn graph_selection(q: &Query, catalog: &[String]) -> Option<Vec<NamedOrBlankNode
         };
         names.insert(name.as_str());
     }
-    catalog
-        .iter()
-        .filter(|g| names.contains(g.as_str()))
-        .map(|g| NamedNode::new(g.as_str()).ok().map(Into::into))
-        .collect()
+    if rd.routes.is_some() {
+        let mut ids: Vec<_> = names
+            .into_iter()
+            .filter_map(|name| rd.graph_id(name))
+            .collect();
+        ids.sort_unstable();
+        Some(ids)
+    } else {
+        Some(
+            rd.catalog
+                .graphs
+                .iter()
+                .enumerate()
+                .filter_map(|(i, g)| names.contains(g.as_str()).then_some(i as u32))
+                .collect(),
+        )
+    }
 }
 
 fn matches(s: &Section, pat: &Pattern, full: bool) -> bool {
@@ -135,35 +149,25 @@ impl Reader {
         co: &Co<Item>,
     ) -> Result<()> {
         let default = scope == Some(None);
-        let union = default && self.policy.union;
         let graph = match &scope {
             Some(Some(Term::NamedNode(n))) => {
-                let Some(id) = self.catalog.graphs.iter().position(|s| s == n.as_str()) else {
+                let Some(id) = self.graph_id(n.as_str()) else {
                     return Ok(());
                 };
-                Some(id as u32)
+                GraphScope::One(Some(id))
             }
             Some(Some(_)) => return Ok(()),
-            _ => None,
+            Some(None) if self.policy.union => GraphScope::All,
+            Some(None) => GraphScope::One(None),
+            None => GraphScope::Named,
         };
         let postings = pat[1]
             .as_deref()
             .and_then(|p| self.catalog.predicate_index.as_ref()?.lookup(p));
         let mut candidates = vec![];
         let mut local_ids = vec![];
-        let mut next_section = 0;
-        for (i, seg) in self.catalog.segments.iter().enumerate() {
-            let first = next_section;
-            next_section += seg.sections.len();
-            if !union
-                && if scope.is_none() {
-                    seg.graph_id.is_none()
-                } else {
-                    seg.graph_id != graph
-                }
-            {
-                continue;
-            }
+        for (i, first) in self.segments_for(graph, false) {
+            let seg = &self.catalog.segments[i];
             for (j, s) in seg.sections.iter().enumerate() {
                 if matches(s, &pat, self.policy.full) {
                     let id = match postings.as_ref().map(|p| p.section(first + j)) {
@@ -194,10 +198,34 @@ impl Reader {
                     Some(Term::from(NamedNode::new(view.graph())?))
                 };
                 let d = view.dict()?;
+                let subject = pat[0].as_deref().filter(|s| {
+                    self.policy.subject_cache
+                        && !self.policy.copy
+                        && s.len() <= 1024
+                        && pat[1].is_some()
+                });
+                let cached = if let Some(term) = subject {
+                    let range = view.subject_range(term)?;
+                    let mut stats = self.stats.borrow_mut();
+                    if range.is_some() {
+                        stats.subject_hits += 1
+                    } else {
+                        stats.subject_misses += 1
+                    }
+                    range
+                } else {
+                    None
+                };
                 let mut ids = [None; 3];
                 let mut miss = false;
                 for (j, slot) in ids.iter_mut().enumerate() {
                     if let Some(term) = &pat[j] {
+                        if j == 0
+                            && let Some((id, _)) = &cached
+                        {
+                            *slot = Some(*id);
+                            continue;
+                        }
                         if j == 1 {
                             if let Some(id) = predicate_id {
                                 ensure!(
@@ -227,90 +255,105 @@ impl Reader {
                 ids.rotate_left(order);
                 let lo = ids.map(|x| x.unwrap_or(0));
                 let hi = ids.map(|x| x.unwrap_or(u32::MAX));
-                let leaves = view.leaves(order, lo, hi)?;
-                for window in leaves.chunks(32) {
-                    view.gather(
-                        &window.iter().map(|e| &e.pin).collect::<Vec<_>>(),
-                        Kind::Index,
-                    )?;
-                    for leaf in window {
-                        let b = view.page(&leaf.pin, Kind::Index)?;
-                        ensure!(pack::row(&b) == leaf.first, "incorrect lower bound");
-                        let mut pages = BTreeSet::new();
-                        let mut prev = None;
-                        for raw in b.chunks_exact(12) {
-                            let row = pack::row(raw);
+                let leaves = if cached.is_none() {
+                    view.leaves(order, lo, hi)?
+                } else {
+                    vec![]
+                };
+                let pages = (0..leaves.len()).map(|i| -> Result<_> {
+                    if i % 32 == 0 {
+                        let window = &leaves[i..(i + 32).min(leaves.len())];
+                        view.gather(
+                            &window.iter().map(|e| &e.pin).collect::<Vec<_>>(),
+                            Kind::Index,
+                        )?;
+                    }
+                    let leaf = &leaves[i];
+                    let b = view.page(&leaf.pin, Kind::Index)?;
+                    ensure!(pack::row(&b) == leaf.first, "incorrect lower bound");
+                    Ok((b, Some(&leaf.pin)))
+                });
+                for page in cached.map(|(_, b)| Ok((b, None))).into_iter().chain(pages) {
+                    let (b, pin) = page?;
+                    let mut pages = BTreeSet::new();
+                    let mut prev = None;
+                    for raw in b.chunks_exact(12) {
+                        let row = pack::row(raw);
+                        if pin.is_some() {
                             ensure!(
                                 prev.is_none_or(|p| p < row)
                                     && row.iter().all(|&x| (x as usize) < d.n),
                                 "invalid leaf"
                             );
                             prev = Some(row);
-                            if row >= lo && row <= hi {
-                                pages.extend(
-                                    row.into_iter()
-                                        .filter(|&x| Some(x) != predicate_id)
-                                        .map(|x| x as usize / TERMS),
-                                )
-                            }
                         }
-                        let kind = Kind::dictionary(&d);
-                        let needed: Vec<_> = pages.iter().map(|&j| &d.pages[j]).collect();
-                        view.gather(&needed, kind)?;
-                        let mut mapped = HashMap::<u32, Term>::new();
-                        let mut owned = 0;
-                        for raw in b.chunks_exact(12) {
-                            let mut row = pack::row(raw);
-                            if row < lo
-                                || row > hi
-                                || ids
-                                    .iter()
-                                    .zip(row)
-                                    .any(|(v, x)| v.is_some_and(|id| id != x))
-                            {
-                                continue;
-                            }
-                            row.rotate_right(order);
-                            let mut term = |id: u32| -> Result<Term> {
-                                if Some(id) == predicate_id {
-                                    return predicate.clone().context("missing bound predicate");
-                                }
-                                if let Some(v) = mapped.get(&id) {
-                                    return Ok(v.clone());
-                                }
-                                let j = id as usize / TERMS;
-                                let data = view.dictionary_block(&d, id as usize)?;
-                                let page =
-                                    d.block(j, id as usize % TERMS / d.frame_terms, &data)?;
-                                let v = page.word(id as usize % d.frame_terms)?;
-                                self.stats.borrow_mut().prefix_lookups += d.lookups.replace(0);
-                                let t = std::str::from_utf8(&v)?.parse::<Term>()?;
-                                owned += v.len();
-                                if owned < 2 << 20 {
-                                    mapped.insert(id, t.clone());
-                                }
-                                Ok(t)
-                            };
-                            let triple = [term(row[0])?, term(row[1])?, term(row[2])?];
-                            if candidates.len() > 1
-                                && !seen.insert((graph_name.clone(), triple.clone()))
-                            {
-                                continue;
-                            }
-                            ensure!(
-                                seen.len() <= 250_000,
-                                "cross-section deduplication budget exceeded"
-                            );
-                            self.stats.borrow_mut().yielded += 1;
-                            let [subject, predicate, object] = triple;
-                            co.yield_(Ok(InternalQuad {
-                                subject,
-                                predicate,
-                                object,
-                                graph_name: graph_name.clone(),
-                            }))
-                            .await;
+                        if row >= lo && row <= hi {
+                            pages.extend(
+                                row.into_iter()
+                                    .filter(|&x| Some(x) != predicate_id)
+                                    .map(|x| x as usize / TERMS),
+                            )
                         }
+                    }
+                    if let (Some(term), Some(id), Some(pin)) = (subject, ids[0], pin) {
+                        debug_assert_eq!(order, 0);
+                        view.remember_subject(term, id, pin, &b);
+                    }
+                    let kind = Kind::dictionary(&d);
+                    let needed: Vec<_> = pages.iter().map(|&j| &d.pages[j]).collect();
+                    view.gather(&needed, kind)?;
+                    let mut mapped = HashMap::<u32, Term>::new();
+                    let mut owned = 0;
+                    for raw in b.chunks_exact(12) {
+                        let mut row = pack::row(raw);
+                        if row < lo
+                            || row > hi
+                            || ids
+                                .iter()
+                                .zip(row)
+                                .any(|(v, x)| v.is_some_and(|id| id != x))
+                        {
+                            continue;
+                        }
+                        row.rotate_right(order);
+                        let mut term = |id: u32| -> Result<Term> {
+                            if Some(id) == predicate_id {
+                                return predicate.clone().context("missing bound predicate");
+                            }
+                            if let Some(v) = mapped.get(&id) {
+                                return Ok(v.clone());
+                            }
+                            let j = id as usize / TERMS;
+                            let data = view.dictionary_block(&d, id as usize)?;
+                            let page = d.block(j, id as usize % TERMS / d.frame_terms, &data)?;
+                            let v = page.word(id as usize % d.frame_terms)?;
+                            self.stats.borrow_mut().prefix_lookups += d.lookups.replace(0);
+                            let t = std::str::from_utf8(&v)?.parse::<Term>()?;
+                            owned += v.len();
+                            if owned < 2 << 20 {
+                                mapped.insert(id, t.clone());
+                            }
+                            Ok(t)
+                        };
+                        let triple = [term(row[0])?, term(row[1])?, term(row[2])?];
+                        if candidates.len() > 1
+                            && !seen.insert((graph_name.clone(), triple.clone()))
+                        {
+                            continue;
+                        }
+                        ensure!(
+                            seen.len() <= MAX_SEEN,
+                            "cross-section deduplication budget exceeded"
+                        );
+                        self.stats.borrow_mut().yielded += 1;
+                        let [subject, predicate, object] = triple;
+                        co.yield_(Ok(InternalQuad {
+                            subject,
+                            predicate,
+                            object,
+                            graph_name: graph_name.clone(),
+                        }))
+                        .await;
                     }
                 }
             }
@@ -318,12 +361,26 @@ impl Reader {
         Ok(())
     }
     pub fn query(&self, text: &str) -> Result<Answer> {
-        let q = SparqlParser::new().parse_query(text)?;
+        let mut q = SparqlParser::new().parse_query(text)?;
         ensure!(q.dataset().is_none(), "FROM is unsupported");
+        let selected = graph_selection(&q, self);
+        if self.policy.prune_optional {
+            crate::prune::prune(self, &mut q, selected.as_deref())?;
+        }
+        #[cfg(feature = "lateral")]
+        if self.policy.adaptive_joins
+            && let Some(answer) = crate::adaptive::execute(self, &q)?
+        {
+            return Ok(answer);
+        }
         let eval = QueryEvaluator::new();
         let mut prepared = eval.prepare(&q);
-        if let Some(graphs) = graph_selection(&q, &self.catalog.graphs) {
-            prepared.dataset_mut().set_available_named_graphs(graphs);
+        if let Some(graphs) = selected {
+            let names = graphs
+                .into_iter()
+                .map(|id| NamedNode::new(self.catalog.graphs[id as usize].as_str()).map(Into::into))
+                .collect::<Result<_, _>>()?;
+            prepared.dataset_mut().set_available_named_graphs(names);
         }
         Ok(match prepared.execute(self)? {
             QueryResults::Boolean(v) => Answer::Ask(v),
@@ -344,7 +401,7 @@ impl Reader {
                         .collect();
                     bytes += row.iter().flatten().map(String::len).sum::<usize>();
                     ensure!(
-                        out.len() < 65536 && bytes <= 16 << 20,
+                        out.len() < self.policy.max_select_rows && bytes <= 16 << 20,
                         "answer budget exceeded"
                     );
                     out.push(row)
@@ -395,7 +452,7 @@ impl<'a> QueryableDataset<'a> for &'a Reader {
         })
     }
     fn contains_internal_graph_name(&self, g: &Term) -> io::Result<bool> {
-        Ok(matches!(g,Term::NamedNode(n) if self.catalog.graphs.iter().any(|x|x==n.as_str())))
+        Ok(matches!(g,Term::NamedNode(n) if self.graph_id(n.as_str()).is_some()))
     }
     fn internal_quads_for_pattern(
         &self,
