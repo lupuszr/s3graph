@@ -208,3 +208,57 @@ done
 
 For the fixed control, replace the first query and its digest with the
 fixed pair from frames.sh. Compare the second query_ms in each pair.
+
+## Optional joins across five named graphs
+
+This run used the f64 snapshot above and the Agent Blackbox partition
+query. The graph list consists of the first five documents in inventory
+order with a DependencySignal type assertion, at zero-based positions
+25, 26, 31, 36 and 38. Each contributes 50 DependencySignal and 50
+InjectionSignal subjects. All 544 graphs remained in the stores.
+
+The query projects 29 variables, combines two branches with UNION and
+uses 34 OPTIONAL clauses. One OPTIONAL is in the legacy branch, which
+has no matches here. The 33 remaining clauses look up properties of the
+same subject. It orders distinct results by graph and subject with a
+50,000-row limit and zero offset. These are testnet fixtures with many
+absent properties. The five documents contain 3,000 triples in total.
+
+For a replay with access to the source corpus and application, pass the
+five graph IRIs to the application's `_partition_threats_sparql` with its
+default arguments. Save the returned UTF-8 string without appending a
+newline. The application, input data and individual answers stay outside
+this repository. Verify the query bytes and run the pair worker from
+the dictionary frame experiment.
+
+```sh
+q=work/partition.rq
+sha=10a304b5f9fe990b1072e4ea57825221a9c1097b0765355794c4d357c1e76bc2
+echo "$sha  $q" | shasum -a 256 -c - &&
+  "$runner" pair "$base/f64" --query-file "$q" \
+    --answer-sha256 ffa18944bf291d0a5db1dc212ac4101650f4696105f8926d40f2a54114b6439a
+```
+
+The expected rows were built directly from the five N-Triples files,
+grouping by graph and subject, checking for single-valued properties
+and filling absent columns with nulls. The pair worker compares sorted
+bindings with the expected digest. A separate CLI check compared all
+29 column names and the ordered rows. The embedded engine drivers
+checked ordered rows and column names after normalizing RDF escapes.
+
+[Recorded pairs](../evidence/join-pairs.jsonl) use the [same engines and
+timing boundaries](../FRAMES.md#limits-on-comparison). Five fresh processes
+per configuration each ran the query twice. Disk, Blazegraph and
+Oxigraph with an explicit graph list rotated order. Local HTTPS MinIO
+and RustFS ran in separate batches. Both prefixes were empty after
+deleting 545 objects each. The 256 MiB RSS watchdog covered the query
+process only. The additional Oxigraph run without the API graph list
+was one completed diagnostic pair during development, outside the
+rotating series. It overlapped local work. An earlier probe hit its
+120-second limit for the pair and is excluded from timings.
+
+Before graph selection, s3graph exceeded the same RSS budget on this
+workload. The reader now derives a candidate graph list when VALUES
+binds the graph variable of a single supported GRAPH pattern. The
+original VALUES join still determines row multiplicity. UNDEF, nested
+graph scopes and unsupported expressions fall back to normal evaluation.
