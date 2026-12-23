@@ -33,14 +33,35 @@ lru = "0.16"
 rayon = "1"
 flate2 = "1"
 
+rand = "0.9"
+quick-xml = {version="0.38",features=["serialize"]}
+
 [dev-dependencies]
 libc = "0.2"
 sparesults = "0.3"
-rand = "0.9"
 bzip2 = "0.6"
-quick-xml = {version="0.38",features=["serialize"]}
 criterion = { version="0.5", default-features=false }
 
 [[bench]]
 name = "s3graph"
+harness = false
+
+[[bench]]
+name = "transactions"
+harness = false
+
+[[bench]]
+name = "catalog"
+harness = false
+
+[[bench]]
+name = "history"
+harness = false
+
+[[bench]]
+name = "get_cost"
+harness = false
+
+[[bench]]
+name = "dkg_get"
 harness = false

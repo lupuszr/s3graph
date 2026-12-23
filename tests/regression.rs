@@ -78,6 +78,9 @@ fn graph_values_limit_scans_without_changing_join_multiplicity() -> Result<()> {
     let b = vec![Some("<urn:b>".into()), Some("<urn:s>".into()), None];
     assert_eq!(rows(&r, q)?, vec![a.clone(), a, b]);
     assert_eq!(r.metrics().touched, 2);
+    assert!(!r.catalog.is_materialized());
+    s3graph::inspect::inspect(&r, 0)?;
+    assert!(!r.catalog.is_materialized());
     assert_eq!(
         rows(
             &r,
@@ -324,7 +327,7 @@ fn corrupted_pages_pins_and_ranges_fail_closed() -> Result<()> {
     for (off, n, total) in [(5, 1, 5), (4, 2, 5), (0, 0, 10), (u64::MAX, 2, u64::MAX)] {
         assert!(validate(off, n, total).is_err())
     }
-    assert!(Pin(u64::MAX, 1, 1, "a".repeat(64)).end().is_err());
+    assert!(Pin(u64::MAX, 1, 1, [0xaa; 32]).end().is_err());
     Ok(())
 }
 #[test]
@@ -437,7 +440,7 @@ fn dictionary_bounds_depend_on_actual_page_count() -> Result<()> {
     for (stored, decoded) in [(10, 100_000), (u32::MAX, 8), (9, u32::MAX), (1, 5)] {
         let mut root = dict::header(ZSTD, 1, "", &[])?;
         put_cell(&mut root, b"<urn:key>")?;
-        Pin(0, stored, decoded, "00".repeat(32)).write(&mut root)?;
+        Pin(0, stored, decoded, [0; 32]).write(&mut root)?;
         assert!(dict::Dict::parse(&root, "", 0, u64::MAX).is_err());
     }
     assert!(dict::encode(&vec!["a".to_string(); TERMS + 1], 0, &[]).is_err());

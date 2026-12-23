@@ -1,0 +1,8 @@
+PREFIX ex: <https://example.org/manufacturing/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?g ?property ?range WHERE {
+  GRAPH ?g {
+    ?property rdfs:domain ex:BOMSpread .
+    ?property rdfs:range ?range .
+  }
+}

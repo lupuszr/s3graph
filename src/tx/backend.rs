@@ -1,0 +1,358 @@
+//! One mutable key. Everything referenced from it is immutable.
+use crate::{
+    s3::{S3, send},
+    store::{Local, Store},
+};
+use anyhow::{Context, Result, bail, ensure};
+use bytes::Bytes;
+use reqwest::{Method, header};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::{
+    fs::{self, File},
+    io::{Read, Write},
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+};
+use tempfile::Builder;
+
+pub(super) const HEAD: &str = "HEAD";
+pub(super) const DATA: &str = "tx-data-";
+pub(super) const VERSION: &str = "tx-version-";
+pub(super) const PIN: &str = "tx-pin-";
+pub(super) fn unique(prefix: &str) -> String {
+    format!("{prefix}{:032x}", rand::random::<u128>())
+}
+pub(super) fn matches_key(name: &str, prefix: &str) -> bool {
+    name.strip_prefix(prefix)
+        .is_some_and(|id| id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+pub(crate) fn valid_key(name: &str) -> bool {
+    name == HEAD
+        || [DATA, VERSION, PIN]
+            .iter()
+            .any(|prefix| matches_key(name, prefix))
+}
+pub(super) fn sha(b: &[u8]) -> String {
+    hex::encode(Sha256::digest(b))
+}
+
+#[derive(Default, Clone, Copy, Debug, Serialize)]
+pub struct Io {
+    pub reads: u64,
+    /// Subset of reads against tx-data objects, including verification.
+    pub data_reads: u64,
+    pub data_read_bytes: u64,
+    pub data_written_bytes: u64,
+    pub metadata_hits: u64,
+    pub writes: u64,
+    pub read_bytes: u64,
+    /// Logical payload bytes of acknowledged writes only.
+    pub written_bytes: u64,
+    /// Bodies submitted to the S3 client, including rejected conditional PUTs.
+    pub put_bytes: u64,
+    pub gets: u64,
+    pub puts: u64,
+    pub lists: u64,
+    pub deletes: u64,
+    pub conflicts: u64,
+}
+pub(super) enum Medium {
+    Disk(PathBuf),
+    S3(S3),
+}
+pub(super) struct Backend {
+    pub storage: Medium,
+    pub io: Mutex<Io>,
+    pub cache: Mutex<super::cache::Shared>,
+    pub options: super::Options,
+}
+pub(super) struct Lease {
+    pub backend: Arc<Backend>,
+    _lock: Option<File>,
+    pin: Option<String>,
+}
+impl Drop for Lease {
+    fn drop(&mut self) {
+        if let Some(pin) = self.pin.take() {
+            // Failure only postpones reclamation. Never expire an active reader.
+            let _ = self.backend.remove(&pin);
+        }
+    }
+}
+
+fn lock_file(dir: &Path, name: &str) -> Result<File> {
+    Ok(File::options()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(dir.join(name))?)
+}
+fn disk_read(path: &Path, limit: usize) -> Result<Option<Bytes>> {
+    let f = match File::open(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        f => f?,
+    };
+    let mut buf = Vec::new();
+    f.take(limit as u64 + 1).read_to_end(&mut buf)?;
+    ensure!(buf.len() <= limit, "object exceeds read budget");
+    Ok(Some(buf.into()))
+}
+
+pub(super) type Tagged = (Bytes, String);
+impl Backend {
+    pub fn count(&self, f: impl FnOnce(&mut Io)) {
+        f(&mut self.io.lock().unwrap())
+    }
+    pub fn remote(&self) -> bool {
+        matches!(self.storage, Medium::S3(_))
+    }
+    pub fn lease(self: &Arc<Self>) -> Result<Arc<Lease>> {
+        let mut guard = Lease {
+            backend: self.clone(),
+            _lock: None,
+            pin: None,
+        };
+        match &self.storage {
+            Medium::Disk(dir) => {
+                let file = lock_file(dir, ".tx-readers")?;
+                file.lock_shared()?;
+                guard._lock = Some(file);
+            }
+            Medium::S3(_) => {
+                let pin = unique(PIN);
+                ensure!(self.put(&pin, b"active", None)?, "pin already exists");
+                guard.pin = Some(pin);
+            }
+        }
+        Ok(Arc::new(guard))
+    }
+    pub fn exclusive(&self) -> Result<Option<File>> {
+        match &self.storage {
+            Medium::Disk(dir) => {
+                let f = lock_file(dir, ".tx-readers")?;
+                match f.try_lock() {
+                    Ok(()) => Ok(Some(f)),
+                    Err(std::fs::TryLockError::WouldBlock) => bail!("active reader or transaction"),
+                    Err(e) => Err(e.into()),
+                }
+            }
+            Medium::S3(_) => Ok(None),
+        }
+    }
+    pub fn read(&self, key: &str, limit: usize) -> Result<Option<Tagged>> {
+        ensure!(valid_key(key));
+        self.count(|s| {
+            s.reads += 1;
+            s.data_reads += u64::from(key.starts_with(DATA));
+            s.gets += u64::from(self.remote())
+        });
+        let data = match &self.storage {
+            Medium::Disk(dir) => disk_read(&dir.join(key), limit)?.map(|b| {
+                let tag = sha(&b);
+                (b, tag)
+            }),
+            Medium::S3(s) => {
+                let r = send(s.request(Method::GET, key, "")?)?;
+                if r.status() == 404 {
+                    return Ok(None);
+                }
+                ensure!(r.status() == 200, "GET HTTP {}", r.status());
+                let n = r.content_length().context("missing length")?;
+                ensure!(n <= limit as u64, "object exceeds read budget");
+                let tag = r
+                    .headers()
+                    .get(header::ETAG)
+                    .context("missing ETag")?
+                    .to_str()?
+                    .to_owned();
+                ensure!(!tag.is_empty() && tag != "*", "invalid ETag");
+                let b = r.bytes().map_err(|_| anyhow::anyhow!("short S3 read"))?;
+                ensure!(b.len() == n as usize);
+                Some((b, tag))
+            }
+        };
+        if let Some((b, _)) = &data {
+            self.count(|s| {
+                s.read_bytes += b.len() as u64;
+                if key.starts_with(DATA) {
+                    s.data_read_bytes += b.len() as u64;
+                }
+            })
+        }
+        Ok(data)
+    }
+    pub fn range(&self, key: &str, start: u64, len: usize, total: u64) -> Result<Bytes> {
+        ensure!(matches_key(key, DATA) || matches_key(key, VERSION));
+        self.count(|s| {
+            s.reads += 1;
+            s.data_reads += u64::from(key.starts_with(DATA));
+            s.gets += u64::from(self.remote())
+        });
+        let data = match &self.storage {
+            Medium::Disk(dir) => Local(dir.clone()).get(key, start, len, total)?,
+            Medium::S3(s) => s.get(key, start, len, total)?,
+        };
+        self.count(|s| {
+            s.read_bytes += data.len() as u64;
+            if key.starts_with(DATA) {
+                s.data_read_bytes += data.len() as u64;
+            }
+        });
+        Ok(data)
+    }
+    // None always means create-only. Never implement S3 CAS as GET + unconditional PUT.
+    pub fn put(&self, key: &str, bytes: &[u8], expected: Option<&str>) -> Result<bool> {
+        ensure!(valid_key(key) && (key == HEAD || expected.is_none()));
+        self.count(|s| {
+            s.writes += 1;
+            if self.remote() {
+                s.puts += 1;
+                s.put_bytes += bytes.len() as u64;
+            }
+        });
+        let ok = match &self.storage {
+            Medium::Disk(dir) => {
+                let mut file = Builder::new()
+                    .prefix(".tx-stage-")
+                    .rand_bytes(16)
+                    .tempfile_in(dir)?;
+                file.write_all(bytes)?;
+                file.as_file().sync_all()?;
+                if key == HEAD {
+                    let lock = lock_file(dir, ".tx-publish")?;
+                    lock.lock()?;
+                    let old = disk_read(&dir.join(HEAD), 4096)?.map(|b| sha(&b));
+                    if old.as_deref() != expected {
+                        return Ok(false);
+                    }
+                    file.persist(dir.join(HEAD))?;
+                    File::open(dir)?.sync_all()?;
+                } else {
+                    file.persist_noclobber(dir.join(key))?;
+                    File::open(dir)?.sync_all()?;
+                }
+                true
+            }
+            Medium::S3(s) => {
+                let builder = s.request(Method::PUT, key, "")?;
+                let builder = if let Some(etag) = expected {
+                    builder.header(header::IF_MATCH, etag)
+                } else {
+                    builder.header(header::IF_NONE_MATCH, "*")
+                };
+                let r = send(builder.body(bytes.to_owned()))?;
+                match r.status().as_u16() {
+                    200 | 201 | 204 => true,
+                    409 | 412 => false,
+                    status => bail!("conditional PUT HTTP {status}"),
+                }
+            }
+        };
+        if ok {
+            self.count(|s| {
+                s.written_bytes += bytes.len() as u64;
+                if key.starts_with(DATA) {
+                    s.data_written_bytes += bytes.len() as u64;
+                }
+            })
+        }
+        Ok(ok)
+    }
+    pub fn remove(&self, key: &str) -> Result<()> {
+        ensure!(valid_key(key));
+        match &self.storage {
+            Medium::Disk(dir) => match fs::remove_file(dir.join(key)) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                v => v?,
+            },
+            Medium::S3(s) => {
+                let r = send(s.request(Method::DELETE, key, "")?)?;
+                ensure!(
+                    r.status() == 204 || r.status() == 200,
+                    "DELETE HTTP {}",
+                    r.status()
+                );
+            }
+        }
+        self.count(|s| s.deletes += 1);
+        Ok(())
+    }
+    pub fn list(&self, filter: &str) -> Result<Vec<String>> {
+        match &self.storage {
+            Medium::Disk(dir) => {
+                let mut names = Vec::new();
+                for entry in fs::read_dir(dir)? {
+                    let name = entry?.file_name();
+                    if let Some(k) = name
+                        .to_str()
+                        .filter(|k| k.starts_with(filter) && valid_key(k))
+                    {
+                        names.push(k.to_owned());
+                    }
+                }
+                Ok(names)
+            }
+            Medium::S3(s) => {
+                #[derive(Deserialize)]
+                #[serde(rename_all = "PascalCase")]
+                struct Page {
+                    #[serde(default)]
+                    contents: Vec<Item>,
+                    is_truncated: bool,
+                    next_continuation_token: Option<String>,
+                }
+                #[derive(Deserialize)]
+                struct Item {
+                    #[serde(rename = "Key")]
+                    key: String,
+                }
+                let mut next = String::new();
+                let mut names = Vec::new();
+                for _ in 0..1000 {
+                    let q = format!(
+                        "{next}list-type=2&prefix={}{}",
+                        s.prefix.replace('/', "%2F"),
+                        filter
+                    );
+                    self.count(|io| {
+                        io.lists += 1;
+                        io.gets += 1
+                    });
+                    let r = send(s.request(Method::GET, "", &q)?)?;
+                    ensure!(r.status() == 200, "LIST HTTP {}", r.status());
+                    let mut body = Vec::new();
+                    r.take(4 << 20).read_to_end(&mut body)?;
+                    self.count(|io| io.read_bytes += body.len() as u64);
+                    let page: Page = quick_xml::de::from_reader(body.as_slice())?;
+                    for item in page.contents {
+                        let key = item.key.strip_prefix(&s.prefix).context("unexpected key")?;
+                        ensure!(key.starts_with(filter));
+                        if valid_key(key) {
+                            names.push(key.to_owned())
+                        }
+                    }
+                    if !page.is_truncated {
+                        return Ok(names);
+                    }
+                    let token = page
+                        .next_continuation_token
+                        .context("missing continuation token")?;
+                    let encoded: String = token
+                        .bytes()
+                        .map(|b| {
+                            if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+                                (b as char).to_string()
+                            } else {
+                                format!("%{b:02X}")
+                            }
+                        })
+                        .collect();
+                    next = format!("continuation-token={encoded}&");
+                }
+                bail!("inventory too large")
+            }
+        }
+    }
+}

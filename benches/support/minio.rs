@@ -61,13 +61,24 @@ pub fn backend() -> Result<&'static str> {
         Ok("minio")
     }
 }
+/// Reject mislabeled runs before the first request. The endpoint is
+/// independently restricted to the corresponding HTTPS loopback address.
+pub fn require_backend(requested: &str) -> Result<&'static str> {
+    let actual = backend()?;
+    ensure!(
+        requested == actual,
+        "benchmark backend and endpoint disagree"
+    );
+    Ok(actual)
+}
+
 pub struct LocalS3 {
     pub s3: S3,
     bucket: String,
     prefix: String,
 }
 impl LocalS3 {
-    fn config(nonce: &str) -> Result<Self> {
+    pub(crate) fn config(nonce: &str) -> Result<Self> {
         backend()?;
         ensure!(
             nonce.len() == 32 && nonce.bytes().all(|x| x.is_ascii_hexdigit()),
@@ -92,7 +103,7 @@ impl LocalS3 {
         );
         Ok(s)
     }
-    fn inventory(&self) -> Result<BTreeMap<String, u64>> {
+    pub(crate) fn inventory(&self) -> Result<BTreeMap<String, u64>> {
         #[derive(Deserialize)]
         #[serde(rename_all = "PascalCase")]
         struct List {
@@ -144,7 +155,7 @@ impl LocalS3 {
         }
         anyhow::bail!("inventory too large")
     }
-    fn unversioned(&self) -> Result<()> {
+    pub(crate) fn unversioned(&self) -> Result<()> {
         let r = send(self.s3.request(Method::GET, "", "versioning=")?)?;
         ensure!(r.status() == 200, "versioning check HTTP {}", r.status());
         #[derive(Deserialize)]

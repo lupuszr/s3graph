@@ -19,7 +19,7 @@ fn mac(key: &[u8], s: &str) -> Vec<u8> {
     h.update(s.as_bytes());
     h.finalize().into_bytes().to_vec()
 }
-fn send(r: RequestBuilder) -> Result<Response> {
+pub(crate) fn send(r: RequestBuilder) -> Result<Response> {
     r.send().map_err(|e| {
         anyhow::anyhow!(
             "S3 transport error (connect={}, timeout={})",
@@ -36,7 +36,7 @@ pub struct S3 {
     secret: String,
     region: String,
     bucket: String,
-    prefix: String,
+    pub(crate) prefix: String,
 }
 impl S3 {
     pub fn from_env(bucket: String, prefix: String) -> Result<Self> {
@@ -99,6 +99,7 @@ impl S3 {
         ensure!(
             name.is_empty()
                 || name == "catalog.z"
+                || crate::tx::valid_key(name)
                 || name
                     .strip_suffix(".bin")
                     .is_some_and(|s| !s.is_empty() && s.bytes().all(|x| x.is_ascii_digit()))

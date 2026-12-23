@@ -1,0 +1,12 @@
+{"backend": "disk", "mode": "base", "peak_rss_bytes": 13664256, "peak_physical_bytes": 8570240, "empty_prefix_checks": 0}
+{"backend": "disk", "mode": "cache", "peak_rss_bytes": 14204928, "peak_physical_bytes": 8668544, "empty_prefix_checks": 0}
+{"backend": "disk", "mode": "lazy", "peak_rss_bytes": 14467072, "peak_physical_bytes": 8062336, "empty_prefix_checks": 0}
+{"backend": "disk", "mode": "rdf", "peak_rss_bytes": 14270464, "peak_physical_bytes": 9930112, "empty_prefix_checks": 0}
+{"backend": "disk", "mode": "metadata", "peak_rss_bytes": 14565376, "peak_physical_bytes": 8603072, "empty_prefix_checks": 0}
+{"backend": "disk", "mode": "all", "peak_rss_bytes": 13811712, "peak_physical_bytes": 8488320, "empty_prefix_checks": 0}
+{"backend": "minio", "mode": "base", "peak_rss_bytes": 21118976, "peak_physical_bytes": 14042816, "empty_prefix_checks": 3}
+{"backend": "minio", "mode": "cache", "peak_rss_bytes": 21217280, "peak_physical_bytes": 13715136, "empty_prefix_checks": 3}
+{"backend": "minio", "mode": "lazy", "peak_rss_bytes": 22052864, "peak_physical_bytes": 13141760, "empty_prefix_checks": 3}
+{"backend": "minio", "mode": "rdf", "peak_rss_bytes": 20283392, "peak_physical_bytes": 12912320, "empty_prefix_checks": 3}
+{"backend": "minio", "mode": "metadata", "peak_rss_bytes": 22151168, "peak_physical_bytes": 13354816, "empty_prefix_checks": 3}
+{"backend": "minio", "mode": "all", "peak_rss_bytes": 20463616, "peak_physical_bytes": 13109056, "empty_prefix_checks": 3}

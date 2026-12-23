@@ -1,0 +1,188 @@
+{
+  "storage": {
+    "loose": {
+      "files": 1089,
+      "bytes": 33460293,
+      "allocated": 35942400,
+      "data_objects": 544
+    },
+    "packed": {
+      "files": 1094,
+      "bytes": 59570050,
+      "allocated": 62062592,
+      "data_objects": 548
+    },
+    "gc-proof": {
+      "files": 61,
+      "bytes": 27004478,
+      "allocated": 27131904,
+      "data_objects": 4
+    },
+    "rocks": {
+      "files": 30,
+      "bytes": 1167361075,
+      "allocated": 1167433728,
+      "data_objects": 0
+    },
+    "blaze.jnl": {
+      "files": 1,
+      "bytes": 1092419584,
+      "allocated": 980172800,
+      "data_objects": 0
+    }
+  },
+  "pack": {
+    "conflicts": 0,
+    "replayed": false,
+    "version": 545
+  },
+  "gc": {
+    "deleted": 1033,
+    "oldest": 545
+  },
+  "verify": {
+    "graphs": 544,
+    "input": "2fc3b5f5e660a32df320d64383135b2e04e1ca08c123c8ee3c9955a85d76c72d",
+    "mode": "packed",
+    "verified": 2523009
+  },
+  "verify-gc": {
+    "graphs": 544,
+    "input": "2fc3b5f5e660a32df320d64383135b2e04e1ca08c123c8ee3c9955a85d76c72d",
+    "mode": "packed",
+    "verified": 2523009
+  },
+  "memory": [
+    {
+      "backend": "minio",
+      "mode": "default",
+      "rss": 95141888,
+      "physical": 56559104,
+      "clean": 3
+    },
+    {
+      "backend": "minio",
+      "mode": "all",
+      "rss": 108265472,
+      "physical": 54691200,
+      "clean": 3
+    },
+    {
+      "backend": "minio",
+      "mode": "packed",
+      "rss": 186990592,
+      "physical": 53773696,
+      "clean": 3
+    },
+    {
+      "backend": "minio",
+      "mode": "packed-rdf",
+      "rss": 178012160,
+      "physical": 53675584,
+      "clean": 3
+    },
+    {
+      "backend": "minio",
+      "mode": "packed-64k",
+      "rss": 116539392,
+      "physical": 52921792,
+      "clean": 3
+    },
+    {
+      "backend": "minio",
+      "mode": "packed-256k",
+      "rss": 105054208,
+      "physical": 51168896,
+      "clean": 3
+    },
+    {
+      "backend": "minio",
+      "mode": "packed-1m",
+      "rss": 133218304,
+      "physical": 56837632,
+      "clean": 3
+    },
+    {
+      "backend": "disk",
+      "mode": "default",
+      "rss": 108167168,
+      "physical": 45565248,
+      "clean": 0
+    },
+    {
+      "backend": "disk",
+      "mode": "all",
+      "rss": 106201088,
+      "physical": 48989696,
+      "clean": 0
+    },
+    {
+      "backend": "disk",
+      "mode": "packed",
+      "rss": 131710976,
+      "physical": 35538432,
+      "clean": 0
+    },
+    {
+      "backend": "disk",
+      "mode": "packed-rdf",
+      "rss": 125763584,
+      "physical": 29083136,
+      "clean": 0
+    },
+    {
+      "backend": "disk",
+      "mode": "packed-64k",
+      "rss": 108478464,
+      "physical": 43631936,
+      "clean": 0
+    },
+    {
+      "backend": "disk",
+      "mode": "packed-256k",
+      "rss": 136413184,
+      "physical": 50005312,
+      "clean": 0
+    },
+    {
+      "backend": "disk",
+      "mode": "packed-1m",
+      "rss": 131530752,
+      "physical": 42632448,
+      "clean": 0
+    }
+  ],
+  "insert_verified_empty": 15,
+  "pack_io": {
+    "reads": 585,
+    "data_reads": 548,
+    "data_read_bytes": 51851288,
+    "data_written_bytes": 25925644,
+    "metadata_hits": 0,
+    "writes": 6,
+    "read_bytes": 52266620,
+    "written_bytes": 26109853,
+    "put_bytes": 0,
+    "gets": 0,
+    "puts": 0,
+    "lists": 0,
+    "deletes": 0,
+    "conflicts": 0
+  },
+  "gc_io": {
+    "reads": 63,
+    "data_reads": 0,
+    "data_read_bytes": 0,
+    "data_written_bytes": 0,
+    "metadata_hits": 0,
+    "writes": 1,
+    "read_bytes": 283630,
+    "written_bytes": 96,
+    "put_bytes": 0,
+    "gets": 0,
+    "puts": 0,
+    "lists": 0,
+    "deletes": 1033,
+    "conflicts": 0
+  }
+}

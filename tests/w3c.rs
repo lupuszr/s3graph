@@ -194,3 +194,6 @@ fn run_suite(mode: PredicateMode, policy: Policy) -> Result<()> {
     assert_eq!(count, 68);
     Ok(())
 }
+
+#[path = "w3c/updates.rs"]
+mod updates;

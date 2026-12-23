@@ -15,6 +15,7 @@ public final class BlazeLubm {
         PrintStream out = System.out;
         System.setOut(System.err);
         boolean build = args[0].equals("load");
+        boolean insert = Boolean.getBoolean("benchmark.insert");
         Path db = Path.of("blaze.jnl").toAbsolutePath();
         if (Files.exists(db) == build) throw new IOException("Unexpected journal state");
         List<String> texts = new ArrayList<>();
@@ -29,17 +30,35 @@ public final class BlazeLubm {
         for (String key : List.of("justify", "textIndex", "statementIdentifiers", "quads")) {
             p.setProperty(prefix + key, "false");
         }
+        if (Boolean.getBoolean("benchmark.quads")) {
+            p.setProperty(prefix + "quads", "true");
+        }
         p.setProperty("com.bigdata.rdf.sail.truthMaintenance", "false");
         BigdataSailRepository repo = new BigdataSailRepository(new BigdataSail(p));
         repo.initialize();
         try {
-            RepositoryConnection c = build ? repo.getConnection() : repo.getReadOnlyConnection();
+            RepositoryConnection c = build || insert ? repo.getConnection() : repo.getReadOnlyConnection();
             try {
                 if (build) {
                     c.setAutoCommit(false);
-                    c.add(new File("common.nt"), "", RDFFormat.NTRIPLES);
+                    if (Boolean.getBoolean("benchmark.quads")) {
+                        c.add(new File("graphs.nq"), "", RDFFormat.NQUADS);
+                    } else {
+                        c.add(new File("common.nt"), "", RDFFormat.NTRIPLES);
+                    }
                     c.commit();
                     out.println(c.size());
+                    return;
+                }
+                if (insert) {
+                    c.setAutoCommit(false);
+                    out.println(System.nanoTime() - start);
+                    for (String text : texts) {
+                        long begin = System.nanoTime();
+                        c.prepareUpdate(QueryLanguage.SPARQL, text).execute();
+                        c.commit();
+                        out.println(System.nanoTime() - begin);
+                    }
                     return;
                 }
                 out.println(System.nanoTime() - start);

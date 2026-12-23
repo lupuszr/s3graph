@@ -20,6 +20,25 @@ fn main() -> Result<()> {
         println!("{}", store.len()?);
         return Ok(());
     }
+    if env::args().nth(1).as_deref() == Some("--insert") {
+        ensure!(Path::new("rocks/CURRENT").is_file());
+        let updates = env::args()
+            .skip(2)
+            .map(fs::read_to_string)
+            .collect::<io::Result<Vec<_>>>()?;
+        let start = Instant::now();
+        let store = Store::open("rocks")?;
+        println!("{}", start.elapsed().as_nanos());
+        for text in updates {
+            let start = Instant::now();
+            SparqlEvaluator::new()
+                .parse_update(&text)?
+                .on_store(&store)
+                .execute()?;
+            println!("{}", start.elapsed().as_nanos());
+        }
+        return Ok(());
+    }
     let queries = env::args()
         .skip(1)
         .map(fs::read_to_string)

@@ -79,27 +79,25 @@ pub fn original(file: &Path, pins: &Path, variant: &str) -> Result<Reader> {
         sections: vec![s],
     });
     let rd = Reader::new(cat, Box::new(source), Policy::default())?;
-    let d = rd.section(0, &rd.catalog.segments[0].sections[0]).dict()?;
+    let d = rd
+        .section(0, rd.catalog.sections(0).next().unwrap())
+        .dict()?;
     ensure!(d.flags == p.mode && d.n == p.terms);
     Ok(rd)
 }
 pub fn inspect(rd: &Reader, i: usize) -> Result<serde_json::Value> {
-    let seg = rd.catalog.segments.get(i).context("missing segment")?;
+    ensure!(i < rd.catalog.segment_count(), "missing segment");
+    let bytes = rd.catalog.segment_bytes(i);
     let mut sections = vec![];
-    for sec in &seg.sections {
+    for sec in rd.catalog.sections(i) {
         let v = rd.section(i, sec);
         let d = v.dict()?;
         let mut indexes = vec![];
-        for (order, p) in sec.indexes.iter().enumerate() {
-            let groups = entries(
-                &v.page(p, Kind::Directory)?,
-                if order == 0 {
-                    sec.start
-                } else {
-                    sec.indexes[order - 1].end()?
-                },
-                p.0,
-            )?;
+        let mut start = sec.start;
+        for order in 0..3 {
+            let p = sec.index(order);
+            let groups = entries(&v.page(&p, Kind::Directory)?, start, p.0)?;
+            start = p.end()?;
             let leaves = v.leaves(order, [0; 3], [u32::MAX; 3])?;
             let range = |a: &[crate::reader::Entry]| -> Result<_> {
                 Ok([a[0].pin.0, a.last().unwrap().pin.end()? - 1])
@@ -107,13 +105,14 @@ pub fn inspect(rd: &Reader, i: usize) -> Result<serde_json::Value> {
             indexes.push(json!({"order":crate::prepare::ORDERS[order],"leaves":range(&leaves)?,"count":leaves.len(),"dirs":range(&groups)?,"root":[p.0,p.end()?-1],"first_pin":leaves[0].pin}));
         }
         let header = 16 + v.graph().len();
-        sections.push(json!({"graph":v.graph(),"terms":d.n,"triples":sec.triples,"indexes":indexes,"dictionary":{"flags":d.flags,"frame_terms":d.frame_terms,"pages":d.pages.len(),"payload":[d.pages[0].0,d.pages.last().unwrap().end()?-1],"root":[sec.root.0,sec.root.end()?-1],"header":header,"prefixes":d.prefixes.len()-1,"prefix_bytes":d.sparse_at-header,"sparse_bytes":sec.root.1 as usize-d.sparse_at}}))
+        let root = sec.root();
+        sections.push(json!({"graph":v.graph(),"terms":d.n,"triples":sec.triples,"indexes":indexes,"dictionary":{"flags":d.flags,"frame_terms":d.frame_terms,"pages":d.pages.len(),"payload":[d.pages[0].0,d.pages.last().unwrap().end()?-1],"root":[root.0,root.end()?-1],"header":header,"prefixes":d.prefixes.len()-1,"prefix_bytes":d.sparse_at-header,"sparse_bytes":root.1 as usize-d.sparse_at}}))
     }
-    let range = rd.catalog.range(i, 0, seg.bytes)?;
+    let range = rd.catalog.range(i, 0, bytes)?;
     Ok(
-        json!({"bytes":seg.bytes,"graph_id":seg.graph_id,"codec":rd.catalog.codec,
+        json!({"bytes":bytes,"graph_id":rd.catalog.segment_graph(i),"codec":rd.catalog.codec(),
         "object":object(range.id),"object_bytes":range.total,"segment_offset":range.start,
-        "predicate_index":rd.catalog.predicate_index.as_ref().map(|p| json!({"mode":p.mode,"keys":p.entries.len()})),
+        "predicate_index":rd.catalog.predicate_summary().map(|(mode,keys)|json!({"mode":mode,"keys":keys})),
         "sections":sections}),
     )
 }

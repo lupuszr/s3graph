@@ -1,10 +1,11 @@
 //! Verified ranges, coalescing, bounded decoded-page and small-section cache.
 use crate::{
+    catalog::{CatalogView, SectionRef},
     dict::Dict,
     format::*,
     pack,
     store::Store,
-    writer::{Anchor, load_catalog},
+    writer::Anchor,
 };
 use anyhow::{Context, Result, ensure};
 use bytes::Bytes;
@@ -196,7 +197,9 @@ struct SubjectRange {
     bytes: std::ops::Range<usize>,
 }
 pub struct Reader {
-    pub catalog: Catalog,
+    pub catalog: CatalogView,
+    // Sparse section-local SPO keys, empty for a plain immutable snapshot.
+    pub(crate) deleted: crate::tx::Masks,
     pub(crate) routes: Option<crate::routing::GraphIndex>,
     pub source: Box<dyn Store>,
     pub policy: Policy,
@@ -225,12 +228,19 @@ impl Reader {
         );
         crate::store::validate(0, anchor.bytes.try_into()?, anchor.bytes)?;
         let b = source.get("catalog.z", 0, anchor.bytes.try_into()?, anchor.bytes)?;
-        let rd = Self::new(load_catalog(&b, anchor)?, source, policy)?;
-        rd.account(None, b.len())?;
+        let len = b.len();
+        let rd = Self::new(CatalogView::open(b, anchor)?, source, policy)?;
+        rd.account(None, len)?;
         Ok(rd)
     }
-    pub(crate) fn new(catalog: Catalog, source: Box<dyn Store>, policy: Policy) -> Result<Self> {
+    pub(crate) fn new(
+        catalog: impl Into<CatalogView>,
+        source: Box<dyn Store>,
+        policy: Policy,
+    ) -> Result<Self> {
+        let catalog = catalog.into();
         Ok(Self {
+            deleted: Default::default(),
             routes: policy
                 .graph_index
                 .then(|| crate::routing::GraphIndex::new(&catalog)),
@@ -302,7 +312,7 @@ impl Reader {
     }
     /// Plan at most BATCH physical reads at a time. Catalog order is
     /// physical order, so adjacent segments can share one response.
-    pub(crate) fn prefetch_batch(&self, batch: &[(usize, &Section)]) -> Result<usize> {
+    pub(crate) fn prefetch_batch(&self, batch: &[(usize, SectionRef<'_>)]) -> Result<usize> {
         if self.policy.single {
             return Ok(batch.len());
         }
@@ -311,7 +321,7 @@ impl Reader {
         let mut used = 0;
         for &(i, s) in batch {
             let len = s
-                .root
+                .root()
                 .end()?
                 .checked_sub(s.start)
                 .context("section bounds")?;
@@ -381,16 +391,17 @@ impl Reader {
         }
         Ok(used)
     }
-    pub(crate) fn has_small(&self, i: usize, s: &Section) -> bool {
+    pub(crate) fn has_small(&self, i: usize, s: SectionRef<'_>) -> bool {
         self.cache.borrow().items.contains(&(i, s.start, 0))
     }
-    pub fn prefetch(&self, mut batch: &[(usize, &Section)]) -> Result<()> {
+    pub fn prefetch(&self, mut batch: &[(usize, SectionRef<'_>)]) -> Result<()> {
         while !batch.is_empty() {
             batch = &batch[self.prefetch_batch(batch)?..];
         }
         Ok(())
     }
-    pub fn section<'a>(&'a self, i: usize, s: &'a Section) -> View<'a> {
+    pub fn section<'a>(&'a self, i: usize, s: impl Into<SectionRef<'a>>) -> View<'a> {
+        let s = s.into();
         let small = self.cache.borrow_mut().get((i, s.start, 0));
         View {
             rd: self,
@@ -405,7 +416,7 @@ impl Reader {
 pub struct View<'a> {
     pub rd: &'a Reader,
     pub i: usize,
-    pub s: &'a Section,
+    pub s: SectionRef<'a>,
     small: Option<Bytes>,
     validated_frames: RefCell<HashSet<usize>>,
     // Keep one transient page if it exceeds the configured LRU budget.
@@ -474,9 +485,10 @@ impl View<'_> {
         self.rd.stats.borrow_mut().subject_ranges += 1;
     }
     pub fn graph(&self) -> &str {
-        self.rd.catalog.segments[self.i]
-            .graph_id
-            .map_or("", |g| self.rd.catalog.graphs[g as usize].as_str())
+        self.rd
+            .catalog
+            .segment_graph(self.i)
+            .map_or("", |g| self.rd.catalog.graph_name(g as usize))
     }
     fn decode(&self, b: Bytes, p: &Pin, kind: Kind) -> Result<Bytes> {
         p.verify(&b)?;
@@ -496,7 +508,7 @@ impl View<'_> {
                 stats.dictionary_frames += 1;
                 decompress(&b, n)?
             }
-            Kind::Index if p.1 != p.2 => Bytes::from(pack::decode(&b, n, self.rd.catalog.codec)?),
+            Kind::Index if p.1 != p.2 => Bytes::from(pack::decode(&b, n, self.rd.catalog.codec())?),
             _ => b,
         };
         ensure!(out.len() == n);
@@ -514,7 +526,7 @@ impl View<'_> {
         }
     }
     pub fn page(&self, p: &Pin, kind: Kind) -> Result<Bytes> {
-        p.check(self.s.start, self.s.root.end()?)?;
+        p.check(self.s.start, self.s.root().end()?)?;
         let k = key(self.i, p);
         let large = p.2.max(p.1) as usize > self.rd.cache.borrow().limit;
         let cached = if large {
@@ -555,7 +567,7 @@ impl View<'_> {
             return Ok(());
         }
         for p in refs {
-            p.check(self.s.start, self.s.root.end()?)?;
+            p.check(self.s.start, self.s.root().end()?)?;
         }
         let limit = self.rd.cache.borrow().limit;
         let mut j = 0;
@@ -605,11 +617,11 @@ impl View<'_> {
         if let Some(d) = self.rd.roots.borrow_mut().get(&k) {
             return Ok(d.clone());
         }
-        let p = &self.s.root;
+        let p = &self.s.root();
         let d = Rc::new(Dict::parse(
             &self.page(p, Kind::Directory)?,
             self.graph(),
-            self.s.indexes[2].end()?,
+            self.s.index(2).end()?,
             p.0,
         )?);
         self.rd.stats.borrow_mut().roots_parsed += 1;
@@ -720,11 +732,11 @@ pub fn overlap(a: &[Entry], lo: Row, hi: Row) -> &[Entry] {
 }
 impl View<'_> {
     pub fn leaves(&self, order: usize, lo: Row, hi: Row) -> Result<Vec<Entry>> {
-        let p = &self.s.indexes[order];
+        let p = &self.s.index(order);
         let start = if order == 0 {
             self.s.start
         } else {
-            self.s.indexes[order - 1].end()?
+            self.s.index(order - 1).end()?
         };
         let groups = entries(&self.page(p, Kind::Directory)?, start, p.0)?;
         ensure!(groups.len() as u64 == self.s.triples.div_ceil((ROWS * FANOUT) as u64));

@@ -133,14 +133,9 @@ impl Step {
     }
 
     fn choose(&self, rd: &Reader, step: usize, left_rows: usize, fits: bool) -> bool {
-        let index = rd
-            .catalog
-            .predicate_index
-            .as_ref()
-            .expect("checked at dispatch");
         let term = self.predicate.to_string();
-        let stats = index.frequencies.get(&term);
-        let postings = index.lookup(&term);
+        let stats = rd.catalog.stats(&term);
+        let postings = rd.catalog.lookup(&term);
         let scope = match &self.graph {
             Some(Term::NamedNode(g)) => Scope::One(rd.graph_id(g.as_str())),
             _ if rd.policy.union => Scope::All,
@@ -156,7 +151,7 @@ impl Step {
         // traversal and decoding. A scan amortizes that setup across rows.
         const OPEN: f64 = 16.;
         for (i, first) in rd.segments_for(scope, true) {
-            for (j, section) in rd.catalog.segments[i].sections.iter().enumerate() {
+            for (j, section) in rd.catalog.sections(i).enumerate() {
                 let ord = first + j;
                 if matches!(
                     postings.as_ref().map(|p| p.section(ord)),
@@ -164,10 +159,7 @@ impl Step {
                 ) {
                     continue;
                 }
-                let frequency = stats.and_then(|v| {
-                    let pos = v.binary_search_by_key(&(ord as u32), |r| r.0).ok()?;
-                    Some(v[pos])
-                });
+                let frequency = stats.as_ref().and_then(|v| v.find(ord as u32));
                 sections += 1;
                 upper_bound =
                     upper_bound.saturating_add(frequency.map_or(section.triples, |f| f.1));
@@ -340,13 +332,7 @@ pub(crate) fn execute(rd: &Reader, query: &Query) -> Result<Option<Answer>> {
     let G::Bgp { patterns } = bgp else {
         return Ok(None);
     };
-    if !(2..=32).contains(&patterns.len())
-        || rd
-            .catalog
-            .predicate_index
-            .as_ref()
-            .is_none_or(|p| p.frequencies.is_empty())
-    {
+    if !(2..=32).contains(&patterns.len()) || !rd.catalog.has_stats() {
         return Ok(None);
     }
     let plan = Optimizer::optimize_graph_pattern(Op::from(inner.as_ref()));

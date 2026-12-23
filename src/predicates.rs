@@ -41,7 +41,7 @@ pub struct PredicateIndex {
 /// A versioned, byte-packed filter. The catalog pin covers the entire filter.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(transparent)]
-pub struct Bloom(#[serde(with = "hex_bytes")] Vec<u8>);
+pub struct Bloom(#[serde(with = "hex_bytes")] pub(crate) Vec<u8>);
 
 mod hex_bytes {
     use super::Bloom;
@@ -59,7 +59,7 @@ mod hex_bytes {
 }
 
 impl Bloom {
-    const MAX_BYTES: usize = 1 << 20;
+    pub(crate) const MAX_BYTES: usize = 1 << 20;
     fn new(count: usize) -> Self {
         Self(vec![0; (count * 10).div_ceil(8).max(8)])
     }
@@ -82,15 +82,17 @@ impl Bloom {
     pub fn bytes(&self) -> usize {
         self.0.len()
     }
-    fn contains(&self, section: u32, term: &str) -> bool {
-        Self::positions(self.0.len(), section, term)
-            .all(|bit| self.0[bit / 8] & (1 << (bit % 8)) != 0)
+    fn contains(bits: &[u8], section: u32, term: &str) -> bool {
+        Self::positions(bits.len(), section, term).all(|bit| bits[bit / 8] & (1 << (bit % 8)) != 0)
     }
 }
 
 pub(crate) enum Postings<'a> {
+    Shards(&'a crate::catalog::Shards, &'a str),
     Exact { data: &'a [u32], stride: usize },
-    Rare(&'a Bloom, &'a str),
+    Rare(&'a [u8], &'a str),
+    Presence(&'a [[u8; 4]]),
+    Local(&'a [[u8; 8]]),
 }
 pub(crate) enum Match {
     Absent,
@@ -102,11 +104,30 @@ impl Postings<'_> {
     pub fn section(&self, ordinal: usize) -> Match {
         let ordinal = ordinal as u32;
         let (data, stride) = match self {
+            Self::Shards(s, key) => return s.posting(key, ordinal as usize),
             Self::Rare(filter, term) => {
-                return if filter.contains(ordinal, term) {
+                return if Bloom::contains(filter, ordinal, term) {
                     Match::Maybe
                 } else {
                     Match::Absent
+                };
+            }
+            Self::Presence(data) => {
+                return if data
+                    .binary_search_by_key(&ordinal, |v| u32::from_le_bytes(*v))
+                    .is_ok()
+                {
+                    Match::Lookup
+                } else {
+                    Match::Absent
+                };
+            }
+            Self::Local(data) => {
+                return match data.binary_search_by_key(&ordinal, |v| {
+                    u32::from_le_bytes(v[..4].try_into().unwrap())
+                }) {
+                    Ok(i) => Match::Local(u32::from_le_bytes(data[i][4..].try_into().unwrap())),
+                    Err(_) => Match::Absent,
                 };
             }
             Self::Exact { data, stride } => (*data, *stride),
@@ -203,7 +224,7 @@ impl PredicateIndex {
             Ok(i) => self.entries[i].1.as_slice(),
             Err(_) if self.mode == PredicateMode::Frequent => return None,
             Err(_) if self.mode == PredicateMode::BloomV1 => {
-                return Some(Postings::Rare(self.rare.as_ref()?, term));
+                return Some(Postings::Rare(&self.rare.as_ref()?.0, term));
             }
             Err(_) => &[],
         };
@@ -337,6 +358,36 @@ impl PredicateBuilder {
     }
 }
 
+/// Rebase exact single-section postings onto a snapshot's dense ordinals.
+pub(crate) fn merge<'a>(
+    parts: impl Iterator<Item = Option<&'a PredicateIndex>>,
+) -> Option<PredicateIndex> {
+    let mut entries: BTreeMap<String, Vec<u32>> = BTreeMap::new();
+    let mut frequencies: BTreeMap<String, Vec<_>> = BTreeMap::new();
+    for (i, p) in parts.enumerate() {
+        let index = p?;
+        for (key, local) in &index.entries {
+            entries
+                .entry(key.clone())
+                .or_default()
+                .extend([i as u32, local[1]]);
+        }
+        for (key, stats) in &index.frequencies {
+            let mut f = stats[0];
+            f.0 = i as u32;
+            frequencies.entry(key.clone()).or_default().push(f);
+        }
+    }
+    if !entries.is_empty() {
+        return Some(PredicateIndex {
+            mode: PredicateMode::Local,
+            entries: entries.into_iter().collect(),
+            rare: None,
+            frequencies,
+        });
+    }
+    None
+}
 #[cfg(test)]
 mod tests {
     use super::*;

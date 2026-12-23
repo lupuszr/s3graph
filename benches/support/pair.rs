@@ -8,7 +8,6 @@ use s3graph::{
     reader::{Policy, Reader},
     store::{Local, Store},
 };
-use sha2::{Digest, Sha256};
 use std::{
     fs,
     path::PathBuf,
@@ -16,32 +15,9 @@ use std::{
 };
 
 pub const REAL_QUERY: &str = include_str!("../fixtures/query.rq");
-// Match the reference serializer's row separators and ASCII-only escapes.
-fn digest(rows: &[Vec<Option<String>>]) -> Result<String> {
-    let mut hash = Sha256::new();
-    hash.update(b"[");
-    for (i, row) in rows.iter().enumerate() {
-        if i > 0 {
-            hash.update(b", ")
-        }
-        hash.update(b"[");
-        for (j, v) in row.iter().enumerate() {
-            if j > 0 {
-                hash.update(b", ")
-            }
-            for c in serde_json::to_string(v)?.encode_utf16() {
-                if c >= 127 {
-                    hash.update(format!("\\u{c:04x}"))
-                } else {
-                    hash.update([c as u8])
-                }
-            }
-        }
-        hash.update(b"]");
-    }
-    hash.update(b"]");
-    Ok(hex::encode(hash.finalize()))
-}
+#[path = "bindings.rs"]
+mod bindings;
+use bindings::digest;
 #[derive(clap::Args)]
 pub struct Pair {
     pub dir: PathBuf,
@@ -182,14 +158,14 @@ pub fn run(a: Pair) -> Result<()> {
             if phase == "cold"
                 && !a.single
                 && a.case == "BOMSpread"
-                && matches!(rd.catalog.segments.len(), 1000 | 10000)
+                && matches!(rd.catalog.segment_count(), 1000 | 10000)
             {
-                let big = rd.catalog.segments.len() == 10000;
+                let big = rd.catalog.segment_count() == 10000;
                 let expected = match a.view.as_str() {
                     "default" => 0,
-                    "fixed" if a.full || !big => rd.catalog.segments.len() / 10,
+                    "fixed" if a.full || !big => rd.catalog.segment_count() / 10,
                     "fixed" => 204,
-                    _ if a.full => rd.catalog.segments.len(),
+                    _ if a.full => rd.catalog.segment_count(),
                     _ if big => 2000,
                     _ => 978,
                 };
@@ -218,7 +194,7 @@ pub fn run(a: Pair) -> Result<()> {
     }
     println!(
         "{}",
-        serde_json::json!({"graph_index":a.graph_index,"open_peak_bytes":open_peak,"open_footprint_bytes":open_footprint,"ordered_sha256":a.ordered_sha256,"subject_cache":a.subject_cache,"prune_optional":a.prune_optional,"backend":backend,"dataset":a.dir.file_name().and_then(|n|n.to_str()),"objects":rd.catalog.object_sizes().count(),"segments":rd.catalog.segments.len(),"minio":a.minio,"copy":a.copy,"full":a.full,"single":a.single,"lateral":cfg!(feature="lateral"),"view":a.view,"case":a.case,"trial":a.trial,"runs":runs,"peak_bytes":peak,"verified":true})
+        serde_json::json!({"graph_index":a.graph_index,"open_peak_bytes":open_peak,"open_footprint_bytes":open_footprint,"ordered_sha256":a.ordered_sha256,"subject_cache":a.subject_cache,"prune_optional":a.prune_optional,"backend":backend,"dataset":a.dir.file_name().and_then(|n|n.to_str()),"objects":rd.catalog.object_count(),"segments":rd.catalog.segment_count(),"minio":a.minio,"copy":a.copy,"full":a.full,"single":a.single,"lateral":cfg!(feature="lateral"),"view":a.view,"case":a.case,"trial":a.trial,"runs":runs,"peak_bytes":peak,"verified":true})
     );
     Ok(())
 }

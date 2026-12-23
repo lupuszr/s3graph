@@ -1,11 +1,11 @@
 # s3graph
 
-**Query immutable RDF snapshots on disk or S3 with SPARQL.** s3graph is a Rust
-library and CLI. Build the indexes once, then run queries in your application.
-For S3 reads, the client keeps a small trusted file locally and fetches byte
-ranges from the objects that match the query.
+**Query and update RDF graphs on disk or S3 with SPARQL.** s3graph is a Rust
+library and CLI. It uses immutable indexed segments and reads verified byte
+ranges. A standalone snapshot has a local catalog pin. A transactional database
+publishes a versioned catalog and supports atomic changes across graphs.
 
-[Quick start](#quick-start) · [Benchmarks](#benchmarks) · [S3 reads](#s3-reads) · [Rust API](#rust-api) · [Binary format](FORMAT.md) · [Limits](#limits)
+[Quick start](#quick-start) · [Transactions](#transactions) · [Benchmarks](#benchmarks) · [S3 reads](#s3-reads) · [Rust API](#rust-api) · [Binary format](FORMAT.md) · [Limits](#limits) · [Next tasks](#next-tasks)
 
 ## Quick start
 
@@ -43,11 +43,119 @@ The CLI writes JSON to stdout and query metrics to stderr. Use
 `target/release/s3graph inspect work/demo --segment 0` to see the graph,
 index ranges and dictionary layout.
 
+## Transactions
+
+Start with the snapshot above. Move a property definition to another graph,
+then run the same query against both versions. The join returns one row at
+version 1 and no rows at version 2.
+
+```sh
+target/release/s3graph tx work/live import --id seed work/demo
+target/release/s3graph tx work/live update --id transfer-1 examples/transfer.ru
+target/release/s3graph tx work/live query --version 1 examples/join.rq
+target/release/s3graph tx work/live query examples/join.rq
+target/release/s3graph tx work/live diff 1 2
+```
+
+Persistent B+ trees share unchanged catalog pages between commits. Use
+`status --version 1` to get a timestamp and `query --at "$stamp" examples/join.rq`
+to read as of an RFC 3339 instant. `restore --id revert-1 1` publishes
+version 1's data as a new commit. [Time travel and retention](TRANSACTIONS.md#time-travel)
+
+Reuse the same request ID and exact contents after an uncertain outcome.
+A reader keeps its snapshot while other clients commit. Only blind
+`INSERT DATA` operations automatically retry a conflicting publication.
+For S3, even a transactional reader needs permission to create and delete
+its pin. See [Rust API, isolation, recovery and GC](TRANSACTIONS.md).
+
+The transaction CLI selects catalog pages for each query. In Rust, use
+[`prepare_query`](TRANSACTIONS.md#selective-snapshots-and-shared-metadata)
+for a selective view and reuse the Database handle for its shared metadata
+cache. To merge small segments in one graph and repack fragmented metadata,
+run [incremental maintenance](TRANSACTIONS.md#incremental-maintenance)
+explicitly, for example `s3graph tx work/live maintain --id maintenance-1`.
+
 ## Benchmarks
 
-The two DKG engine comparisons used the `frequent` catalog and the
-baseline reader. The [optimization study](#query-optimizations) measures
-the current defaults on the same input, with each change isolated.
+### Reducing GETs on fragmented graphs
+
+On local HTTPS MinIO, opening version 129 and reading all 129 values
+from one frequently updated graph took **3 GETs** with shared caching,
+selective reads and both maintenance passes, down from **138** in the
+original B+ layout. The paired median fell from **44.62 to 2.08 ms**.
+Merging that graph alone reached 5 GETs. Maintenance was invoked only
+on the last append. Its combined cost added 135 GETs and one PUT over
+128 appends. A query spanning the other 96 graphs still used 98 GETs.
+[Six-way comparison, disk, raw data and reproduction](GET_COST.md)
+
+### Transactional reads on 544 DKG testnet snapshots
+
+On the original graph layout, the default reader reduced a fixed-graph
+query from **36 GETs and 6.89 ms** to **5 GETs and 2.71 ms** on loopback
+MinIO. Repacking the catalog reached 3 GETs but raised total bytes from
+48,240 to 244,911. Across 273 matching graphs, even the combined treatment
+needed 321 RDF GETs and two metadata GETs. The cross-graph query showed
+no clear latency improvement. All 1,152 SELECT executions matched the
+reference bindings. [DKG measurements, replay and raw trials](DKG_GET.md)
+
+### Packing transactional RDF across graphs
+
+`s3graph tx work/live pack --id pack-1 --object-bytes 65536` can share
+one object across independent graphs. It leaves RDF bytes unchanged.
+Across 273 matching DKG graphs the 64 KiB target reduced total MinIO
+GETs from **356 to 185** and paired time from **65.82 to 55.56 ms**.
+The 8 MiB target used **164 GETs** but took **88.62 ms**. One fixed graph
+still used five GETs. [Measurements against embedded Oxigraph and
+Blazegraph](DKG_PACK.md) include fresh processes, warm queries, storage,
+update replay, maintenance cost and full answer checks.
+[Transaction API and retention](TRANSACTIONS.md#packing-rdf-across-graphs)
+
+**INSERT DATA.** The [write comparison](DKG_PACK.md#insert-data) uses
+fresh copies of the same 544-graph store. For 804 triples in one commit,
+median write times after open were 41.39 ms on disk and 13.01 ms on
+MinIO for s3graph, 4.46 ms for Oxigraph and 198.91 ms for Blazegraph.
+In 16 commits, the corresponding totals were 520.27, 96.89, 4.78 and
+418.63 ms. The engines use different durability settings. All 60 new
+graphs matched the source after reopening.
+
+### Binary catalog
+
+With 10,000 objects and 20,000 sections, the [binary catalog](FORMAT.md#pin-and-catalog)
+occupies **1,622,032 B** with Zstd, down **45.9%** from 2,999,305 B for
+JSON with zlib. Opening and checking the catalog from memory took **5.81 ms**
+at the median, down from 52.99 ms. These times exclude disk, network and
+SPARQL. Both formats produced identical results on 1,000 and 10,000 objects
+and two layouts of the 544-graph dataset.
+[Method and controls](benches/README.md#binary-catalog) · [Raw trials](evidence/catalog-binary.jsonl)
+
+### Time travel and small writes
+
+With 97 graphs and 129 versions, opening version 1 on loopback MinIO
+fell from **130 to 4 GETs** and from **52.51 to 2.37 ms**. Across 128
+one-triple appends, total acknowledged bytes fell **72.7%**. GETs rose
+from 512 to 708, with 512 PUTs in both runs. Opening the latest version
+and running the first SELECT took **57.17 ms**, up from **45.60 ms**.
+These are three-trial medians on a fragmented synthetic database.
+[History benchmark, raw trials and trade-offs](HISTORY.md)
+
+### Transactional reads and writes
+
+On a synthetic two-graph fixture with 6,000 quads, opening a version and
+running the first JOIN on loopback MinIO took **6.89 ms** at the median,
+compared with **4.81 ms** using a standalone catalog. Both read the same
+37,479-byte segment in one GET. Repeating the JOIN on the open reader
+needed no requests. Moving 100 values across graphs in one update took
+**15.08 ms** on MinIO and **34.15 ms** on disk. These five-run client
+measurements exclude service memory and snapshot close from query latency.
+[Workload, request counts and limitations](TRANSACTIONS.md#measurements) · [Raw trials](evidence/transactions-tree.jsonl)
+
+### Earlier engine comparisons
+
+The engine comparisons and optimization studies below predate the binary
+catalog. They used JSON with zlib. The two DKG engine comparisons used
+the `frequent` catalog and the baseline reader. The
+[optimization study](#query-optimizations) isolates the effect of the
+query optimizations on the same input.
 
 ### LUBM joins
 
@@ -136,7 +244,7 @@ selection makes a large difference for this particular query.
 
 ### Query optimizations
 
-New snapshots use **`bloom-v1`**. The writer stores section-local IDs
+New standalone snapshots use **`bloom-v1`**. The writer stores section-local IDs
 for frequent predicates and a Bloom filter for rare ones. The reader
 automatically routes bound graphs to their segments, reuses verified SPO
 subject ranges and removes simple `OPTIONAL` branches when it can prove
@@ -152,7 +260,7 @@ on the first query and zero on repeat. Times are medians in milliseconds.
 | MinIO | 102.52 / 89.07 | 30.18 / 15.16 | 14.62 MiB |
 | RustFS | 101.61 / 89.26 | 26.51 / 15.59 | 14.70 MiB |
 
-Bloom adds 28,656 bytes to the 80,488-byte catalog. Its biggest benefit
+Bloom added 28,656 bytes to the 80,488-byte JSON catalog. Its biggest benefit
 was on a separate rare-predicate lookup across all 544 graphs. First-query
 GETs fell from 677 to 11. The exact `presence` index used three.
 See the [measurements and trade-offs](OPTIONAL.md) for all variants.
@@ -202,7 +310,7 @@ Build the snapshot locally. Use your own upload tooling to place its
 numbered `.bin` files and `catalog.z` under the same immutable bucket
 prefix. Keep the matching `pin.json` in a trusted local directory. For
 the quick start snapshot, the remote objects are `00000.bin`, `00001.bin`
-and `catalog.z`. The CLI only reads from S3.
+and `catalog.z`. The standalone query command only reads from S3. The [transaction commands](TRANSACTIONS.md#cli) use a separate writable prefix.
 
 Set `AWS_ENDPOINT_URL_S3` to the HTTPS origin and supply `AWS_DEFAULT_REGION`,
 `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` through the environment.
@@ -251,8 +359,10 @@ fn main() -> anyhow::Result<()> {
 1. **Build.** The [importer](src/prepare.rs) sorts bounded runs on disk.
    The [writer](src/writer.rs) assigns local term IDs and writes three
    index orders, SPO, POS and OSP. Each segment identifies its graph once.
-2. **Locate.** The reader filters sections by graph and predicate before
-   fetching pages. For a single `GRAPH ?g` joined to `VALUES ?g`, it can
+2. **Locate.** The reader verifies the [binary catalog](FORMAT.md#pin-and-catalog)
+   and borrows names, postings and section records from the input buffer
+   or one Zstd output buffer. It filters sections by graph and predicate
+   before fetching pages. For a single `GRAPH ?g` joined to `VALUES ?g`, it can
    restrict scans to the listed graphs. A bound predicate with a known
    local ID can go directly to the POS index. Other predicates use the
    dictionary.
@@ -281,7 +391,7 @@ Patterns outside `GRAPH` read the default graph. `GRAPH ?g` visits named
 graphs only. Pass `query --union` to use the union of all graphs as the
 default. The reader supports SELECT, ASK and graph results. It preserves
 SELECT multiplicity and deduplicates CONSTRUCT triples. It rejects FROM
-clauses and provides no update endpoint or custom SERVICE handler.
+clauses and has no custom SERVICE handler. Submit updates via `tx update` or the Rust API.
 
 ## Compact a local snapshot
 
@@ -333,18 +443,42 @@ frame offsets, flag bytes, integrity checks and legacy layouts.
 
 ## Limits
 
-s3graph targets read-only snapshots from trusted writers. Budget checks
-abort the operation on overflow. The 256 MiB benchmark watchdog covers
-the query process. Library callers must manage their own process limits.
+Use trusted writers. Budget checks abort the operation on overflow.
+The 256 MiB watchdog in the engine comparisons covers the query process.
+Library callers must manage their own process limits. See the separate
+[transaction limits](TRANSACTIONS.md#limits) for update and metadata budgets.
 
 | Scope | Limits |
 | --- | --- |
+| Catalog or version pack | At most 16 MiB per stored object. Standalone catalogs and individual tree pages decode to less than 64 MiB. Active metadata has a 64 MiB logical budget. A database handle shares an 8 MiB metadata cache with its clones. |
 | Import per document | 24 million temporary IDs, 192 runs, 500,000 blank nodes and one million rows per sort chunk. Temporary disk is required. |
 | Reader | 64 MiB of page buffers by default, plus eight parsed dictionary roots, 128 subject descriptors and the graph directory. A scan can hold one oversized page separately. |
 | Adaptive joins | 32 MiB of logical charges shared by the join stages. This excludes page buffers, scan state, in-flight rows and results. |
 | Prefetch | Sections up to 64 KiB, at most 16 physical ranges and 16 MiB per batch. |
 | Query budget interval | 32,768 reads, 128 MiB transferred, 512 MiB of page materialization and a 180-second time check at reads. |
 | Results | 65,536 SELECT rows by default (Rust `Policy::max_select_rows`), 16 MiB of serialized term content and 250,000 unique matches per pattern for cross-section deduplication. |
+
+## Next tasks
+
+The current priority remains reducing GET requests for the persistent B+ tree
+and the latest snapshot. The following query improvements are queued.
+
+- [ ] **Stream query results through the Rust API and CLI.** Deliver rows as
+  they become available with bounded buffering so consumers can process a
+  result without holding it all in memory. Verify complete results above
+  16 MiB of serialized term content on both regular and adaptive paths.
+  Preserve SPARQL semantics, including duplicate elimination for `CONSTRUCT`.
+- [ ] **Remove the default 65,536-row SELECT ceiling.** Honor SPARQL `LIMIT`
+  and explicit caller limits. Run [LUBM Q6 and Q14](benches/lubm/README.md#ten-universities)
+  without the 131,072-row benchmark override and verify the complete results.
+  Also verify a result exceeding 16 MiB with default settings.
+- [ ] **Budget cross-section deduplication in bytes.** Replace the reader's
+  fixed `MAX_SEEN` threshold with a configurable memory budget and update
+  the adaptive planner to use it. Spill to temporary disk or use another
+  bounded-memory algorithm when the budget fills. Force that path with
+  more than 250,000 unique matches plus duplicates across sections, verify
+  the exact `COUNT(*)` and record peak RSS. Never silently truncate results.
+  Leave the transaction writer's `MAX_CHANGES` limit unchanged.
 
 ## Tests
 

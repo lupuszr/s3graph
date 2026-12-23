@@ -1,5 +1,5 @@
 //! Wire types. Arrays contain little-endian bytes, never native integers or
-//! pointers. The catalog is zlib JSON, not a dump of the structs below.
+//! pointers. Binary catalogs and segments use explicit wire encodings.
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -87,9 +87,27 @@ const _: () = {
     assert!(align_of::<IndexEntry>() == 1 && align_of::<PackedHeader>() == 1);
 };
 
-/// JSON pin, also used as an in-memory decoded reference. SHA-256 is hex.
+/// Digest bytes stay binary in memory and on disk. External JSON pins use hex.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
-pub struct Pin(pub u64, pub u32, pub u32, pub String);
+pub struct Pin(
+    pub u64,
+    pub u32,
+    pub u32,
+    #[serde(with = "digest_hex")] pub [u8; 32],
+);
+
+mod digest_hex {
+    use serde::{Deserialize, Deserializer, Serializer, de::Error};
+    pub fn serialize<S: Serializer>(bytes: &[u8; 32], s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&hex::encode(bytes))
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<[u8; 32], D::Error> {
+        let text = String::deserialize(d)?;
+        let mut bytes = [0; 32];
+        hex::decode_to_slice(text, &mut bytes).map_err(D::Error::custom)?;
+        Ok(bytes)
+    }
+}
 impl Pin {
     pub fn new(off: u64, b: &[u8], decoded: usize) -> Result<Self> {
         ensure!(
@@ -102,7 +120,7 @@ impl Pin {
             off,
             b.len() as u32,
             decoded as u32,
-            hex::encode(Sha256::digest(b)),
+            Sha256::digest(b).into(),
         ))
     }
     pub fn end(&self) -> Result<u64> {
@@ -115,8 +133,7 @@ impl Pin {
             self.0 >= lo
                 && self.end()? <= hi
                 && (1..=max_stored_bytes()).contains(&(self.1 as usize))
-                && (1..=MAX_DECODED_BYTES).contains(&(self.2 as usize))
-                && self.3.len() == 64,
+                && (1..=MAX_DECODED_BYTES).contains(&(self.2 as usize)),
             "bad page bounds"
         );
         Ok(())
@@ -133,9 +150,7 @@ impl Pin {
         out.extend(self.0.to_le_bytes());
         out.extend(self.1.to_le_bytes());
         out.extend(self.2.to_le_bytes());
-        let mut hash = [0; 32];
-        hex::decode_to_slice(&self.3, &mut hash)?;
-        out.extend(hash);
+        out.extend(self.3);
         Ok(())
     }
     pub fn read(d: &mut &[u8]) -> Result<Self> {
@@ -143,12 +158,12 @@ impl Pin {
             u64::from_le_bytes(take(d)?),
             u32::from_le_bytes(take(d)?),
             u32::from_le_bytes(take(d)?),
-            hex::encode(take::<32>(d)?),
+            take(d)?,
         ))
     }
     pub fn verify(&self, data: &[u8]) -> Result<()> {
         ensure!(
-            data.len() == self.1 as usize && hex::encode(Sha256::digest(data)) == self.3,
+            data.len() == self.1 as usize && Sha256::digest(data).as_slice() == self.3,
             "page length or digest mismatch"
         );
         Ok(())

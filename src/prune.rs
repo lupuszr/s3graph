@@ -88,8 +88,8 @@ impl Planner<'_> {
                         );
                     }
                     return Box::new(rd.segments_for(Scope::Named, true).filter(move |&(i, _)| {
-                        rd.catalog.segments[i]
-                            .graph_id
+                        rd.catalog
+                            .segment_graph(i)
                             .is_some_and(|id| ids.binary_search(&id).is_ok())
                     }));
                 }
@@ -101,17 +101,12 @@ impl Planner<'_> {
 
     fn absent(&mut self, graph: Option<&NamedNodePattern>, term: &str) -> Result<bool> {
         let rd = self.rd;
-        let postings = rd
-            .catalog
-            .predicate_index
-            .as_ref()
-            .and_then(|i| i.lookup(term));
+        let postings = rd.catalog.lookup(term);
         let mut unknown = Vec::new();
         for (i, first) in self.candidates(graph) {
-            let seg = &rd.catalog.segments[i];
-            for (j, sec) in seg.sections.iter().enumerate() {
-                if !sec.predicates.is_empty() {
-                    if sec.predicates.iter().any(|p| p == term) {
+            for (j, sec) in rd.catalog.sections(i).enumerate() {
+                if let Some(present) = sec.predicate(term) {
+                    if present {
                         return Ok(false);
                     }
                     continue;
@@ -126,7 +121,7 @@ impl Planner<'_> {
                 if rd.policy.single
                     || unknown.len() == BATCH
                     || unknown.len() >= self.remaining
-                    || sec.root.end()? - sec.start > SMALL
+                    || sec.root().end()? - sec.start > SMALL
                     || !(matches!(graph, Some(NamedNodePattern::NamedNode(_)))
                         || self.selected.is_some())
                 {
@@ -138,7 +133,10 @@ impl Planner<'_> {
         if unknown.is_empty() {
             return Ok(true);
         }
-        let missing = unknown.iter().filter(|(i, s)| !rd.has_small(*i, s)).count();
+        let missing = unknown
+            .iter()
+            .filter(|(i, s)| !rd.has_small(*i, *s))
+            .count();
         if missing > self.prefetch {
             return Ok(false);
         }

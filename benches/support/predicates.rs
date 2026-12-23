@@ -135,10 +135,10 @@ pub fn storage(base: &Path, joins: bool) -> Result<()> {
             .flat_map(|s| &s.sections)
             .map(|s| s.triples)
             .sum();
-        let decoded = std::io::copy(
-            &mut flate2::read::ZlibDecoder::new(&data[..]),
-            &mut std::io::sink(),
-        )?;
+        let decoded = match s3graph::catalog::CatalogView::open(data.into(), &pin)?.decoded_len() {
+            Some(n) => n as u64,
+            None => serde_json::to_vec(&cat)?.len() as u64,
+        };
         let entries = idx.map_or(0, |i| i.entries.len());
         let postings = idx.map_or(0, |i| {
             i.entries.iter().map(|(_, v)| v.len()).sum::<usize>()

@@ -6,7 +6,6 @@ use crate::{
     prepare,
 };
 use anyhow::{Result, ensure};
-use flate2::{Compression, write::ZlibEncoder};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -333,11 +332,7 @@ pub struct Anchor {
     pub sha256: String,
 }
 pub(crate) fn save_catalog(dir: &Path, catalog: &Catalog) -> Result<u64> {
-    validate_catalog(catalog)?;
-    let mut enc = ZlibEncoder::new(Vec::new(), Compression::fast());
-    serde_json::to_writer(&mut enc, catalog)?;
-    let b = enc.finish()?;
-    ensure!(b.len() <= MAX_CATALOG_BYTES, "catalog too large");
+    let b = crate::catalog::encode(catalog)?;
     let anchor = Anchor {
         bytes: b.len() as u64,
         sha256: hex::encode(Sha256::digest(&b)),
@@ -360,21 +355,19 @@ pub fn save(dir: &Path, catalog: &Catalog, mut sizes: Sizes) -> Result<Sizes> {
     Ok(sizes)
 }
 pub fn load_catalog(b: &[u8], anchor: &Anchor) -> Result<Catalog> {
-    ensure!(
-        b.len() <= MAX_CATALOG_BYTES
-            && b.len() as u64 == anchor.bytes
-            && hex::encode(Sha256::digest(b)) == anchor.sha256,
-        "bad catalog pin"
-    );
+    ensure!(b.len() <= MAX_CATALOG_BYTES, "catalog too large");
+    Ok(crate::catalog::CatalogView::open(bytes::Bytes::copy_from_slice(b), anchor)?.into_owned())
+}
+pub(crate) fn legacy_catalog(b: &[u8]) -> Result<Catalog> {
     let mut dec = flate2::read::ZlibDecoder::new(b);
     let mut buf = Vec::new();
     dec.by_ref().take(64 << 20).read_to_end(&mut buf)?;
-    ensure!(buf.len() < 64 << 20 && dec.total_in() == anchor.bytes);
+    ensure!(buf.len() < 64 << 20 && dec.total_in() == b.len() as u64);
     let catalog: Catalog = serde_json::from_slice(&buf)?;
     validate_catalog(&catalog)?;
     Ok(catalog)
 }
-fn validate_catalog(catalog: &Catalog) -> Result<()> {
+pub(crate) fn validate_catalog(catalog: &Catalog) -> Result<()> {
     if let Some(index) = &catalog.predicate_index {
         index.validate(catalog.segments.iter().map(|s| s.sections.len()).sum())?;
     }

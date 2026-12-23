@@ -1,6 +1,6 @@
 //! Reader-side graph directory. Ordinals stay in logical catalog order
 //! even when a graph is split across objects or several graphs share one.
-use crate::{format::Catalog, reader::Reader};
+use crate::{catalog::CatalogView, reader::Reader};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Scope {
@@ -16,13 +16,13 @@ pub(crate) struct GraphIndex {
     segments: Vec<(usize, usize)>, // segment ordinal, first section ordinal
 }
 impl GraphIndex {
-    pub(crate) fn new(cat: &Catalog) -> Self {
-        let mut names: Vec<_> = (0..cat.graphs.len()).collect();
-        names.sort_unstable_by_key(|&i| &cat.graphs[i]);
+    pub(crate) fn new(cat: &CatalogView) -> Self {
+        let mut names: Vec<_> = (0..cat.graph_count()).collect();
+        names.sort_unstable_by_key(|&i| cat.graph_name(i));
         let bucket = |id: Option<u32>| id.map_or(names.len(), |g| g as usize);
         let mut ends = vec![0; names.len() + 1];
-        for seg in &cat.segments {
-            ends[bucket(seg.graph_id)] += 1;
+        for i in 0..cat.segment_count() {
+            ends[bucket(cat.segment_graph(i))] += 1;
         }
         // Convert counts to insertion cursors. After scattering, each cursor
         // is the exclusive end of its bucket. No padding or per-graph Vec.
@@ -32,13 +32,13 @@ impl GraphIndex {
             *offset = next;
             next += count;
         }
-        let mut segments = vec![(0, 0); cat.segments.len()];
+        let mut segments = vec![(0, 0); cat.segment_count()];
         let mut first = 0;
-        for (i, seg) in cat.segments.iter().enumerate() {
-            let slot = &mut ends[bucket(seg.graph_id)];
+        for i in 0..cat.segment_count() {
+            let slot = &mut ends[bucket(cat.segment_graph(i))];
             segments[*slot] = (i, first);
             *slot += 1;
-            first += seg.sections.len();
+            first += cat.sections(i).len();
         }
         Self {
             names,
@@ -54,15 +54,15 @@ impl GraphIndex {
 }
 impl Reader {
     pub(crate) fn graph_id(&self, name: &str) -> Option<u32> {
-        let names = &self.catalog.graphs;
+        let cat = &self.catalog;
         let i = if let Some(routes) = &self.routes {
             let pos = routes
                 .names
-                .binary_search_by(|&i| names[i].as_str().cmp(name))
+                .binary_search_by(|&i| cat.graph_name(i).cmp(name))
                 .ok()?;
             routes.names[pos]
         } else {
-            names.iter().position(|g| g == name)?
+            cat.graph_names().position(|g| g == name)?
         };
         Some(i as u32)
     }
@@ -78,8 +78,8 @@ impl Reader {
             (Some(routes), Scope::One(g)) => Some(routes.bucket(g)),
             _ => None,
         };
-        let segments = &self.catalog.segments;
-        let count = direct.map_or(segments.len(), |v| v.len());
+        let cat = &self.catalog;
+        let count = direct.map_or(cat.segment_count(), |v| v.len());
         // A scan consumes the whole iterator. Planner proofs can exit early.
         if !planning {
             self.stats.borrow_mut().segment_checks += count as u64;
@@ -89,13 +89,13 @@ impl Reader {
             if let Some(entries) = direct {
                 return Some(entries[i]);
             }
-            let seg = &segments[i];
+            let graph = cat.segment_graph(i);
             let start = first;
-            first += seg.sections.len();
+            first += cat.sections(i).len();
             let keep = match scope {
                 Scope::All => true,
-                Scope::Named => seg.graph_id.is_some(),
-                Scope::One(id) => seg.graph_id == id,
+                Scope::Named => graph.is_some(),
+                Scope::One(id) => graph == id,
             };
             keep.then_some((i, start))
         })

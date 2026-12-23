@@ -112,6 +112,111 @@ and constructlist. Each case uses one object per document and then one
 object per triple. Results are checked as solution multisets, ordered rows
 for pp14, Boolean values or canonicalized RDF graphs.
 
+The same commands run the [transactional update suite](../tests/w3c/updates.rs).
+It reads 61 UpdateEvaluationTest entries from seven manifests, checking
+the expected graphs immediately after each update, after a physical packing
+pass and after compaction.
+
+## Binary catalog
+
+Run the [Rust comparison](catalog.rs) against an existing standalone
+snapshot directory and an optional SELECT file. It reads the snapshot
+without modifying it. For a quick check use the [bundled example](../README.md#quick-start).
+To generate the larger synthetic snapshots on their own, use fresh output
+paths and the commands below.
+
+```sh
+cargo bench --locked --bench catalog -- work/demo examples/join.rq
+for n in 1000 10000; do
+  cargo bench --locked --bench s3graph -- synthetic "$n" "work/graphs-$n" --frame-terms 512
+  cargo bench --locked --bench catalog -- "work/graphs-$n" benches/fixtures/catalog.rq
+done
+```
+
+The [recorded trials](../evidence/catalog-binary.jsonl) used Apple M3,
+macOS 15.5 and Rust 1.93.0. Each cell gives stored bytes and median open
+time in milliseconds across eleven trials. The synthetic join used
+ten graphs and two sections per object. The next two rows use the
+544-document DKG inventory with the [Bloom](#query-optimization-matrix)
+and [local](#predicate-index-comparison) builds and their `variable.rq`
+query for `https://schema.org/name`. The two DKG snapshots predate the addition
+of join statistics. The comparison preserves their existing metadata.
+A newly built snapshot may include extra statistics. The last two controls
+use [LUBM(1)](lubm/README.md) with statistics and the two-file quick start.
+
+| Snapshot | JSON + zlib B / ms | Binary B / ms | Binary + Zstd B / ms | SELECT rows |
+| --- | ---: | ---: | ---: | ---: |
+| 1,000 objects | 346,610 / 5.787 | 894,562 / 2.000 | 191,895 / 0.637 | 1,000 |
+| 10,000 objects | 2,999,305 / 52.991 | 8,749,808 / 19.451 | 1,622,032 / 5.812 | 1,000 |
+| 544 graphs, Bloom | 109,144 / 1.726 | 220,715 / 0.581 | 86,266 / 0.399 | 1,645 |
+| 544 graphs, local IDs | 177,616 / 3.464 | 965,090 / 2.306 | 128,997 / 0.929 | 1,645 |
+| LUBM(1), Q9 | 1,156 / 0.0170 | 3,446 / 0.0081 | 1,198 / 0.0072 | 208 |
+| Quick start | 459 / 0.0076 | 493 / 0.0016 | 317 / 0.0035 | 1 |
+
+For each snapshot the harness encodes the same logical catalog three ways.
+The JSON control uses fast zlib. The binary default chose a single level 1
+Zstd frame for the first five cases. It kept the 493-byte quick start
+catalog raw. Its Zstd form saved 176 bytes but took longer to open.
+The timed call is `CatalogView::open` over
+already resident bytes, including SHA-256, decompression when applicable,
+parsing and validation. The input byte count changes the hashing cost.
+Disk, network, encoding, dropping the view, building the graph directory
+and evaluating SPARQL are outside this interval. The times measure the
+whole open path for each encoding. They do not isolate the cost of copying.
+
+The harness also checks a full catalog round trip and compares sorted
+SELECT bindings, including duplicates. It independently sums binary fields
+and directory lengths. Each raw body had zero unaccounted bytes. When named
+graphs exist, the first name in a raw view points into the input buffer. Compressed views
+borrow the expanded buffer. Both paths leave the editable catalog
+unmaterialized after the query. See the [layout](../FORMAT.md#pin-and-catalog)
+and the [separate end-to-end trials](../TRANSACTIONS.md#measurements).
+
+For the LUBM control, rebuild a single default-graph snapshot from
+`common.nt` and pass the snapshot and `queries/q09.rq` to the catalog
+benchmark. The 1,635,528-byte RDF object was byte-identical across the
+change. The [binary run](../evidence/lubm/adaptive/binary-choices.jsonl)
+matched the [earlier run](../evidence/lubm/adaptive/choices.jsonl) across
+all 732 observations from the 14 queries, including warm-ups. The query,
+trial, automatic or forced selection, join plan, answer hash, calls and
+reads all matched. The harness also checks the independent reference
+answers. This check covers one university.
+
+## Transaction benchmark
+
+See the [reproduction guide](../TRANSACTIONS.md#reproduction) for the
+standalone Rust harness. Its S3 mode requires local HTTPS MinIO. The fixture
+builder, validation, concurrent writers and cleanup run in the same binary.
+
+### GET cost comparison
+
+Run the [six treatments](../GET_COST.md#reproduction) with the
+[Rust driver](get_cost.rs). Each invocation covers one configuration,
+one backend and three isolated databases. The remote mode accepts only
+the local MinIO configuration above.
+
+The [transactional DKG driver](dkg_get.rs) uses the 544-snapshot inventory
+and both pinned SPARQL queries. It checks the full RDF export, the original
+layout and an update replay over the same triples. The [reproduction
+guide](../DKG_GET.md#reproduction) covers both templates, eight modes,
+disk and loopback MinIO.
+
+The [cross-graph packing comparison](../DKG_PACK.md#reproduction)
+adds four object targets, packing followed by graph maintenance, and a
+[process runner](dkg_compare.py) for embedded Rust Oxigraph, Blazegraph
+and s3graph. It checks typed, multiplicity-preserving bindings.
+The [INSERT runner](dkg_insert.py) uses fresh copies for each trial and
+compares all inserted RDF terms after reopening. Run it from the same
+scratch directory with the same worker paths as the SELECT runner.
+
+### Persistent history
+
+The [history harness](support/history.rs) creates 97 named graphs, appends
+one triple per transaction, opens four versions by number and time, and
+checks SELECT bindings, retries, retention, diff and restore. See the
+[history report](../HISTORY.md#reproduction) for the control writer, disk
+and loopback MinIO commands. Every remote trial uses a fresh random prefix.
+
 ## Predicate index comparison
 
 The local snapshot directory must contain the ordered inventory with

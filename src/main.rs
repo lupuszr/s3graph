@@ -13,6 +13,15 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Work with a versioned database on disk or under a dedicated S3 prefix.
+    Tx {
+        /// Local database directory, or the object key prefix with --bucket.
+        database: String,
+        #[arg(long)]
+        bucket: Option<String>,
+        #[command(subcommand)]
+        op: TransactionCommand,
+    },
     /// Concatenate immutable segments into a fresh snapshot without re-encoding.
     Compact {
         source: PathBuf,
@@ -58,6 +67,165 @@ enum Command {
         options: BuildOptions,
     },
 }
+#[derive(Subcommand)]
+enum TransactionCommand {
+    /// Commit a SPARQL Update file. Reuse the same ID for an uncertain retry.
+    Update {
+        #[arg(long)]
+        id: String,
+        file: PathBuf,
+    },
+    /// Read a consistent snapshot. Omit --version for the current version.
+    Query {
+        file: PathBuf,
+        #[arg(long)]
+        version: Option<u64>,
+        /// RFC 3339 instant, for example 2026-01-21T12:00:00Z.
+        #[arg(long, conflicts_with = "version")]
+        at: Option<String>,
+        #[arg(long)]
+        union: bool,
+    },
+    /// Show the version, graph names and number of immutable segments.
+    Status {
+        #[arg(long)]
+        version: Option<u64>,
+        /// RFC 3339 instant, for example 2026-01-21T12:00:00Z.
+        #[arg(long, conflicts_with = "version")]
+        at: Option<String>,
+    },
+    /// Compare two retained versions. Output includes empty graph changes.
+    Diff { from: u64, to: u64 },
+    /// Publish a retained snapshot as a new commit, keeping later history.
+    Restore {
+        #[arg(long)]
+        id: String,
+        version: u64,
+    },
+    /// Copy a legacy local snapshot into a new database.
+    Import {
+        #[arg(long)]
+        id: String,
+        source: PathBuf,
+    },
+    /// Merge a fragmented graph or repack active catalog pages. Zero disables a pass.
+    Maintain {
+        #[arg(long)]
+        id: String,
+        #[arg(long, default_value_t = 8)]
+        small_segments: u32,
+        #[arg(long, default_value_t = 4)]
+        catalog_packs: u32,
+    },
+    /// Pack loose RDF segments across graphs. Existing packs stay immutable.
+    Pack {
+        #[arg(long)]
+        id: String,
+        #[arg(long,default_value_t = s3graph::tx::DEFAULT_OBJECT_BYTES)]
+        object_bytes: u32,
+    },
+    /// Rewrite visible triples into fresh segments.
+    Compact {
+        #[arg(long)]
+        id: String,
+    },
+    /// Retain the newest N versions and reclaim unreachable objects.
+    Gc {
+        #[arg(long)]
+        keep: u64,
+    },
+    /// List persistent S3 reader/writer pins.
+    Pins,
+    /// Offline recovery only. Releasing a live pin can destroy a snapshot.
+    ReleaseAbandonedPin {
+        name: String,
+        #[arg(long, required = true)]
+        owner_stopped: bool,
+    },
+}
+fn transact(database: String, bucket: Option<String>, op: TransactionCommand) -> Result<()> {
+    use s3graph::{s3::S3, tx::Database};
+    use serde_json::json;
+    let db = if let Some(bucket) = bucket {
+        Database::s3(S3::from_env(bucket, database)?)?
+    } else {
+        Database::local(&database)?
+    };
+    let open = |version, at: Option<String>| -> Result<s3graph::tx::Snapshot> {
+        if let Some(time) = at {
+            return db.snapshot_at(
+                chrono::DateTime::parse_from_rfc3339(&time)?
+                    .timestamp_micros()
+                    .try_into()?,
+            );
+        }
+        db.snapshot(version)
+    };
+    let timestamp = |t: Option<u64>| {
+        t.and_then(|n| chrono::DateTime::from_timestamp_micros(n as i64))
+            .map(|t| t.to_rfc3339_opts(chrono::SecondsFormat::Micros, true))
+    };
+    let result = match op {
+        TransactionCommand::Diff { from, to } => json!(db.diff(from, to)?),
+        TransactionCommand::Restore { id, version } => json!(db.restore(&id, version)?),
+        TransactionCommand::Update { id, file } => {
+            json!(db.update(&id, &std::fs::read_to_string(file)?)?)
+        }
+        TransactionCommand::Query {
+            file,
+            version,
+            at,
+            union,
+        } => {
+            let text = std::fs::read_to_string(file)?;
+            let prepared = if let Some(t) = at {
+                db.prepare_query_at(
+                    chrono::DateTime::parse_from_rfc3339(&t)?
+                        .timestamp_micros()
+                        .try_into()?,
+                    &text,
+                    union,
+                )?
+            } else {
+                db.prepare_query(version, &text, union)?
+            };
+            let answer = prepared.execute()?;
+            json!({"version":prepared.version,"timestamp":timestamp(prepared.timestamp_micros),"answer":answer,"metrics":prepared.metrics()})
+        }
+        TransactionCommand::Status { version, at } => {
+            let snapshot = open(version, at)?;
+            let catalog = &snapshot.reader.catalog;
+            json!({"version":snapshot.version,"timestamp":timestamp(snapshot.timestamp_micros),"graphs":catalog.graph_names().collect::<Vec<_>>(),"segments":catalog.segment_count(),"objects":catalog.object_count()})
+        }
+        TransactionCommand::Import { id, source } => json!(db.import(&id, &source)?),
+        TransactionCommand::Maintain {
+            id,
+            small_segments,
+            catalog_packs,
+        } => json!(db.maintain(
+            &id,
+            s3graph::tx::Maintenance {
+                small_segments,
+                catalog_packs
+            }
+        )?),
+        TransactionCommand::Pack { id, object_bytes } => json!(db.pack(&id, object_bytes)?),
+        TransactionCommand::Compact { id } => json!(db.compact(&id)?),
+        TransactionCommand::Gc { keep } => json!(db.gc(keep)?),
+        TransactionCommand::Pins => json!(db.pins()?),
+        TransactionCommand::ReleaseAbandonedPin {
+            name,
+            owner_stopped,
+        } => {
+            anyhow::ensure!(owner_stopped);
+            db.release_abandoned_pin(&name)?;
+            json!({"released":name})
+        }
+    };
+    println!("{result}");
+    eprintln!("{}", serde_json::to_string(&db.take_io())?);
+    Ok(())
+}
 #[derive(clap::Args)]
 struct Input {
     /// Snapshot directory, or original .bin when --pins is supplied.
@@ -92,6 +260,11 @@ impl Input {
 }
 fn main() -> Result<()> {
     let sizes = match Cli::parse().command {
+        Command::Tx {
+            database,
+            bucket,
+            op,
+        } => return transact(database, bucket, op),
         Command::Compact {
             source,
             out,

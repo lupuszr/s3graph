@@ -1,0 +1,468 @@
+//! Optimistic, immutable RDF snapshots. Only HEAD is replaced.
+mod backend;
+mod cache;
+mod maintenance;
+mod packing;
+pub use packing::DEFAULT_OBJECT_BYTES;
+mod selective;
+pub use maintenance::Maintenance;
+pub use selective::PreparedSnapshot;
+mod diff;
+mod history;
+pub use diff::Diff;
+mod manifest;
+mod tree;
+mod update;
+mod wire;
+pub use backend::Io;
+pub(crate) use backend::valid_key;
+
+use crate::{query::Answer, reader::Reader, s3::S3};
+use anyhow::{Context, Result, ensure};
+use backend::{Backend, DATA, HEAD, Lease, Medium, PIN, VERSION, matches_key, sha, unique};
+use manifest::{Head, Manifest, Receipt};
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+use std::{
+    collections::HashSet,
+    fs::{self, File},
+    io::Read,
+    path::Path,
+    sync::Arc,
+};
+
+pub(crate) use wire::Masks;
+
+/// Metadata options for a database handle and its clones.
+#[derive(Clone, Copy, Debug)]
+pub struct Options {
+    /// Zero disables the cross-snapshot cache.
+    pub cache_bytes: usize,
+    /// Write routing summaries and use them in prepared snapshots.
+    pub lazy: bool,
+}
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            cache_bytes: 8 << 20,
+            lazy: true,
+        }
+    }
+}
+
+/// One local directory or S3 prefix. Clones share transport and I/O counters.
+#[derive(Clone)]
+pub struct Database(Arc<Backend>);
+
+/// The reader keeps this immutable version pinned until it is dropped.
+pub struct Snapshot {
+    /// Logical UTC publication time, absent for v0 and pre-index snapshots.
+    pub timestamp_micros: Option<u64>,
+    pub version: u64,
+    pub reader: Reader,
+}
+impl Snapshot {
+    pub fn query(&self, text: &str) -> Result<Answer> {
+        self.reader.query(text)
+    }
+}
+#[derive(Debug, Serialize)]
+pub struct Commit {
+    pub version: u64,
+    pub replayed: bool,
+    pub conflicts: u32,
+}
+#[derive(Debug, Serialize)]
+pub struct Collection {
+    pub oldest: u64,
+    pub deleted: usize,
+}
+#[derive(Debug)]
+pub struct Conflict;
+impl std::fmt::Display for Conflict {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("transaction conflict: start a new transaction on the latest version")
+    }
+}
+impl std::error::Error for Conflict {}
+
+impl Database {
+    pub fn local(dir: impl AsRef<Path>) -> Result<Self> {
+        Self::local_with_options(dir, Options::default())
+    }
+    pub fn local_with_options(dir: impl AsRef<Path>, options: Options) -> Result<Self> {
+        let dir = dir.as_ref();
+        fs::create_dir_all(dir)?;
+        let dir = dir.canonicalize()?;
+        ensure!(
+            !dir.join("pin.json").exists(),
+            "use a separate transaction directory and import the snapshot"
+        );
+        if let Some(parent) = dir.parent() {
+            File::open(parent)?.sync_all()?
+        }
+        Ok(Self(Arc::new(Backend {
+            storage: Medium::Disk(dir),
+            io: Default::default(),
+            cache: std::sync::Mutex::new(cache::Shared::new(options.cache_bytes)),
+            options,
+        })))
+    }
+    pub fn s3(client: S3) -> Result<Self> {
+        Self::s3_with_options(client, Options::default())
+    }
+    pub fn s3_with_options(client: S3, options: Options) -> Result<Self> {
+        ensure!(!client.prefix.is_empty(), "dedicated S3 prefix required");
+        Ok(Self(Arc::new(Backend {
+            storage: Medium::S3(client),
+            io: Default::default(),
+            cache: std::sync::Mutex::new(cache::Shared::new(options.cache_bytes)),
+            options,
+        })))
+    }
+    /// Drop cross-snapshot metadata buffers without affecting pinned readers.
+    pub fn clear_metadata_cache(&self) {
+        self.0.cache.lock().unwrap().clear();
+    }
+    /// Return totals across all clones and reset them atomically.
+    pub fn take_io(&self) -> Io {
+        std::mem::take(&mut *self.0.io.lock().unwrap())
+    }
+    /// The source owns the lease, including when the Reader is moved out.
+    pub fn snapshot(&self, version: Option<u64>) -> Result<Snapshot> {
+        let lease = self.0.lease()?;
+        let (head, _) = Head::read(&self.0)?;
+        self.read_snapshot(
+            lease,
+            &head,
+            history::Target::Version(version.unwrap_or(head.version)),
+        )
+    }
+    /// Last retained commit at or before a Unix timestamp in microseconds.
+    pub fn snapshot_at(&self, timestamp_micros: u64) -> Result<Snapshot> {
+        let lease = self.0.lease()?;
+        let (head, _) = Head::read(&self.0)?;
+        self.read_snapshot(lease, &head, history::Target::Time(timestamp_micros))
+    }
+    fn read_snapshot(
+        &self,
+        lease: Arc<Lease>,
+        head: &Head,
+        target: history::Target,
+    ) -> Result<Snapshot> {
+        let mut cache = tree::Cache::reader(&self.0);
+        let (version, timestamp_micros, selected) =
+            history::select(&self.0, head, target, &mut cache)?;
+        Ok(Snapshot {
+            version,
+            timestamp_micros,
+            reader: selected.reader(lease, &mut cache)?,
+        })
+    }
+    /// Publish the RDF view of a retained version under a new version number.
+    pub fn restore(&self, id: &str, version: u64) -> Result<Commit> {
+        let mut tx = self.begin(id)?;
+        tx.record(b"restore", &version.to_le_bytes());
+        tx.append_only = false;
+        if !tx.replay() {
+            tx.state.restore(&self.0, &tx.head, version, &mut tx.work)?;
+        }
+        tx.commit()
+    }
+    /// Use a fresh ID for each logical request. An uncertain retry must
+    /// repeat the same ID and sequence of update strings.
+    pub fn begin(&self, id: &str) -> Result<Transaction> {
+        ensure!(
+            !id.is_empty() && id.len() <= 1024,
+            "expected a nonempty request ID up to 1024 bytes"
+        );
+        let lease = self.0.lease()?;
+        let (head, tag) = Head::read(&self.0)?;
+        let id = sha(id.as_bytes());
+        let (state, work) = history::State::begin(&self.0, &head, &id)?;
+        let first_new = work.parts.len();
+        Ok(Transaction {
+            lease,
+            head,
+            tag,
+            work,
+            first_new,
+            id,
+            state,
+            intent: Sha256::new(),
+            append_only: true,
+            failed: false,
+        })
+    }
+    pub fn update(&self, id: &str, sparql: &str) -> Result<Commit> {
+        let mut tx = self.begin(id)?;
+        tx.apply(sparql)?;
+        tx.commit()
+    }
+    /// Rewrite only visible triples, preserving graph names and blank nodes.
+    pub fn compact(&self, id: &str) -> Result<Commit> {
+        let mut tx = self.begin(id)?;
+        tx.record(b"compact", b"");
+        if !tx.replay() {
+            let reader = tx.reader()?;
+            tx.work.parts.clear();
+            tx.first_new = 0;
+            tx.copy_graphs(&reader)?;
+        }
+        tx.commit()
+    }
+    /// Bootstrap an empty database without mutating the legacy snapshot.
+    pub fn import(&self, id: &str, path: &Path) -> Result<Commit> {
+        use crate::{store::Local, writer::Anchor};
+        let mut pin = Vec::new();
+        File::open(path.join("pin.json"))?
+            .take(4097)
+            .read_to_end(&mut pin)?;
+        ensure!(pin.len() <= 4096, "invalid legacy pin length");
+        let mut tx = self.begin(id)?;
+        tx.record(b"import", &pin);
+        if !tx.replay() {
+            ensure!(tx.head.version == 0, "import requires an empty database");
+            let anchor: Anchor = serde_json::from_slice(&pin)?;
+            let source = Reader::open(
+                Box::new(Local(path.to_owned())),
+                &anchor,
+                Default::default(),
+            )?;
+            tx.copy_graphs(&source)?;
+        }
+        tx.commit()
+    }
+    /// S3 pins do not expire. List them for offline crash recovery.
+    pub fn pins(&self) -> Result<Vec<String>> {
+        self.0.list(PIN)
+    }
+    /// Administrative recovery only. The caller must establish the owner is dead.
+    pub fn release_abandoned_pin(&self, name: &str) -> Result<()> {
+        ensure!(self.0.remote() && matches_key(name, PIN), "invalid S3 pin");
+        self.0.remove(name)
+    }
+    /// Keep the newest N versions, including HEAD. A registered client
+    /// prevents sweeping. A retired version cannot be resurrected.
+    pub fn gc(&self, keep: u64) -> Result<Collection> {
+        ensure!(keep > 0, "keep must be positive");
+        let _guard = self.0.exclusive()?;
+        ensure!(self.pins()?.is_empty(), "active reader or transaction");
+        let (mut head, tag) = Head::read(&self.0)?;
+        let mut candidates: HashSet<_> = self
+            .0
+            .list("tx-")?
+            .into_iter()
+            .filter(|k| matches_key(k, DATA) || matches_key(k, VERSION))
+            .collect();
+        head.oldest = head.oldest.max(head.version.saturating_sub(keep - 1));
+        history::mark(&self.0, &head, &mut candidates)?;
+        // Fence any delayed publication based on an older HEAD. Only
+        // pre-fence keys can be swept, and new writers never reuse names.
+        head.fence = unique("");
+        if !self.0.put(HEAD, &head.encode()?, tag.as_deref())? {
+            return Err(Conflict.into());
+        }
+        ensure!(
+            self.pins()?.is_empty(),
+            "active client: retention updated, sweep deferred"
+        );
+        ensure!(
+            Head::read(&self.0)?.0.fence == head.fence,
+            "concurrent publication: sweep deferred"
+        );
+        for key in &candidates {
+            self.0.remove(key)?
+        }
+        if let Medium::Disk(dir) = &self.0.storage {
+            for file in fs::read_dir(dir)? {
+                let file = file?;
+                if file
+                    .file_name()
+                    .to_string_lossy()
+                    .strip_prefix(".tx-stage-")
+                    .is_some_and(|s| s.len() == 16 && s.bytes().all(|b| b.is_ascii_alphanumeric()))
+                    && file.file_type()?.is_file()
+                {
+                    fs::remove_file(file.path())?;
+                }
+            }
+            File::open(dir)?.sync_all()?;
+        }
+        Ok(Collection {
+            oldest: head.oldest,
+            deleted: candidates.len(),
+        })
+    }
+}
+
+/// Dropping without committing leaves unreachable objects for a later GC.
+#[must_use = "commit the transaction to publish its changes"]
+pub struct Transaction {
+    lease: Arc<Lease>,
+    head: Head,
+    tag: Option<String>,
+    work: Manifest,
+    state: history::State,
+    first_new: usize,
+    id: String,
+    intent: Sha256,
+    append_only: bool,
+    failed: bool,
+}
+impl Transaction {
+    pub fn base_version(&self) -> u64 {
+        self.head.version
+    }
+    fn expand(&mut self) -> Result<()> {
+        self.state.expand(&self.lease.backend, &mut self.work)
+    }
+    fn reader(&mut self) -> Result<Reader> {
+        self.expand()?;
+        self.work.reader(self.lease.clone())
+    }
+    fn replay(&self) -> bool {
+        self.work.receipts.contains_key(&self.id)
+    }
+    fn record(&mut self, kind: &[u8], bytes: &[u8]) {
+        self.intent.update(kind);
+        self.intent.update((bytes.len() as u64).to_le_bytes());
+        self.intent.update(bytes);
+    }
+    pub fn query(&mut self, text: &str) -> Result<Answer> {
+        ensure!(
+            !self.failed && !self.replay(),
+            "failed or already committed transaction"
+        );
+        self.append_only = false;
+        self.reader()?.query(text)
+    }
+    /// Apply the whole SPARQL Update request privately. Any failure aborts
+    /// the transaction. A replay validates the request digest at commit.
+    pub fn apply(&mut self, text: &str) -> Result<()> {
+        ensure!(!self.failed, "transaction is aborted");
+        self.record(b"update", text.as_bytes());
+        if self.replay() {
+            return Ok(());
+        }
+        self.failed = true;
+        self.execute(text)?;
+        self.failed = false;
+        Ok(())
+    }
+    /// Publish once or resolve a retry. Only blind INSERT DATA batches
+    /// rebase automatically. Downcast the error to [Conflict] for stale work.
+    pub fn commit(mut self) -> Result<Commit> {
+        ensure!(!self.failed, "transaction is aborted");
+        let backend = self.lease.backend.clone();
+        let intent = hex::encode(self.intent.finalize());
+        let mut conflicts = 0;
+        let replay = |m: &Manifest, conflicts| -> Result<Option<Commit>> {
+            let Some(r) = m.receipts.get(&self.id) else {
+                return Ok(None);
+            };
+            ensure!(
+                r.intent == intent,
+                "request ID already committed with different contents"
+            );
+            // A previous writer may have exited between rename and sync.
+            if let Medium::Disk(dir) = &backend.storage {
+                File::open(dir)?.sync_all()?;
+            }
+            Ok(Some(Commit {
+                version: r.version,
+                replayed: true,
+                conflicts,
+            }))
+        };
+        if let Some(c) = replay(&self.work, 0)? {
+            return Ok(c);
+        }
+        // New blobs must be both durable and readable before the only
+        // publication point. Already committed dependencies are immutable.
+        let mut verified = HashSet::new();
+        for part in self.work.parts.iter().filter(|p| p.staged) {
+            if verified.insert(&part.blob.name) {
+                part.blob.load(&backend, part.blob.bytes.try_into()?)?;
+            }
+        }
+        loop {
+            let version = self
+                .head
+                .version
+                .checked_add(1)
+                .context("version overflow")?;
+            self.work.version = version;
+            self.work.parent = self.head.root.clone();
+            self.work.receipts.insert(
+                self.id.clone(),
+                Receipt {
+                    version,
+                    intent: intent.clone(),
+                },
+            );
+            let blob = self.state.write(&backend, &self.head, &self.work)?;
+            let next = Head {
+                version,
+                oldest: self.head.oldest,
+                root: Some(blob),
+                ..Default::default()
+            };
+            let body = next.encode()?;
+            #[cfg(test)]
+            tests::crash("before");
+            let outcome = backend.put(HEAD, &body, self.tag.as_deref());
+            #[cfg(test)]
+            let outcome = tests::after(outcome);
+            if matches!(outcome, Ok(true)) {
+                return Ok(Commit {
+                    version,
+                    replayed: false,
+                    conflicts,
+                });
+            }
+            let ambiguous = outcome.is_err();
+            if !ambiguous {
+                conflicts += 1;
+                backend.count(|s| s.conflicts += 1);
+            }
+            let reload = || -> Result<_> {
+                let (head, tag) = Head::read(&backend)?;
+                let (state, m) = history::State::begin(&backend, &head, &self.id)?;
+                Ok((head, tag, state, m))
+            };
+            let (head, tag, state, mut latest) = reload()
+                .context("outcome uncertain: retry with the same request ID and contents")?;
+            if let Some(c) = replay(&latest, conflicts)? {
+                return Ok(c);
+            }
+            if let Err(e) = outcome {
+                return Err(
+                    e.context("outcome uncertain: retry with the same request ID and contents")
+                );
+            }
+            if !self.append_only || conflicts >= 16 {
+                return Err(Conflict.into());
+            }
+            let first_new = latest.parts.len();
+            for mut part in self.work.parts.drain(self.first_new..) {
+                if let Some(id) = part.segment.graph_id {
+                    part.segment.graph_id = latest.graph(&self.work.graphs[id as usize])?;
+                }
+                latest.parts.push(part);
+            }
+            self.first_new = first_new;
+            self.work = latest;
+            self.state = state;
+            self.tag = tag;
+            self.head = head;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;
+
+#[cfg(test)]
+#[path = "../../benches/support/history.rs"]
+mod history_trials;

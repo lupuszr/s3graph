@@ -1,7 +1,8 @@
 //! Offline concatenation. A segment is immutable, including its local offsets.
 use crate::{
+    catalog::CatalogView,
     format::{MAX_CATALOG_BYTES, PACKED_CATALOG, Placement, object},
-    writer::{Anchor, load_catalog, save_catalog},
+    writer::{Anchor, save_catalog},
 };
 use anyhow::{Result, ensure};
 use serde::Serialize;
@@ -20,6 +21,27 @@ pub struct Summary {
     pub added_padding_bytes: u64,
 }
 
+/// Greedy whole-segment packing in input order, without alignment gaps.
+pub(crate) fn groups(
+    mut items: &[(usize, u64)],
+    target: u64,
+) -> impl Iterator<Item = (&[(usize, u64)], u64)> {
+    std::iter::from_fn(move || {
+        let (_, mut size) = *items.first()?;
+        let mut n = 1;
+        while let Some(&(_, len)) = items.get(n) {
+            if len > target.saturating_sub(size) {
+                break;
+            }
+            size += len;
+            n += 1;
+        }
+        let (group, rest) = items.split_at(n);
+        items = rest;
+        Some((group, size))
+    })
+}
+
 /// Pack whole segments in catalog order. Segments larger than the target
 /// occupy an object of their own. The source is never modified.
 pub fn compact(source: &Path, out: &Path, target: u64) -> Result<Summary> {
@@ -30,42 +52,46 @@ pub fn compact(source: &Path, out: &Path, target: u64) -> Result<Summary> {
     File::open(source.join("catalog.z"))?
         .take(pin.bytes + 1)
         .read_to_end(&mut bytes)?;
-    let mut catalog = load_catalog(&bytes, &pin)?;
-    drop(bytes);
+    let mut catalog = CatalogView::open(bytes.into(), &pin)?.into_owned();
     fs::create_dir(out)?;
     let mut input = None;
-    let mut output = None;
+
     let mut sizes = Vec::<u64>::new();
     let mut total = 0u64;
-    for i in 0..catalog.segments.len() {
-        let len = catalog.segments[i].bytes;
-        let src = catalog.range(i, 0, len)?;
-        if src.start == 0 {
-            let file = File::open(source.join(object(src.id)))?;
-            ensure!(file.metadata()?.len() == src.total, "source size changed");
-            input = Some(file);
+    let items: Vec<_> = catalog
+        .segments
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (i, s.bytes))
+        .collect();
+    for (group, size) in groups(&items, target) {
+        let obj = sizes.len();
+        let mut output = File::create_new(out.join(object(obj)))?;
+        sizes.push(0);
+        for &(i, len) in group {
+            let src = catalog.range(i, 0, len)?;
+            if src.start == 0 {
+                let file = File::open(source.join(object(src.id)))?;
+                ensure!(file.metadata()?.len() == src.total, "source size changed");
+                input = Some(file);
+            }
+            let placement = Placement {
+                object_id: obj.try_into()?,
+                offset: sizes[obj],
+            };
+            // Source coverage was checked when loading the catalog. Both file
+            // cursors advance monotonically, even when re-packing a v2 object.
+            let mut segment = input.as_mut().unwrap().take(len);
+            let copied = io::copy(&mut segment, &mut output)?;
+            ensure!(copied == len, "short source segment");
+            sizes[obj] += len;
+            total = total
+                .checked_add(len)
+                .ok_or_else(|| anyhow::anyhow!("snapshot size overflow"))?;
+            catalog.segments[i].placement = Some(placement);
         }
-        if sizes.last().is_none_or(|n| len > target.saturating_sub(*n)) {
-            output = Some(File::create_new(out.join(object(sizes.len())))?);
-            sizes.push(0);
-        }
-        let obj = sizes.len() - 1;
-        let placement = Placement {
-            object_id: obj.try_into()?,
-            offset: sizes[obj],
-        };
-        // Source coverage was checked when loading the catalog. Both file
-        // cursors advance monotonically, even when re-packing a v2 object.
-        let mut segment = input.as_mut().unwrap().take(len);
-        let copied = io::copy(&mut segment, output.as_mut().unwrap())?;
-        ensure!(copied == len, "short source segment");
-        sizes[obj] += len;
-        total = total
-            .checked_add(len)
-            .ok_or_else(|| anyhow::anyhow!("snapshot size overflow"))?;
-        catalog.segments[i].placement = Some(placement);
+        ensure!(sizes[obj] == size);
     }
-    drop(output);
     catalog.format = PACKED_CATALOG.into();
     catalog.objects = sizes;
     let catalog_bytes = save_catalog(out, &catalog)?;

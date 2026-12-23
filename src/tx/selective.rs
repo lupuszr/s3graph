@@ -1,0 +1,223 @@
+//! Conservative routing for a single parsed query. A filtered reader never
+//! escapes the prepared query. Unsupported algebra uses the full snapshot.
+use super::{
+    Database, Head,
+    history::{self, Target},
+    tree::Cache,
+};
+use crate::{
+    catalog::CatalogView,
+    predicates::Match,
+    query::Answer,
+    reader::{Metrics, Reader},
+};
+use anyhow::{Result, ensure};
+use bytes::Bytes;
+use sha2::{Digest, Sha256};
+use spargebra::{Query, SparqlParser, algebra::GraphPattern as G, term::NamedNodePattern};
+use std::collections::BTreeSet;
+
+pub(super) const WIDTH: usize = 64;
+pub(super) struct Summary(pub [u8; WIDTH]);
+impl Default for Summary {
+    fn default() -> Self {
+        Self([0; WIDTH])
+    }
+}
+fn add(bits: &mut [u8], value: &str) {
+    let h = Sha256::digest(value.as_bytes());
+    for b in &h[..4] {
+        bits[(*b / 8) as usize] |= 1 << (b % 8)
+    }
+}
+fn graph(c: &CatalogView) -> &str {
+    c.segment_graph(0).map_or("", |g| c.graph_name(g as usize))
+}
+impl Summary {
+    pub fn include(&mut self, b: Bytes) -> Result<()> {
+        let (_, c, _) = history::parse_part(b)?;
+        add(&mut self.0[..32], graph(&c));
+        if let Some(keys) = c.local_predicates() {
+            for key in keys {
+                add(&mut self.0[32..], key)
+            }
+        } else {
+            self.0[32..].fill(255);
+        }
+        Ok(())
+    }
+    pub fn merge(&mut self, child: &[u8]) {
+        if child.is_empty() {
+            self.0.fill(255)
+        }
+        for (a, b) in self.0.iter_mut().zip(child) {
+            *a |= *b
+        }
+    }
+}
+struct Pattern {
+    graph: Option<String>,
+    predicate: Option<String>,
+    required: Summary,
+}
+pub(super) struct Selection {
+    patterns: Vec<Pattern>,
+    names: Option<BTreeSet<String>>,
+}
+impl Selection {
+    fn parse(q: &Query, union: bool) -> Option<Self> {
+        let (Query::Select { pattern, .. }
+        | Query::Ask { pattern, .. }
+        | Query::Construct { pattern, .. }) = q
+        else {
+            return None;
+        };
+        let mut s = Self {
+            patterns: vec![],
+            names: Some(BTreeSet::new()),
+        };
+        s.walk(pattern, if union { None } else { Some("") })?;
+        Some(s)
+    }
+    fn walk(&mut self, p: &G, scope: Option<&str>) -> Option<()> {
+        match p {
+            G::Project { inner, .. }
+            | G::Distinct { inner }
+            | G::Reduced { inner }
+            | G::Slice { inner, .. } => self.walk(inner, scope)?,
+            G::Join { left, right }
+            | G::Union { left, right }
+            | G::LeftJoin {
+                left,
+                right,
+                expression: None,
+            } => {
+                self.walk(left, scope)?;
+                self.walk(right, scope)?;
+            }
+            G::Graph { name, inner } => {
+                let name = match name {
+                    NamedNodePattern::NamedNode(n) => {
+                        if let Some(names) = &mut self.names {
+                            names.insert(n.as_str().to_owned());
+                        }
+                        Some(n.as_str())
+                    }
+                    NamedNodePattern::Variable(_) => {
+                        self.names = None;
+                        None
+                    }
+                };
+                self.walk(inner, name)?;
+            }
+            G::Bgp { patterns } => {
+                for p in patterns {
+                    let mut required = Summary::default();
+                    if let Some(g) = scope {
+                        add(&mut required.0[..32], g);
+                    } else {
+                        self.names = None;
+                    }
+                    let predicate = if let NamedNodePattern::NamedNode(n) = &p.predicate {
+                        let term = n.to_string();
+                        add(&mut required.0[32..], &term);
+                        Some(term)
+                    } else {
+                        None
+                    };
+                    self.patterns.push(Pattern {
+                        graph: scope.map(str::to_owned),
+                        predicate,
+                        required,
+                    });
+                }
+            }
+            G::Values { .. } => {}
+            _ => return None,
+        }
+        Some(())
+    }
+    pub fn fixed_graphs(&self) -> Option<&BTreeSet<String>> {
+        self.names.as_ref()
+    }
+    pub fn may_match(&self, summary: &[u8]) -> bool {
+        summary.len() != WIDTH
+            || self.patterns.iter().any(|p| {
+                p.required
+                    .0
+                    .iter()
+                    .zip(summary)
+                    .all(|(need, b)| b & need == *need)
+            })
+    }
+    pub fn matches(&self, c: &CatalogView) -> bool {
+        self.patterns.iter().any(|p| {
+            p.graph.as_deref().is_none_or(|g| g == graph(c))
+                && p.predicate.as_deref().is_none_or(|t| {
+                    !matches!(c.lookup(t).map(|v| v.section(0)), Some(Match::Absent))
+                })
+        })
+    }
+}
+
+/// A single SPARQL query bound to a pinned version and its candidate segments.
+pub struct PreparedSnapshot {
+    pub version: u64,
+    pub timestamp_micros: Option<u64>,
+    reader: Reader,
+    query: Query,
+}
+impl PreparedSnapshot {
+    pub fn execute(&self) -> Result<Answer> {
+        self.reader.parsed_query(self.query.clone())
+    }
+    pub fn metrics(&self) -> Metrics {
+        self.reader.metrics()
+    }
+    pub fn replay(&mut self) {
+        self.reader.replay()
+    }
+    pub fn candidate_segments(&self) -> usize {
+        self.reader.catalog.segment_count()
+    }
+}
+impl Database {
+    /// Open a pinned, query-specific view. Use snapshot() for arbitrary queries.
+    pub fn prepare_query(
+        &self,
+        version: Option<u64>,
+        text: &str,
+        union: bool,
+    ) -> Result<PreparedSnapshot> {
+        self.prepare(version.map(Target::Version), text, union)
+    }
+    pub fn prepare_query_at(&self, time: u64, text: &str, union: bool) -> Result<PreparedSnapshot> {
+        self.prepare(Some(Target::Time(time)), text, union)
+    }
+    fn prepare(&self, target: Option<Target>, text: &str, union: bool) -> Result<PreparedSnapshot> {
+        let query = SparqlParser::new().parse_query(text)?;
+        ensure!(query.dataset().is_none(), "FROM is unsupported");
+        let filter = if self.0.options.lazy {
+            Selection::parse(&query, union)
+        } else {
+            None
+        };
+        let lease = self.0.lease()?;
+        let (head, _) = Head::read(&self.0)?;
+        let mut cache = Cache::reader(&self.0);
+        let (version, timestamp_micros, sel) = history::select(
+            &self.0,
+            &head,
+            target.unwrap_or(Target::Version(head.version)),
+            &mut cache,
+        )?;
+        let mut reader = sel.filtered(lease, &mut cache, filter.as_ref())?;
+        reader.policy.union = union;
+        Ok(PreparedSnapshot {
+            version,
+            timestamp_micros,
+            reader,
+            query,
+        })
+    }
+}

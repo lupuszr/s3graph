@@ -1,0 +1,492 @@
+use anyhow::Result;
+use s3graph::{
+    compact, prepare,
+    query::Answer,
+    reader::Reader,
+    store::Local,
+    tx::{Conflict, Database},
+    writer,
+};
+use std::{fs, sync::Barrier, thread};
+
+fn rows(answer: Answer) -> Vec<Vec<Option<String>>> {
+    let Answer::Select { mut rows, .. } = answer else {
+        panic!("expected SELECT")
+    };
+    rows.sort();
+    rows
+}
+const ALL: &str = "SELECT * WHERE { ?s ?p ?o }";
+const GRAPHS: &str = "SELECT ?g WHERE { GRAPH ?g {} }";
+const NAMED: &str = "SELECT ?g ?s ?p ?o WHERE { GRAPH ?g { ?s ?p ?o } }";
+const ADD: &str =
+    "INSERT DATA { <urn:s> <urn:p> <urn:o> . GRAPH <urn:g> { <urn:s> <urn:p> <urn:o> } }";
+const MOVE: &str = "DELETE { ?s <urn:p> ?x } INSERT { GRAPH <urn:moved> { ?s <urn:value> ?x } } WHERE { ?s <urn:p> ?x }";
+
+#[test]
+fn masks_all_permutations_duplicates_and_reinsert() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    db.update("a", ADD)?;
+    db.update(
+        "b",
+        "INSERT DATA { <urn:s> <urn:p> <urn:o> . <urn:a> <urn:other> 3 }",
+    )?;
+    let before = db.snapshot(None)?;
+    assert_eq!(rows(before.query(ALL)?).len(), 2);
+    db.update("del", "DELETE DATA { <urn:s> <urn:p> <urn:o> }")?;
+    let mut after = db.snapshot(None)?;
+    for q in [
+        "?s <urn:p> ?o",
+        "?s ?p <urn:o>",
+        "<urn:s> ?p ?o",
+        "<urn:s> <urn:p> ?o",
+        "<urn:s> ?p <urn:o>",
+        "?s <urn:p> <urn:o>",
+        "<urn:s> <urn:p> <urn:o>",
+    ] {
+        for _ in 0..2 {
+            assert_eq!(
+                after.query(&format!("ASK {{ {q} }}"))?,
+                Answer::Ask(false),
+                "{q}"
+            );
+        }
+    }
+    assert_eq!(rows(after.query(ALL)?).len(), 1);
+    assert_eq!(rows(after.query(NAMED)?).len(), 1);
+    after.reader.policy.union = true;
+    assert_eq!(rows(after.query(ALL)?).len(), 2);
+    db.update("reinsert", ADD)?;
+    assert_eq!(
+        rows(db.snapshot(None)?.query(ALL)?),
+        rows(before.query(ALL)?)
+    );
+    assert_eq!(rows(db.snapshot(None)?.query(NAMED)?).len(), 1);
+    db.compact("compact")?;
+    let current = db.snapshot(None)?;
+    assert_eq!(current.reader.catalog.segments.len(), 2);
+    assert_eq!(rows(current.query(ALL)?), rows(before.query(ALL)?));
+    Ok(())
+}
+
+#[test]
+fn reads_own_operations_and_preserves_blank_node_identity() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    let mut tx = db.begin("changes")?;
+    let add = r#"INSERT DATA { _:a <urn:p> "Zdravo"@sr . GRAPH <urn:g> { _:a <urn:count> "01"^^<http://www.w3.org/2001/XMLSchema#integer> } }"#;
+    tx.apply(add)?;
+    assert_eq!(rows(tx.query(ALL)?).len(), 1);
+    assert_eq!(db.snapshot(None)?.version, 0);
+    tx.apply(MOVE)?;
+    tx.apply(add)?;
+    assert_eq!(rows(tx.query(ALL)?).len(), 1);
+    assert_eq!(rows(tx.query(NAMED)?).len(), 3);
+    assert_eq!(tx.commit()?.version, 1);
+    db.update(
+        "where",
+        r#"INSERT { GRAPH ?g { _:marker <urn:for> ?s . _:marker <urn:copy> ?n } }
+        WHERE { GRAPH ?g { ?s <urn:count> ?n } }"#,
+    )?;
+    let old = db.snapshot(None)?;
+    assert_eq!(
+        old.query(
+            r#"ASK { GRAPH <urn:moved> { ?a <urn:value> "Zdravo"@sr }
+         GRAPH <urn:g> { ?a <urn:count> "01"^^<http://www.w3.org/2001/XMLSchema#integer> }
+         ?b <urn:p> "Zdravo"@sr FILTER(?a != ?b) }"#
+        )?,
+        Answer::Ask(true)
+    );
+    let q = "SELECT DISTINCT ?b WHERE { GRAPH ?g { ?b <urn:for> ?s . ?b <urn:copy> ?n } }";
+    assert_eq!(rows(old.query(q)?).len(), 2);
+    db.compact("compact")?;
+    assert_eq!(
+        rows(old.query(NAMED)?),
+        rows(db.snapshot(None)?.query(NAMED)?)
+    );
+    db.update("delete", "DELETE WHERE { GRAPH ?g { ?s <urn:count> ?x } }")?;
+    assert_eq!(rows(db.snapshot(None)?.query(NAMED)?).len(), 5);
+    Ok(())
+}
+
+#[test]
+fn graph_lifetimes_and_failed_batch() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    let mut tx = db.begin("rollback")?;
+    assert!(tx.apply(&format!("{ADD}; CREATE GRAPH <urn:g>")).is_err());
+    assert!(tx.commit().is_err());
+    assert_eq!(db.snapshot(None)?.version, 0);
+    db.update(
+        "init",
+        &format!(
+            "{ADD}; INSERT DATA {{ GRAPH <urn:h> {{ <urn:a> <urn:name> 2 }} }}; CLEAR GRAPH <urn:g>"
+        ),
+    )?;
+    let snap = db.snapshot(None)?;
+    assert_eq!(rows(snap.query(GRAPHS)?).len(), 2);
+    assert_eq!(snap.query("ASK { GRAPH <urn:g> {} }")?, Answer::Ask(true));
+    db.update(
+        "drop",
+        "DROP GRAPH <urn:g>; DROP SILENT GRAPH <urn:g>; CLEAR DEFAULT",
+    )?;
+    let snap = db.snapshot(None)?;
+    assert_eq!(snap.query("ASK { GRAPH <urn:g> {} }")?, Answer::Ask(false));
+    assert_eq!(
+        snap.query("ASK { GRAPH <urn:h> { <urn:a> <urn:name> 2 } }")?,
+        Answer::Ask(true)
+    );
+    assert!(rows(snap.query(ALL)?).is_empty());
+    db.update("again", "CREATE GRAPH <urn:g>; CLEAR NAMED")?;
+    db.compact("empty")?;
+    assert_eq!(rows(db.snapshot(None)?.query(GRAPHS)?).len(), 2);
+    db.update("finish", "DROP ALL")?;
+    assert!(rows(db.snapshot(None)?.query(GRAPHS)?).is_empty());
+    assert!(db.update("no", "CLEAR GRAPH <urn:missing>").is_err());
+    assert!(db.update("load", "LOAD <urn:file>").is_err());
+    db.update("using", "INSERT DATA { GRAPH <urn:g> { <urn:a> <urn:p> 2 } }; INSERT { ?s ?p ?o } USING <urn:g> WHERE { ?s ?p ?o }")?;
+    assert_eq!(rows(db.snapshot(None)?.query(ALL)?).len(), 1);
+    Ok(())
+}
+
+#[test]
+fn racing_publication_and_stable_snapshot() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    let base = db.snapshot(None)?;
+    let start = Barrier::new(4);
+    let mut versions = thread::scope(|s| {
+        let handles:Vec<_>=(0..4).map(|i|{
+            let barrier=&start;
+            let path=dir.path();
+            s.spawn(move ||->Result<_>{
+                let db=Database::local(path)?;
+                let mut tx=db.begin(&format!("req-{i}"))?;
+                tx.apply(&format!("INSERT DATA {{ <urn:s{i}> <urn:p> {i} . GRAPH <urn:g{i}> {{ <urn:s{i}> <urn:p> {i} }} }}"))?;
+                assert_eq!(tx.base_version(),0);
+                barrier.wait();
+                Ok(tx.commit()?.version)
+            })
+        }).collect();
+        handles
+            .into_iter()
+            .map(|h| h.join().unwrap())
+            .collect::<Result<Vec<_>>>()
+    })?;
+    versions.sort();
+    assert_eq!(versions, [1, 2, 3, 4]);
+    assert!(rows(base.query(ALL)?).is_empty());
+    for v in 1..=4 {
+        let snap = db.snapshot(Some(v))?;
+        assert_eq!(rows(snap.query(ALL)?).len(), v as usize);
+        assert_eq!(rows(snap.query(NAMED)?).len(), v as usize);
+        assert_eq!(
+            rows(snap.query("SELECT ?s WHERE { ?s <urn:p> ?n . GRAPH ?g { ?s <urn:p> ?n } }")?)
+                .len(),
+            v as usize
+        );
+    }
+    assert_eq!(
+        fs::read_dir(dir.path())?
+            .flatten()
+            .filter(|f| f.file_name().to_string_lossy().starts_with("tx-data-"))
+            .count(),
+        8
+    );
+    assert!(db.gc(1).is_err());
+    drop(base);
+    let mut stale = db.begin("stale")?;
+    stale.apply(MOVE)?;
+    assert!(db.gc(2).is_err());
+    db.update("new", ADD)?;
+    assert!(stale.commit().unwrap_err().is::<Conflict>());
+    db.update("stale", MOVE)?;
+    assert!(rows(db.snapshot(None)?.query(ALL)?).is_empty());
+    assert_eq!(db.gc(2)?.oldest, 5);
+    assert!(db.snapshot(Some(4)).is_err());
+    assert_eq!(db.snapshot(Some(5))?.version, 5);
+    assert_eq!(db.gc(20)?.oldest, 5);
+    assert!(db.gc(0).is_err());
+    Ok(())
+}
+
+#[test]
+fn request_id_and_read_dependent_conflicts() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    let add = "INSERT DATA { _:b <urn:p> 1 }";
+    let mut a = db.begin("request")?;
+    let mut b = db.begin("request")?;
+    a.apply(add)?;
+    b.apply(add)?;
+    a.commit()?;
+    let receipt = b.commit()?;
+    assert!(receipt.replayed);
+    assert_eq!(receipt.version, 1);
+    let mut reading = db.begin("reader")?;
+    reading.query(ALL)?;
+    reading.apply(ADD)?;
+    db.compact("next")?;
+    assert!(reading.commit().unwrap_err().is::<Conflict>());
+    db.gc(1)?;
+    let retry = Database::local(dir.path())?.update("request", add)?;
+    assert_eq!(retry.version, 1);
+    assert!(retry.replayed);
+    assert!(db.update("request", ADD).is_err());
+    assert_eq!(rows(db.snapshot(None)?.query(ALL)?).len(), 1);
+    Ok(())
+}
+
+#[test]
+fn legacy_import_both_layouts() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let dir = dir.path();
+    let path = dir.join("input.nt");
+    let prepared = dir.join("prepared");
+    fs::write(&path, "<urn:s> <urn:p> \"test\"@en .\n")?;
+    prepare::prepare(&path, &prepared, "import")?;
+    let old = dir.join("old");
+    let packed = dir.join("packed");
+    writer::from_prepared(
+        [(prepared.as_path(), ""), (prepared.as_path(), "urn:g")],
+        &old,
+        Default::default(),
+    )?;
+    compact::compact(&old, &packed, 1 << 20)?;
+    for (i, p) in [old, packed].iter().enumerate() {
+        let db = Database::local(dir.join(i.to_string()))?;
+        assert!(Database::local(p).is_err());
+        db.import("import", p)?;
+        assert!(db.import("import", p)?.replayed);
+        assert!(db.import("again", p).is_err());
+        let pin = serde_json::from_slice(&fs::read(p.join("pin.json"))?)?;
+        let source = Reader::open(Box::new(Local(p.clone())), &pin, Default::default())?;
+        for q in [ALL, NAMED] {
+            assert_eq!(source.query(q)?, db.snapshot(None)?.query(q)?);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn adaptive_and_general_joins_agree_after_delete_and_compaction() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    let mut update = "INSERT DATA {".to_owned();
+    for i in 0..1500 {
+        update += &format!(" <urn:s{i}> <urn:kind> <urn:T> . <urn:s{i}> <urn:p> {i} .");
+    }
+    db.update("seed", &(update + "}"))?;
+    db.update("change","DELETE { ?s <urn:p> ?v } INSERT { ?s <urn:p> 42 } WHERE { ?s <urn:p> ?v FILTER(?v < 100) }")?;
+    let q = "SELECT ?s ?v WHERE { ?s <urn:kind> <urn:T> . ?s <urn:p> ?v }";
+    let snap = db.snapshot(None)?;
+    let optimized = rows(snap.query(q)?);
+    #[cfg(feature = "lateral")]
+    assert!(!snap.reader.metrics().joins.is_empty());
+    let mut general = db.snapshot(None)?;
+    general.reader.policy.adaptive_joins = false;
+    general.reader.policy.subject_cache = false;
+    assert_eq!(optimized.len(), 1500);
+    assert_eq!(optimized, rows(general.query(q)?));
+    db.compact("rewrite")?;
+    assert_eq!(optimized, rows(db.snapshot(None)?.query(q)?));
+    Ok(())
+}
+
+#[test]
+fn lazy_reader_survives_publication_between_two_rows() -> Result<()> {
+    use spareval::QueryableDataset;
+    let tmp = tempfile::tempdir()?;
+    let db = Database::local(tmp.path())?;
+    db.update("one", "INSERT DATA { <urn:a> <urn:p> 1 }")?;
+    db.update("two", "INSERT DATA { <urn:b> <urn:p> 2 }")?;
+    // Move the Reader out of its wrapper. The source must retain the lease.
+    let reader = db.snapshot(None)?.reader;
+    let mut iter = (&reader).internal_quads_for_pattern(None, None, None, Some(None));
+    let first = iter.next().unwrap()?;
+    let other = Database::local(tmp.path())?;
+    thread::spawn(move || {
+        other.update(
+            "replace",
+            "CLEAR DEFAULT; INSERT DATA { <urn:c> <urn:p> 3 }",
+        )
+    })
+    .join()
+    .unwrap()?;
+    assert!(db.gc(1).is_err());
+    let second = iter.next().unwrap()?;
+    assert!(iter.next().is_none());
+    let mut actual = [first.subject.to_string(), second.subject.to_string()];
+    actual.sort();
+    assert_eq!(actual, ["<urn:a>", "<urn:b>"]);
+    drop(iter);
+    drop(reader);
+    db.gc(1)?;
+    assert_eq!(rows(db.snapshot(None)?.query(ALL)?).len(), 1);
+    Ok(())
+}
+
+#[test]
+fn cli_reopens_old_versions_and_reports_conflicting_ids() -> Result<()> {
+    use std::process::Command;
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path().join("db");
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_s3graph"))
+            .current_dir(tmp.path())
+            .arg("tx")
+            .arg(&root)
+            .args(args)
+            .output()
+    };
+    fs::write(tmp.path().join("add.ru"), ADD)?;
+    fs::write(tmp.path().join("clear.ru"), "CLEAR ALL")?;
+    fs::write(tmp.path().join("ask.rq"), "ASK { ?s ?p ?o }")?;
+    for id in ["add", "clear"] {
+        assert!(
+            run(&["update", "--id", id, &format!("{id}.ru")])?
+                .status
+                .success()
+        );
+    }
+    let result = run(&["query", "--version", "1", "ask.rq"])?;
+    assert!(result.status.success());
+    let json: serde_json::Value = serde_json::from_slice(&result.stdout)?;
+    assert_eq!(json["answer"]["Ask"], true);
+    assert_eq!(json["version"], 1);
+    assert!(
+        !run(&["update", "--id", "add", "clear.ru"])?
+            .status
+            .success()
+    );
+    assert!(run(&["gc", "--keep", "1"])?.status.success());
+    assert!(!run(&["status", "--version", "1"])?.status.success());
+    Ok(())
+}
+
+#[test]
+fn indexed_time_travel_diff_restore_and_retention() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let db = Database::local(tmp.path())?;
+    assert_eq!(db.snapshot_at(0)?.version, 0);
+    let mut stamps = vec![0];
+    for v in 1..=55 {
+        let op = format!("INSERT DATA {{ GRAPH <urn:g> {{ <urn:s> <urn:p> {v} }} }}");
+        db.update(&format!("c{v}"), &op)?;
+        let current = db.snapshot(None)?;
+        assert!(!current.reader.catalog.is_materialized());
+        let time = current.timestamp_micros.unwrap();
+        assert!(time > stamps[v - 1]);
+        stamps.push(time);
+    }
+    let db = Database::local(tmp.path())?;
+    for v in [1, 2, 23, 24, 25, 47, 48, 49, 54, 55] {
+        db.take_io();
+        let at = db.snapshot_at(stamps[v])?;
+        assert!(db.take_io().reads < 10, "walked history");
+        assert_eq!(at.version, v as u64);
+        assert_eq!(rows(at.query(NAMED)?).len(), v);
+        assert_eq!(db.snapshot_at(stamps[v] - 1)?.version, v as u64 - 1);
+        assert_eq!(
+            db.snapshot(Some(v as u64))?.timestamp_micros,
+            Some(stamps[v])
+        );
+    }
+    assert_eq!(db.snapshot_at(u64::MAX)?.version, 55);
+    let old = db.snapshot(Some(49))?;
+    let change = db.diff(24, 49)?;
+    assert_eq!(change.added.len(), 25);
+    assert!(change.removed.is_empty());
+    let reverse = db.diff(49, 24)?;
+    assert_eq!(change.added, reverse.removed);
+    let mut stale = db.begin("stale")?;
+    stale.apply("DELETE WHERE { GRAPH <urn:g> { ?s ?p ?o } }")?;
+    assert_eq!(db.restore("back", 24)?.version, 56);
+    assert!(stale.commit().unwrap_err().is::<Conflict>());
+    assert!(db.restore("back", 24)?.replayed);
+    assert!(db.restore("back", 25).is_err());
+    assert_eq!(rows(old.query(NAMED)?).len(), 49);
+    assert_eq!(rows(db.snapshot(None)?.query(NAMED)?).len(), 24);
+    assert!(db.gc(2).is_err());
+    drop(old);
+    db.gc(2)?;
+    assert!(db.snapshot_at(stamps[54]).is_err());
+    assert!(db.snapshot(Some(24)).is_err());
+    assert!(db.restore("back", 24)?.replayed);
+    assert_eq!(db.snapshot_at(stamps[55])?.version, 55);
+    assert_eq!(rows(db.snapshot(None)?.query(NAMED)?).len(), 24);
+    db.update("new", ADD)?;
+    db.gc(2)?;
+    assert_eq!(db.snapshot(Some(56))?.version, 56);
+    assert_eq!(rows(db.snapshot(None)?.query(NAMED)?).len(), 25);
+    assert!(
+        db.update("c1", "INSERT DATA { GRAPH <urn:g> { <urn:s> <urn:p> 1 } }")?
+            .replayed
+    );
+    Ok(())
+}
+
+#[test]
+fn tree_diff_uses_visible_rdf_and_tracks_empty_graph_names() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    db.update("a", &format!("{ADD}; CREATE GRAPH <urn:empty>"))?;
+    db.update("duplicate", ADD)?;
+    let d = db.diff(1, 2)?;
+    assert!(d.added.is_empty() && d.removed.is_empty());
+    db.update("del","DROP GRAPH <urn:empty>; CREATE GRAPH <urn:new>; DELETE DATA { <urn:s> <urn:p> <urn:o> }; INSERT DATA { GRAPH <urn:g> { _:a <urn:q> \"čaj\"@sr } }")?;
+    let d = db.diff(1, 3)?;
+    assert_eq!(d.dropped_graphs, ["urn:empty"]);
+    assert_eq!(d.created_graphs, ["urn:new"]);
+    assert_eq!(d.removed, ["<urn:s> <urn:p> <urn:o> ."]);
+    assert_eq!(d.added.len(), 1);
+    assert!(d.added[0].ends_with("<urn:q> \"čaj\"@sr <urn:g> ."));
+    db.compact("compact")?;
+    let d = db.diff(3, 4)?;
+    assert!(d.added.is_empty() && d.removed.is_empty());
+    db.restore("zero", 0)?;
+    assert!(rows(db.snapshot(None)?.query(GRAPHS)?).is_empty());
+    db.restore("reopen", 3)?;
+    let d = db.diff(3, 6)?;
+    assert!(d.added.is_empty() && d.removed.is_empty());
+    db.gc(1)?;
+    assert_eq!(rows(db.snapshot(None)?.query(NAMED)?).len(), 2);
+    Ok(())
+}
+
+#[test]
+fn cli_timestamp_diff_and_restore() -> Result<()> {
+    use std::process::Command;
+    let tmp = tempfile::tempdir()?;
+    let db = Database::local(tmp.path().join("db"))?;
+    db.update("a", ADD)?;
+    db.update("b", "DROP ALL")?;
+    fs::write(tmp.path().join("ask.rq"), "ASK { ?s ?p ?o }")?;
+    let run = |args: &[&str]| -> Result<serde_json::Value> {
+        let out = Command::new(env!("CARGO_BIN_EXE_s3graph"))
+            .current_dir(tmp.path())
+            .args(["tx", "db"])
+            .args(args)
+            .output()?;
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        Ok(serde_json::from_slice(&out.stdout)?)
+    };
+    let stamp = run(&["status", "--version", "1"])?;
+    let t = stamp["timestamp"].as_str().unwrap();
+    assert_eq!(run(&["query", "--at", t, "ask.rq"])?["answer"]["Ask"], true);
+    assert_eq!(
+        run(&["diff", "1", "2"])?["removed"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(run(&["restore", "--id", "c", "1"])?["version"], 3);
+    assert_eq!(run(&["query", "ask.rq"])?["answer"]["Ask"], true);
+    Ok(())
+}

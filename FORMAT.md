@@ -4,43 +4,126 @@ This is the graph-aware catalog extension `r226dic1-v1`. The dictionary is the
 original `R226DIC1`, including all eight flag combinations. Each segment has
 one graph and one or more independent sections. Section bytes start with the
 SPO leaves. There is no object header at byte zero. Binary page offsets are
-zero based within a segment. Sizes exclude alignment gaps. Tables use
-inclusive end offsets. All integers in binary records are little-endian.
+zero based within a segment. Sizes exclude alignment gaps. Example byte ranges use
+inclusive ends. Segment and standalone catalog integers are little-endian.
+
+## Versioned databases
+
+The [transaction protocol](TRANSACTIONS.md#storage-format) uses the same
+segment bytes. Its [R226BPT1 packs](TRANSACTIONS.md#persistent-catalog-pack)
+hold four persistent B+ trees with ordered keys, page hashes, segment-local
+catalogs and deletion masks. Packs have a raw header and independently
+compressed pages. A [packed segment leaf](TRANSACTIONS.md#packing-rdf-across-graphs)
+adds an explicit eight-byte extent before the part bytes. Multiple graphs
+can refer to the same RDF object. Index and dictionary pins remain relative
+to each segment. The local pin below applies to standalone snapshots.
 
 ## Pin and catalog
 
-A trusted local `pin.json` holds `{"bytes":N,"sha256":"…"}` for the exact zlib
-bytes of `catalog.z`. Its payload is UTF-8 JSON.
+A trusted local `pin.json` holds `{"bytes":N,"sha256":"…"}` for the exact
+stored bytes of `catalog.z`. The SHA-256 here uses lowercase hex. The
+catalog itself is binary. The file name stays the same for raw and
+compressed objects. A reader verifies the length and digest before decoding.
+Earlier zlib-compressed JSON catalogs remain readable.
 
-| JSON field | Meaning |
-| --- | --- |
-| format | `rfc226-graphs-1` for one segment per object, `rfc226-graphs-2` for explicit segment placement |
-| layout | `r226dic1-v1`, required to distinguish the new sections from the original two-block S64 fixture |
-| codec | `raw`, `packed-v1` or `adaptive-v1` for all three orders |
-| alignment | 1 for compact, 8 for aligning each stored page start with 0–7 zero bytes |
-| graphs | Array of distinct named graph IRIs, without angle brackets |
-| objects | V2 array of physical lengths in bytes, in object ID order. Omitted for an empty snapshot and absent in v1 |
-| predicate_index | Optional predicate postings and, in bloom-v1 mode, a filter shared by all sections |
-| segments | Array in logical segment order. V1 uses the segment index as the object ID |
+### Framing and ownership
 
-Each segment has `graph_id` (null for default or a zero-based graph index),
-`bytes` and `sections`. Each section has `start`, `triples`, `indexes` (three
-pins in SPO, POS, OSP order) and `root` (dictionary pin). A JSON pin is
-`[offset, stored, decoded, lowercase SHA-256 hex]`. The optional `predicates`
-and `objects` arrays are complete value sets. The optional `subjects` pair
-gives inclusive low and high keys. Keys use serialized RDF spelling. Missing
-or empty filters imply no pruning. The writer must be trusted to include
-all input data and supply correct summaries. The reader checks the graph
-IRI in every dictionary it opens against the selected catalog graph.
+The first eight bytes identify a raw catalog (`R226CAT1`), a legacy version
+manifest (`R226TXN1`) or a compressed object (`R226ZST1`). The compressed
+form adds a u32 exact expanded length at offset 8 followed at offset 12
+by one Zstd frame containing the entire raw body, including its magic.
+The decoder rejects trailing frames and mismatched sizes. The writer
+keeps bodies under 1,024 bytes raw. For larger bodies it uses level 1
+Zstd if the framed result saves at least one eighth or the raw body exceeds
+16 MiB. The maximum stored size is 16 MiB. Decoded size must be below 64 MiB.
+
+The [Rust reader](src/catalog/mod.rs) uses `Bytes` slices over the received
+buffer for raw catalogs. A compressed object needs one output buffer.
+Graph IRIs, directories, predicate keys, postings, Bloom bits and statistics
+are views into the same raw body. Fixed integers and digest arrays are
+read by value. Integer fields use explicit little-endian byte loads at any
+offset. The layout contains **zero alignment bytes** between fields, records,
+tables or at EOF. A table directory is useful data and counts toward size.
+
+Opening fetches and validates the entire object. Validation uses temporary
+storage for graph uniqueness. The graph routing directory, page cache and
+RDF values have separate memory costs. Use `reader.catalog.graph_names()`,
+`segment_graph(i)`, `sections(i)` and `range(i, offset, len)` to keep the view.
+Accessing owned fields through `Deref` (for example `reader.catalog.segments`)
+materializes a `Catalog` on demand. `writer::load_catalog`, edits, standalone
+compaction and legacy JSON reads also use owned structures.
+[Measurements and reproduction](benches/README.md#binary-catalog).
+
+### Record layout
+
+All lengths are in bytes. A `block` is a u32 length and its bytes.
+A variable-width table `T(X)` starts with a u32 record count N followed by
+N cumulative u32 **exclusive** ends relative to the payload start. The
+payload consists of the N records back to back. The first start is zero.
+Later starts equal the preceding end. An empty table occupies four bytes.
+The reader checks order, bounds and exact consumption of records.
+
+| Raw offset | Bytes | Field |
+| ---: | ---: | --- |
+| 0 | 8 | ASCII `R226CAT1`, using `r226dic1-v1` segment layout |
+| 8 | 1 | Placement 0 for `rfc226-graphs-1`, 1 for `rfc226-graphs-2` |
+| 9 | 1 | Triple codec 0 raw, 1 packed-v1, 2 adaptive-v1 |
+| 10 | 1 | Segment page alignment 1 or 8. Catalog fields always use alignment 1 |
+| 11 | 1 | Predicate mode 0 off, 1 presence, 2 local, 3 frequent, 4 bloom-v1 |
+| 12 | variable | `T(graph)` of distinct UTF-8 IRIs without angle brackets, in graph ID order |
+| next | 4 + 8 × M | u32 physical object count M, then M u64 lengths in object ID order. M is zero in v1 |
+| next | variable | `T(segment)` in logical order |
+| next | variable | Only for nonzero mode, `T(posting)`, a Bloom block for mode 4 only, then `T(frequency)` |
+
+A segment starts with a u32 graph ID (0 for the first named graph,
+`0xffffffff` for default) and a u64 segment length. In v2 only, the next
+fields are a u32 object ID and a u64 base offset. A nonempty `T(section)`
+follows at byte 12 in v1 or byte 24 in v2. The graph ID occurs once per
+segment. A reader compares each opened dictionary's graph IRI with it.
+
+| Section offset | Bytes | Field |
+| ---: | ---: | --- |
+| 0 | 8 | Start within the segment |
+| 8 | 8 | Triple count |
+| 16, 60, 104, 148 | 44 each | SPO, POS, OSP and dictionary root references in that order |
+| 192 | 1 | Summary flags, only bits 0–2 allowed |
+| 193 | variable | Optional summaries in bit order |
+
+A root reference is a u64 segment-relative offset, u32 stored length and
+32 raw SHA-256 bytes. Roots are uncompressed, so the decoded length is
+implicit. Page references **inside segments** still use 48 bytes.
+Bit 0 adds two blocks for the inclusive low and high subjects. Bits 1 and 2
+add a nonempty table of predicates and objects respectively. All summary
+values use serialized UTF-8 RDF spelling. Present lists cover all values.
+Absent summaries permit all candidates. The writer is trusted for
+completeness of the input, summaries and predicate associations.
+
+### Example bytes
+
+The [quick start](README.md#quick-start) produces a 493-byte `catalog.z`.
+Its first twelve bytes are `52 32 32 36 43 41 54 31 00 02 01 04`.
+
+| Bytes (inclusive) | Length | Contents |
+| ---: | ---: | --- |
+| 0–11 | 12 | Header, v1, adaptive-v1, compact, bloom-v1 |
+| 12–30 | 19 | One graph, end 11, `urn:factory` |
+| 31–34 | 4 | Zero explicit physical lengths |
+| 35–46 | 12 | Two segments, ends 213 and 426 |
+| 47–259 | 213 | Graph 0, 612 data bytes, one 193-byte section and its directory |
+| 260–472 | 213 | Graph 0, 625 data bytes, one 193-byte section and its directory |
+| 473–476 | 4 | Empty exact posting table |
+| 477–488 | 12 | u32 length 8 and eight bytes of Bloom bits |
+| 489–492 | 4 | Empty statistics table |
 
 ### Predicate postings
 
-`predicate_index` has a `mode` and an `entries` array. An entry is
-`[serialized_predicate, list]`. Keys are complete angle-bracketed IRIs in
-strict UTF-8 byte order. Posting lists are nonempty. Only the default
-`bloom-v1` mode allows zero exact entries. The section ordinal is zero based across the entire catalog, traversing segments in order and
-then each segment's sections in order. It is independent of the physical
-object ID and graph ID. Compaction preserves these ordinals.
+Each posting record is a block containing the serialized predicate, then
+its flat list of little-endian u32 values to the record end. Keys are
+complete angle-bracketed IRIs in strict UTF-8 byte order. Posting lists
+are nonempty. Only the default `bloom-v1` mode allows zero exact entries.
+The section ordinal is zero based across the entire catalog, traversing
+segments in order and then each segment's sections in order. It is independent of the physical
+object ID and graph ID. Standalone compaction preserves these ordinals.
 
 | Mode | List of u32 values | Absent key |
 | --- | --- | --- |
@@ -49,7 +132,7 @@ object ID and graph ID. Compaction preserves these ordinals.
 | `frequent` | Same pairs for keys present in at least four sections | Fall back to ordinary lookup |
 | `bloom-v1` | Same exact pairs as frequent | Probe the rare filter for the candidate section |
 
-For example, `["<urn:p>",[0,19,3,6]]` in local mode assigns predicate
+For example, a block for `<urn:p>` followed by `[0,19,3,6]` in local mode assigns predicate
 IDs 19 and 6 in sections 0 and 3 respectively. An indexed key always
 covers all its occurrences. Section ordinals must be strictly increasing
 within each list. The reader checks ordering, list shape, section bounds
@@ -64,21 +147,20 @@ them while writing the dictionary. An 8 MiB construction budget charges
 distinct predicate. This is an accounting heuristic. If exhausted, the
 writer drops the **entire** optional index. A missing table always permits
 the original lookup path, as does a missing key in frequent mode.
-The table lives inside the checked zlib catalog and needs no extra GET,
+The table lives inside the checked catalog and needs no extra GET,
 per-row bytes or padding.
 
 ### Join statistics
 
-The optional JSON object `predicate_index.frequencies` maps serialized
-predicate IRIs to arrays of records in strictly increasing section order.
-Each record is `[section, triples, subjects, objects, pos_bytes]`. The
+Each frequency table row starts with a serialized predicate block, then
+one or more 36-byte records in strictly increasing section order. Keys
+use the same ordering as the postings. Each record is `[section, triples, subjects, objects, pos_bytes]`. The
 section ordinal fits u32. The other four fields are positive u64 counts.
 Subjects and objects are distinct local terms for this predicate, each
 at most the triple count. POS bytes are the sum of stored leaf payload
 lengths covering the predicate. A shared leaf contributes once to each
 predicate it contains. Adding these values across keys can double count
-bytes. The structure is inside the existing zlib stream and covered by
-the catalog pin. Index and dictionary bytes, offsets and padding are unchanged.
+bytes. The catalog pin covers these statistics. Index and dictionary bytes, offsets and padding are unchanged.
 
 The writer collects these hints for sections larger than one leaf
 (2,730 rows). Adjacent (subject, predicate) pairs in SPO and (predicate,
@@ -93,8 +175,7 @@ the Bloom test described here can prove predicate absence in the index.
 
 ### Rare predicate Bloom filter
 
-Only `bloom-v1` includes the required `predicate_index.rare` field. This
-is a lowercase hex string of packed bytes inside the pinned JSON. The
+Only `bloom-v1` includes a block of raw Bloom bytes. The
 writer inserts every (section ordinal, predicate) pair omitted from the
 exact list. For N such pairs the array length is `max(8, ceil(10*N/8))`
 bytes. The reader accepts 8 bytes through 1 MiB. A catalog may have only
@@ -107,7 +188,7 @@ Set B's low bit. For i from 0 through 6 the bit position is
 `((A + i * B) mod 2^64) mod (8 * array_length)`. Bit zero is the low bit
 of byte zero. Any unset bit proves absence in that section. Seven set
 bits require normal lookup. Exact postings take precedence for their
-keys. Compaction keeps section ordinals and the bit array unchanged.
+keys. Standalone compaction keeps section ordinals and the bit array unchanged.
 
 The subject cache and graph directory are ephemeral reader structures.
 They add no fields or alignment bytes to any catalog or data object.
@@ -115,9 +196,8 @@ They add no fields or alignment bytes to any catalog or data object.
 ### Physical placement
 
 In v1, the only segment in an object starts at byte zero. In v2, every
-segment also has `"placement":{"object_id":0,"offset":0}` with a zero-based
-u32 object ID and a u64 byte offset. All sizes and offsets in the catalog
-are JSON integers. File names are numeric object IDs zero-padded to at
+segment also has a zero-based u32 object ID and a u64 byte offset.
+File names are numeric object IDs zero-padded to at
 least five digits followed by `.bin`. The object table supplies the total
 for exact HTTP Content-Range validation.
 
@@ -136,7 +216,7 @@ from an aligned build. It adds **zero bytes** between segments, at the end
 of an object or for the placement table inside an object. Alignment 8 is
 relative to the segment base. That base may be unaligned in the enclosing
 object. The reader uses byte slices and little-endian field loads throughout.
-The only new metadata is in the pinned compressed catalog. Recompaction
+The only new metadata is in the pinned catalog. Recompaction
 can change object IDs and bases without rewriting any pin inside a segment.
 
 The [two-file example](README.md#compact-a-local-snapshot) produces the
@@ -149,8 +229,8 @@ following layout in `00000.bin` with the default writer.
 
 The second root pin still stores offset 504. The reader adds 612 at the
 storage boundary. The 1,237 payload bytes exactly match the concatenated
-source files. In this example the compressed catalog grew from 459 to
-499 bytes. Its size depends on the catalog content and compressor.
+source files. The raw catalog grows from 493 to 525 bytes. One physical
+length adds 8 bytes and two placements add 24 bytes.
 
 One graph can span many objects. Terms are sorted within each section and
 assigned zero-based IDs. Equal integers from two sections have no identity

@@ -3,6 +3,7 @@
 #[cfg(feature = "lateral")]
 mod adaptive;
 mod cardinality;
+pub mod catalog;
 pub mod compact;
 pub mod dict;
 pub mod format;
@@ -17,4 +18,8 @@ pub mod reader;
 mod routing;
 pub mod s3;
 pub mod store;
+pub mod tx;
 pub mod writer;
+
+#[cfg(test)]
+extern crate self as s3graph;

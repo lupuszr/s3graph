@@ -1,6 +1,6 @@
 //! Direct spareval adapter. Only full RDF terms cross a dictionary boundary.
 use crate::{
-    format::{Section, TERMS},
+    format::TERMS,
     pack,
     predicates::Match,
     reader::{Kind, Reader},
@@ -108,38 +108,14 @@ fn graph_selection(q: &Query, rd: &Reader) -> Option<Vec<u32>> {
     } else {
         Some(
             rd.catalog
-                .graphs
-                .iter()
+                .graph_names()
                 .enumerate()
-                .filter_map(|(i, g)| names.contains(g.as_str()).then_some(i as u32))
+                .filter_map(|(i, g)| names.contains(g).then_some(i as u32))
                 .collect(),
         )
     }
 }
 
-fn matches(s: &Section, pat: &Pattern, full: bool) -> bool {
-    if let Some(p) = &pat[1]
-        && !s.predicates.is_empty()
-        && !s.predicates.contains(p)
-    {
-        return false;
-    }
-    if full {
-        return true;
-    }
-    if let (Some(v), Some([a, b])) = (&pat[0], &s.subjects)
-        && (v < a || v > b)
-    {
-        return false;
-    }
-    if let Some(o) = &pat[2]
-        && !s.objects.is_empty()
-        && !s.objects.contains(o)
-    {
-        return false;
-    }
-    true
-}
 impl Reader {
     async fn scan(
         &self,
@@ -161,15 +137,12 @@ impl Reader {
             Some(None) => GraphScope::One(None),
             None => GraphScope::Named,
         };
-        let postings = pat[1]
-            .as_deref()
-            .and_then(|p| self.catalog.predicate_index.as_ref()?.lookup(p));
+        let postings = pat[1].as_deref().and_then(|p| self.catalog.lookup(p));
         let mut candidates = vec![];
         let mut local_ids = vec![];
         for (i, first) in self.segments_for(graph, false) {
-            let seg = &self.catalog.segments[i];
-            for (j, s) in seg.sections.iter().enumerate() {
-                if matches(s, &pat, self.policy.full) {
+            for (j, s) in self.catalog.sections(i).enumerate() {
+                if s.matches(&pat, self.policy.full) {
                     let id = match postings.as_ref().map(|p| p.section(first + j)) {
                         Some(Match::Absent) => {
                             self.stats.borrow_mut().predicate_skips += 1;
@@ -192,6 +165,7 @@ impl Reader {
             for &(i, s) in batch {
                 let predicate_id = local_ids.next().context("missing candidate")?;
                 let view = self.section(i, s);
+                let deleted = self.deleted.get(i, s.start);
                 let graph_name = if default {
                     None
                 } else {
@@ -316,6 +290,9 @@ impl Reader {
                             continue;
                         }
                         row.rotate_right(order);
+                        if deleted.is_some_and(|mask| mask.contains(&row)) {
+                            continue;
+                        }
                         let mut term = |id: u32| -> Result<Term> {
                             if Some(id) == predicate_id {
                                 return predicate.clone().context("missing bound predicate");
@@ -361,7 +338,9 @@ impl Reader {
         Ok(())
     }
     pub fn query(&self, text: &str) -> Result<Answer> {
-        let mut q = SparqlParser::new().parse_query(text)?;
+        self.parsed_query(SparqlParser::new().parse_query(text)?)
+    }
+    pub(crate) fn parsed_query(&self, mut q: Query) -> Result<Answer> {
         ensure!(q.dataset().is_none(), "FROM is unsupported");
         let selected = graph_selection(&q, self);
         if self.policy.prune_optional {
@@ -378,7 +357,7 @@ impl Reader {
         if let Some(graphs) = selected {
             let names = graphs
                 .into_iter()
-                .map(|id| NamedNode::new(self.catalog.graphs[id as usize].as_str()).map(Into::into))
+                .map(|id| NamedNode::new(self.catalog.graph_name(id as usize)).map(Into::into))
                 .collect::<Result<_, _>>()?;
             prepared.dataset_mut().set_available_named_graphs(names);
         }
@@ -445,11 +424,9 @@ impl<'a> QueryableDataset<'a> for &'a Reader {
     }
     fn internal_named_graphs(&self) -> impl Iterator<Item = io::Result<Term>> + use<'a> {
         let rd: &'a Reader = self;
-        rd.catalog.graphs.iter().map(|g| {
-            NamedNode::new(g.as_str())
-                .map(Into::into)
-                .map_err(io::Error::other)
-        })
+        rd.catalog
+            .graph_names()
+            .map(|g| NamedNode::new(g).map(Into::into).map_err(io::Error::other))
     }
     fn contains_internal_graph_name(&self, g: &Term) -> io::Result<bool> {
         Ok(matches!(g,Term::NamedNode(n) if self.graph_id(n.as_str()).is_some()))
