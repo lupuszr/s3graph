@@ -51,7 +51,7 @@ def fixture(name, sample):
     return {f"<urn:s3graph:benchmark:part{i:02d}>": data for i, data in enumerate(parts)}
 
 
-def run(engine, trial, name, blocks, budget=LIMIT, heap=144):
+def run(engine, trial, name, blocks, budget=LIMIT, heap=144, *, s3graph_worker=measure):
     with tempfile.TemporaryDirectory(dir=BASE) as tmp:
         dest = Path(tmp)
         path = dest / "update.ru"
@@ -91,10 +91,15 @@ def run(engine, trial, name, blocks, budget=LIMIT, heap=144):
             verify.write_text("\n".join(queries))
             cmd = [str(Path(os.environ["DKG_BIN"]).resolve()), "scale-" + engine,
                    str(BASE / "gc-proof"), str(verify), str(path)]
-            high, (opening, result, *results) = measure(cmd, dest, cleanup=True)
+            high, (opening, result, *results) = s3graph_worker(cmd, dest, cleanup=True)
             elapsed, io = json.loads(result)
             verify_peak = None
-            if io["conflicts"] or io["data_reads"] != len(blocks):
+            # Verify each physical RDF object once. The original executable
+            # stores graphs separately, the current one groups them on write.
+            objects = io["data_reads"]
+            if (io["conflicts"] or objects not in {1, len(blocks)}
+                    or io["data_read_bytes"] != io["data_written_bytes"]
+                    or (engine != "disk" and (io["puts"] != objects + 3 or io["deletes"] != 1))):
                 raise ValueError("unexpected commit I/O")
         if len(results) != len(blocks):
             raise ValueError("missing graph")

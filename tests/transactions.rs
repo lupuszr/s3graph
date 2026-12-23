@@ -192,7 +192,7 @@ fn racing_publication_and_stable_snapshot() -> Result<()> {
             .flatten()
             .filter(|f| f.file_name().to_string_lossy().starts_with("tx-data-"))
             .count(),
-        8
+        4
     );
     assert!(db.gc(1).is_err());
     drop(base);
@@ -537,5 +537,143 @@ fn oversized_insert_keeps_one_blank_scope_and_one_publication() -> Result<()> {
         560
     );
     assert_eq!(rows(snap.query(select)?).len(), 560);
+    Ok(())
+}
+
+#[test]
+fn borrowed_insert_is_one_segment_per_graph_and_atomic() -> Result<()> {
+    use std::fmt::Write;
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    let mut text = String::from("INSERT DATA { GRAPH <urn:g> {\n");
+    let value = "x".repeat(60_000);
+    for i in 0..560 {
+        writeln!(text, "<urn:s{i}> <urn:p> \"{value}{i}\" .")?;
+    }
+    text.push_str("} GRAPH <urn:g> { <urn:s0> <urn:p> \"");
+    text.push_str(&value);
+    text.push_str("0\" } }");
+    assert!(text.len() > 32 << 20);
+    let mut tx = db.begin("one")?;
+    tx.apply(&text)?;
+    let ask = "ASK { GRAPH <urn:g> { <urn:s0> <urn:p> ?v } }";
+    assert_eq!(tx.query(ask)?, Answer::Ask(true));
+    assert_eq!(db.snapshot(None)?.version, 0);
+    tx.commit()?;
+    let snap = db.snapshot(None)?;
+    assert_eq!(snap.reader.catalog.segment_count(), 1);
+    assert_eq!(
+        rows(snap.query("SELECT ?s WHERE { GRAPH <urn:g> { ?s <urn:p> ?v } }")?).len(),
+        560
+    );
+    assert!(db.update("one", &text)?.replayed);
+    assert!(db.update("one", ADD).is_err());
+    assert!(
+        db.update("bad", "INSERT DATA { <urn:a> <urn:b> <urn:c> } trailing")
+            .is_err()
+    );
+    assert_eq!(db.snapshot(None)?.version, 1);
+    Ok(())
+}
+
+#[test]
+fn a_hundred_graphs_share_one_verified_object_at_insert_time() -> Result<()> {
+    use std::fmt::Write;
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    let mut request = String::from("INSERT DATA {");
+    let mut expected = Vec::new();
+    for i in 0..100 {
+        writeln!(
+            request,
+            "GRAPH <urn:g{i:02}> {{ <urn:s> <urn:p> <urn:o{i}> }}"
+        )?;
+        expected.push(vec![
+            Some(format!("<urn:g{i:02}>")),
+            Some(format!("<urn:o{i}>")),
+        ]);
+    }
+    request.push('}');
+    let query = "SELECT ?g ?o WHERE { GRAPH ?g { <urn:s> <urn:p> ?o } }";
+    db.update("pack-on-insert", &request)?;
+    let io = db.take_io();
+    assert_eq!((io.writes, io.data_reads), (3, 1)); // RDF, version, HEAD
+    assert_eq!(io.data_read_bytes, io.data_written_bytes);
+    let db = Database::local(dir.path())?;
+    let view = db.snapshot(None)?;
+    let catalog = &view.reader.catalog;
+    assert_eq!((catalog.segment_count(), catalog.object_count()), (100, 1));
+    let mut offset = 0;
+    for i in 0..100 {
+        let len = catalog.segment_bytes(i);
+        let range = catalog.range(i, 0, len)?;
+        assert_eq!(
+            (range.id, range.start, range.end),
+            (0, offset, offset + len)
+        );
+        offset += len;
+    }
+    assert_eq!(offset, io.data_written_bytes);
+    assert_eq!(rows(view.query(query)?), expected);
+    let fixed = "SELECT ?o WHERE { GRAPH <urn:g57> { <urn:s> <urn:p> ?o } }";
+    let chosen = db.prepare_query(None, fixed, false)?;
+    assert_eq!(chosen.candidate_segments(), 1);
+    assert_eq!(
+        rows(chosen.execute()?),
+        vec![vec![Some("<urn:o57>".to_owned())]]
+    );
+    db.take_io();
+    assert!(db.update("pack-on-insert", &request)?.replayed);
+    assert_eq!(db.take_io().data_written_bytes, 0);
+    assert!(db.pack("nothing-loose", 8 << 20)?.is_none());
+    Ok(())
+}
+
+#[test]
+fn streamed_insert_preserves_graph_scope_and_defers_compound_updates() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    let request = r#"PREFIX ex: <urn:>
+        INSERT DATA {
+            <urn:s> <urn:p> <urn:o> .
+            GRAPH ex:g { ex:s ex:p ex:o . _:same ex:p "x"@EN ; ex:q 1,2 }
+            GRAPH ex:h { ex:s ex:p ex:o . _:same ex:r "line\n" }
+            GRAPH ex:g { <urn:s> <urn:p> <urn:o> }
+        };"#;
+    let mut tx = db.begin("mixed")?;
+    tx.apply(request)?;
+    assert_eq!(rows(tx.query(ALL)?).len(), 1);
+    assert_eq!(
+        rows(tx.query("SELECT ?g WHERE { GRAPH ?g { <urn:s> <urn:p> <urn:o> } }")?).len(),
+        2
+    );
+    assert_eq!(
+        tx.query(
+            r#"PREFIX ex: <urn:> ASK {
+        GRAPH ex:g { ?b ex:p "x"@en ; ex:q 1,2 }
+        GRAPH ex:h { ?b ex:r "line\n" }
+    }"#
+        )?,
+        Answer::Ask(true)
+    );
+    tx.commit()?;
+    let first = db.snapshot(None)?;
+    assert_eq!(first.reader.catalog.segment_count(), 3);
+    assert_eq!(first.reader.catalog.object_count(), 1);
+    db.update(
+        "compound",
+        "INSERT DATA { GRAPH <urn:h> { <urn:x> <urn:y> <urn:z> } }; CLEAR GRAPH <urn:g>",
+    )?;
+    let now = db.snapshot(None)?;
+    assert_eq!(rows(now.query(NAMED)?).len(), 3);
+    assert_eq!(rows(first.query(NAMED)?).len(), 6);
+    assert!(
+        db.update(
+            "bad",
+            "INSERT DATA { _:x <urn:p> 1 }; INSERT DATA { _:x <urn:p> 2 }"
+        )
+        .is_err()
+    );
+    assert_eq!(db.snapshot(None)?.version, 2);
     Ok(())
 }

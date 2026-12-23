@@ -203,6 +203,9 @@ fn main() -> Result<()> {
     if args.get(1).is_none_or(|s| s.starts_with('-')) {
         return Ok(());
     }
+    if args[1] == "insert-audit" {
+        return chunks::audit(Path::new(args.get(2).context("expected large.nt")?));
+    }
     ensure!(args.len() >= 5, "expected action mode input fixture");
     let input = Path::new(&args[3]);
     let dest = Path::new(&args[4]);

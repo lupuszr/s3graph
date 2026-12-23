@@ -188,7 +188,10 @@ See the [reproduction guide](../TRANSACTIONS.md#reproduction) for the
 standalone Rust harness. Use a loopback HTTPS MinIO or RustFS server. The fixture
 builder, validation, concurrent writers and cleanup run in the same binary.
 
-The [write comparison](S3_WRITES.md) uses the same commit code on both
+The [INSERT packing comparison](INSERT_PACKING.md) alternates the streaming
+writer with and without multi-graph packing on the same server. The
+[streaming INSERT comparison](STREAMING_INSERT.md) covers the parser
+controls. The earlier [write comparison](S3_WRITES.md) uses the same commit code on both
 servers, checks graph changes after reopening, and times individual S3
 requests on synthetic objects. Run only one backend at a time. Use the
 [MinIO setup](#local-minio-matrix) with `S3GRAPH_RUSTFS` unset. For RustFS

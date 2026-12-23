@@ -122,7 +122,10 @@ impl Backend {
             }
             Medium::S3(_) => {
                 let pin = unique(PIN);
-                ensure!(self.put(&pin, b"active", None)?, "pin already exists");
+                ensure!(
+                    self.put(&pin, Bytes::from_static(b"active"), None)?,
+                    "pin already exists"
+                );
                 guard.pin = Some(pin);
             }
         }
@@ -203,13 +206,14 @@ impl Backend {
         Ok(data)
     }
     // None always means create-only. Never implement S3 CAS as GET + unconditional PUT.
-    pub fn put(&self, key: &str, bytes: &[u8], expected: Option<&str>) -> Result<bool> {
+    pub fn put(&self, key: &str, bytes: Bytes, expected: Option<&str>) -> Result<bool> {
         ensure!(valid_key(key) && (key == HEAD || expected.is_none()));
+        let len = bytes.len() as u64;
         self.count(|s| {
             s.writes += 1;
             if self.remote() {
                 s.puts += 1;
-                s.put_bytes += bytes.len() as u64;
+                s.put_bytes += len;
             }
         });
         let ok = match &self.storage {
@@ -218,7 +222,7 @@ impl Backend {
                     .prefix(".tx-stage-")
                     .rand_bytes(16)
                     .tempfile_in(dir)?;
-                file.write_all(bytes)?;
+                file.write_all(&bytes)?;
                 file.as_file().sync_all()?;
                 if key == HEAD {
                     let lock = lock_file(dir, ".tx-publish")?;
@@ -242,7 +246,7 @@ impl Backend {
                 } else {
                     builder.header(header::IF_NONE_MATCH, "*")
                 };
-                let r = send(builder.body(bytes.to_owned()))?;
+                let r = send(builder.body(bytes))?;
                 match r.status().as_u16() {
                     200 | 201 | 204 => true,
                     409 | 412 => false,
@@ -252,9 +256,9 @@ impl Backend {
         };
         if ok {
             self.count(|s| {
-                s.written_bytes += bytes.len() as u64;
+                s.written_bytes += len;
                 if key.starts_with(DATA) {
-                    s.data_written_bytes += bytes.len() as u64;
+                    s.data_written_bytes += len;
                 }
             })
         }

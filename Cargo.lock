@@ -1719,14 +1719,12 @@ dependencies = [
 [[package]]
 name = "spargebra"
 version = "0.4.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b33c4c9b6b90e291cf689f16f2a84a8208017eb5456d74a78cb554d201b1ecb7"
 dependencies = [
  "oxilangtag",
  "oxiri",
  "oxrdf",
  "peg",
- "rand 0.10.5",
+ "rand 0.9.5",
  "thiserror",
 ]
 

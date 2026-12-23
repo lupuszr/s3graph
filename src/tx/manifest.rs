@@ -1,4 +1,4 @@
-use super::{Masks, backend::*};
+use super::{Masks, backend::*, batch::Batch};
 use crate::{
     format::{Catalog, Codec, Row, Segment, object},
     predicates::{PredicateBuilder, PredicateIndex, PredicateMode},
@@ -7,7 +7,7 @@ use crate::{
     writer::{self, Writer},
 };
 use anyhow::{Context, Result, ensure};
-use bytes::Bytes;
+use bytes::{BufMut, Bytes, BytesMut};
 use flate2::read::ZlibDecoder;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -44,18 +44,19 @@ impl Blob {
         );
         Ok(b)
     }
-    pub(super) fn write(backend: &Backend, prefix: &str, bytes: &[u8]) -> Result<Self> {
+    pub(super) fn write(backend: &Backend, prefix: &str, bytes: Bytes) -> Result<Self> {
+        let len = bytes.len();
         let blob = Self {
             name: unique(prefix),
-            bytes: bytes.len() as u64,
-            digest: sha(bytes),
+            bytes: len as u64,
+            digest: sha(&bytes),
         };
         ensure!(
             backend.put(&blob.name, bytes, None)?,
             "immutable key collision"
         );
         if prefix == VERSION {
-            blob.load(backend, bytes.len())?;
+            blob.load(backend, len)?;
         }
         Ok(blob)
     }
@@ -180,7 +181,7 @@ impl Manifest {
     }
     #[cfg(test)]
     pub fn store(&self, backend: &Backend) -> Result<Blob> {
-        Blob::write(backend, VERSION, &super::wire::encode(self)?)
+        Blob::write(backend, VERSION, super::wire::encode(self)?.into())
     }
     pub(super) fn validate_parts(&self) -> Result<()> {
         let mut expanded = crate::catalog::MAX_EXPANDED;
@@ -272,56 +273,85 @@ impl Manifest {
         );
         Ok(rd)
     }
-    pub fn append(
+    /// Encode graph-local sections directly into the uncommitted object's
+    /// buffer. A fresh Writer per graph keeps every pin segment-relative.
+    pub fn append<G: AsRef<str>, T: AsRef<str> + Ord + std::hash::Hash>(
         &mut self,
         backend: &Backend,
-        graph: &str,
-        triples: BTreeSet<[String; 3]>,
+        groups: impl IntoIterator<Item = (G, Batch<T>)>,
+        target: u32,
     ) -> Result<()> {
-        let graph_id = self.graph(graph)?;
-        if triples.is_empty() {
-            return Ok(());
+        let mut data = BytesMut::new();
+        let mut pending = Vec::new();
+        for (graph, batch) in groups {
+            if batch.len() == 0 {
+                continue;
+            }
+            let graph = graph.as_ref();
+            let graph_id = self.graph(graph)?;
+            let start = data.len();
+            let (terms, mut rows) = batch.finish();
+            let mut builder = PredicateBuilder::new(PredicateMode::Local);
+            let mut writer =
+                Writer::new((&mut data).writer(), Default::default()).with_predicates(&mut builder);
+            let section = writer.write_sorted(graph, &terms, &mut rows)?;
+            drop((terms, rows));
+            let bytes = writer.finish()?.objects_bytes;
+            ensure!(bytes == (data.len() - start) as u64, "bad segment size");
+            let mut single = Catalog::new(Codec::AdaptiveV1, false);
+            single.segments.push(Segment {
+                graph_id,
+                placement: None,
+                bytes,
+                sections: vec![section],
+            });
+            builder.finish(&mut single)?;
+            // Compressed size is only known now. Split off the preceding
+            // whole segments without copying or re-encoding the last one.
+            if start > 0 && data.len() > target as usize {
+                self.stage(backend, data.split_to(start).freeze(), &mut pending)?;
+            }
+            pending.push((single.segments.pop().unwrap(), single.predicate_index));
+            if data.len() >= target as usize {
+                self.stage(backend, data.split().freeze(), &mut pending)?;
+            }
         }
-        let terms: Vec<_> = triples
-            .iter()
-            .flatten()
-            .cloned()
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect();
-        ensure!(
-            terms.iter().all(|t| t.len() < 65535),
-            "term exceeds dictionary contract"
-        );
-        let mut rows: Vec<_> = triples
-            .into_iter()
-            .map(|row| row.map(|t| terms.binary_search(&t).unwrap() as u32))
-            .collect();
-        let mut builder = PredicateBuilder::new(PredicateMode::Local);
-        let mut data = Vec::new();
-        let mut writer = Writer::new(&mut data, Default::default()).with_predicates(&mut builder);
-        let section = writer.memory(graph, &terms, &mut rows)?;
-        writer.finish()?;
-        let segment = Segment {
-            graph_id,
-            placement: None,
-            bytes: data.len() as u64,
-            sections: vec![section],
-        };
-        let mut single = Catalog::new(Codec::AdaptiveV1, false);
-        single.segments.push(segment.clone());
-        builder.finish(&mut single)?;
-        let blob = Blob::write(backend, DATA, &data)?;
-        self.parts.push(Part {
-            staged: true,
-            extent: None,
-            tree_id: None,
-            dirty: true,
-            blob,
-            segment,
-            index: single.predicate_index,
-            deleted: BTreeSet::new(),
-        });
+        if !pending.is_empty() {
+            self.stage(backend, data.freeze(), &mut pending)?;
+        }
+        Ok(())
+    }
+    fn stage(
+        &mut self,
+        backend: &Backend,
+        data: Bytes,
+        pending: &mut Vec<(Segment, Option<PredicateIndex>)>,
+    ) -> Result<()> {
+        let packed = pending.len() > 1;
+        let blob = Blob::write(backend, DATA, data)?;
+        let mut offset = 0u64;
+        for (segment, index) in pending.drain(..) {
+            let extent = if packed {
+                Some(super::packing::Extent {
+                    offset: offset.try_into()?,
+                    total: blob.bytes.try_into()?,
+                })
+            } else {
+                None
+            };
+            offset += segment.bytes;
+            self.parts.push(Part {
+                staged: true,
+                extent,
+                tree_id: None,
+                dirty: true,
+                blob: blob.clone(),
+                segment,
+                index,
+                deleted: BTreeSet::new(),
+            });
+        }
+        ensure!(offset == blob.bytes, "bad object size");
         Ok(())
     }
 }

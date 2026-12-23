@@ -31,7 +31,7 @@ pub fn stored_bound(decoded: usize, frames: usize) -> usize {
 }
 
 pub fn encode(
-    words: &[String],
+    words: &[impl AsRef<str>],
     flags: u8,
     table: &[Vec<u8>],
     compressor: &mut zstd::bulk::Compressor<'_>,

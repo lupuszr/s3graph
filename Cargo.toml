@@ -65,3 +65,7 @@ harness = false
 [[bench]]
 name = "dkg_get"
 harness = false
+
+# Keep one set of algebra types across spareval, sparopt and the update writer.
+[patch.crates-io]
+spargebra = { path = "vendor/spargebra-zero-copy-stream" }

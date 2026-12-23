@@ -1,6 +1,8 @@
 //! Optimistic, immutable RDF snapshots. Only HEAD is replaced.
 mod backend;
+mod batch;
 mod cache;
+mod insert;
 mod maintenance;
 mod packing;
 pub use packing::DEFAULT_OBJECT_BYTES;
@@ -260,7 +262,7 @@ impl Database {
         // Fence any delayed publication based on an older HEAD. Only
         // pre-fence keys can be swept, and new writers never reuse names.
         head.fence = unique("");
-        if !self.0.put(HEAD, &head.encode()?, tag.as_deref())? {
+        if !self.0.put(HEAD, head.encode()?.into(), tag.as_deref())? {
             return Err(Conflict.into());
         }
         ensure!(
@@ -411,7 +413,7 @@ impl Transaction {
             let body = next.encode()?;
             #[cfg(test)]
             tests::crash("before");
-            let outcome = backend.put(HEAD, &body, self.tag.as_deref());
+            let outcome = backend.put(HEAD, body.into(), self.tag.as_deref());
             #[cfg(test)]
             let outcome = tests::after(outcome);
             if matches!(outcome, Ok(true)) {

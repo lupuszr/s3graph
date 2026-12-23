@@ -213,9 +213,9 @@ impl<'a, W: Write> Writer<'a, W> {
         self.sizes.index_metadata += root.len() as u64;
         self.directory(&root)
     }
-    fn dictionary(
+    fn dictionary<S: AsRef<str>>(
         &mut self,
-        words: impl Iterator<Item = io::Result<String>>,
+        words: impl Iterator<Item = io::Result<S>>,
         n: u32,
         graph: &str,
         table: &[Vec<u8>],
@@ -225,29 +225,30 @@ impl<'a, W: Write> Writer<'a, W> {
         let mut words = words;
         let mut total = 0;
         let mut compressor = zstd::bulk::Compressor::new(3)?;
-        let mut last = None;
+        let mut last: Option<S> = None;
         loop {
-            let block = words.by_ref().take(TERMS).collect::<io::Result<Vec<_>>>()?;
+            let mut block = words.by_ref().take(TERMS).collect::<io::Result<Vec<_>>>()?;
             if block.is_empty() {
                 break;
             }
             ensure!(
-                last.as_ref().is_none_or(|t| t < &block[0])
-                    && block.windows(2).all(|w| w[0] < w[1])
+                last.as_ref().is_none_or(|t| t.as_ref() < block[0].as_ref())
+                    && block.windows(2).all(|w| w[0].as_ref() < w[1].as_ref())
             );
-            last = block.last().cloned();
             if let Some(builder) = &mut self.predicates {
                 builder.words(total, &block);
             }
             total += block.len();
             self.sizes.unused_final_term_slots += (TERMS - block.len()) as u64;
             for w in &block {
+                let w = w.as_ref();
                 self.sizes.virtual_slot64_padding += 64usize.saturating_sub(w.len()) as u64;
                 self.sizes.over64 += u64::from(w.len() > 64)
             }
             let (stored, len) = crate::frames::encode(&block, flags, table, &mut compressor)?;
             self.sizes.dictionary_payload += stored.len() as u64;
-            put_cell(&mut root, block[0].as_bytes())?;
+            put_cell(&mut root, block[0].as_ref().as_bytes())?;
+            last = block.pop();
             self.page(&stored, len)?.write(&mut root)?;
         }
         ensure!(total == n as usize && n > 0);
@@ -287,12 +288,24 @@ impl<'a, W: Write> Writer<'a, W> {
     }
     /// Write a caller-bounded section with a sorted dictionary and local IDs.
     pub fn memory(&mut self, graph: &str, terms: &[String], rows: &mut [Row]) -> Result<Section> {
+        rows.sort_unstable();
+        self.write_sorted(graph, terms, rows)
+    }
+
+    pub(crate) fn write_sorted(
+        &mut self,
+        graph: &str,
+        terms: &[impl AsRef<str>],
+        rows: &mut [Row],
+    ) -> Result<Section> {
         let start = self.sizes.objects_bytes;
         let triples = rows.len() as u64;
         let mut indexes = Vec::new();
         ensure!(rows.iter().flatten().all(|v| (*v as usize) < terms.len()));
         for order in 0..3 {
-            rows.sort_unstable();
+            if order > 0 {
+                rows.sort_unstable();
+            }
             indexes.push(self.index(rows.iter().copied().map(Ok), triples, order)?);
             for row in rows.iter_mut() {
                 row.rotate_left(1)
@@ -301,11 +314,11 @@ impl<'a, W: Write> Writer<'a, W> {
         let mut names = dict::Names::default();
         if self.opts.flags & PREFIX != 0 {
             for (i, t) in terms.iter().enumerate() {
-                names.add(t.as_bytes(), i)
+                names.add(t.as_ref().as_bytes(), i)
             }
         }
         let root = self.dictionary(
-            terms.iter().cloned().map(Ok),
+            terms.iter().map(|t| Ok(t.as_ref())),
             terms.len().try_into()?,
             graph,
             &names.table(),

@@ -555,7 +555,7 @@ impl<'a> Builder<'a> {
             digest: super::backend::sha(&self.output),
         };
         ensure!(
-            self.db.put(&b.name, &self.output, None)?,
+            self.db.put(&b.name, self.output.into(), None)?,
             "immutable key collision"
         );
         b.load(self.db, MAX_CATALOG_BYTES)?;

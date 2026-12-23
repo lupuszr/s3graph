@@ -30,6 +30,8 @@ fn lost_ack_resolves_with_receipt() -> Result<()> {
     assert!(commit.replayed);
     assert_eq!(commit.version, 1);
     assert_eq!(db.snapshot(None)?.version, 1);
+    assert_eq!(db.0.list(DATA)?.len(), 1);
+    assert_eq!(db.snapshot(None)?.reader.catalog.segment_count(), 2);
     Ok(())
 }
 
@@ -65,7 +67,7 @@ fn restart_on_both_sides_of_publication() -> Result<()> {
         assert_eq!(retry.version, 2);
         assert_eq!(retry.replayed, version == 2);
         db.gc(1)?;
-        assert_eq!(db.0.list(DATA)?.len(), 3);
+        assert_eq!(db.0.list(DATA)?.len(), 2);
         assert_eq!(db.0.list(VERSION)?.len(), 1);
     }
     Ok(())
@@ -78,16 +80,80 @@ fn missing_or_changed_dependency_fails_before_cas() -> Result<()> {
         let db = Database::local(dir.path())?;
         let mut tx = db.begin("id")?;
         tx.apply(ADD)?;
-        let name = dir.path().join(&tx.work.parts[0].blob.name);
+        let second = &tx.work.parts[1];
+        let name = dir.path().join(&second.blob.name);
+        let offset = second.extent.unwrap().offset;
+        assert!(offset > 0);
         if remove {
             fs::remove_file(name)?
         } else {
-            fs::write(name, b"changed")?
+            // Corrupt only the second segment, preserving the object length.
+            let mut bytes = fs::read(&name)?;
+            bytes[offset as usize] ^= 1;
+            fs::write(name, bytes)?
         }
         assert!(tx.commit().is_err());
         assert_eq!(db.snapshot(None)?.version, 0);
         db.gc(1)?;
         assert!(db.0.list(DATA)?.is_empty());
+    }
+    Ok(())
+}
+
+#[test]
+fn insert_packs_whole_segments_without_padding_or_pin_changes() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    let mut text = String::from("INSERT DATA {");
+    for i in 0..5 {
+        text += &format!(" GRAPH <urn:g{i}> {{ <urn:s> <urn:p> <urn:o> }}");
+    }
+    text.push('}');
+    let encode = |target| -> Result<Manifest> {
+        let mut m = Manifest::default();
+        m.append(&db.0, insert::parse(&text)?.unwrap(), target)?;
+        m.validate_parts()?;
+        Ok(m)
+    };
+    // Force a singleton larger than the target. A segment is never split.
+    let loose = encode(1)?;
+    let len = u32::try_from(loose.parts[0].segment.bytes)?;
+    assert!(
+        loose
+            .parts
+            .iter()
+            .all(|p| p.extent.is_none() && p.blob.bytes == len as u64)
+    );
+    // Exact fill, rollover with a partially filled buffer, and one byte short.
+    for (target, counts) in [
+        (2 * len, vec![2, 2, 1]),
+        (2 * len + 1, vec![2, 2, 1]),
+        (2 * len - 1, vec![1; 5]),
+        (5 * len, vec![5]),
+    ] {
+        let m = encode(target)?;
+        let mut start = 0;
+        for n in counts {
+            let parts = &m.parts[start..start + n];
+            let blob = &parts[0].blob;
+            let stored = blob.load(&db.0, target as usize)?;
+            assert_eq!(stored.len(), n * len as usize);
+            for (i, part) in parts.iter().enumerate() {
+                assert_eq!(part.blob.name, blob.name);
+                assert_eq!(
+                    part.extent.map(|e| e.offset),
+                    (n > 1).then_some(i as u32 * len)
+                );
+                let original = &loose.parts[start + i];
+                let range = i * len as usize..(i + 1) * len as usize;
+                assert_eq!(
+                    &stored[range],
+                    original.blob.load(&db.0, len as usize)?.as_ref()
+                );
+            }
+            start += n;
+        }
+        assert_eq!(start, m.parts.len());
     }
     Ok(())
 }
@@ -104,7 +170,7 @@ fn corrupt_retained_manifest_prevents_collection() -> Result<()> {
     assert!(db.snapshot(Some(1)).is_err());
     assert!(db.gc(2).is_err());
     assert_eq!(fs::read(tmp.path().join(HEAD))?, original);
-    assert_eq!(db.0.list(DATA)?.len(), 2);
+    assert_eq!(db.0.list(DATA)?.len(), 1);
     assert_eq!(db.snapshot(None)?.version, 2);
     Ok(())
 }
@@ -136,6 +202,7 @@ fn collection_leaves_other_files_alone() -> Result<()> {
 // Construct the previous binary format independently of the current writer.
 fn old_update(db: &Database, id: &str, text: &str) -> Result<Manifest> {
     let mut tx = db.begin(id)?;
+    tx.state.full_control = true;
     tx.apply(text)?;
     let version = tx.head.version + 1;
     tx.work.parent = tx.head.root.clone();
@@ -152,7 +219,7 @@ fn old_update(db: &Database, id: &str, text: &str) -> Result<Manifest> {
         root: Some(tx.work.store(&db.0)?),
         ..Default::default()
     };
-    assert!(db.0.put(HEAD, &head.encode()?, tx.tag.as_deref())?);
+    assert!(db.0.put(HEAD, head.encode()?.into(), tx.tag.as_deref())?);
     Ok(tx.work)
 }
 
@@ -282,7 +349,10 @@ fn mixed_history_has_indexed_legacy_entries_without_fabricated_dates() -> Result
 fn lost_pack_ack_resolves_to_one_shared_object() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let db = Database::local(dir.path())?;
-    db.update("data", ADD)?;
+    db.update(
+        "data",
+        "INSERT DATA { <urn:x> <urn:p> 1 }; INSERT DATA { GRAPH <urn:g> { <urn:x> <urn:p> 2 } }",
+    )?;
     LOSE_ACK.set(true);
     let c = db.pack("pack", DEFAULT_OBJECT_BYTES)?.unwrap();
     assert!(c.replayed);

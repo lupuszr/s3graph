@@ -368,6 +368,41 @@ this guarantee.
 
 ## Packing RDF across graphs
 
+### During INSERT
+
+Both the streaming parser and the general SPARQL Update path group triples
+by graph. The [transaction writer](src/tx/manifest.rs) automatically packs
+the resulting segments **before** sending any of them to storage. A single
+`INSERT DATA` can write many graphs in one physical RDF object. Graphs
+retain separate dictionaries, postings, SPO/POS/OSP indexes and masks.
+The operation creates no intermediate loose objects. It does not rewrite
+previously committed data.
+
+The target is 8 MiB of encoded RDF bytes. Each segment starts with fresh
+segment-relative offsets and appends directly to the same `BytesMut`.
+There is no separator or alignment padding. When the next complete segment
+would cross the target, the writer splits off the preceding bytes and
+keeps the suffix for the next object. A segment larger than the target
+stands alone. A single segment uses the original loose representation.
+Two or more segments use the existing eight-byte extent per catalog leaf.
+The commit verifies each distinct staged object once before publishing
+HEAD, including after multiple graphs share it. A blind append can reuse
+the same immutable object if a concurrent writer wins publication.
+
+Buffer growth can move bytes. The encoded buffer can hold a partial pack
+plus one complete incoming segment, in addition to dictionary and writer
+state. Splitting and freezing share the allocation. The blocking S3 client
+accepts the resulting `Bytes` without an extra full-body clone. Compression,
+transport and verification still have their own buffers.
+
+Packing stops at an operation boundary. Separate `apply` calls and separate
+operations in a compound request can each produce a new object. A
+read-dependent INSERT template packs the graphs in each staging batch.
+Later operations in the same transaction immediately see staged data.
+See the [paired DKG writes](benches/INSERT_PACKING.md).
+
+### Packing existing objects
+
 ```sh
 s3graph tx work/live pack --id pack-1 --object-bytes 65536
 s3graph tx work/live status
@@ -382,9 +417,8 @@ no group returns `None` (CLI `null`) without publishing a receipt.
 
 The target defaults to 8 MiB, with a maximum of 16 MiB. A smaller target
 can work better for short ranges on loopback MinIO. See the [DKG
-measurements](DKG_PACK.md). Packing is explicit. Regular updates keep
-writing independent loose segments and never rewrite an existing pack.
-The pass groups loose segments up to 64 KiB separately from larger
+measurements](DKG_PACK.md). This explicit maintenance pass groups
+loose segments up to 64 KiB separately from larger
 segments, preserving catalog order within each group. This keeps candidates
 for whole-section prefetch close. Oversized segments and singletons stay
 in place. The standalone and transactional writers share the greedy
@@ -484,20 +518,24 @@ Removing a live pin can destroy an active snapshot.
   A graph with many single-row appends can accumulate many RDF segments.
   `compact` rewrites active data and masks. It does not repack receipt
   pages. General snapshots still read metadata for every active segment.
-- Update request text and accumulated expanded terms have no 32 MiB ceiling.
-  The writer stages each batch at about 32 MiB of unique changes, charging
-  the graph IRI and serialized terms for each distinct insert or delete in
-  that batch. A row can cross the target. Repeated triples in different
-  batches may occupy multiple segments and have set semantics when read.
-  A single operation still allows 250,000 candidate changes before
-  deduplication across all its batches. Individual serialized terms must
-  be shorter than 65,535 bytes. These checks do not bound process RSS.
-- The CLI reads the entire UTF-8 file and the SPARQL parser constructs the
-  whole syntax tree. Limit untrusted requests at the application boundary.
-  To reduce parser memory, apply several complete updates under one
-  transaction and commit once. Keep blank node labels in the same operation
-  when they refer to the same node. Never split arbitrary SPARQL on newlines.
-  See [large input results](benches/S3_WRITES.md#one-large-request).
+- For one INSERT DATA operation the [local spargebra extension](vendor/spargebra-zero-copy-stream/STREAMING.md)
+  feeds triples directly into graph-local dictionaries. Unchanged tokens
+  borrow the request text. Prefix expansion, escapes, blank nodes and other
+  normalization can require owned terms. A compound request still goes
+  through the standard parser, including cross-operation blank-node checks.
+- The writer sorts local IDs in memory and stages one RDF segment per
+  nonempty graph in each INSERT DATA operation. It deduplicates within
+  the graph. An operation still allows 250,000 candidate changes before
+  deduplication. Serialized terms must be shorter than 65,535 bytes.
+  Read-dependent changes and compaction keep a 32 MiB staging target,
+  counting ID rows and newly interned text. No request byte limit is
+  implied by this target.
+- The CLI loads a complete UTF-8 request. The streaming fold retains the
+  input, dictionary, ID rows and any expanded subject group. Encoding,
+  compression, verification and transport allocate additional buffers.
+  General SPARQL updates can still build the full syntax tree. These
+  checks do not bound process RSS. Limit untrusted requests at the
+  application boundary. See [streaming measurements](benches/STREAMING_INSERT.md).
 - Import, updates and compaction also use the [reader budgets](README.md#limits).
   A large multi-section scan can hit the cross-section deduplication limit.
   Deletion currently probes each relevant section. Inputs must be trusted.
@@ -553,11 +591,12 @@ the internal HEAD comparison. Their duration is included in wall time.
 | CLEAR one graph | 18.448 | 4.824 | 4 / 3 / 1 | 4,945 | 2,485 |
 | Collect and keep two versions | 14.573 | 19.197 | 8 / 1 / 20 | 13,201 | 96 |
 
-A transaction creates a pin (PUT), opens HEAD and the current pack (two
+The table above predates automatic INSERT packing. A transaction creates
+a pin (PUT), opens HEAD and the current catalog pack (two
 GETs for an existing database), loads any missing tree pages by range,
-writes and verifies each segment (PUT and GET), writes and verifies one
-pack (PUT and GET), conditionally replaces HEAD (PUT), then removes the
-pin (DELETE). An uncontended blind insert with N new segments on an
+writes and verifies each physical RDF object (PUT and GET), writes and verifies one
+catalog pack (PUT and GET), conditionally replaces HEAD (PUT), then removes the
+pin (DELETE). An uncontended blind insert with N new physical RDF objects on an
 existing database costs N + 3 GETs plus any extra page reads, N + 3 PUTs
 and one DELETE. The first commit skips the current pack GET. One INSERT
 DATA groups triples by graph. Multiple `apply` calls can create multiple

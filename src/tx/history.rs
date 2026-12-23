@@ -672,7 +672,8 @@ mod packed_tests {
         let temp = tempfile::tempdir()?;
         let db = Database::local(temp.path())?;
         let mut tx = db.begin("stage")?;
-        tx.apply("INSERT DATA { <urn:s> <urn:p> 1 . GRAPH <urn:g> { <urn:s> <urn:p> 1, 2 } }")?;
+        tx.apply("INSERT DATA { <urn:s> <urn:p> 1 }")?;
+        tx.apply("INSERT DATA { GRAPH <urn:g> { <urn:s> <urn:p> 1, 2 } }")?;
         let loose = part_bytes(&tx.work.parts[1], &tx.work.graphs)?;
         assert!(parse_part(loose.clone())?.2.is_none());
         assert!(tx.pack(4096)?);

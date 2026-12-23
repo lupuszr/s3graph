@@ -116,3 +116,46 @@ pub fn run(backend: &str, input: &Path, dir: &Path, mib: Option<usize>) -> Resul
         Ok(())
     })
 }
+
+/// Inspect borrowing outside the timed worker so a second parse cannot warm it.
+pub fn audit(input: &Path) -> Result<()> {
+    use spargebra::{InsertTerm, SparqlParser};
+    let mut text = String::from(PREFIX);
+    File::open(input)?.read_to_string(&mut text)?;
+    ensure!(hex::encode(Sha256::digest(&text.as_bytes()[PREFIX.len()..])) == PIN);
+    text.push_str("} }");
+    let mut borrowed = 0u64;
+    let mut bytes = 0u64;
+    let mut lines = text[PREFIX.len()..text.len() - 3].lines();
+    let rows = SparqlParser::new()
+        .fold_insert_data(&text, 0u64, |rows, graph, triple| -> Result<()> {
+            ensure!(graph.is_some_and(|g| g.as_str() == GRAPH));
+            let mut line = lines.next().context("extra triple")?;
+            for term in triple {
+                let term = match term {
+                    InsertTerm::Verbatim(t) => {
+                        ensure!(text.as_bytes().as_ptr_range().contains(&t.as_ptr()));
+                        borrowed += 1;
+                        bytes += t.len() as u64;
+                        std::borrow::Cow::Borrowed(t)
+                    }
+                    InsertTerm::Parsed(t) => std::borrow::Cow::Owned(t.to_string()),
+                };
+                line = line
+                    .strip_prefix(term.as_ref())
+                    .and_then(|l| l.strip_prefix(' '))
+                    .context("RDF mismatch")?;
+            }
+            ensure!(line == ".");
+            *rows += 1;
+            Ok(())
+        })?
+        .context("input did not stream")?;
+    ensure!(rows == 80400 && lines.next().is_none());
+    println!(
+        "{}",
+        json!({"request":hex::encode(Sha256::digest(text.as_bytes())),
+        "rows":rows,"borrowed_terms":borrowed,"owned_terms":3*rows-borrowed,"borrowed_bytes":bytes})
+    );
+    Ok(())
+}

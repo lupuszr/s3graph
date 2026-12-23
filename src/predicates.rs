@@ -281,7 +281,7 @@ impl PredicateBuilder {
             }
         }
     }
-    pub(crate) fn words(&mut self, first: usize, words: &[String]) {
+    pub(crate) fn words(&mut self, first: usize, words: &[impl AsRef<str>]) {
         if self.mode == PredicateMode::Off {
             return;
         }
@@ -291,13 +291,14 @@ impl PredicateBuilder {
             let Some(term) = words.get(id as usize - first) else {
                 break;
             };
+            let term = term.as_ref();
             let list = if let Some(list) = self.entries.get_mut(term) {
                 list
             } else {
                 if !self.reserve(term.len() + 96) {
                     return;
                 }
-                self.entries.entry(term.clone()).or_default()
+                self.entries.entry(term.to_owned()).or_default()
             };
             self.collector.record(self.section, id, term);
             list.push(self.section);
@@ -396,7 +397,7 @@ mod tests {
         let mut idx = PredicateBuilder::new(PredicateMode::Local);
         idx.budget = 160;
         idx.observe(&[[0, 1, 2], [1, 0, 2]]);
-        idx.words(0, &["<urn:first>".into(), "<urn:second>".into()]);
+        idx.words(0, &["<urn:first>", "<urn:second>"]);
         assert_eq!(idx.mode, PredicateMode::Off);
         assert!(idx.entries.is_empty() && idx.ids.is_empty());
         idx.observe(&[[0, 1, 2]]);

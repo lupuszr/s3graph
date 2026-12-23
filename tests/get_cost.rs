@@ -15,11 +15,12 @@ fn sorted(mut a: Answer) -> Answer {
     a
 }
 fn seed(db: &Database) -> Result<()> {
-    let mut s = "INSERT DATA { <urn:s> <urn:p> 1 ".to_owned();
+    // Separate operations deliberately produce loose inputs for explicit packing.
+    let mut s = "INSERT DATA { <urn:s> <urn:p> 1 }; ".to_owned();
     for i in 0..61 {
-        s += &format!("GRAPH <urn:g{i}> {{ <urn:s{i}> <urn:kind> <urn:T> }} ");
+        s += &format!("INSERT DATA {{ GRAPH <urn:g{i}> {{ <urn:s{i}> <urn:kind> <urn:T> }} }}; ");
     }
-    s += "}; CREATE GRAPH <urn:empty>";
+    s += "CREATE GRAPH <urn:empty>";
     db.update("seed", &s)?;
     db.update("add", "INSERT DATA { GRAPH <urn:g> { <urn:s> <urn:p> 2 } }")?;
     Ok(())
@@ -183,7 +184,8 @@ fn incremental_compaction_preserves_masks_duplicates_blanks_and_history() -> Res
     drop(before);
     db.restore("back", 5)?;
     db.gc(1)?;
-    assert_eq!(data().intersection(&base).count(), 2);
+    // The original default and stable graph still share their object.
+    assert_eq!(data().intersection(&base).count(), 1);
     assert_eq!(
         db.prepare_query(None, join, false)?.execute()?,
         Answer::Ask(true)
@@ -369,14 +371,12 @@ fn packed_updates_keep_masks_blanks_and_history_across_graphs() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let db = Database::local(tmp.path())?;
     db.update("insert", "INSERT DATA { <urn:d> <urn:k> 1 . GRAPH <urn:a> { _:x <urn:p> 2 . <urn:x> <urn:p> 3,4 } GRAPH <urn:b> { _:x <urn:q> 5 } }; CREATE GRAPH <urn:empty>")?;
-    db.update(
-        "delete",
-        "DELETE DATA {GRAPH <urn:a> { <urn:x> <urn:p> 3 }}",
-    )?;
+    assert_eq!(db.snapshot(None)?.reader.catalog.object_count(), 1);
+    let mut tx = db.begin("delete")?;
+    tx.apply("DELETE DATA {GRAPH <urn:a> { <urn:x> <urn:p> 3 }}")?;
     let join = "ASK { GRAPH <urn:a> { ?s <urn:p> 2 } GRAPH <urn:b> { ?s <urn:q> 5 } }";
-    let old = sorted(db.snapshot(None)?.query(ALL)?);
-    let mut tx = db.begin("pack")?;
-    assert!(tx.pack(4096)?);
+    let old = sorted(tx.query(ALL)?);
+    assert!(!tx.pack(4096)?);
     assert_eq!(tx.query(join)?, Answer::Ask(true));
     assert_eq!(sorted(tx.query(ALL)?), old);
     let v = tx.commit()?.version;

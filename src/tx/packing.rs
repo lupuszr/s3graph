@@ -127,7 +127,7 @@ impl Transaction {
                     data.extend_from_slice(&src);
                 }
                 ensure!(data.len() as u64 == size);
-                let blob = Blob::write(db, DATA, &data)?;
+                let blob = Blob::write(db, DATA, data.into())?;
                 let mut offset = 0;
                 for &(i, len) in group {
                     let part = &mut self.work.parts[i];

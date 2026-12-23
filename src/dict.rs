@@ -48,10 +48,10 @@ impl Names {
         a.into_iter().take(63).map(|x| x.2).collect()
     }
 }
-pub fn encode(words: &[String], flags: u8, table: &[Vec<u8>]) -> Result<Vec<u8>> {
+pub fn encode(words: &[impl AsRef<str>], flags: u8, table: &[Vec<u8>]) -> Result<Vec<u8>> {
     ensure!((1..=TERMS).contains(&words.len()) && flags <= 7);
     ensure!(
-        words.iter().all(|w| w.len() <= u16::MAX as usize),
+        words.iter().all(|w| w.as_ref().len() <= u16::MAX as usize),
         "term exceeds dictionary cell"
     );
     let base = 4 * words.len().div_ceil(RESTART);
@@ -59,6 +59,7 @@ pub fn encode(words: &[String], flags: u8, table: &[Vec<u8>]) -> Result<Vec<u8>>
     let mut prev = Vec::new();
     let mut sub = Vec::new();
     for (i, t) in words.iter().enumerate() {
+        let t = t.as_ref();
         sub.clear();
         if flags & PREFIX != 0 {
             let ns = namespace(t.as_bytes());

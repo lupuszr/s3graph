@@ -2,6 +2,8 @@
 
 [Reproduction](README.md#transaction-benchmark) · [Raw measurements](../evidence/s3-writes.jsonl.gz) · [Transaction guarantees](../TRANSACTIONS.md)
 
+These measurements precede [packing RDF objects during INSERT](INSERT_PACKING.md).
+
 The number of RDF objects affected commit latency more than the number
 of transferred bytes on these servers. With 80,400 distinct triples,
 one graph took 298 ms on MinIO and 402 ms on RustFS. Splitting those
@@ -12,11 +14,11 @@ Oxigraph was faster than either 100-graph run in the supplemental series.
 ## One large request
 
 The original selection contained long literals. Its 50,577,029 bytes
-of N-Triples produced a **50,577,085-byte SPARQL update**. The old
-writer rejected the request before parsing. The new writer accepts
-the entire string in one `apply` and stages two RDF objects under
-one commit. The parser still builds a complete syntax tree. Memory
-scales with input size. See the [remaining limits](../TRANSACTIONS.md#limits).
+of N-Triples produced a **50,577,085-byte SPARQL update**. The version
+measured below accepted the whole request in one `apply`, built a complete
+syntax tree and staged two RDF objects under one commit. The current
+[streaming writer](STREAMING_INSERT.md) stages one RDF object for this
+graph and borrows canonical terms directly from the request. See the [remaining limits](../TRANSACTIONS.md#limits).
 
 ### Same preloaded request on all four engines
 

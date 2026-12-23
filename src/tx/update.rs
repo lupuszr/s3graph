@@ -1,7 +1,7 @@
 //! SPARQL Update over a private manifest. WHERE observes the complete
 //! previous operation. Batches can stage changes while that reader stays frozen.
 //! Deletions target only parts visible at the start of the operation.
-use super::{Transaction, manifest::Manifest};
+use super::{Transaction, batch::Batch, manifest::Manifest};
 use crate::{
     pack,
     reader::{Kind, Reader},
@@ -10,13 +10,12 @@ use anyhow::{Context, Result, bail, ensure};
 use oxrdf::{BlankNode, NamedNode, Term};
 use spareval::{DeleteInsertQuad, QueryEvaluator, QueryableDataset};
 use spargebra::{GraphUpdateOperation as Op, SparqlParser, algebra::GraphTarget};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 
-type Triple = [String; 3];
-type Changes = BTreeMap<String, BTreeSet<Triple>>;
-const MAX_CHANGES: usize = 250_000;
-// A staging target, not a request limit. An entire row always travels
-// together. Neither this nor the candidate count caps the parser's memory.
+type Changes = BTreeMap<String, Batch<String>>;
+pub(super) const MAX_CHANGES: usize = 250_000;
+// Only read-dependent operations and compaction stage intermediate batches.
+// INSERT DATA keeps one ID array per graph for the entire operation.
 const BATCH_BYTES: usize = 32 << 20;
 
 struct Delta<'a> {
@@ -42,40 +41,50 @@ impl<'a> Delta<'a> {
     fn flush(&mut self) -> Result<()> {
         if !self.deletes.is_empty() {
             let before = self.before.context("missing pre-update snapshot")?;
-            self.tx.work.erase(before, &self.deletes)?;
-            self.deletes.clear();
+            self.tx
+                .work
+                .erase(before, std::mem::take(&mut self.deletes))?;
         }
-        for (graph, rows) in std::mem::take(&mut self.inserts) {
-            self.tx.work.append(&self.tx.lease.backend, &graph, rows)?;
-        }
+        self.tx.append(std::mem::take(&mut self.inserts))?;
         self.bytes = 0;
         Ok(())
     }
 
-    fn add(&mut self, insert: bool, graph: String, row: Triple) -> Result<()> {
+    fn add(&mut self, insert: bool, graph: String, row: [String; 3]) -> Result<()> {
         self.count += 1;
         ensure!(
             self.count <= MAX_CHANGES,
             "update exceeds {MAX_CHANGES} candidate changes"
         );
-        let bytes = graph.len() + row.iter().map(String::len).sum::<usize>();
         let changes = if insert {
             &mut self.inserts
         } else {
             &mut self.deletes
         };
-        if changes.entry(graph).or_default().insert(row) {
-            self.bytes = self.bytes.saturating_add(bytes);
-            if self.bytes >= BATCH_BYTES {
-                self.flush()?;
-            }
+        self.bytes += changes.entry(graph).or_default().push(row)?;
+        if self.before.is_some() && self.bytes >= BATCH_BYTES {
+            self.flush()?;
         }
         Ok(())
     }
 }
 
 impl Transaction {
+    fn append<G: AsRef<str>, T: AsRef<str> + Ord + std::hash::Hash>(
+        &mut self,
+        groups: impl IntoIterator<Item = (G, Batch<T>)>,
+    ) -> Result<()> {
+        let target = super::DEFAULT_OBJECT_BYTES;
+        // Only the historical full-manifest test codec lacks extents.
+        #[cfg(test)]
+        let target = if self.state.full_control { 1 } else { target };
+        self.work.append(&self.lease.backend, groups, target)
+    }
+
     pub(super) fn execute(&mut self, text: &str) -> Result<()> {
+        if let Some(graphs) = super::insert::parse(text)? {
+            return self.append(graphs);
+        }
         let update = SparqlParser::new().parse_update(text)?;
         for op in update.operations {
             self.append_only &= matches!(op, Op::InsertData { .. });
@@ -200,7 +209,7 @@ impl Transaction {
         } else {
             Some(Term::from(NamedNode::new(name)?))
         };
-        let mut buffer = BTreeSet::new();
+        let mut buffer = Batch::default();
         let mut bytes = 0;
         for q in rd.internal_quads_for_pattern(None, None, None, Some(graph.as_ref())) {
             let q = q?;
@@ -209,16 +218,14 @@ impl Transaction {
                 q.predicate.to_string(),
                 q.object.to_string(),
             ];
-            bytes += row.iter().map(String::len).sum::<usize>();
-            buffer.insert(row);
+            bytes += buffer.push(row)?;
             if buffer.len() >= MAX_CHANGES || bytes >= BATCH_BYTES {
-                self.work
-                    .append(&self.lease.backend, name, std::mem::take(&mut buffer))?;
+                self.append([(name, std::mem::take(&mut buffer))])?;
                 bytes = 0;
             }
         }
-        if !buffer.is_empty() {
-            self.work.append(&self.lease.backend, name, buffer)?
+        if buffer.len() != 0 {
+            self.append([(name, buffer)])?
         }
         Ok(())
     }
@@ -255,7 +262,11 @@ impl Manifest {
         }
         Ok(())
     }
-    fn erase(&mut self, rd: &Reader, deletes: &Changes) -> Result<()> {
+    fn erase(&mut self, rd: &Reader, deletes: Changes) -> Result<()> {
+        let deletes: BTreeMap<_, _> = deletes
+            .into_iter()
+            .map(|(g, batch)| (g, batch.finish()))
+            .collect();
         // SPARQL applies the whole delete template before the insert template.
         // A later batch must never erase inserts staged by this same operation.
         let original = self
@@ -267,7 +278,7 @@ impl Manifest {
                 .segment
                 .graph_id
                 .map_or("", |g| self.graphs[g as usize].as_str());
-            let Some(triples) = deletes.get(name) else {
+            let Some((words, triples)) = deletes.get(name) else {
                 continue;
             };
             let view = rd.section(i, rd.catalog.sections(i).next().context("empty part")?);
@@ -275,7 +286,7 @@ impl Manifest {
             'row: for terms in triples {
                 let mut ids = [0; 3];
                 for (term, slot) in terms.iter().zip(&mut ids) {
-                    let Some(id) = view.lookup(&dict, term.as_bytes())? else {
+                    let Some(id) = view.lookup(&dict, words[*term as usize].as_bytes())? else {
                         continue 'row;
                     };
                     *slot = id;
