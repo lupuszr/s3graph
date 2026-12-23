@@ -7,10 +7,14 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use genawaiter::rc::{Co, Gen};
-use oxrdf::{NamedNode, Term};
+use oxrdf::{NamedNode, NamedOrBlankNode, Term};
 use serde::Serialize;
 use spareval::{InternalQuad, QueryEvaluator, QueryResults, QueryableDataset};
-use spargebra::SparqlParser;
+use spargebra::{
+    Query, SparqlParser,
+    algebra::{Expression, GraphPattern as G, OrderExpression},
+    term::{GroundTerm, NamedNodePattern},
+};
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
     io,
@@ -18,6 +22,86 @@ use std::{
 type Item = io::Result<InternalQuad<Term>>;
 type Scope = Option<Option<Term>>;
 type Pattern = [Option<String>; 3];
+
+// Restrict unbound scans only when the whole SELECT joins a VALUES table to
+// a single GRAPH. Nested graph scopes and expressions such as EXISTS can
+// observe other graphs, so leave those queries to the general evaluator.
+fn single_scope(p: &G) -> bool {
+    match p {
+        G::Bgp { .. } | G::Path { .. } | G::Values { .. } => true,
+        G::Join { left, right }
+        | G::Union { left, right }
+        | G::LeftJoin {
+            left,
+            right,
+            expression: None,
+        } => single_scope(left) && single_scope(right),
+        _ => false,
+    }
+}
+
+fn graph_selection(q: &Query, catalog: &[String]) -> Option<Vec<NamedOrBlankNode>> {
+    let Query::Select { pattern, .. } = q else {
+        return None;
+    };
+    let mut pattern = pattern;
+    loop {
+        pattern = match pattern {
+            G::Project { inner, .. } | G::Slice { inner, .. } | G::Distinct { inner } => inner,
+            G::OrderBy { inner, expression }
+                if expression.iter().all(|e| {
+                    matches!(
+                        e,
+                        OrderExpression::Asc(Expression::Variable(_))
+                            | OrderExpression::Desc(Expression::Variable(_))
+                    )
+                }) =>
+            {
+                inner
+            }
+            _ => break,
+        };
+    }
+    let G::Join { left, right } = pattern else {
+        return None;
+    };
+    let (values, graph) = match (left.as_ref(), right.as_ref()) {
+        (v @ G::Values { .. }, g) | (g, v @ G::Values { .. }) => (v, g),
+        _ => return None,
+    };
+    let G::Graph {
+        name: NamedNodePattern::Variable(var),
+        inner,
+    } = graph
+    else {
+        return None;
+    };
+    let G::Values {
+        variables,
+        bindings,
+    } = values
+    else {
+        return None;
+    };
+    let column = variables.iter().position(|v| v == var)?;
+    if !single_scope(inner) {
+        return None;
+    }
+    // Preserve duplicate VALUES rows in the original algebra. Only the
+    // dataset's graph list is a set. UNDEF leaves the graph unrestricted.
+    let mut names = HashSet::new();
+    for row in bindings {
+        let Some(GroundTerm::NamedNode(name)) = row.get(column)? else {
+            return None;
+        };
+        names.insert(name.as_str());
+    }
+    catalog
+        .iter()
+        .filter(|g| names.contains(g.as_str()))
+        .map(|g| NamedNode::new(g.as_str()).ok().map(Into::into))
+        .collect()
+}
 
 fn matches(s: &Section, pat: &Pattern, full: bool) -> bool {
     if let Some(p) = &pat[1]
@@ -237,7 +321,11 @@ impl Reader {
         let q = SparqlParser::new().parse_query(text)?;
         ensure!(q.dataset().is_none(), "FROM is unsupported");
         let eval = QueryEvaluator::new();
-        Ok(match eval.prepare(&q).execute(self)? {
+        let mut prepared = eval.prepare(&q);
+        if let Some(graphs) = graph_selection(&q, &self.catalog.graphs) {
+            prepared.dataset_mut().set_available_named_graphs(graphs);
+        }
+        Ok(match prepared.execute(self)? {
             QueryResults::Boolean(v) => Answer::Ask(v),
             QueryResults::Solutions(rows) => {
                 let vars = rows
@@ -327,5 +415,7 @@ impl<'a> QueryableDataset<'a> for &'a Reader {
             }
         })
         .into_iter()
+        // OPTIONAL can poll a missed scan again after emitting the left row.
+        .fuse()
     }
 }

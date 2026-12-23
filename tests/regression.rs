@@ -41,6 +41,77 @@ fn rows(r: &Reader, q: &str) -> Result<Vec<Vec<Option<String>>>> {
     Ok(rows)
 }
 #[test]
+fn optional_keeps_unmatched_rows_when_the_scan_is_exhausted() -> Result<()> {
+    let data = "<urn:a> <urn:p> <urn:x> .\n<urn:b> <urn:p> <urn:x> .\n<urn:b> <urn:q> <urn:y> .";
+    let tmp = dataset(&[("urn:g", data)], Options::default())?;
+    let r = open(&tmp, Policy::default())?;
+    let q = "SELECT ?s ?y ?z WHERE { GRAPH <urn:g> {
+        ?s <urn:p> <urn:x> .
+        OPTIONAL { ?s <urn:q> ?y }
+        OPTIONAL { ?s <urn:missing> ?z }
+    }}";
+    assert_eq!(
+        rows(&r, q)?,
+        vec![
+            vec![Some("<urn:a>".into()), None, None],
+            vec![Some("<urn:b>".into()), Some("<urn:y>".into()), None],
+        ]
+    );
+    Ok(())
+}
+#[test]
+fn graph_values_limit_scans_without_changing_join_multiplicity() -> Result<()> {
+    let t = "<urn:s> <urn:p> <urn:o> .";
+    let tmp = dataset(
+        &[("urn:a", t), ("urn:b", t), ("urn:c", t), ("urn:empty", "")],
+        Options::default(),
+    )?;
+    let r = open(&tmp, Policy::default())?;
+    let q = "SELECT ?g ?s ?y WHERE {
+        VALUES (?label ?g) { (1 <urn:a>) (2 <urn:a>) (3 <urn:b>) (4 <urn:absent>) }
+        GRAPH ?g {
+            { ?s <urn:p> <urn:o> } UNION { ?s <urn:q> <urn:o> }
+            OPTIONAL { ?s <urn:missing> ?y }
+        }
+    } ORDER BY ?g ?s LIMIT 10";
+    let a = vec![Some("<urn:a>".into()), Some("<urn:s>".into()), None];
+    let b = vec![Some("<urn:b>".into()), Some("<urn:s>".into()), None];
+    assert_eq!(rows(&r, q)?, vec![a.clone(), a, b]);
+    assert_eq!(r.metrics().touched, 2);
+    assert_eq!(
+        rows(
+            &r,
+            "SELECT ?g WHERE { GRAPH ?g {} VALUES ?g { <urn:empty> <urn:absent> } }"
+        )?,
+        vec![vec![Some("<urn:empty>".into())]]
+    );
+    Ok(())
+}
+#[test]
+fn graph_values_fall_back_for_undef_and_other_graph_scopes() -> Result<()> {
+    let tmp = dataset(
+        &[
+            ("urn:a", "<urn:a> <urn:p> <urn:o> ."),
+            ("urn:b", "<urn:b> <urn:q> <urn:o> ."),
+        ],
+        Options::default(),
+    )?;
+    let r = open(&tmp, Policy::default())?;
+    let q = "SELECT ?g WHERE { VALUES ?g { UNDEF <urn:a> } GRAPH ?g { ?s ?p ?o } }";
+    assert_eq!(rows(&r, q)?.len(), 3);
+    let q = "SELECT ?g WHERE {
+        VALUES ?g { <urn:a> }
+        GRAPH ?g { ?s <urn:p> ?o . GRAPH <urn:b> { ?other <urn:q> ?o } }
+    }";
+    assert_eq!(rows(&r, q)?, vec![vec![Some("<urn:a>".into())]]);
+    let q = "SELECT ?g WHERE {
+        VALUES ?g { <urn:a> }
+        GRAPH ?g { ?s <urn:p> ?o FILTER EXISTS { GRAPH <urn:b> { ?other <urn:q> ?o } } }
+    }";
+    assert_eq!(rows(&r, q)?, vec![vec![Some("<urn:a>".into())]]);
+    Ok(())
+}
+#[test]
 fn graphs_scope_collisions_join_and_empty_graph() -> Result<()> {
     let t = "<urn:x> <urn:p> <urn:y> .\n";
     let tmp = dataset(
