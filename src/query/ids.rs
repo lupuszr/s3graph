@@ -144,7 +144,7 @@ impl Section<'_> {
                     (id as usize) < self.dict.n,
                     "catalog predicate ID outside dictionary"
                 );
-                rd.stats.borrow_mut().predicate_id_hits += 1;
+                rd.record(|m| m.predicate_id_hits += 1);
                 Some(id)
             }
             // An absent predicate can still occur as a subject or object.
@@ -169,7 +169,9 @@ impl Section<'_> {
         let data = self.view.dictionary_block(d, offset)?;
         let page = d.block(offset / TERMS, offset % TERMS / d.frame_terms, &data)?;
         let word = page.word(offset % d.frame_terms)?;
-        self.view.rd.stats.borrow_mut().prefix_lookups += d.lookups.replace(0);
+        self.view
+            .rd
+            .record(|m| m.prefix_lookups += d.lookups.replace(0));
         Ok(std::str::from_utf8(&word)?.parse()?)
     }
 
@@ -198,7 +200,7 @@ impl Section<'_> {
                 }
                 // pages() checked every ID against the dictionary length.
                 let [subject, predicate, object] = row.map(|n| Id::new(n + 1).unwrap());
-                rd.stats.borrow_mut().yielded += 1;
+                rd.record(|m| m.yielded += 1);
                 co.yield_(Ok(InternalQuad {
                     subject,
                     predicate,
@@ -224,6 +226,9 @@ impl<'a> QueryableDataset<'a> for Bindings<'a> {
         Some(limit)
     }
     fn record_join_choice(&self, planned_hash: bool, hash: bool) {
+        if !self.reader().diagnostics {
+            return;
+        }
         let m = &mut self.reader().stats.borrow_mut().planning;
         m.join_checks += 1;
         m.hash_to_probe += u32::from(planned_hash && !hash);
@@ -263,7 +268,7 @@ impl<'a> QueryableDataset<'a> for Bindings<'a> {
             Dictionary::One(data) => data.view.rd,
             Dictionary::Many(data) => data.rd,
         };
-        rd.stats.borrow_mut().calls += 1;
+        rd.record(|m| m.calls += 1);
         Gen::new(move |co| async move {
             if !matches {
                 return;

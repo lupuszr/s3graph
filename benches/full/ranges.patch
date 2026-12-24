@@ -1,0 +1,13 @@
+diff --git a/src/tx/backend.rs b/src/tx/backend.rs
+--- a/src/tx/backend.rs
++++ b/src/tx/backend.rs
+@@ -200,6 +200,9 @@
+     }
+     pub fn range(&self, key: &str, start: u64, len: usize, total: u64) -> Result<Bytes> {
+         ensure!(matches_key(key, DATA) || matches_key(key, VERSION));
++        if key.starts_with(DATA) {
++            eprintln!("RANGE {} {start} {len}", sha(key.as_bytes()));
++        }
+         self.count(|s| {
+             s.reads += 1;
+             s.data_reads += u64::from(key.starts_with(DATA));

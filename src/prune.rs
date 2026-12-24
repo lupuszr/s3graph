@@ -57,7 +57,7 @@ impl Planner<'_> {
                     && self.absent(graph, &pred.to_string())?
                 {
                     *p = std::mem::take(left.as_mut());
-                    self.rd.stats.borrow_mut().optionals_removed += 1;
+                    self.rd.record(|m| m.optionals_removed += 1);
                 }
             }
             _ => {}
@@ -154,7 +154,7 @@ impl Planner<'_> {
                 return Ok(false);
             }
             self.remaining -= 1;
-            rd.stats.borrow_mut().planning_lookups += 1;
+            rd.record(|m| m.planning_lookups += 1);
             if view.lookup(&dict, term.as_bytes())?.is_some() {
                 return Ok(false);
             }

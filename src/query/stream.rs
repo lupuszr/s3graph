@@ -55,9 +55,12 @@ impl<'a, T: 'a> QueryStream<'a, T> {
         Self::Select { vars, rows }
     }
 
-    pub(super) fn graph(rows: impl Iterator<Item = Result<String>> + 'a) -> Self {
+    pub(super) fn graph(
+        rows: impl Iterator<Item = Result<String>> + 'a,
+        memory: &'a crate::memory::Memory,
+    ) -> Self {
         let stream = Gen::new(move |out| async move {
-            if let Err(e) = distinct(rows, &out).await {
+            if let Err(e) = distinct(rows, &out, memory).await {
                 out.yield_(Err(e)).await;
             }
         });
@@ -127,7 +130,9 @@ const SEEN: redb::TableDefinition<&str, ()> = redb::TableDefinition::new("seen")
 async fn distinct(
     mut rows: impl Iterator<Item = Result<String>>,
     out: &Co<Result<String>>,
+    memory: &crate::memory::Memory,
 ) -> Result<()> {
+    let mut charge = memory.working();
     let mut seen = HashSet::new();
     let mut bytes = 0;
     let first = loop {
@@ -139,7 +144,7 @@ async fn distinct(
             continue;
         }
         bytes += line.len() + 2 * size_of::<String>();
-        if bytes > SET_BYTES {
+        if bytes > SET_BYTES || !charge.resize(bytes) {
             break line;
         }
         seen.insert(line.clone());
@@ -148,8 +153,14 @@ async fn distinct(
 
     // Use full keys for collision-free membership. The anonymous scratch
     // file goes away on EOF, cancellation, write failure or query error.
+    memory.spill();
+    let batch_bytes = if memory.options.workspace_bytes > 0 {
+        512 << 10
+    } else {
+        SET_BYTES
+    };
     let db = redb::Database::builder()
-        .set_cache_size(SET_BYTES)
+        .set_cache_size(batch_bytes)
         .create_file(tempfile::tempfile()?)?;
     let mut rows = std::iter::once(Ok(first)).chain(rows);
     loop {
@@ -158,15 +169,18 @@ async fn distinct(
         let mut table = txn.open_table(SEEN)?;
         for key in std::mem::take(&mut seen) {
             table.insert(key.as_str(), ())?;
+            memory.spilled_row();
         }
         bytes = 0;
-        while bytes < SET_BYTES {
+        charge.resize(0);
+        while bytes < batch_bytes {
             let Some(line) = rows.next() else {
                 return Ok(());
             };
             let line = line?;
             bytes += line.len() + 2 * size_of::<String>();
             if table.insert(line.as_str(), ())?.is_none() {
+                memory.spilled_row();
                 out.yield_(Ok(line)).await;
             }
         }
@@ -188,7 +202,8 @@ mod tests {
             pulls.set(pulls.get() + 1);
             Ok(format!("<urn:{i}> <urn:p> \"{text}\" ."))
         });
-        let QueryStream::Graph(mut triples) = QueryStream::<String>::graph(lines) else {
+        let memory = crate::memory::Memory::new(Default::default());
+        let QueryStream::Graph(mut triples) = QueryStream::<String>::graph(lines, &memory) else {
             panic!()
         };
         assert!(triples.next().unwrap()?.starts_with("<urn:0>"));

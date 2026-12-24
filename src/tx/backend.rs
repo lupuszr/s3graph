@@ -49,6 +49,8 @@ pub struct Io {
     /// Rows removed by an exact membership check before RDF encoding.
     pub deduplicated_triples: u64,
     pub metadata_hits: u64,
+    pub rdf_cache_hits: u64,
+    pub rdf_coalesced: u64,
     pub writes: u64,
     pub read_bytes: u64,
     /// Logical payload bytes of acknowledged writes only.
@@ -72,6 +74,7 @@ pub(super) struct Backend {
     pub io: Mutex<Io>,
     pub cache: Mutex<super::cache::Shared>,
     pub options: super::Options,
+    pub rdf: super::reads::Reads,
 }
 pub(super) struct Lease {
     pub backend: Arc<Backend>,

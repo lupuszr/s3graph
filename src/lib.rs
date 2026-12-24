@@ -9,6 +9,7 @@ pub mod dict;
 pub mod format;
 mod frames;
 pub mod inspect;
+mod memory;
 pub mod pack;
 pub mod planner;
 pub mod predicates;

@@ -114,6 +114,7 @@ pub struct Dict {
     pub pages: Vec<Pin>,
     pub sparse_at: usize,
     pub lookups: std::cell::Cell<u64>,
+    pub(crate) diagnostics: bool,
 }
 impl Dict {
     pub fn parse(mut b: &[u8], graph: &str, lo: u64, hi: u64) -> Result<Self> {
@@ -177,6 +178,7 @@ impl Dict {
             pages,
             sparse_at,
             lookups: Default::default(),
+            diagnostics: true,
         })
     }
     pub fn candidate(&self, key: &[u8]) -> Option<usize> {
@@ -239,7 +241,7 @@ impl<'a> Page<'a> {
         if self.dict.flags & PREFIX == 0 {
             return Ok(w);
         }
-        if w[0] != 0 {
+        if self.dict.diagnostics && w[0] != 0 {
             self.dict.lookups.set(self.dict.lookups.get() + 1)
         }
         let p = self

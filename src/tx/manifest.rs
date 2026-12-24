@@ -152,7 +152,7 @@ struct Objects {
 impl Store for Objects {
     fn get(&self, name: &str, offset: u64, len: usize, total: u64) -> Result<Bytes> {
         let i = object_index(name)?;
-        self.lease.backend.range(
+        self.lease.backend.rdf_range(
             self.keys.get(i).context("unknown segment")?,
             offset,
             len,
@@ -264,11 +264,13 @@ impl Manifest {
         } else {
             self.parts.iter().map(|p| p.blob.name.clone()).collect()
         };
+        let backend = lease.backend.clone();
         let mut rd = Reader::new(
             catalog,
             Box::new(Objects { lease, keys }),
             Policy::default(),
         )?;
+        backend.rdf.configure(&mut rd);
         rd.deleted = Masks::Owned(
             self.parts
                 .iter()

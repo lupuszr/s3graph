@@ -112,7 +112,7 @@ impl IndexRange {
             && size <= budget.get()
         {
             budget.set(budget.get() - size);
-            view.rd.stats.borrow_mut().planning.cycle_prefetches += 1;
+            view.rd.record(|m| m.planning.cycle_prefetches += 1);
             return view.gather(&dict.pages.iter().collect::<Vec<_>>(), Kind::Framed);
         }
         let needed: Vec<_> = pages.iter().map(|&j| &dict.pages[j]).collect();

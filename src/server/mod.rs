@@ -58,6 +58,32 @@ pub struct Options {
     /// Override the membership tree. Zero selects whole segments, positive MiB a shared one-graph RAM cache.
     #[arg(long)]
     insert_filter_mib: Option<u32>,
+    /// Shared LRU of immutable RDF ranges in MiB. Zero disables retention.
+    #[arg(long, default_value_t = 0)]
+    rdf_cache_mib: usize,
+    /// Join simultaneous reads of an identical immutable RDF range.
+    #[arg(long)]
+    singleflight: bool,
+    /// Reuse one lazy Rayon prefetch pool across snapshots.
+    #[arg(long)]
+    shared_prefetch_pool: bool,
+    /// Skip detailed reader counters and aggregate HTTP row counters per response.
+    #[arg(long)]
+    no_read_diagnostics: bool,
+    /// Answer unrestricted COUNT(*) from a pinned graph membership record.
+    #[arg(long, action=clap::ArgAction::Set, default_value_t = s3graph::tx::MemoryOptions::default().indexed_counts,
+          num_args=0..=1, require_equals=true, default_missing_value="true")]
+    indexed_counts: bool,
+    /// Deduplicate with section and local IDs, checking full terms on a hash hit.
+    #[arg(long, action=clap::ArgAction::Set, default_value_t = s3graph::tx::MemoryOptions::default().compact_seen,
+          num_args=0..=1, require_equals=true, default_missing_value="true")]
+    compact_seen: bool,
+    /// Shared decompressed RDF page cache in MiB. Zero disables it.
+    #[arg(long, default_value_t = s3graph::tx::MemoryOptions::default().decoded_bytes >> 20)]
+    decoded_cache_mib: usize,
+    /// Shared query workspace in MiB with temporary spill. Zero keeps local limits.
+    #[arg(long, default_value_t = 0)]
+    workspace_mib: usize,
     /// Read the union of graphs as the default graph for queries.
     #[arg(long)]
     union: bool,
@@ -96,6 +122,7 @@ struct Server {
     group_limit: usize,
     group_sender: Option<std::sync::mpsc::Sender<group::Job>>,
     queries: Mutex<HashMap<String, Arc<stream::Control>>>,
+    batch_rows: bool,
     metrics: Metrics,
     dashboard: dashboard::Dashboard,
 }
@@ -150,12 +177,33 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         capacity <= Semaphore::MAX_PERMITS,
         "too many concurrent requests"
     );
-    let db = super::open_database(options.database, options.bucket)?;
+    let db = super::open_database(options.database, options.bucket)?.with_read_options(
+        s3graph::tx::ReadOptions {
+            rdf_cache_bytes: options
+                .rdf_cache_mib
+                .checked_mul(1 << 20)
+                .ok_or_else(|| anyhow::anyhow!("RDF cache size overflow"))?,
+            singleflight: options.singleflight,
+            shared_pool: options.shared_prefetch_pool,
+            skip_diagnostics: options.no_read_diagnostics,
+        },
+    )?;
+    let mib = |size: usize| {
+        size.checked_mul(1 << 20)
+            .ok_or_else(|| anyhow::anyhow!("memory size overflow"))
+    };
+    let db = db.with_memory_options(s3graph::tx::MemoryOptions {
+        indexed_counts: options.indexed_counts,
+        compact_seen: options.compact_seen,
+        decoded_bytes: mib(options.decoded_cache_mib)?,
+        workspace_bytes: mib(options.workspace_mib)?,
+    })?;
     let group_limit = options.group_commit.min(capacity);
     let (sender, receiver) = std::sync::mpsc::channel();
     // Keep the last blocking client reference outside the Tokio runtime.
     let state = Arc::new(Server {
         db: db.clone(),
+        batch_rows: options.no_read_diagnostics,
         group_limit,
         group_sender: (group_limit > 0).then_some(sender),
         capacity,
@@ -371,6 +419,7 @@ async fn metrics(State(state): State<Shared>) -> impl IntoResponse {
     use std::fmt::Write;
     let m = &state.metrics;
     let io = state.db.io();
+    let [counts, hits, spills, spill_rows, used, peak] = state.db.memory_metrics();
     let mut text = String::new();
     for (name, value) in [
         (
@@ -391,6 +440,23 @@ async fn metrics(State(state): State<Shared>) -> impl IntoResponse {
         ("result_rows_total", m.rows.load(Relaxed)),
         ("result_bytes_total", m.bytes.load(Relaxed)),
         ("metadata_cache_hits_total", io.metadata_hits),
+        ("rdf_cache_bytes", state.db.rdf_cache_bytes() as u64),
+        (
+            "shared_prefetch_ready",
+            u64::from(state.db.shared_prefetch_ready()),
+        ),
+        ("indexed_counts_total", counts),
+        ("decoded_hits_total", hits),
+        ("workspace_spills_total", spills),
+        ("workspace_spill_rows_total", spill_rows),
+        ("workspace_bytes", used),
+        ("workspace_peak_bytes", peak),
+        ("rdf_cache_hits_total", io.rdf_cache_hits),
+        ("rdf_coalesced_total", io.rdf_coalesced),
+        ("rdf_reads_total", io.data_reads),
+        ("rdf_read_bytes_total", io.data_read_bytes),
+        ("storage_read_bytes_total", io.read_bytes),
+        ("storage_put_bytes_total", io.put_bytes),
         ("s3_gets_total", io.gets),
         ("s3_puts_total", io.puts),
         ("s3_deletes_total", io.deletes),

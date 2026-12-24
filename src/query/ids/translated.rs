@@ -74,7 +74,7 @@ fn word<'a>(rd: &Reader, parts: &[Part<'_>], pool: &'a [u8], key: Key) -> Result
             let data = view.dictionary_block(&d, n)?;
             let page = d.block(n / TERMS, n % TERMS / d.frame_terms, &data)?;
             let bytes = page.word(n % d.frame_terms)?;
-            rd.stats.borrow_mut().prefix_lookups += d.lookups.replace(0);
+            rd.record(|m| m.prefix_lookups += d.lookups.replace(0));
             Ok(Cow::Owned(bytes.into_owned()))
         }
     }
@@ -98,7 +98,7 @@ impl Terms {
             if entry.hash != hash {
                 continue;
             }
-            rd.stats.borrow_mut().planning.translation_checks += 1;
+            rd.record(|m| m.planning.translation_checks += 1);
             if word(rd, parts, &self.bytes, entry.key)?.as_ref() == spelling {
                 return Ok(id);
             }
@@ -127,7 +127,7 @@ impl Terms {
         self.entries.push(Entry { hash, key });
         self.index
             .insert_unique(hash, id, |i| self.entries[i.get() as usize - 1].hash);
-        rd.stats.borrow_mut().planning.translation_terms += 1;
+        rd.record(|m| m.planning.translation_terms += 1);
         Ok(id)
     }
 }
@@ -200,7 +200,7 @@ impl<'a> Translated<'a> {
     }
 
     fn intern(&self, text: &[u8], location: Option<(u32, u32)>) -> Result<Id> {
-        self.rd.stats.borrow_mut().planning.translation_hashes += 1;
+        self.rd.record(|m| m.planning.translation_hashes += 1);
         self.terms
             .borrow_mut()
             .intern(self.rd, &self.parts, text, location, xxh3_64(text))
@@ -214,14 +214,15 @@ impl<'a> Translated<'a> {
 
     fn translate(&self, part: u32, view: &View<'_>, dict: &Dict, local: u32) -> Result<Id> {
         if let Some(id) = self.cache.borrow_mut().get(part, local) {
-            self.rd.stats.borrow_mut().planning.translation_hits += 1;
+            self.rd.record(|m| m.planning.translation_hits += 1);
             return Ok(id);
         }
         let n = local as usize;
         let data = view.dictionary_block(dict, n)?;
         let page = dict.block(n / TERMS, n % TERMS / dict.frame_terms, &data)?;
         let text = page.word(n % dict.frame_terms)?;
-        self.rd.stats.borrow_mut().prefix_lookups += dict.lookups.replace(0);
+        self.rd
+            .record(|m| m.prefix_lookups += dict.lookups.replace(0));
         let id = self.intern(&text, Some((part, local)))?;
         self.cache.borrow_mut().put(part, local, id);
         Ok(id)
@@ -270,7 +271,7 @@ impl<'a> Translated<'a> {
             }
             let local = match postings.as_ref().map(|post| post.section(p.ordinal)) {
                 Some(Match::Absent) => {
-                    self.rd.stats.borrow_mut().predicate_skips += 1;
+                    self.rd.record(|m| m.predicate_skips += 1);
                     continue;
                 }
                 Some(Match::Local(id)) => Some(id),
@@ -316,11 +317,11 @@ impl<'a> Translated<'a> {
                             (p as usize) < d.n,
                             "catalog predicate ID outside dictionary"
                         );
-                        self.rd.stats.borrow_mut().predicate_id_hits += 1;
+                        self.rd.record(|m| m.predicate_id_hits += 1);
                         ids[j] = Some(p);
                         continue;
                     }
-                    self.rd.stats.borrow_mut().predicate_lookups += 1;
+                    self.rd.record(|m| m.predicate_lookups += 1);
                 }
                 let Some(local) = self.lookup(n, &view, &d, id)? else {
                     continue 'part;
@@ -343,12 +344,12 @@ impl<'a> Translated<'a> {
                     // This scan fixes both graph and predicate. Deduplicate
                     // input triples only, never projected solution mappings.
                     if candidates.len() > 1 {
-                        self.rd.stats.borrow_mut().dedup_checks += 1;
+                        self.rd.record(|m| m.dedup_checks += 1);
                         if !seen.insert(subject, object, self.rd)? {
                             continue;
                         }
                     }
-                    self.rd.stats.borrow_mut().yielded += 1;
+                    self.rd.record(|m| m.yielded += 1);
                     co.yield_(Ok(InternalQuad {
                         subject,
                         predicate,

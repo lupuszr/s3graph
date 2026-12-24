@@ -283,6 +283,8 @@ impl Graph {
                         // Translated BGP scans deduplicate ID pairs and can spill.
                         if rd.planner == super::Planner::AdaptiveReordered
                             && leaf.sections > 1
+                            && !rd.memory.options.compact_seen
+                            && rd.memory.options.workspace_bytes == 0
                             && *upper > MAX_SEEN as u64
                         {
                             return Err("dedup");

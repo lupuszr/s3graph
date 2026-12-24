@@ -2,6 +2,9 @@
 mod activity;
 pub use activity::{Activity, ActivityCache, WindowEnd};
 mod backend;
+mod reads;
+pub use crate::memory::MemoryOptions;
+pub use reads::ReadOptions;
 mod batch;
 mod cache;
 mod filter;
@@ -158,6 +161,7 @@ impl Database {
             storage: Medium::Disk(dir),
             io: Default::default(),
             cache: std::sync::Mutex::new(cache::Shared::new(options.cache_bytes)),
+            rdf: reads::Reads::new(Default::default()),
             options,
         })))
     }
@@ -170,6 +174,7 @@ impl Database {
             storage: Medium::S3(client),
             io: Default::default(),
             cache: std::sync::Mutex::new(cache::Shared::new(options.cache_bytes)),
+            rdf: reads::Reads::new(Default::default()),
             options,
         })))
     }

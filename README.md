@@ -97,6 +97,18 @@ if necessary. Use a dedicated S3 prefix with `--bucket` for remote storage.
 target/release/s3graph serve work/http-db --bind 127.0.0.1:7878
 ```
 
+For repeated HTTP queries, try `--rdf-cache-mib 16`. Benchmark `--singleflight`
+separately with concurrent readers before enabling it.
+[Read controls](HTTP.md#sharing-immutable-reads) and the
+[RustFS comparison](evidence/read-ablation/README.md) cover the memory
+cost, request counts and measured effects of each option.
+
+The server and Rust database use exact indexed graph counts, compact
+duplicate keys and up to 32 MiB of shared decoded pages by default.
+The aggregate workspace budget remains opt-in.
+See [memory controls](HTTP.md#reducing-read-memory) and
+[measurements with 1 to 16 clients](evidence/memory-read/README.md).
+
 Open [the dashboard](http://127.0.0.1:7878/) to inspect writes, RDF changes
 by graph, server RAM and CPU, and run SPARQL. **Last commit** shows the
 most recent activity on an idle database. See the [dashboard guide](HTTP.md#dashboard)
@@ -608,7 +620,7 @@ Library callers must manage their own process limits. See the separate
 | Prefetch | Sections up to 64 KiB, at most 16 physical ranges and 16 MiB per batch. |
 | Query budget interval | 32,768 reads, 128 MiB transferred, 512 MiB of page materialization and a 180-second time check at reads. |
 | Results | No default row or answer-byte ceiling. A finite Rust `Policy::max_select_rows` reports an error on the first excess binding. Use SPARQL `LIMIT` for a successful restricted result. |
-| Cross-section deduplication | The general reader allows 250,000 unique matches per pattern across output graphs with multiple candidate sections. A default union merges all its candidates into one output graph. Translated hypergraph scans use an exact pair set with an 8 MiB memory target per scan and temporary disk overflow. Single-candidate scans need no duplicate set. |
+| Cross-section deduplication | The general reader keeps compact keys with a logical target of 32 MiB per pattern, then spills to temporary disk. A default union merges all its candidates into one output graph. Translated hypergraph scans use an exact pair set with an 8 MiB memory target per scan and temporary disk overflow. Single-candidate scans need no duplicate set. Only disabling both compact keys and the shared workspace restores the old 250,000-match guard. |
 
 ## Next tasks
 
@@ -623,14 +635,12 @@ and the latest snapshot. The following tasks are planned.
   partial or duplicate commits. Track latency, throughput, conflicts, RSS,
   physical footprint and S3 object growth. Include a short CI check and
   opt-in 10-minute, 2-hour and 24-hour runs with a 256 MiB client budget.
-- [ ] **Budget cross-section deduplication in bytes.** Extend the translated
-  scan's spill support to the general reader. Replace the reader's
-  fixed `MAX_SEEN` threshold with a configurable memory budget and update
-  the adaptive planner to use it. Spill to temporary disk or use another
-  bounded-memory algorithm when the budget fills. Force that path with
-  more than 250,000 unique matches plus duplicates across sections, verify
-  the exact `COUNT(*)` and record peak RSS. Never silently truncate results.
-  Leave the transaction writer's `MAX_CHANGES` limit unchanged.
+- [x] **Budget cross-section deduplication in bytes.** The
+  [read memory experiment](evidence/memory-read/README.md) covers exact
+  spill, planner eligibility and duplicate-heavy counts. The original
+  250,000-match guard remains active when both compact keys and the
+  shared workspace are disabled. The transaction writer has a separate
+  `MAX_CHANGES` limit.
 
 ## Tests
 

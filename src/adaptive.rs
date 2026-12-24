@@ -206,10 +206,17 @@ impl Step {
         }
         // An unbound right scan across multiple sections must also fit
         // the reader's duplicate suppression budget. Averages cannot prove it.
-        let fits = fits && (sections <= 1 || upper_bound <= MAX_SEEN as u64);
+        let fits = fits
+            && (rd.memory.options.workspace_bytes > 0
+                || rd.memory.options.compact_seen
+                || sections <= 1
+                || upper_bound <= MAX_SEEN as u64);
         let use_hash = fits && (sections == 0 && left_rows > 1 || hash < lateral);
         #[cfg(test)]
         let use_hash = choices::select(step, use_hash);
+        if !rd.diagnostics {
+            return use_hash;
+        }
         let mut metrics = rd.stats.borrow_mut();
         if metrics.joins.len() < 128 {
             metrics.joins.push(JoinDecision {
@@ -278,17 +285,24 @@ impl Step {
         limit: usize,
         out: &Co<Result<Row>>,
     ) -> Result<()> {
+        let mut charge = rd.memory.working();
         let mut batch = Vec::new();
         let mut used = 0;
         for row in input {
             rd.check_cancelled()?;
             let row = row?;
             let bytes = row_bytes(&row);
-            if !batch.is_empty() && used + bytes > limit {
+            if !batch.is_empty() && (used + bytes > limit || !charge.resize(used + bytes)) {
                 let hash = self.choose(rd, step, batch.len(), used <= limit);
                 self.batch(rd, &batch, hash, out).await?;
-                batch.clear();
+                batch = Vec::new();
                 used = 0;
+                charge.resize(0);
+            }
+            if !charge.resize(used + bytes) {
+                self.batch(rd, std::slice::from_ref(&row), false, out)
+                    .await?;
+                continue;
             }
             used += bytes;
             batch.push(row);

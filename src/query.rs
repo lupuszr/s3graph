@@ -16,11 +16,13 @@ use std::{
     rc::Rc,
 };
 
+mod count;
 #[cfg(feature = "lateral")]
 mod graph_join;
 #[cfg(feature = "lateral")]
 mod ids;
 mod index;
+mod seen;
 mod stream;
 #[cfg(feature = "lateral")]
 mod successor;
@@ -175,7 +177,7 @@ impl Reader {
                 if s.matches(&pat, self.policy.full) {
                     let id = match postings.as_ref().map(|p| p.section(first + j)) {
                         Some(Match::Absent) => {
-                            self.stats.borrow_mut().predicate_skips += 1;
+                            self.record(|m| m.predicate_skips += 1);
                             continue;
                         }
                         Some(Match::Local(id)) => Some(id),
@@ -197,7 +199,7 @@ impl Reader {
                     .or_insert(0usize) += 1;
             }
         }
-        let mut seen = HashSet::new();
+        let mut seen = seen::Seen::new(self, &candidates);
         let reuse = self.policy.share_terms && (multiple || self.catalog.segment_count() > 1);
         let mut window = terms::ReuseWindow::default();
         let mut local_ids = local_ids.into_iter();
@@ -206,7 +208,8 @@ impl Reader {
             self.check_cancelled()?;
             let (batch, rest) = remaining.split_at(self.prefetch_batch(remaining)?);
             remaining = rest;
-            for &(i, s) in batch {
+            for (j, &(i, s)) in batch.iter().enumerate() {
+                let part = candidates.len() - rest.len() - batch.len() + j;
                 let dedup =
                     multiple && (counts.is_empty() || counts[&self.catalog.segment_graph(i)] > 1);
                 let predicate_id = local_ids.next().context("missing candidate")?;
@@ -226,12 +229,13 @@ impl Reader {
                 });
                 let cached = if let Some(term) = subject {
                     let range = view.subject_range(term)?;
-                    let mut stats = self.stats.borrow_mut();
-                    if range.is_some() {
-                        stats.subject_hits += 1
-                    } else {
-                        stats.subject_misses += 1
-                    }
+                    self.record(|stats| {
+                        if range.is_some() {
+                            stats.subject_hits += 1
+                        } else {
+                            stats.subject_misses += 1
+                        }
+                    });
                     range
                 } else {
                     None
@@ -252,11 +256,11 @@ impl Reader {
                                     (id as usize) < d.n,
                                     "catalog predicate ID outside dictionary"
                                 );
-                                self.stats.borrow_mut().predicate_id_hits += 1;
+                                self.record(|m| m.predicate_id_hits += 1);
                                 *slot = Some(id);
                                 continue;
                             }
-                            self.stats.borrow_mut().predicate_lookups += 1;
+                            self.record(|m| m.predicate_lookups += 1);
                         }
                         *slot = view.lookup(&d, term.as_bytes())?;
                         if slot.is_none() {
@@ -299,12 +303,14 @@ impl Reader {
                             let data = view.dictionary_block(&d, id as usize)?;
                             let page = d.block(j, id as usize % TERMS / d.frame_terms, &data)?;
                             let v = page.word(id as usize % d.frame_terms)?;
-                            self.stats.borrow_mut().prefix_lookups += d.lookups.replace(0);
+                            self.record(|m| m.prefix_lookups += d.lookups.replace(0));
                             owned += v.len();
                             if share {
                                 let t = self.terms.borrow_mut().resolve(
                                     v,
-                                    &mut self.stats.borrow_mut(),
+                                    self.diagnostics
+                                        .then(|| self.stats.borrow_mut())
+                                        .as_deref_mut(),
                                     &mut window,
                                 )?;
                                 if owned < 2 << 20 {
@@ -320,16 +326,12 @@ impl Reader {
                         };
                         let triple = [term(row[0])?, term(row[1])?, term(row[2])?];
                         if dedup {
-                            self.stats.borrow_mut().dedup_checks += 1;
-                            if !seen.insert((graph_name.clone(), triple.clone())) {
+                            self.record(|m| m.dedup_checks += 1);
+                            if !seen.insert(part, row, &graph_name, &triple)? {
                                 continue;
                             }
-                            ensure!(
-                                seen.len() <= MAX_SEEN,
-                                "cross-section deduplication budget exceeded"
-                            );
                         }
-                        self.stats.borrow_mut().yielded += 1;
+                        self.record(|m| m.yielded += 1);
                         let [subject, predicate, object] = triple;
                         co.yield_(Ok(InternalQuad {
                             subject,
@@ -365,6 +367,21 @@ impl Reader {
         project: fn(&Term) -> T,
     ) -> Result<QueryStream<'a, T>> {
         self.check_cancelled()?;
+        if let Some(lookup) = &self.count_lookup
+            && let Some((graph, name)) = count::target(&q, self.policy.union)
+        {
+            let n = lookup(graph)?;
+            self.memory
+                .counters
+                .counts
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let value = project(&Term::Literal(oxrdf::Literal::from(n)));
+            return Ok(QueryStream::select(
+                vec![name.to_owned()],
+                std::iter::once(Ok(vec![Some(value)])),
+                self.policy.max_select_rows,
+            ));
+        }
         // The native optimizations assume the reader's ordinary graph scope.
         let explicit = q.dataset().is_some();
         let selected = if explicit {
@@ -421,7 +438,8 @@ impl Reader {
                 self.stats.borrow_mut().planning.fallback_reason = Some("adaptive-shape");
             }
             if self.routes.is_some() && self.catalog.graph_count() > 1 {
-                self.stats.borrow_mut().graph_lateral_joins += graph_join::plan(&mut q);
+                let joins = graph_join::plan(&mut q);
+                self.record(|m| m.graph_lateral_joins += joins);
             }
         }
         {
@@ -509,7 +527,9 @@ impl Reader {
                     self.policy.max_select_rows,
                 )
             }
-            QueryResults::Graph(rows) => QueryStream::graph(rows.map(|r| Ok(format!("{} .", r?)))),
+            QueryResults::Graph(rows) => {
+                QueryStream::graph(rows.map(|r| Ok(format!("{} .", r?))), &self.memory)
+            }
         })
     }
 }
@@ -583,7 +603,7 @@ impl Reader {
         g: Option<Option<&Term>>,
         from: Option<Rc<BTreeSet<u32>>>,
     ) -> impl Iterator<Item = Item> + use<'a> {
-        self.stats.borrow_mut().calls += 1;
+        self.record(|m| m.calls += 1);
         let pat = [s, p, o].map(|x| x.map(ToString::to_string));
         let predicate = p.cloned();
         let scope = g.map(|x| x.cloned());

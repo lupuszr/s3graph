@@ -153,6 +153,7 @@ impl Cached {
     }
 }
 struct Cache {
+    charge: Option<crate::memory::Reservation>,
     items: LruCache<Key, Cached>,
     limit: usize,
     bytes: usize,
@@ -190,7 +191,13 @@ impl Cache {
         }
     }
     fn trim(&mut self) {
-        while self.bytes > self.limit || self.items.len() > 65536 {
+        while self.bytes > self.limit
+            || self.items.len() > 65536
+            || self
+                .charge
+                .as_mut()
+                .is_some_and(|r| !r.resize(self.bytes + 128 * self.items.len()))
+        {
             let (_, old) = self.items.pop_lru().expect("a charged cache has entries");
             self.bytes -= old.released()
         }
@@ -216,7 +223,12 @@ struct SubjectRange {
     page: Pin,
     bytes: std::ops::Range<usize>,
 }
+pub(crate) type PrefetchPool =
+    std::sync::OnceLock<Result<rayon::ThreadPool, rayon::ThreadPoolBuildError>>;
+type CountLookup = Box<dyn Fn(&str) -> Result<u64>>;
 pub struct Reader {
+    pub(crate) count_lookup: Option<CountLookup>,
+    pub(crate) memory: std::sync::Arc<crate::memory::Memory>,
     pub(crate) planner: crate::planner::Planner,
     pub catalog: CatalogView,
     // Sparse section-local SPO keys, empty for a plain immutable snapshot.
@@ -230,7 +242,9 @@ pub struct Reader {
     cache: RefCell<Cache>,
     subjects: RefCell<LruCache<SubjectKey, SubjectRange>>,
     roots: RefCell<LruCache<(usize, u64), Rc<Dict>>>,
-    pool: std::cell::OnceCell<Result<rayon::ThreadPool, rayon::ThreadPoolBuildError>>,
+    pool: PrefetchPool,
+    pub(crate) shared_pool: Option<std::sync::Arc<PrefetchPool>>,
+    pub(crate) diagnostics: bool,
     start: Instant,
 }
 #[derive(Clone, Copy)]
@@ -263,6 +277,13 @@ impl Reader {
     ) -> Result<Self> {
         let catalog = catalog.into();
         Ok(Self {
+            count_lookup: None,
+            // Standalone readers have no other snapshot to share decoded pages with.
+            // Database readers install their shared cache in set_memory.
+            memory: std::sync::Arc::new(crate::memory::Memory::new(crate::memory::MemoryOptions {
+                decoded_bytes: 0,
+                ..Default::default()
+            })),
             planner: Default::default(),
             deleted: Default::default(),
             routes: policy
@@ -275,6 +296,7 @@ impl Reader {
             stats: RefCell::default(),
             terms: RefCell::default(),
             cache: RefCell::new(Cache {
+                charge: None,
                 items: LruCache::unbounded(),
                 limit: CACHE,
                 bytes: 0,
@@ -282,9 +304,22 @@ impl Reader {
             subjects: RefCell::new(LruCache::new(NonZeroUsize::new(128).unwrap())),
             roots: RefCell::new(LruCache::new(NonZeroUsize::new(8).unwrap())),
             pool: Default::default(),
+            shared_pool: None,
+            diagnostics: true,
             start: Instant::now(),
         })
     }
+    pub(crate) fn set_memory(&mut self, memory: std::sync::Arc<crate::memory::Memory>) {
+        if memory.options.workspace_bytes > 0 {
+            let cache = self.cache.get_mut();
+            cache.charge = Some(memory.reservation());
+            cache.limit = cache
+                .limit
+                .min((memory.options.workspace_bytes / 32).max(1));
+        }
+        self.memory = memory;
+    }
+
     /// Set a per-reader budget for retained buffers. Shrinking evicts
     /// immediately. Raising the ceiling does not reserve any memory.
     pub fn set_cache_mib(&mut self, mib: usize) -> Result<()> {
@@ -302,6 +337,13 @@ impl Reader {
     #[cfg(feature = "lateral")]
     pub(crate) fn cache_limit(&self) -> usize {
         self.cache.borrow().limit
+    }
+    /// Collect optional execution details without changing planner inputs or budgets.
+    #[inline]
+    pub(crate) fn record(&self, f: impl FnOnce(&mut Metrics)) {
+        if self.diagnostics {
+            f(&mut self.stats.borrow_mut());
+        }
     }
     pub fn metrics(&self) -> Metrics {
         let mut m = self.stats.borrow().clone();
@@ -324,7 +366,9 @@ impl Reader {
         s.bytes += n as u64;
         s.reads += 1;
         s.gets += u64::from(self.source.remote());
-        if let Some(i) = i {
+        if self.diagnostics
+            && let Some(i) = i
+        {
             s.objects.insert(i);
         }
         Ok(())
@@ -338,7 +382,9 @@ impl Reader {
     fn read_segment(&self, i: usize, start: u64, len: u64) -> Result<Bytes> {
         let range = self.catalog.range(i, start, len)?;
         self.account(Some(range.id), len.try_into()?)?;
-        self.stats.borrow_mut().segments.insert(i);
+        self.record(|m| {
+            m.segments.insert(i);
+        });
         Self::fetch(&*self.source, range)
     }
     /// Plan at most BATCH physical reads at a time. Catalog order is
@@ -370,7 +416,7 @@ impl Reader {
                         break;
                     }
                     bytes += extra;
-                    self.stats.borrow_mut().gap_bytes += next.start - job.range.end;
+                    self.record(|m| m.gap_bytes += next.start - job.range.end);
                     let start = (next.start - job.range.start) as usize;
                     job.slices.push((key, start..start + len as usize));
                     job.range.end = next.end;
@@ -392,10 +438,7 @@ impl Reader {
                 Some(job.range.id),
                 (job.range.end - job.range.start) as usize,
             )?;
-            self.stats
-                .borrow_mut()
-                .segments
-                .extend(job.slices.iter().map(|(k, _)| k.0));
+            self.record(|m| m.segments.extend(job.slices.iter().map(|(k, _)| k.0)));
         }
         // RefCell state remains on the caller thread. Workers only touch the store.
         let src = &*self.source;
@@ -405,7 +448,9 @@ impl Reader {
         } else {
             // Membership scans and compaction are sequential. Only allocate
             // prefetch workers when there are multiple physical reads.
-            self.pool
+            self.shared_pool
+                .as_deref()
+                .unwrap_or(&self.pool)
                 .get_or_init(|| rayon::ThreadPoolBuilder::new().num_threads(BATCH).build())
                 .as_ref()
                 .map_err(|e| anyhow::anyhow!("prefetch pool: {e}"))?
@@ -533,7 +578,7 @@ impl View<'_> {
                 bytes: start * 12..end * 12,
             },
         );
-        self.rd.stats.borrow_mut().subject_ranges += 1;
+        self.rd.record(|m| m.subject_ranges += 1);
     }
     pub fn graph(&self) -> &str {
         self.rd
@@ -549,17 +594,42 @@ impl View<'_> {
         let n = p.2 as usize;
         let mut stats = self.rd.stats.borrow_mut();
         stats.decoded += n as u64;
-        if matches!(kind, Kind::Dictionary(_)) {
+        if self.rd.diagnostics && matches!(kind, Kind::Dictionary(_)) {
             stats.dictionary_decoded += n as u64;
         }
         ensure!(stats.decoded <= 512 << 20, "decoded byte budget exceeded");
         let out = match kind {
             Kind::Dictionary(true) => {
                 ensure!(crate::frames::decoded_len(&b)? == n);
-                stats.dictionary_frames += 1;
-                decompress(&b, n)?
+                if self.rd.diagnostics {
+                    stats.dictionary_frames += 1;
+                }
+                self.rd.memory.decoded(
+                    crate::memory::PageKey {
+                        digest: p.3,
+                        decoded: p.2,
+                        codec: 3,
+                        start: 0,
+                        end: p.1,
+                    },
+                    n,
+                    || decompress(&b, n),
+                )?
             }
-            Kind::Index if p.1 != p.2 => Bytes::from(pack::decode(&b, n, self.rd.catalog.codec())?),
+            Kind::Index if p.1 != p.2 => {
+                let codec = self.rd.catalog.codec();
+                self.rd.memory.decoded(
+                    crate::memory::PageKey {
+                        digest: p.3,
+                        decoded: p.2,
+                        codec: codec as u8,
+                        start: 0,
+                        end: p.1,
+                    },
+                    n,
+                    || Ok(Bytes::from(pack::decode(&b, n, codec)?)),
+                )?
+            }
             _ => b,
         };
         ensure!(out.len() == n);
@@ -570,7 +640,7 @@ impl View<'_> {
         let end = a.checked_add(p.1 as usize).context("range overflow")?;
         ensure!(end <= data.len());
         if self.rd.policy.copy {
-            self.rd.stats.borrow_mut().copied += p.1 as u64;
+            self.rd.record(|m| m.copied += p.1 as u64);
             Ok(Bytes::copy_from_slice(&data[a..end]))
         } else {
             Ok(data.slice(a..end))
@@ -590,9 +660,9 @@ impl View<'_> {
             self.rd.cache.borrow_mut().get(k)
         };
         if let Some(b) = cached {
-            self.rd.stats.borrow_mut().hits += 1;
+            self.rd.record(|m| m.hits += 1);
             if self.rd.policy.copy {
-                self.rd.stats.borrow_mut().copied += b.len() as u64;
+                self.rd.record(|m| m.copied += b.len() as u64);
                 return Ok(Bytes::copy_from_slice(&b));
             }
             return Ok(b);
@@ -658,7 +728,7 @@ impl View<'_> {
                     self.rd.cache.borrow_mut().put(k, data);
                 }
             }
-            self.rd.stats.borrow_mut().gap_bytes += (len - used) as u64;
+            self.rd.record(|m| m.gap_bytes += (len - used) as u64);
             self.rd.cache.borrow_mut().put_shared(len, shared);
         }
         Ok(())
@@ -690,13 +760,15 @@ impl View<'_> {
             return Ok(d.clone());
         }
         let p = &self.s.root();
-        let d = Rc::new(Dict::parse(
+        let mut d = Dict::parse(
             &self.page(p, Kind::Directory)?,
             self.graph(),
             self.s.index(2).end()?,
             p.0,
-        )?);
-        self.rd.stats.borrow_mut().roots_parsed += 1;
+        )?;
+        d.diagnostics = self.rd.diagnostics;
+        let d = Rc::new(d);
+        self.rd.record(|m| m.roots_parsed += 1);
         self.rd.roots.borrow_mut().put(k, d.clone());
         Ok(d)
     }
@@ -716,9 +788,9 @@ impl View<'_> {
                 .context("frame key overflow")?;
         let k = (self.i, offset, 0);
         if let Some(data) = self.rd.cache.borrow_mut().get(k) {
-            self.rd.stats.borrow_mut().hits += 1;
+            self.rd.record(|m| m.hits += 1);
             if self.rd.policy.copy {
-                self.rd.stats.borrow_mut().copied += data.len() as u64;
+                self.rd.record(|m| m.copied += data.len() as u64);
                 return Ok(Bytes::copy_from_slice(&data));
             }
             return Ok(data);
@@ -736,14 +808,26 @@ impl View<'_> {
             self.validated_frames.borrow_mut().insert(i);
         }
         let range = crate::frames::range(&stored, count.div_ceil(d.frame_terms), frame)?;
-        let data = &stored[range];
+        let data = &stored[range.clone()];
         let n = crate::frames::decoded_len(data)?;
         let mut stats = self.rd.stats.borrow_mut();
-        stats.dictionary_frames += 1;
+        if self.rd.diagnostics {
+            stats.dictionary_frames += 1;
+            stats.dictionary_decoded += n as u64;
+        }
         stats.decoded += n as u64;
-        stats.dictionary_decoded += n as u64;
         ensure!(stats.decoded <= 512 << 20, "decoded byte budget exceeded");
-        let data = decompress(data, n)?;
+        let data = self.rd.memory.decoded(
+            crate::memory::PageKey {
+                digest: p.3,
+                decoded: n.try_into()?,
+                codec: 4,
+                start: range.start.try_into()?,
+                end: range.end.try_into()?,
+            },
+            n,
+            || decompress(data, n),
+        )?;
         self.rd.cache.borrow_mut().put(k, data.clone());
         Ok(data)
     }
@@ -770,7 +854,7 @@ impl View<'_> {
             .block(i, lo, &data)?
             .find(key)?
             .map(|j| (start + j) as u32);
-        self.rd.stats.borrow_mut().prefix_lookups += d.lookups.replace(0);
+        self.rd.record(|m| m.prefix_lookups += d.lookups.replace(0));
         Ok(id)
     }
 }

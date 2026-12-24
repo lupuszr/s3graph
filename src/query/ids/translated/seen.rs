@@ -12,6 +12,7 @@ const BATCH: usize = 32_768;
 pub(super) struct Seen {
     memory: HashSet<u64>,
     disk: Option<Spill>,
+    charge: Option<crate::memory::Reservation>,
 }
 
 struct Spill {
@@ -25,20 +26,34 @@ impl Seen {
         let key = u64::from(s.get()) << 32 | u64::from(o.get());
         if self.disk.is_none() {
             // Allow for table slack and control bytes before growing again.
-            if self.memory.len() < self.memory.capacity()
-                || (self.memory.len() + 1) * 3 * size_of::<u64>() <= MEMORY
+            let next = (self.memory.len() + 1) * 3 * size_of::<u64>();
+            let fits = self.memory.len() < self.memory.capacity() || next <= MEMORY;
+            if fits
+                && (rd.memory.options.workspace_bytes == 0
+                    || self
+                        .charge
+                        .get_or_insert_with(|| rd.memory.working())
+                        .resize(next))
             {
                 return Ok(self.memory.insert(key));
             }
-            self.spill()?;
-            rd.stats.borrow_mut().planning.translation_spills += 1;
+            self.spill(rd)?;
+            rd.record(|m| m.planning.translation_spills += 1);
         }
-        self.disk.as_mut().unwrap().insert(key)
+        let fresh = self.disk.as_mut().unwrap().insert(key)?;
+        if fresh {
+            rd.memory.spilled_row();
+        }
+        Ok(fresh)
     }
 
-    fn spill(&mut self) -> Result<()> {
+    fn spill(&mut self, rd: &Reader) -> Result<()> {
         let db = Database::builder()
-            .set_cache_size(MEMORY)
+            .set_cache_size(if rd.memory.options.workspace_bytes > 0 {
+                512 << 10
+            } else {
+                MEMORY
+            })
             .create_file(tempfile::tempfile()?)?;
         let mut disk = Spill {
             active: None,
@@ -47,7 +62,10 @@ impl Seen {
         };
         for key in std::mem::take(&mut self.memory) {
             disk.insert(key)?;
+            rd.memory.spilled_row();
         }
+        self.charge = None;
+        rd.memory.spill();
         self.disk = Some(disk);
         Ok(())
     }
@@ -91,7 +109,7 @@ mod tests {
         let b = Id::new(u32::MAX).unwrap();
         assert!(seen.insert(a, b, rd)?);
         assert!(!seen.insert(a, b, rd)?);
-        seen.spill()?;
+        seen.spill(rd)?;
         assert!(!seen.insert(a, b, rd)?);
         assert!(seen.insert(b, a, rd)?);
         for i in 2..=BATCH as u32 {

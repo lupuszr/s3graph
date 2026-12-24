@@ -822,3 +822,79 @@ fn grouped_http_mixed_requests_keep_individual_status_and_keys() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn shared_reads_keep_rows_and_fresh_snapshots() -> Result<()> {
+    let server = Server::start(&[
+        "--rdf-cache-mib",
+        "1",
+        "--singleflight",
+        "--shared-prefetch-pool",
+        "--no-read-diagnostics",
+    ])?;
+    server
+        .update("INSERT DATA { <urn:s> <urn:p> 1,2 }")
+        .send()?
+        .error_for_status()?;
+    let q = "SELECT * WHERE { ?s ?p ?o } ORDER BY ?o";
+    let first = server.json(q)?;
+    assert_eq!(first["results"]["bindings"].as_array().unwrap().len(), 2);
+    let reads = server.metric("rdf_reads_total")?;
+    assert_eq!(server.json(q)?, first);
+    server.await_idle()?;
+    assert_eq!(server.metric("rdf_reads_total")?, reads);
+    assert!(server.metric("rdf_cache_hits_total")? > 0);
+    assert!(server.metric("rdf_cache_bytes")? <= 1 << 20);
+    assert_eq!(server.metric("result_rows_total")?, 4);
+    server
+        .update("DELETE DATA { <urn:s> <urn:p> 2 }")
+        .send()?
+        .error_for_status()?;
+    assert_eq!(
+        server.json(q)?["results"]["bindings"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    server.await_idle()?;
+    assert_eq!(server.metric("result_rows_total")?, 5);
+    Ok(())
+}
+
+#[test]
+fn read_memory_defaults_and_explicit_opt_out() -> Result<()> {
+    for (args, enabled) in [
+        (&[][..], true),
+        (
+            &[
+                "--indexed-counts=false",
+                "--compact-seen=false",
+                "--decoded-cache-mib",
+                "0",
+            ][..],
+            false,
+        ),
+    ] {
+        let server = Server::start(args)?;
+        server
+            .update("INSERT DATA { <urn:s> <urn:p> 1,2 }")
+            .send()?
+            .error_for_status()?;
+        let count = server.json("SELECT (COUNT(*) AS ?n) WHERE { ?s ?p ?o }")?;
+        assert_eq!(count["results"]["bindings"][0]["n"]["value"], "2");
+        assert_eq!(server.metric("indexed_counts_total")?, u64::from(enabled));
+        for _ in 0..2 {
+            assert_eq!(
+                server.json("SELECT * WHERE { ?s ?p ?o }")?["results"]["bindings"]
+                    .as_array()
+                    .unwrap()
+                    .len(),
+                2
+            );
+        }
+        assert_eq!(server.metric("decoded_hits_total")? > 0, enabled);
+        assert_eq!(server.metric("workspace_peak_bytes")?, 0);
+    }
+    Ok(())
+}

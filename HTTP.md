@@ -248,6 +248,134 @@ publication. `s3graph_update_retries_total` counts individual requests
 re-evaluated, so one lost race can increment it by the group size.
 [Benchmark and reproduction](GROUP_COMMIT.md).
 
+## Sharing immutable reads
+
+The four controls below are independent and opt-in. The metadata cache,
+per-reader decoded page cache and existing query limits keep their defaults.
+
+```sh
+target/release/s3graph serve work/http-db --rdf-cache-mib 16 \
+    --singleflight --shared-prefetch-pool --no-read-diagnostics
+```
+
+Use the same configuration in Rust before sharing the database handle.
+
+```rust
+use s3graph::tx::{Database, ReadOptions};
+
+let db = Database::local("work/http-db")?.with_read_options(ReadOptions {
+    rdf_cache_bytes: 16 << 20,
+    singleflight: true,
+    shared_pool: true,
+    skip_diagnostics: true,
+})?;
+```
+
+The RDF LRU stores entire raw range responses after range coalescing.
+A key includes the immutable object identifier, byte offset, length and
+expected total size. It is scoped to one database handle and its clones.
+Each entry charges the payload length, key and Bytes handle plus a 64-byte
+allowance. Oversized responses bypass retention. Eviction frees the cache
+reference. Active readers can still hold shared slices. Allocator slack,
+in-flight data, query workspaces, decoded pages and thread stacks are outside
+this budget. Identical ranges share the same Bytes allocation. Overlapping
+ranges with different boundaries are separate entries. Page verification
+and any decompression still run inside each reader.
+
+With singleflight, readers requesting the same range during an outstanding
+fetch wait for its result. Other ranges proceed independently. A failed or
+short fetch is never retained and a later request can retry. A cancelled
+waiter can remain blocked until the synchronous read completes. HEAD,
+leases, retention checks, membership publication and GC stay outside this
+cache. Every snapshot resolves its own graph visibility and deletion masks.
+Cached bytes can survive a commit but cannot restore access to retired versions.
+
+The shared pool initializes on the first parallel RDF prefetch (at most
+16 workers per database). Sequential reads and single-job prefetches bypass it.
+The reduced diagnostics path skips detailed scan, join and cache counters
+through a runtime switch. It keeps the planner's execution state, query
+budgets, cancellation checks and physical database I/O counters. HTTP row
+counts are published when the response producer finishes, including on error.
+
+`Reader::metrics()` counts ranges requested from its store, including shared
+hits. Use `Database::io()` or `/metrics` for physical reads. The
+`s3graph_rdf_reads_total` and `s3graph_rdf_read_bytes_total` counters include
+verification reads of RDF objects. The `s3graph_rdf_cache_hits_total` and
+`s3graph_rdf_coalesced_total` counters distinguish retained hits from readers
+joining in-flight requests. The gauges `s3graph_rdf_cache_bytes` and
+`s3graph_shared_prefetch_ready` show occupancy and pool initialization.
+`s3graph_storage_read_bytes_total` includes metadata payloads and
+`s3graph_storage_put_bytes_total` counts submitted PUT bodies.
+
+## Reducing read memory
+
+The server and Rust database enable indexed counts, compact keys and a
+32 MiB shared decoded cache by default. The global workspace is opt-in.
+To reproduce the previous behavior use `--indexed-counts=false
+--compact-seen=false --decoded-cache-mib 0`. A standalone reader keeps
+its own local cache and has no database with which to share decoded pages.
+
+These four independent server options also have a Rust API. Configure the
+database before opening snapshots or cloning the handle. The settings do
+not change the object format, HEAD checks, pins or the write path.
+
+```rust
+use s3graph::tx::{Database, MemoryOptions};
+
+let db = Database::local("work/http-db")?.with_memory_options(MemoryOptions {
+    indexed_counts: true,
+    compact_seen: true,
+    decoded_bytes: 32 << 20,
+    workspace_bytes: 128 << 20,
+})?;
+```
+
+* `--indexed-counts` uses a verified activity record from the pinned B+ tree.
+  It accepts a single ungrouped `SELECT (COUNT(*) AS ?n)` over three
+  different variables in the default graph or one fixed named graph.
+  A missing named graph has count zero. A union default graph, dataset
+  clauses, joins, filters, repeated variables, DISTINCT, COUNT(?s), grouping,
+  unindexed versions and transaction-local reads use ordinary evaluation.
+  The shortcut bypasses RDF scans. Catalog selection and lease I/O still run.
+* `--compact-seen` stores a 64-bit probe and a 16-byte location containing
+  a section ordinal and three local IDs. Equal hashes trigger exact graph
+  and RDF term comparison against the original dictionary. A collision
+  advances the probe. A union default graph intentionally ignores graph ID.
+  Without a shared workspace the compact set spills at a logical 32 MiB
+  per pattern. With a workspace, reservation pressure triggers the spill.
+* `--decoded-cache-mib N` retains verified, unpacked index pages and
+  decompressed dictionary frames in a shared LRU. Keys include the
+  verified digest, decoder, output length and frame bounds. Concurrent
+  readers share one decode while an entry is resident. Borrowed byte
+  handles survive eviction. Deletion masks are applied by each reader.
+  This cache is separate from the raw range cache. A hit still needs
+  verified input bytes and counts toward the reader's materialization limit.
+* `--workspace-mib N` shares logical reservations across simultaneous
+  readers of this database. This covers retained local page buffers,
+  shared decoded entries including outstanding handles, general and
+  translated duplicate sets, graph output keys and adaptive join batches.
+  Local page caches target at most 1/32 of the workspace apiece. Growing
+  sets and batches can reserve while total usage fits in half the workspace,
+  leaving room for page reads. Under pressure caches evict or bypass,
+  batches flush or probe directly, and sets use anonymous temporary redb
+  files. The general scan keeps its in-memory prefix and checks both tiers.
+  Cancellation, errors and completion release the query's reservations.
+  A full temporary volume can fail the query. No results are silently cut.
+
+Use `/metrics` to inspect `s3graph_indexed_counts_total`,
+`s3graph_decoded_hits_total`, `s3graph_workspace_spills_total`,
+`s3graph_workspace_spill_rows_total`, `s3graph_workspace_bytes` and
+`s3graph_workspace_peak_bytes`. The Rust method `Database::memory_metrics()`
+returns the same six values in that order. A spill row is one new key
+written to a temporary set, including transferred keys.
+
+Reservations estimate retained allocations and can conservatively charge
+the same bytes through local and shared caches. **RSS can exceed this
+budget.** Raw and metadata caches, transient page views, term translation,
+other evaluator state, HTTP buffers, scratch database caches and transactions,
+thread stacks, allocator retention and the storage process consume additional
+memory. See the [RustFS measurements](evidence/memory-read/README.md).
+
 ## Streaming and cancellation
 
 Supply a unique `X-Query-Id` to cancel even before response headers arrive.
@@ -282,6 +410,14 @@ late error aborts the body. Discard incomplete responses even after HTTP 200.
 | `--query-timeout-ms` | 30000 | Query preparation and production, including waits for queue capacity. Zero disables |
 | `--upload-timeout-secs` | 90 | Receiving a request body before execution |
 | `--max-request-bytes` | 0 | POST body or decoded GET query. Zero disables the HTTP byte limit |
+| `--rdf-cache-mib` | 0 | Shared raw RDF range LRU budget in MiB |
+| `--singleflight` | off | Join simultaneous identical RDF range requests |
+| `--shared-prefetch-pool` | off | Reuse one lazy Rayon pool across readers |
+| `--no-read-diagnostics` | off | Skip detailed counters and batch HTTP row metrics |
+| `--indexed-counts` | on | Use pinned cardinality for eligible graph counts |
+| `--compact-seen` | on | Exact section-local references for duplicate suppression |
+| `--decoded-cache-mib` | 32 | Shared decoded RDF cache target in MiB |
+| `--workspace-mib` | 0 | Shared logical reservations in MiB, zero keeps local limits |
 | `--group-commit` | 8 | Maximum ready writes per publication. 1 serializes writes. 0 enables independent writers. |
 | `--insert-filter-mib` | omitted | Use the [persistent membership tree](TRANSACTIONS.md#checking-individual-triples) where indexed. Explicit zero selects segment-only reuse. A positive MiB budget selects the legacy one-graph filter and serializes update application under its cache lock. |
 | `--max-update-retries` | 16 | Extra evaluations after confirmed publication conflicts. Zero disables full reevaluation |

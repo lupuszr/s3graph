@@ -504,6 +504,15 @@ impl Record {
     }
 }
 
+pub(super) fn cardinality(db: &Backend, root: Page, name: &str) -> Result<u64> {
+    let mut cache = Cache::reader(db);
+    match cache.find(db, Kind::Activity, Some(root), graph_key(name))? {
+        Some(b) => Ok(Record::read(&b)?.quads),
+        None if name.is_empty() => anyhow::bail!("missing default activity record"),
+        None => Ok(0),
+    }
+}
+
 pub(super) type Records = BTreeMap<String, Record>;
 pub(super) fn records(db: &Backend, cache: &mut Cache, root: Page) -> Result<Records> {
     let mut out = Records::new();

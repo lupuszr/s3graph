@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--teal:var(--chart-2,#0d9488);--violet:var(--chart-4,#8256cf);--rose:var(--chart-1,#e75168)}
+*{box-sizing:border-box}body{font-family:var(--font-sans,system-ui);font-variant-numeric:tabular-nums;margin:0;color:var(--foreground,#20202a)}
+header,nav,.legend,.bar,.intro,.summary{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+header,.intro,.summary{justify-content:space-between}h2{font-size:17px;letter-spacing:-.02em;margin:0}
+button{font:inherit;font-size:12px;cursor:pointer;background:transparent;color:var(--muted-foreground,#72717f);padding:6px 9px;border:1px solid var(--border,#dadbe3);border-radius:var(--radius,7px)}
+button[aria-pressed=true]{background:var(--secondary,#ebeef5);color:var(--foreground,#242435);border-color:var(--muted-foreground,#777682);font-weight:600}
+nav{gap:5px}#tabs{margin:0 0 14px}p{font-size:12px;line-height:1.5;color:var(--muted-foreground,#737380);margin:6px 0 11px}.legend{font-size:12px;margin:13px 0 8px;gap:8px 18px}.legend b{display:flex;align-items:center;gap:6px;font-weight:550}i{display:inline-block;background:var(--c);width:9px;height:9px;border-radius:3px}
+svg{width:100%;height:183px;display:block;overflow:visible}svg text{font-size:11px;fill:var(--muted-foreground,#777684)}
+.tablewrap{overflow-x:auto}table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:438px;font-size:13px;text-align:left}
+th,td{padding:8px 8px;border-bottom:1px solid var(--border,#dddde6);font-weight:480;vertical-align:middle}thead th{font-size:12px;color:var(--muted-foreground,#737380);font-weight:560}
+th:first-child,td:first-child{padding-left:0;width:22%}td:last-child{padding-right:0}td b{font-weight:680}
+.bar{justify-content:space-between;gap:2px}.check{font-size:10px;color:var(--c)}
+.track{height:5px;background:var(--secondary,#eeeef3);border-radius:6px;margin:5px 0 0;overflow:hidden}
+.track i{display:block;height:100%;min-width:1.5px}small{font-size:11px;display:block;color:var(--muted-foreground,#737380);font-weight:420;margin-top:2px}
+tfoot td{border-top:2px solid var(--border,#dddde6);font-weight:650}.summary{font-size:12px;padding:10px 0 3px;line-height:1.5}.summary strong{font-weight:650}.muted{color:var(--muted-foreground,#737380)}.overview td:first-child,.overview th:first-child{width:30%}.overview td{padding-block:7px}.compact td{padding-block:5px}.compact td:first-child small{display:inline;margin-left:6px;font-size:10px}
+@media(max-width:500px){.legend{gap:5px 10px;font-size:11px}nav button{padding:5px 7px}table{min-width:365px;font-size:12px}th,td{padding:6px 4px}thead th{font-size:10px}small{font-size:10px}}
+.costs td,.costs th{padding-block:6px}.costs td:first-child,.costs th:first-child{width:26%}
+.costs .label td{font-size:13px;font-weight:630;padding:12px 0 6px;border-top:1px solid var(--border,#ddd)}
+.costs .label span{font-size:11px;font-weight:450}.costs .track{height:4px}.costs small{font-size:10px}
+#legend label{display:flex;align-items:center;gap:4px;cursor:pointer}input{accent-color:var(--teal)}.costs .muted{color:var(--muted-foreground,#737380)}
+@media(max-width:500px){.costs{min-width:376px}.costs td:first-child,.costs th:first-child{width:24%}}
+</style>
+</head>
+<body>
+<nav id="tabs"></nav>
+<header><h2 id="title"></h2><nav id="metrics"></nav></header>
+<p id="note"></p>
+<div class="legend" id="legend"></div>
+<div id="plot"></div>
+<div class="tablewrap"><table id="grid"></table></div>
+<div id="stats" class="summary"></div>
+<p id="foot"></p>
+<script>
+const data=__RESULTS__;
+const engines=['rustfs','oxigraph','blazegraph'], names=['s3graph + RustFS','Oxigraph','Blazegraph'], colors=['var(--teal)','var(--violet)','var(--destructive,#dc3157)'];
+const types={...(data.disk?{resources:'Resursi'}:{}),...(data.ranges?{simulation:'GET keš'}:{}),overview:'Pregled',writes:'DKG upis',counter:'UPDATE',scale:'5 paketa',agents:'DKG čitanje',lubm1:'LUBM 1',lubm10:'LUBM 10'};
+const writeMetrics={tx_s:'tx/s',p50_ms:'P50 · ms',p95_ms:'P95 · ms',p99_ms:'P99 · ms',rss:'RSS · MiB',cpu:'CPU · s'};
+const scaleMetrics={ms:'INSERT',rss:'RSS · MiB',full0:'Svi · prvi',full1:'Svi · drugi',name1:'Ime',group1:'GROUP BY'};
+const scaleKeys={base:'804 · 1 graf',single:'80.400 · 1 graf',split:'80.400 · 100 grafova',replicas:'804 × 100 grafova',large:'80.400 · dugi literali'};
+const readMetrics={warm:'Ponovljeno',first:'Prvi prolaz'};
+const titles={scale:'DKG · pojedinačni paketi',writes:'136 zahteva · isti graf',counter:'136 izmena istog brojača',agents:'203.882 quada · HTTP',lubm1:'14 upita · 1 univerzitet',lubm10:'14 upita · 10 univerziteta'};
+const subtitles={scale:'3 ponavljanja · medijana u ms, osim za memoriju · ime i GROUP BY iz drugog prolaza',writes:'133 INSERT DATA i 3 DELETE DATA · 310,45 MB · medijana 3 ponavljanja',counter:'DELETE / INSERT WHERE · 136 zavisnih izmena · medijana 3 ponavljanja',agents:'Cela JSON poruka do klijenta · vreme u ms',lubm1:'173.606 trojki · vreme do poslednjeg bajta odgovora u ms',lubm10:'2.160.529 trojki · vreme do poslednjeg bajta odgovora u ms'};
+const qnames={full:'Sve trojke',count:'COUNT(*)',by_predicate:'Po predikatu',type:'rdf:type',total:'Ceo prolaz'};
+const get=id=>document.getElementById(id), fmt=(x,d=1)=>x.toLocaleString('sr-Latn-RS',{minimumFractionDigits:d,maximumFractionDigits:d});
+let tab=data.disk?'resources':'overview',metric='warm',clients='8';
+function controls(id,buttons,active,click){
+ const nav=get(id); nav.replaceChildren();
+ for(const [key,label] of Object.entries(buttons)){
+  const b=document.createElement('button'); b.textContent=label;
+  b.setAttribute('aria-pressed',active===key); b.onclick=()=>click(key); nav.append(b);
+ }
+}
+function lineChart(rows) {
+ const width=Math.max(300,get('plot').clientWidth), left=49, right=width-16, bottom=157;
+ const x=i=>left+(right-left)*i/3, max=Math.max(...rows.flatMap(r=>r.values));
+ const base=10**Math.floor(Math.log10(max/4)), step=Math.ceil(max/4/base)*base;
+ const y=v=>bottom-v/(4*step)*145;
+ let svg='<svg role="img" aria-label="Vrednosti za jedan, dva, četiri i osam klijenata">';
+ for(let j=0;j<=4;j++){
+  const py=y(j*step); svg+='<path stroke="var(--border,#dcdce4)" d="M'+left+' '+py+' H'+right+'"/><text x="'+(left-8)+'" y="'+(py+4)+'" text-anchor="end">'+fmt(step*j,step<1?2:0)+'</text>';
+ }
+ rows.forEach((r,i)=>svg+='<text text-anchor="middle" x="'+x(i)+'" y="176">'+r.key+'</text>');
+ names.forEach((name,i)=>{
+  svg+='<polyline stroke="'+colors[i]+'" stroke-width="2.4" stroke-linejoin="round" fill="none" points="'+rows.map((r,j)=>x(j)+','+y(r.values[i])).join(' ')+'"/>';
+  rows.forEach((r,j)=>svg+='<circle cx="'+x(j)+'" cy="'+y(r.values[i])+'" r="3.8" fill="'+colors[i]+'"><title>'+name+' · '+r.key+' · '+fmt(r.values[i],2)+'</title></circle>');
+ }); return svg+'</svg>';
+}
+function overview(){
+ controls('metrics',{'1':'1 klijent','2':'2','4':'4','8':'8'},clients,key=>{clients=key;paint()});
+ get('title').textContent='DKG i LUBM · tri baze';
+ get('note').textContent='Broj klijenata važi za prva četiri reda. Za pakete i čitanja koristimo jednog klijenta.';
+ get('legend').innerHTML='';
+ get('plot').innerHTML='';
+ get('grid').className='overview';
+ const cols=names.map((n,i)=>'<th style="--c:'+colors[i]+'"><i></i> '+n+'</th>').join('');
+ let html='<thead><tr><th>Test</th>'+cols+'</tr></thead><tbody>';
+ function row(title,description,getValue,up=false){
+  const values=engines.map(getValue), max=Math.max(...values), best=up?max:Math.min(...values);
+  html+='<tr><td>'+title+'<small>'+description+(up?' ↑':' ↓')+'</small></td>';
+  values.forEach((v,i)=>{
+   const win=v===best;
+   html+='<td style="--c:'+colors[i]+'"><div class="bar"><span style="font-weight:'+(win?690:480)+'">'+fmt(v,up||v<10?2:1)+'</span>'+(win?'<span class="check">◆</span>':'')+'</div><div class="track"><i style="width:'+100*v/max+'%"></i></div></td>';
+  });html+='</tr>';
+ }
+ row('DKG upis','136 zahteva · tx/s',e=>data.writes[e][clients].tx_s,true);
+ row('DKG upis · P95','ms',e=>data.writes[e][clients].p95_ms);
+ row('DKG upis · RSS','MiB sa skladištem',e=>data.writes[e][clients].rss);
+ row('Brojač¹','136 izmena · tx/s',e=>data.counter[e][clients].tx_s,true);
+ for(const [key,label] of Object.entries(scaleKeys)){
+  row(label,'INSERT · '+fmt(data.scale.rustfs[key].bytes/1e6,2)+' MB · ms',e=>data.scale[e][key].ms);
+ }
+ for(const [key,label] of [['agents','DKG · 4 upita'],['lubm1','LUBM 1 · 14 upita'],['lubm10','LUBM 10 · 14 upita']]){
+  row(label,'Ponovljeno · ms',e=>data[key][e].warm.total.ms);
+ }
+ get('grid').innerHTML=html+'</tbody>';
+ get('stats').innerHTML='<span>◆ Najbolja vrednost u redu</span><span class="muted">↑ Više je bolje · ↓ Manje je bolje</span>';
+ get('foot').textContent='Medijane tri merenja. Svaki red ima svoju skalu. RustFS je na istom računaru preko HTTPS-a. RSS uključuje zbir zasebnih vrhova za s3graph i RustFS. ¹ Samo za brojač Oxigraph koristi serijalizaciju izmena u adapteru. Detalji su u kartici UPDATE. '+(data.lubm10.rustfs.load.count_error?'Svih 14 LUBM upita je prošlo. Dodatni COUNT(*) na većem skupu nije prošao na s3graphu.':'');
+}
+function rangeChart(){
+ const keys=['agents','lubm1','lubm10'], ranges=data.ranges;
+ get('title').textContent='S3 GET · simulacija deljenog keša';
+ controls('metrics',{first:'Prvi prolaz',warm:'Ponovljeno'},pass,k=>{pass=k;paint()});
+ get('note').textContent='Isti redosled zahteva kao u snimljenom prolazu. Keš čuva bajtove nepromenljivih RDF objekata između upita. HEAD i ostali zahtevi ostaju.';
+ get('legend').replaceChildren();
+ get('plot').replaceChildren();
+ get('grid').className='costs';
+ let html='<thead><tr><th>Budžet</th><th>DKG · 4 upita</th><th>LUBM 1 · 14</th><th>LUBM 10 · 14</th></tr></thead><tbody>';
+ const i=pass==='first'?0:1;
+ for(const mib of Object.keys(ranges.agents)){
+  html+='<tr><td>'+(mib==='0'?'Izmereno':mib+' MiB')+'</td>';
+  for(const key of keys){
+   const rec=ranges[key][mib][i], v=rec.missed;
+   html+='<td><strong>'+fmt(v,0)+'</strong><div class="track"><i style="--c:var(--teal);width:'+100*v/rec.total+'%"></i></div><small>'+fmt(rec.bytes/1048576,2)+' MiB RDF</small></td>';
+  }
+  html+='</tr>';
+ }
+ get('grid').innerHTML=html+'</tbody>';
+ get('stats').innerHTML='<span>Manje GET-ova je bolje</span><span>Svaki skup ima zasebnu skalu</span>';
+ get('foot').textContent='Prvi red je izmeren. Ostali su procena pomoću LRU keša za potpuno isti objekat, početak i dužinu opsega. Uračunali smo još 128 B po stavci. Izostavljeni su zahtevi za sadržaj koji bi već bio u kešu. CPU, RSS i ubrzanje ove promene još nisu izmereni.';
+}
+let section='read', pass='warm', host=true, batchCost='rss', ioKind='read';
+const suiteNames={agents:'DKG · 203.882 quada',lubm1:'LUBM 1 · 173.606 trojki',lubm10:'LUBM 10 · 2.160.529 trojki',agents8:'DKG · 136 zahteva',counter:'UPDATE · isti brojač'};
+const sets=['agents','lubm1','lubm10'];
+function resources(){
+ const disk=data.disk;
+ get('title').textContent='Potrošnja resursa';
+ controls('metrics',{read:'SELECT',write:'Upisi',batches:'Paketi',disk:'Disk',io:'Disk I/O'},section,k=>{section=k;paint()});
+ get('legend').innerHTML='<nav id="phase"></nav><label><input type="checkbox" id="inc" '+(host?'checked':'')+'> Uključi RustFS</label>';
+ const inc=get('inc');
+ inc.onchange=()=>{host=inc.checked;paint()};
+ get('legend').style.justifyContent='space-between';
+ const changePass=k=>{pass=k;paint()};
+ const options={first:'Prvi prolaz',warm:'Ponovljeno'};
+ const isRead=section==='read';
+ if(isRead)controls('phase',options,pass,changePass);
+ if(section==='write')controls('phase',{'1':'1 klijent','2':'2','4':'4','8':'8'},clients,k=>{clients=k;paint()});
+ if(section==='batches')controls('phase',{rss:'RSS · MiB',cpu:'CPU · ms',host:'Disk · MiB'},batchCost,k=>{batchCost=k;paint()});
+ if(section==='io'){
+  controls('phase',{read:'Čitano · MiB',written:'Pisano · MiB'},ioKind,k=>{ioKind=k;paint()});
+  inc.parentNode.remove();
+ }
+ if(section==='disk')get('phase').textContent='Zauzeti blokovi · MiB';
+ const detail={
+   read:'Celokupan prolaz po skupu. Vreme uključuje prenos odgovora preko HTTP-a.',
+   write:'Vrednosti za svih 136 zahteva. Disk je dodatno izmeren sa 8 klijenata.',
+   batches:'Jedna INSERT DATA transakcija po paketu u praznu bazu.',
+   disk:'Isti sadržaj po bazi. Posebna proba posle otvaranja pokazuje uticaj dnevnika upisa.',
+   io:'Bajtovi koje je macOS pripisao procesima. Nula može da znači da je čitanje opslužio sistemski keš.'
+ };
+ get('note').textContent=detail[section];
+ get('plot').innerHTML='';
+ get('grid').className='costs';
+ const header=[host||section==='io'?'s3graph + RustFS':'s3graph','Oxigraph','Blazegraph'];
+ const cols=header.map((name,i)=>'<th style="--c:'+colors[i]+'"><i></i> '+name+'</th>').join('');
+ let out='<thead><tr><th>'+(section==='disk'||section==='batches'?'Podaci':'Metrika')+'</th>'+cols+'</tr></thead><tbody>';
+ const group=(title,desc)=>{out+='<tr class="label"><td colspan="4"><div class="bar">'+title+'<span class="muted">'+desc+'</span></div></td></tr>'};
+ const number=(x,d)=>x===0?'0':x<.01?fmt(x,4):x<.1?fmt(x,3):fmt(x,d);
+ function line(label,fn,digits=1,parts=null){
+  const vs=engines.map(fn), hi=Math.max(...vs),lo=Math.min(...vs);
+  out+='<tr><td>'+label+'</td>';
+  vs.forEach((v,i)=>{
+   const win=v===lo&&lo!==hi;
+   const sub=parts&&host&&!i?'<small>'+parts+'</small>':'';
+   out+='<td style="--c:'+colors[i]+'"><div class="bar"><span style="font-weight:'+(win?690:480)+'">'+number(v,digits)+'</span>'+(win?'<span class="check">◆</span>':'')+'</div><div class="track">'+(v?'<i style="width:'+100*v/hi+'%"></i>':'')+'</div>'+sub+'</td>';
+  });
+  out+='</tr>';
+ }
+ const bytes=(k,e,after=false)=>{
+  const scope=host?'host':'db';
+  return after?disk[k][e]['after_'+scope]??disk[k][e][scope]:disk[k][e][scope];
+ };
+ const cost=(x,e,k)=>e==='rustfs'&&!host?(k==='rss'?x.processes.s3graph:x.process_cpu.s3graph):x[k];
+ const split=(x,d)=>number(x.s3graph,d)+' / '+number(x.rustfs,d);
+ let note='';
+ if(isRead||section==='write'){
+  for(const k of isRead?sets:['agents8','counter']){
+   const point=e=>isRead?data[k][e][pass].total:data[k==='agents8'?'writes':'counter'][e][clients];
+   group(suiteNames[k],isRead?(k==='agents'?'4 upita':'14 upita')+' · '+fmt(point('rustfs').gets,0)+' S3 GET':fmt(point('rustfs').io.s3_gets,0)+' S3 GET');
+   line('RAM · MiB',e=>cost(point(e),e,'rss'),1,split(point('rustfs').processes,1));
+   line('CPU · s',e=>cost(point(e),e,'cpu'),3,split(point('rustfs').process_cpu,3));
+   if(isRead||clients==='8')line('Disk · MiB',e=>bytes(k,e,isRead));
+   line(isRead?'Vreme · ms':'Vreme · s',e=>isRead?point(e).ms:point(e).seconds,isRead?1:3);
+  }
+  note=(isRead?(pass==='warm'?'Medijana tri ponovljena prolaza. ':'Jedan prolaz posle ponovnog otvaranja. '):'Medijana tri probe. Za brojač je Oxigraph koristio zaključavanje u adapteru. ')+
+   'RAM je vršni RSS, CPU je procesorsko vreme. '+(host?'Ispod zbira su zasebne vrednosti za s3graph / RustFS. Medijane se računaju odvojeno, a vrhovi mogu nastupiti u različito vreme. ':'Prikazan je samo proces s3grapha, uz prostor koji pripada bazi u RustFS-u. ')+
+   (isRead?'Disk je iz zasebne probe posle ponovnog otvaranja baze i jednog prolaza.':'Disk je iz posebnog učitavanja, odmah po zatvaranju baze, sa dnevnikom upisa.');
+ }else if(section==='batches'){
+  for(const k of Object.keys(scaleKeys)){
+   line(scaleKeys[k],e=>batchCost==='host'?bytes(k,e):cost(data.scale[e][k],e,batchCost)*(batchCost==='cpu'?1000:1),2);
+  }
+  note='Tri ponavljanja za CPU i memoriju. Disk je iz jedne zasebne probe po paketu.';
+ }else if(section==='disk'){
+  group('Po zatvaranju posle upisa','MiB');
+  for(const k of [...sets,'agents8','counter'])line(suiteNames[k],e=>bytes(k,e),2);
+  if(disk.agents.rustfs.after_host){
+   group('Nakon ponovnog otvaranja i čitanja','MiB');
+   for(const k of [...sets,'agents8'])line(suiteNames[k],e=>bytes(k,e,true),2);
+  }
+  if(data.rocks){
+   group('Oxigraph · kontrolna proba','MiB');
+   out+='<tr><td>Podaci</td><td>Po upisu</td><td>Po otvaranju</td><td>Posle optimize()</td></tr>';
+   for(const k of [...sets,'agents8']){
+    const z=data.rocks[k];
+    out+='<tr><td>'+suiteNames[k]+'</td>'+['closed','reopened','optimized'].map(t=>'<td>'+fmt(z[t].allocated/1048576,2)+'</td>').join('')+'</tr>';
+   }
+  }
+  group('S3 · sadržaj objekata','Bez troška fajl sistema');
+  for(const k of [...sets,'agents8','counter']){
+   const z=disk[k].rustfs;
+   out+='<tr><td>'+suiteNames[k]+'</td><td>'+fmt(z.objects,0)+' obj.</td><td colspan="2">'+fmt(z.payload,2)+' MiB</td></tr>';
+  }
+  note='Jedno novo učitavanje svake baze. '+(host?'Uključen je ceo privremeni RustFS direktorijum. ':'Za s3graph je prikazan samo direktorijum njegovog bucket-a. ')+'Baze sadrže različite indekse, verzije i dnevnike upisa. Za DKG upis i brojač korišćeno je osam klijenata.';
+ }else{
+  for(const [phase,title] of [['warm','Ponovljeni SELECT'],['first','Prvi SELECT'],['write','Upis podataka']]){
+   group(title,'MiB');
+   for(const k of phase==='write'?[...sets,'agents8','counter']:sets)
+    line(suiteNames[k],e=>disk[k][e][phase][ioKind],3);
+  }
+  note='S3graph i RustFS su sabrani. Za čitanje prikazujemo ceo prolaz. Upis podataka obuhvata učitavanje od početka do poslednje potvrde, bez gašenja procesa. Ovo su brojači operativnog sistema. S3 prenos i zauzeće diska se računaju odvojeno.';
+ }
+ get('grid').innerHTML=out+'</tbody>';
+ get('stats').innerHTML='<span>◆ Najmanja vrednost u redu</span><span class="muted">Zasebna skala za svaki red</span>';
+ get('foot').textContent=note;
+}
+function paint(){
+ names[1]=tab==='counter'?'Oxigraph¹':'Oxigraph';
+ const batch=tab==='scale',write=tab==='writes'||tab==='counter',up=metric==='tx_s',d=data[tab];
+ controls('tabs',types,tab,key=>{tab=key;metric=key==='overview'?'warm':key==='scale'?'ms':(key==='writes'||key==='counter')?(write?metric:'tx_s'):(write||batch?'warm':metric);paint()});
+ get('legend').style.justifyContent='';
+ if(tab==='simulation')return rangeChart();
+ if(tab==='resources')return resources();
+ if(tab==='overview')return overview();
+ controls('metrics',batch?scaleMetrics:write?writeMetrics:readMetrics,metric,key=>{metric=key;paint()});
+ get('title').textContent=titles[tab];get('note').textContent=subtitles[tab];
+ get('legend').innerHTML=names.map((n,i)=>'<b><i style="--c:'+colors[i]+'"></i>'+n+'</b>').join('')+'<span class="muted">◆ '+(up?'Više':'Manje')+' je bolje</span>';
+ const keys=batch?Object.keys(scaleKeys):write?['1','2','4','8']:Object.keys(d.rustfs[metric]);
+ const rows=keys.map(key=>({key,values:engines.map(e=>batch?d[e][key][metric]:write?d[e][key][metric]:d[e][metric][key].ms)}));
+ get('plot').innerHTML=write?lineChart(rows):'';
+ let head='<thead><tr><th>'+(batch?'Trojke · grafovi':write?'Klijenti':'Upit')+'</th>'+names.map((n,i)=>'<th>'+(i?n:'s3graph + RustFS')+'</th>').join('')+'</tr></thead>';
+ let body='',total='',wins=[0,0,0];
+ for(const {key,values} of rows){
+  const best=up?Math.max(...values):Math.min(...values),max=Math.max(...values);
+  let tr='<tr><td>'+(batch?scaleKeys[key]:write?key:(qnames[key]||key.toUpperCase()))+(batch?'<small>'+fmt(d.rustfs[key].bytes/1e6,2)+' MB</small>':!write&&key!=='total'?'<small>'+fmt(d.rustfs[metric][key].rows,0)+' redova</small>':'')+'</td>';
+  values.forEach((v,i)=>{
+   let win=v===best;if(win&&key!=='total')wins[i]++;
+   const a=write?d[engines[i]][key]:null;
+   const sub=up?fmt(a.low,2)+' – '+fmt(a.high,2):(metric==='rss'&&write&&!i?fmt(a.processes.s3graph,0)+' + '+fmt(a.processes.rustfs,0):'');
+   tr+='<td style="--c:'+colors[i]+'"><div class="bar"><span style="font-weight:'+(win?690:480)+'">'+fmt(v,up||v<10?2:1)+'</span>'+(win?'<span class="check">◆</span>':'')+'</div><div class="track"><i style="width:'+(100*v/max)+'%"></i></div>'+(sub?'<small>'+sub+'</small>':'')+'</td>';
+  }); if(key==='total')total=tr+'</tr>';else body+=tr+'</tr>';
+ }
+ get('grid').className=tab.startsWith('lubm')?'compact':'';
+ get('grid').innerHTML=head+'<tbody>'+body+'</tbody><tfoot>'+total+'</tfoot>';
+ const info=batch?'Najbolji po paketu':write?'Najbolji rezultat po broju klijenata':'Najbrži po upitu';
+ get('stats').innerHTML='<span class="muted">'+info+'</span><strong>'+wins.map((w,i)=>['s3graph','Oxigraph','Blazegraph'][i]+' '+w).join(' · ')+'</strong>';
+ const issue=data.lubm10.rustfs.load.count_error;
+ const serial=tab==='lubm10'&&issue?'Svih 14 odgovora se poklapa. Zaseban COUNT(*) nad celom bazom na s3graphu je prešao limit od 250.000 jedinstvenih pogodaka između sekcija. ':tab==='counter'?'¹ Samo ovde Oxigraph ima zaključavanje po izmeni u adapteru. Bez zaključavanja, za 8 klijenata brojač je završio na '+data.counter_control['8'].map(x=>Array.isArray(x)?'više vrednosti':x).join(', ')+' (očekivano 136). Na RustFS-u broj GET-ova za uzastopne izmene raste sa '+data.get_trace[0]+' na '+data.get_trace[135]+'. ':'';
+ get('foot').textContent=serial+(batch?'Svaki INSERT je jedna transakcija u praznoj bazi. Čitanje posle ponovnog otvaranja proverava sva četiri polja. RSS obuhvata upis i za s3graph uključuje RustFS. ':write?(up?'Ispod medijane je raspon tri merenja. ':metric==='rss'?'Za s3graph je prikazan zbir zasebnih vrhova servera i RustFS-a, uzorkovanih na 50 ms. Vrhovi mogu nastupiti u različito vreme. ':metric==='cpu'?'Zbir korisničkog i sistemskog CPU vremena za celu seriju. ':'Vreme pojedinačnog zahteva uključuje i čekanje na potvrdu. '):(metric==='warm'?'Medijana tri ponovljena prolaza. Ukupno vreme je medijana zbirova po prolazu. ':'Prvi prolaz posle ponovnog otvaranja. OS i RustFS keš ostaju aktivni. '))+'Skala traka je zasebna za svaki red. Svi klijenti koriste lokalni HTTP. RustFS koristi lokalni HTTPS, a druge dve baze lokalni disk.';
+}
+paint();window.addEventListener('resize',paint);
+</script>
+</body></html>

@@ -126,7 +126,9 @@ impl Store for Objects {
             None => i,
         };
         let p = self.records.get(i).context("unknown part")?;
-        self.lease.backend.range(&wire::key(p), start, len, total)
+        self.lease
+            .backend
+            .rdf_range(&wire::key(p), start, len, total)
     }
     fn remote(&self) -> bool {
         self.lease.backend.remote()
@@ -241,12 +243,14 @@ impl Parts {
     }
     fn reader(self, lease: Arc<Lease>) -> Result<Reader> {
         let records = Arc::new(self.records);
+        let backend = lease.backend.clone();
         let store = Objects {
             lease,
             records: records.clone(),
             first: self.first,
         };
         let mut rd = Reader::new(self.catalog, Box::new(store), Default::default())?;
+        backend.rdf.configure(&mut rd);
         rd.deleted = Masks::Tree(records);
         Ok(rd)
     }
@@ -285,6 +289,19 @@ pub(super) enum Selected {
     Tree(Box<Roots>),
     Old(Loaded),
 }
+fn pinned_reader(parts: Parts, lease: Arc<Lease>, roots: &Roots) -> Result<Reader> {
+    let db = lease.backend.clone();
+    let mut rd = parts.reader(lease)?;
+    if rd.memory.options.indexed_counts
+        && let Some(root) = roots.get(Kind::Activity)
+    {
+        rd.count_lookup = Some(Box::new(move |graph| {
+            super::membership::cardinality(&db, root, graph)
+        }));
+    }
+    Ok(rd)
+}
+
 impl Selected {
     pub fn filtered(
         self,
@@ -293,15 +310,19 @@ impl Selected {
         filter: Option<&super::selective::Selection>,
     ) -> Result<Reader> {
         match self {
-            Self::Tree(roots) => {
-                Parts::select(&lease.backend, cache, &roots, filter)?.reader(lease)
-            }
+            Self::Tree(roots) => pinned_reader(
+                Parts::select(&lease.backend, cache, &roots, filter)?,
+                lease,
+                &roots,
+            ),
             Self::Old(m) => m.reader(lease),
         }
     }
     pub fn reader(self, lease: Arc<Lease>, cache: &mut Cache) -> Result<Reader> {
         match self {
-            Self::Tree(roots) => Parts::read(&lease.backend, cache, &roots)?.reader(lease),
+            Self::Tree(roots) => {
+                pinned_reader(Parts::read(&lease.backend, cache, &roots)?, lease, &roots)
+            }
             Self::Old(m) => m.reader(lease),
         }
     }

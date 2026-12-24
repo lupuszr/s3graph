@@ -54,10 +54,10 @@ def storage(root, binary):
 
 
 @contextmanager
-def serve(exe, db, mode, clients, group):
+def serve(exe, db, mode, clients, group, read_flags=()):
     # Always pin the control too. Omitting the flag enables group commit.
     cmd = [exe, "serve", *db, "--bind", "127.0.0.1:0", *MODES[mode],
-           "--group-commit", str(group)]
+           "--group-commit", str(group), *read_flags]
     with subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True) as p:
         connections = []
         try:
@@ -143,7 +143,7 @@ def submit(c, seq, body, start):
                     retries=int(r.getheader("X-S3graph-Retries")), http_409=retry)
 
 
-def replay(batches, connections):
+def drive(batches, connections, send):
     def drain(c, jobs):
         rows = []
         while True:
@@ -151,7 +151,7 @@ def replay(batches, connections):
                 seq, body = jobs.popleft()
             except IndexError:
                 return rows
-            rows.append(submit(c, seq, body, start))
+            rows.append(send(c, seq, body, start))
 
     rows = []
     with ThreadPoolExecutor(len(connections)) as pool:
@@ -163,7 +163,7 @@ def replay(batches, connections):
         for i, batch in enumerate(batches):
             # All inserts since the previous delete commute. Finish them before deleting.
             if i % 2:
-                rows.append(submit(connections[0], *batch[0], start))
+                rows.append(send(connections[0], *batch[0], start))
             else:
                 jobs = deque(batch)
                 futures = [pool.submit(drain, c, jobs) for c in connections]
@@ -171,12 +171,18 @@ def replay(batches, connections):
                     rows.extend(f.result())
         elapsed = (perf_counter_ns() - start) // 1000
     rows.sort(key=lambda r: r["seq"])
-    for key in ("seq", "version"):
-        if sorted(r[key] for r in rows) != list(range(1, 137)):
-            raise ValueError(f"missing or duplicate {key}")
+    if [r["seq"] for r in rows] != list(range(1, 137)):
+        raise ValueError("missing or duplicate sequence")
     times = sorted(r["us"] for r in rows)
     return dict(us=elapsed, tx_s=len(rows) * 1e6 / elapsed, requests=rows,
                 **{f"p{p}_us": times[math.ceil(len(rows)*p/100)-1] for p in (50, 95, 99)})
+
+
+def replay(batches, connections):
+    result = drive(batches, connections, submit)
+    if sorted(r["version"] for r in result["requests"]) != list(range(1, 137)):
+        raise ValueError("missing or duplicate version")
+    return result
 
 
 def trial(exe, batches, binary, mode, clients, group=0):

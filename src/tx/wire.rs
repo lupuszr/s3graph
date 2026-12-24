@@ -336,11 +336,13 @@ impl Loaded {
         match self {
             Self::Owned(m) => m.reader(lease),
             Self::Binary(m) => {
+                let backend = lease.backend.clone();
                 let store = BinaryStore {
                     lease,
                     parts: m.parts.clone(),
                 };
                 let mut rd = Reader::new(m.catalog, Box::new(store), Default::default())?;
+                backend.rdf.configure(&mut rd);
                 rd.deleted = Masks::Binary(m.parts);
                 Ok(rd)
             }
@@ -358,7 +360,7 @@ impl Store for BinaryStore {
         ensure!(i < self.parts.len(), "unknown part");
         self.lease
             .backend
-            .range(&key(self.parts.at(i)), start, len, total)
+            .rdf_range(&key(self.parts.at(i)), start, len, total)
     }
     fn remote(&self) -> bool {
         self.lease.backend.remote()

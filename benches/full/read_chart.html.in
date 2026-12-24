@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="sr-Latn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:var(--foreground,#27222c);--sub:var(--muted-foreground,#766e7f);--line:var(--border,#ddd7e0);--track:var(--secondary,#eeeaf3);--green:var(--chart-2,#08968b);--red:var(--destructive,#e53554);--blue:var(--chart-4,#825acd)}
+*{box-sizing:border-box}body{margin:0;font:13px var(--font-sans,system-ui);color:var(--ink);font-variant-numeric:tabular-nums}
+header,.toolbar,nav,.spread,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,.spread,.toolbar{justify-content:space-between}h2{font-size:17px;letter-spacing:-.025em;margin:0}
+small,p,.note{font-size:12px;line-height:1.45;color:var(--sub)}p{margin:5px 0 12px}nav{gap:3px}
+button,select{font:inherit;font-size:12px;background:transparent;border:1px solid var(--line);border-radius:var(--radius,7px);padding:6px 9px;cursor:pointer;color:inherit}
+select{max-width:100%}option{color:var(--ink);background:var(--background,#fff)}
+button[aria-pressed=true]{font-weight:650;background:var(--track);border-color:var(--sub)}button:hover{border-color:var(--sub)}
+.toolbar{margin:8px 0}strong{font-weight:650}.scroll{overflow:auto}table{width:100%;table-layout:fixed;border-collapse:collapse;min-width:540px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}th:first-child{width:25%;padding-left:1px}
+th:last-child,td:last-child{padding-right:0}th{font-weight:600;font-size:13px}
+thead th{vertical-align:bottom}small{font-weight:400;display:block;font-size:11px}td{font-size:14px}.spread{gap:2px}
+.bar{height:5px;border-radius:3px;background:var(--track);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;border-radius:3px}
+td span{font-size:11px;color:var(--sub)}.up{color:var(--red)}.down{color:var(--green)}tr:last-child th,tr:last-child td{font-weight:650}
+.note{min-height:35px;margin:11px 0 4px}footer{font-size:11px;color:var(--sub);margin-top:10px}
+.dot{width:8px;height:8px;display:inline-block;border-radius:50%;margin-right:4px}
+#details{font-size:12px;line-height:1.5;margin-top:6px;color:var(--sub)}
+#details b{color:var(--ink)}.focus{color:var(--green)}@media(max-width:550px){body{font-size:12px}th,td{padding:9px 5px}table{min-width:505px}td{font-size:13px}}
+</style></head><body>
+<header><h2>s3graph · RustFS</h2><small>__COUNT__ proverenih odgovora · 3 serije</small></header>
+<div class="toolbar"><nav id="clients"></nav><nav id="stage"></nav></div>
+<div class="toolbar"><nav id="metrics"></nav><select aria-label="Ostale metrike" id="extra"></select></div>
+<p id="context"></p>
+<div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<div id="details"></div><div class="note" id="note"></div>
+<footer><span><i class="dot" style="background:var(--sub)"></i>Osnova</span><span><i class="dot" style="background:var(--blue)"></i>Pojedinačno</span><span><i class="dot" style="background:var(--green)"></i>Zajedno</span> · Medijana · skala po koloni</footer>
+<script>
+const d=__DATA__;
+const names={base:['Osnova','Sve isključeno'],cache:['RDF keš','16 MiB'],flight:['Singleflight','Isti opseg'],pool:['Rayon','Deljeni pool'],lean:['Manje metrika','Bez detalja'],all:['Sve četiri','Zajedno']};
+const labels={agents:['DKG agents','4 upita','COUNT'],lubm1:['LUBM 1','14 upita','Q8'],lubm10:['LUBM 10','14 upita','Q8']};
+const opts={clients:'1',stage:'repeat',metrics:'ms'};
+const metrics={ms:'Vreme · ms',gets:'GET',cpu_us:'CPU · ms',rss:'RSS · MiB',transfer:'S3 · KiB',rdf:'RDF GET',metadata:'GET metapodataka',hits:'Pogoci keša',joined:'Spojeni zahtevi',cache:'Keš · MiB',read:'Disk čitanje · KiB',written:'Disk upis · KiB',rss_s3graph:'RSS s3graph · MiB',rss_rustfs:'RSS RustFS · MiB',cpu_us_s3graph:'CPU s3graph · ms',cpu_us_rustfs:'CPU RustFS · ms',puts:'PUT',deletes:'DELETE'};
+const el=id=>document.getElementById(id);
+const fmt=(x,n=1)=>x.toLocaleString('sr-Latn-RS',{minimumFractionDigits:n,maximumFractionDigits:n});
+const main=Object.entries(metrics).slice(0,5);
+el('extra').innerHTML='<option value="">Ostale metrike</option>'+Object.entries(metrics).slice(5).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
+el('extra').onchange=e=>{opts.metrics=e.target.value||'ms';render()};
+function nav(id,items){
+  el(id).replaceChildren();
+  for(let [k,v] of items){let b=document.createElement('button');b.textContent=v;b.setAttribute('aria-pressed',opts[id]===k);b.onclick=()=>{opts[id]=k;render()};el(id).appendChild(b)}
+}
+function render(){
+  nav('clients',[['1','Jedan klijent'],['8','8 paralelno']]);nav('stage',[['first','Prvi prolaz'],['repeat','Ponovljeni']]);nav('metrics',main);
+  let {clients:c,stage:s,metrics:m}=opts, group=c+s, multi=c==='8', precision=['gets','rdf','metadata','hits','joined','puts','deletes'].includes(m)?0:m==='cache'?2:1;
+  el('extra').value=main.some(x=>x[0]===m)?'':m;
+  el('context').textContent=(multi?'Osam istovremenih zahteva za isti upit. Meri se cela grupa.':'Zbir vremena svih upita sa punim HTTP odgovorima.')+' '+(s==='first'?'Nov s3graph proces, RustFS ostaje aktivan.':'Drugi prolaz na istom procesu.');
+  let keys=Object.keys(labels);
+  el('head').innerHTML='<tr><th>'+metrics[m]+'</th>'+keys.map(k=>'<th>'+labels[k][0]+'<small>'+labels[k][multi?2:1]+'</small></th>').join('')+'</tr>';
+  el('rows').innerHTML=Object.entries(names).map(([mode,l])=>{
+    let color=mode==='base'?'--sub':mode==='all'?'--green':'--blue';
+    return '<tr><th>'+l[0]+'<small>'+l[1]+'</small></th>'+keys.map(k=>{
+      let a=d[k][group], x=a[mode][m], b=a.base[m], ratio=(x/b-1)*100, max=Math.max(...Object.values(a).map(r=>r[m]));
+      let diff=mode==='base'||b===0?'':(ratio>0?'+':'')+fmt(ratio,1)+'%';
+      let cls=!diff||['hits','joined','cache'].includes(m)||Math.abs(ratio)<0.05?'':ratio<0?'down':'up';
+      let tip='Vremena u ms · '+a[mode].range.map(t=>fmt(t)).join(' / ');
+      return '<td title="'+tip+'"><div class="spread">'+fmt(x,precision)+'<span class="'+cls+'">'+diff+'</span></div><div class="bar"><i style="width:'+(max?100*x/max:0)+'%;background:var('+color+')"></i></div></td>';
+    }).join('')+'</tr>';
+  }).join('');
+  let ctrl=d.fanout[group];
+  el('details').innerHTML='<b>Kontrola · 32 mala objekta</b> &nbsp; '+['base','pool','all'].map(k=>names[k][0]+' '+fmt(ctrl[k][m],precision)).join(' · ')+' ('+metrics[m]+')';
+  el('note').textContent=m.includes('rss')?'RSS je uzorkovan na 50 ms. Ukupan RSS je zbir zasebnih vrhova aplikacije i RustFS-a.':m.includes('cpu')?'CPU je procesorsko vreme. Ukupno obuhvata s3graph i RustFS, pa sa više jezgara može premašiti proteklo vreme.':m==='read'||m==='written'?'macOS broji fizički I/O oba procesa. Čitanje iz keša sistema može dati nulu.':m==='transfer'?'Prenos je zbir pročitanih S3 tela sa metapodacima, bez TLS-a i HTTP zaglavlja.':'Promene su u odnosu na osnovu. Mala odstupanja uz tri ponavljanja mogu biti šum. Na LUBM skupovima se deljeni RDF pool ne aktivira.';
+}
+render();
+</script></body></html>

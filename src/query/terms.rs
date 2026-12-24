@@ -54,15 +54,19 @@ impl TermCache {
     pub(super) fn resolve(
         &mut self,
         word: Cow<'_, [u8]>,
-        stats: &mut Metrics,
+        stats: Option<&mut Metrics>,
         window: &mut ReuseWindow,
     ) -> Result<Rc<Term>> {
         if let Some(term) = self.entries.get(word.as_ref()) {
-            stats.term_hits += 1;
+            if let Some(stats) = stats {
+                stats.term_hits += 1;
+            }
             window.hits += 1;
             return Ok(term.clone());
         }
-        stats.term_misses += 1;
+        if let Some(stats) = stats {
+            stats.term_misses += 1;
+        }
         window.misses += 1;
         let term = Rc::new(std::str::from_utf8(&word)?.parse::<Term>()?);
         let size = charge(word.len());
@@ -89,8 +93,13 @@ mod tests {
         let mut cache = TermCache::default();
         let mut stats = Metrics::default();
         let mut window = ReuseWindow::default();
-        let mut resolve =
-            |text: &str| cache.resolve(Cow::Borrowed(text.as_bytes()), &mut stats, &mut window);
+        let mut resolve = |text: &str| {
+            cache.resolve(
+                Cow::Borrowed(text.as_bytes()),
+                Some(&mut stats),
+                &mut window,
+            )
+        };
         let first = resolve("<urn:a>")?;
         assert!(Rc::ptr_eq(&first, &resolve("<urn:a>")?));
         for i in 0..80 {

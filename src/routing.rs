@@ -82,7 +82,7 @@ impl Reader {
         let count = direct.map_or(cat.segment_count(), |v| v.len());
         // A scan consumes the whole iterator. Planner proofs can exit early.
         if !planning {
-            self.stats.borrow_mut().segment_checks += count as u64;
+            self.record(|m| m.segment_checks += count as u64);
         }
         let mut first = 0;
         (0..count).filter_map(move |i| {

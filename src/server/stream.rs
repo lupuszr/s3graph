@@ -110,7 +110,19 @@ struct Output<'a> {
     mime: &'static str,
     version: u64,
     buf: RefCell<Vec<u8>>,
+    rows: std::cell::Cell<u64>,
     tx: mpsc::Sender<Chunk>,
+}
+impl Drop for Output<'_> {
+    fn drop(&mut self) {
+        if self.rows.get() > 0 {
+            self.active
+                .state
+                .metrics
+                .rows
+                .fetch_add(self.rows.get(), Relaxed);
+        }
+    }
 }
 impl Output<'_> {
     fn send(&self) -> io::Result<()> {
@@ -142,7 +154,11 @@ impl Output<'_> {
         Ok(())
     }
     fn row(&self, first: bool) -> io::Result<()> {
-        self.active.state.metrics.rows.fetch_add(1, Relaxed);
+        if self.active.state.batch_rows {
+            self.rows.set(self.rows.get() + 1);
+        } else {
+            self.active.state.metrics.rows.fetch_add(1, Relaxed);
+        }
         if self.active.control.token.is_cancelled() {
             return Err(io::ErrorKind::BrokenPipe.into());
         }
@@ -232,6 +248,7 @@ impl Active {
             mime,
             version: snap.version,
             buf: RefCell::default(),
+            rows: Default::default(),
             tx,
         };
         serialize(stream, format, &out).map_err(Error::database)
