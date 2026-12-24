@@ -20,7 +20,7 @@ use sparopt::{
 use std::{collections::HashMap, io, mem::size_of};
 
 #[cfg(test)]
-#[path = "../benches/lubm/choices.rs"]
+#[path = "../benches/support/lubm_choices.rs"]
 mod choices;
 
 pub(crate) const JOIN_BYTES: usize = 32 << 20;

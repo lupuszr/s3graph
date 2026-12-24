@@ -59,4 +59,11 @@ jobs:
         run: cargo +"$RUST_TOOLCHAIN" test --locked ${{ matrix.flags }} --test w3c -- --ignored
       - name: Build and verify the crate archive
         if: matrix.config == 'default'
-        run: cargo +"$RUST_TOOLCHAIN" package --locked
+        run: |
+          cargo +"$RUST_TOOLCHAIN" package --locked
+          # Cargo verifies the library and binary. Also compile the packaged
+          # tests and benches outside this workspace to catch missing fixtures.
+          archive=$(mktemp -d)
+          tar -xzf target/package/*.crate --strip-components=1 -C "$archive"
+          cargo +"$RUST_TOOLCHAIN" check --locked --all-targets \
+            --manifest-path "$archive/Cargo.toml" --target-dir "$GITHUB_WORKSPACE/target"
