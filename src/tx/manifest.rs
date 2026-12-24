@@ -288,6 +288,26 @@ impl Manifest {
         backend: &Backend,
         groups: impl IntoIterator<Item = (G, Batch<T>)>,
         target: u32,
+        dedup: Dedup<'_>,
+        activity: &mut super::membership::Pending,
+    ) -> Result<(u64, u64)> {
+        self.append_sorted(
+            backend,
+            groups.into_iter().map(|(graph, batch)| {
+                let (terms, rows) = batch.finish();
+                Ok((graph, terms, rows))
+            }),
+            target,
+            dedup,
+            activity,
+        )
+    }
+
+    pub fn append_sorted<G: AsRef<str>, T: AsRef<str>>(
+        &mut self,
+        backend: &Backend,
+        groups: impl IntoIterator<Item = Result<(G, Vec<T>, Vec<Row>)>>,
+        target: u32,
         mut dedup: Dedup<'_>,
         activity: &mut super::membership::Pending,
     ) -> Result<(u64, u64)> {
@@ -295,12 +315,12 @@ impl Manifest {
         let mut filtered = 0;
         let mut data = BytesMut::new();
         let mut pending = Vec::new();
-        for (graph, batch) in groups {
-            if batch.len() == 0 {
+        for group in groups {
+            let (graph, mut terms, mut rows) = group?;
+            if rows.is_empty() {
                 continue;
             }
             let graph = graph.as_ref();
-            let (mut terms, mut rows) = batch.finish();
             if let Dedup::Indexed(state) = &mut dedup {
                 filtered +=
                     activity.filter(backend, state.membership(), graph, &mut terms, &mut rows)?;
@@ -327,13 +347,7 @@ impl Manifest {
             // write_sorted restores SPO orientation even though it sorts each
             // index in turn. Reuse canonical terms before dropping the batch.
             if !activity.physical_only {
-                for row in rows {
-                    activity.record(
-                        graph,
-                        row.map(|id| terms[id as usize].as_ref().as_bytes()),
-                        true,
-                    )?;
-                }
+                activity.section(graph, &terms, rows, true)?;
             }
             let mut single = Catalog::new(Codec::AdaptiveV1, false);
             single.segments.push(Segment {

@@ -15,7 +15,7 @@ of another workspace is outside this configuration.
 
 ## Changes from upstream
 
-- [src/lib.rs](src/lib.rs) exports InsertTerm.
+- [src/lib.rs](src/lib.rs) exports InsertTerm and InsertStream.
 - [src/parser/stream.rs](src/parser/stream.rs) adds
   SparqlParser::fold_insert_data. The upstream parse_update API is unchanged.
 - [src/parser.rs](src/parser.rs) adds a single-operation entry to the same
@@ -33,6 +33,18 @@ request. The outer alternative handles a miss without PEG's diagnostic
 reparse. A sink error stops delivery. On a miss the caller discards the
 tentative state and uses the upstream parser on the original request.
 Multi-operation blank-node validation therefore stays with upstream.
+
+## Incremental INSERT DATA
+
+`InsertStream::consume` takes valid UTF-8 and returns the byte length of
+the completed prefix. Keep the suffix and append the next input chunk.
+The cursor retains the prologue and the current graph across calls. The
+grammar requires lookahead after a dot to avoid splitting a decimal or
+a prefixed name. Simple rows can borrow from the current window. Compound
+subjects use the normal TriplesTemplate expansion. A zero-length prefix
+can mean an incomplete token. Call `finish` on the final suffix at EOF.
+On a miss discard the speculative rows and use the original parser on
+the entire source. The caller owns input size policy and retry storage.
 
 ## Updating
 

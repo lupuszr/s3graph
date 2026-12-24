@@ -182,6 +182,49 @@ curl "$url/query" -H 'Content-Type: application/sparql-query' \
   --data-binary 'CONSTRUCT { ?s ?p ?o } WHERE { GRAPH <urn:demo> { ?s ?p ?o } }'
 ```
 
+## Streaming uploads
+
+The server handles direct POSTs of N-Quads and single SPARQL `INSERT DATA`
+operations incrementally. This works with both Content-Length and chunked
+transfer. Bodies up to 512 KiB use the in-memory parser. A known larger
+length starts the worker on the first data frame. With an unknown length
+the server holds up to 512 KiB before choosing a path. Two queued slices
+of at most 64 KiB each provide backpressure. The worker, transport and
+allocator have their own buffers. The upload timeout includes preparation.
+
+The SPARQL worker retains an incomplete UTF-8 or grammar suffix across
+reads. It borrows canonical terms from that window and copies each new
+term into its graph dictionary. Normalization and the N-Quads parser can
+allocate strings. The worker flushes dictionaries and sorted ID rows at
+an estimated 8 MiB across the graphs in this request. A graph can span
+several sections. This target excludes parser state, blank-node mappings,
+transaction membership, compression and the output pack.
+
+Each upload has a private Zstd stream for prepared sections. A second
+stream keeps the original bytes for SPARQL grammar fallback or hashing
+an unknown-length request. Each holds up to 2 MiB of compressed data in
+memory before rolling to a temporary file. Ensure the host temporary
+directory can accommodate concurrent uploads. The server releases
+scratch storage when it drops the request. A client never needs to send
+the document twice during an internal retry.
+
+A query, URL-encoded form, general update, or an unrecognized SPARQL
+production still uses a complete in-memory body. This includes compound
+operations and a partial SPARQL production still above 256 KiB after a
+64 KiB parsing step. The server discards tentative sections before
+replaying that source through the full parser. Use direct N-Quads for
+large RDF imports and configure `--max-request-bytes` for untrusted
+clients. Each request keeps the existing 250,000 candidate limit and
+serialized term size limit. Streaming imposes no new total byte limit.
+
+Incomplete or rejected uploads publish nothing. A valid upload enters
+the commit queue only after EOF. An internal conflict retry reuses the
+prepared dictionaries and sorted rows, and checks membership against
+the new snapshot. Receipts use the original operation kind, length and
+bytes, so switching transfer encodings preserves idempotency.
+
+See [measurements and limits](evidence/http-stream/README.md).
+
 ## Publication and retry
 
 An update is one transaction and returns 204 with `Idempotency-Key`,
@@ -392,9 +435,9 @@ curl -i -X DELETE "$url/queries/export-1"
 Each producer runs on a blocking worker and feeds a two-chunk queue with
 chunks of at most 16 KiB. A full queue pauses serialization. These limits
 cover queued output only. Query operators, reader caches, individual RDF
-terms and socket buffers consume additional memory. The server receives
-the request body in memory before parsing it. Direct POST uses the body
-bytes as UTF-8 input. Form decoding allocates a decoded string.
+terms and socket buffers consume additional memory. Queries use an in-memory
+UTF-8 request. Form decoding allocates a decoded string. See
+[streaming uploads](#streaming-uploads) for write requests.
 
 Cancellation is cooperative. Disconnect, explicit cancellation and a
 deadline signal the evaluator and wake blocked producers. A synchronous
@@ -408,7 +451,7 @@ late error aborts the body. Discard incomplete responses even after HTTP 200.
 | --- | ---: | --- |
 | `--max-concurrent-requests` | 16 | Concurrent uploads and operation workers. Excess work receives 503. Health, metrics and cancellation remain accessible |
 | `--query-timeout-ms` | 30000 | Query preparation and production, including waits for queue capacity. Zero disables |
-| `--upload-timeout-secs` | 90 | Receiving a request body before execution |
+| `--upload-timeout-secs` | 90 | Receiving and preparing a request before submission |
 | `--max-request-bytes` | 0 | POST body or decoded GET query. Zero disables the HTTP byte limit |
 | `--rdf-cache-mib` | 0 | Shared raw RDF range LRU budget in MiB |
 | `--singleflight` | off | Join simultaneous identical RDF range requests |

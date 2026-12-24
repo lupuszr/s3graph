@@ -166,6 +166,7 @@ impl Roots {
 pub(super) type Changes = BTreeMap<Bytes, Option<Bytes>>;
 type Entry = (Bytes, Bytes);
 type Children = Vec<Entry>;
+type EmitMember<'a, 'db> = dyn FnMut(&mut Builder<'db>, Entry) -> Result<()> + 'a;
 
 /// A traversal shares verified pack buffers. Eviction does not invalidate
 /// borrowed rows. This cache never survives the operation that opened it.
@@ -831,6 +832,159 @@ impl<'a> Builder<'a> {
         }
         Ok(out)
     }
+    /// Pull one sorted change at a time. Unvisited subtrees stay shared.
+    /// A long literal can occupy a leaf by itself, making even the list of
+    /// separators as big as the input. Fold full levels into parents eagerly.
+    pub(super) fn merge_members(
+        &mut self,
+        page: Option<Page>,
+        mut next: impl FnMut() -> Result<Option<(Bytes, u64)>>,
+    ) -> Result<Option<Page>> {
+        let mut change = next()?;
+        let mut levels = Vec::new();
+        self.merge_path(page, None, &mut change, &mut next, &mut |writer, entry| {
+            writer.push_member(&mut levels, entry)
+        })?;
+        ensure!(change.is_none(), "unconsumed membership changes");
+        for level in 0..=DEPTH {
+            let Some(rows) = levels.get_mut(level as usize) else {
+                return Ok(None);
+            };
+            if rows.is_empty() {
+                continue;
+            }
+            if rows.len() == 1 && !levels[(level as usize + 1)..].iter().any(|v| !v.is_empty()) {
+                return Ok(Some(Page::read(&mut levels[level as usize][0].1.as_ref())?));
+            }
+            let rows = std::mem::take(&mut levels[level as usize]);
+            let parent = self.member_parent(level + 1, &rows)?;
+            self.push_member(&mut levels, parent)?;
+        }
+        anyhow::bail!("membership depth exceeded")
+    }
+
+    fn member_parent(&mut self, level: u8, rows: &[Entry]) -> Result<Entry> {
+        let p = self.write(Kind::Members, level, rows)?;
+        self.reference(Kind::Members, p, rows)
+    }
+
+    fn push_member(&mut self, levels: &mut Vec<Children>, mut entry: Entry) -> Result<()> {
+        let mut level = Page::read(&mut entry.1.as_ref())?.level;
+        loop {
+            if levels.len() <= level as usize {
+                levels.resize_with(level as usize + 1, Vec::new);
+            }
+            let rows = &mut levels[level as usize];
+            rows.push(entry);
+            if rows.len() < FANOUT {
+                return Ok(());
+            }
+            level += 1;
+            entry = self.member_parent(level, rows)?;
+            rows.clear();
+        }
+    }
+
+    fn merge_path(
+        &mut self,
+        page: Option<Page>,
+        high: Option<&Bytes>,
+        change: &mut Option<(Bytes, u64)>,
+        next: &mut impl FnMut() -> Result<Option<(Bytes, u64)>>,
+        emit: &mut EmitMember<'_, 'a>,
+    ) -> Result<()> {
+        let kind = Kind::Members;
+        let level = page.map_or(0, |p| p.level);
+        let old = if let Some(p) = page {
+            self.cache.page(self.db, p, kind)?
+        } else {
+            Vec::new()
+        };
+        if level > 0 {
+            let mut out = Vec::new();
+            let mut flushed = false;
+            let mut accept = |writer: &mut Self, entry| {
+                out.push(entry);
+                if out.len() == 2 * FANOUT {
+                    for chunk in out.chunks(FANOUT) {
+                        let parent = writer.member_parent(level, chunk)?;
+                        emit(writer, parent)?;
+                    }
+                    out.clear();
+                    flushed = true;
+                }
+                Ok(())
+            };
+            for (i, entry) in old.iter().enumerate() {
+                let upper = old.get(i + 1).map(|e| &e.0).or(high);
+                if change
+                    .as_ref()
+                    .is_some_and(|(k, _)| upper.is_none_or(|u| k < u))
+                {
+                    let child = Page::read(&mut entry.1.as_ref())?;
+                    self.merge_path(Some(child), upper, change, next, &mut accept)?;
+                } else {
+                    accept(self, entry.clone())?;
+                }
+            }
+            if !flushed && out == old {
+                return emit(self, self.reference(kind, page.unwrap(), &old)?);
+            }
+            for parent in self.split(kind, level, &out, false)? {
+                emit(self, parent)?;
+            }
+            return Ok(());
+        }
+        let append = old
+            .last()
+            .is_none_or(|e| change.as_ref().is_some_and(|(k, _)| k > &e.0));
+        let mut existing = old.iter().peekable();
+        let mut rows = Vec::new();
+        let mut bytes = 0;
+        let mut flushed = false;
+        loop {
+            let pending = change
+                .as_ref()
+                .filter(|(key, _)| high.is_none_or(|h| key < h));
+            let key = match (existing.peek(), pending) {
+                (None, None) => break,
+                (Some(_), None) => existing.next().unwrap().0.clone(),
+                (Some(e), Some((k, _))) if e.0 < *k => existing.next().unwrap().0.clone(),
+                (_, Some(_)) => {
+                    let (k, stamp) = change.take().unwrap();
+                    *change = next()?;
+                    let present = existing.next_if(|e| e.0 == k).is_some();
+                    if stamp & 1 == 0 {
+                        self.removed += u64::from(present);
+                        continue;
+                    }
+                    self.added += u64::from(!present);
+                    k
+                }
+            };
+            let size = key.len() + 8;
+            if !rows.is_empty()
+                && (rows.len() == 2 * kind.capacity(0) || bytes + size > 2 * PAGE_TARGET)
+            {
+                for leaf in self.split(kind, 0, &rows, true)? {
+                    emit(self, leaf)?;
+                }
+                flushed = true;
+                rows.clear();
+                bytes = 0;
+            }
+            bytes += size;
+            rows.push((key, Bytes::new()));
+        }
+        if !old.is_empty() && !flushed && rows == old {
+            return emit(self, self.reference(kind, page.unwrap(), &old)?);
+        }
+        for leaf in self.split(kind, 0, &rows, append)? {
+            emit(self, leaf)?;
+        }
+        Ok(())
+    }
+
     /// Apply a sorted batch once per touched path. Empty subtrees disappear.
     fn edit(
         &mut self,
@@ -862,14 +1016,10 @@ impl<'a> Builder<'a> {
             for (key, val) in changes {
                 match val {
                     Some(v) => {
-                        if values.insert(key, v).is_none() && k == Kind::Members {
-                            self.added += 1;
-                        }
+                        values.insert(key, v);
                     }
                     None => {
-                        if values.remove(&key).is_some() && k == Kind::Members {
-                            self.removed += 1;
-                        }
+                        values.remove(&key);
                     }
                 }
             }
@@ -931,7 +1081,11 @@ impl<'a> Builder<'a> {
         changes: Changes,
         cut: Option<&Bytes>,
     ) -> Result<Option<Page>> {
-        let mut children = self.edit(k, page, changes, cut)?;
+        let children = self.edit(k, page, changes, cut)?;
+        self.root_of(k, children)
+    }
+
+    fn root_of(&mut self, k: Kind, mut children: Children) -> Result<Option<Page>> {
         while children.len() > 1 {
             let level = Page::read(&mut children[0].1.as_ref())?.level + 1;
             children = self.split(k, level, &children, true)?;

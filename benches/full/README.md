@@ -283,3 +283,89 @@ The archived HTTP and read experiments predate the new database defaults.
 The transport and memory ablation drivers explicitly choose reader settings
 for each trial. For a manual legacy control, use `--indexed-counts=false
 --compact-seen=false --decoded-cache-mib 0` and keep `--workspace-mib 0`.
+
+## Live-process comparison with Oxigraph
+
+[Results and limits](../../evidence/compare50/README.md) cover 50 workloads,
+three restart controls and a separate decoded-cache experiment. Start with a
+new directory and the same authorized inputs, pinned RustFS executable,
+macOS Python environment and LUBM 10 fixture used above. The main command
+uses current server defaults. Both HTTP adapters keep the application alive
+between writes and reads in each fixture. Leave enough disk for temporary
+RustFS objects and RocksDB files. Each engine runs separately.
+
+```sh
+set -eu
+umask 077
+export PYTHONDONTWRITEBYTECODE=1 GRAPH_IRI=did:dkg:context-graph:agents
+export PATH="/opt/homebrew/opt/openssl@3/bin:$PATH"
+export DKG_INPUT=/absolute/path/to/side-testnet
+out=$(mktemp -d "$PWD/work/compare50.XXXXXXXX")
+ln -s /absolute/path/to/authorized/inputs "$out/inputs"
+cp /absolute/path/to/pinned/rustfs "$out/rustfs"
+cargo build --locked --release --bin s3graph
+cp target/release/s3graph "$out/s3graph"
+cc -O2 -Wall -Werror -dynamiclib benches/full/lifecycle.c -o "$out/lifecycle.dylib"
+cc -O2 -Wall -Werror -dynamiclib benches/full/disk_io.c -o "$out/disk_io.dylib"
+python3 benches/full/lifecycle.py "$out"
+python3 benches/full/lifecycle.py "$out" --round 2 --idle
+python3 benches/full/lifecycle_cache.py "$out"
+python3 benches/full/lifecycle_report.py "$out" "$out/report"
+```
+
+Run the last command with `evidence/compare50` as the input directory
+to verify archived results without starting a database. Optional
+`--suites agents lubm` or `--suites base single split replicas large updates`
+select subsets. Only complete, matched runs are accepted by the report.
+Private request bodies and response data must stay outside the repository.
+
+## HTTP upload memory
+
+[Results](../../evidence/http-stream/README.md) include the live-process
+comparison above plus one separate eight-client upload workload. Use the
+same input pins, RustFS binary, Python environment, libraries and fresh
+output directory. The `uploads` suite streams 32 KiB client sends with
+Content-Length for every implementation. It writes eight different graph
+IRIs and verifies each complete graph after timing. The 50 standard cases
+keep their original HTTP clients.
+
+The control is the membership-ID build with buffered HTTP. To reconstruct
+it from the sources of this experiment, put the previous revision in a
+temporary source directory and overlay only the membership changes.
+The shared manifest includes the sorted-iterator refactor. The control
+still calls the original in-memory batch entry point.
+
+```sh
+mkdir "$out/buffered"
+git archive e7e9137 | tar -xf - -C "$out/buffered"
+cp src/tx/manifest.rs src/tx/membership.rs src/tx/tree.rs src/tx/update.rs "$out/buffered/src/tx/"
+cp -R src/tx/membership "$out/buffered/src/tx/"
+(cd "$out/buffered" && cargo build --release --locked --bin s3graph)
+cp "$out/buffered/target/release/s3graph" "$out/before"
+cargo build --release --locked --bin s3graph
+cp target/release/s3graph "$out/after"
+
+run_upload_suite() {
+    build=$1
+    trial=$2
+    shift 2
+    cp "$out/$build" "$out/s3graph"
+    python3 benches/full/lifecycle.py "$out" --engines rustfs --round "$trial" "$@"
+    python3 benches/full/lifecycle.py "$out" --engines rustfs --suites uploads --round "$trial"
+}
+run_upload_suite before 3
+run_upload_suite before 4 --idle
+run_upload_suite after 1
+run_upload_suite after 2 --idle
+python3 benches/full/lifecycle.py "$out" --engines oxigraph --suites uploads --round 1
+python3 benches/full/lifecycle.py "$out" --engines oxigraph --suites uploads --round 2
+python3 benches/full/upload_report.py "$out" "$out/report"
+```
+
+To compare fixed parser windows, use the streaming build with
+`let window = text;` in `PreparedUpload::sparql` in place of the newline
+heuristic. Run trials 1 and 2 for this build in a separate directory.
+Copy their RustFS JSONL files including the idle sample into
+`$out/plain/` before generating the report. To recheck the archived
+measurements without starting servers or accessing original RDF documents,
+run `python3 benches/full/upload_report.py evidence/http-stream "$out/verified"`.

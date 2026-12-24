@@ -1,6 +1,7 @@
 //! Exact graph membership at commit boundaries. A leaf key is the canonical
 //! subject, predicate and object separated by spaces. Subjects and predicates
 //! cannot contain spaces, and the literal (if any) is always last.
+mod run;
 use super::{
     Commit, Database,
     backend::Backend,
@@ -14,6 +15,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use bytes::Bytes;
 use redb::{ReadableDatabase, ReadableTable, TableDefinition};
+use run::{Merge, Run};
 use std::{
     cmp::Ordering,
     collections::{BTreeMap, HashSet},
@@ -36,6 +38,7 @@ struct Edit {
     id: u64,
     reset: bool,
     keys: BTreeMap<Bytes, u64>,
+    runs: Vec<Run>,
 }
 
 /// Last operation wins, with INSERT ordered after DELETE within the same
@@ -44,12 +47,23 @@ struct Edit {
 pub(super) struct Pending {
     pub baseline: bool,
     pub physical_only: bool,
+    hashes: std::collections::hash_map::RandomState,
     operation: u64,
     next: u64,
     bytes: usize,
     edits: BTreeMap<String, Edit>,
     scratch: Option<redb::Database>,
 }
+fn key([s, p, o]: [&[u8]; 3]) -> Bytes {
+    let mut key = Vec::with_capacity(s.len() + p.len() + o.len() + 2);
+    key.extend_from_slice(s);
+    key.push(b' ');
+    key.extend_from_slice(p);
+    key.push(b' ');
+    key.extend_from_slice(o);
+    key.into()
+}
+
 impl Pending {
     pub fn begin_operation(&mut self) {
         self.operation += 2;
@@ -71,25 +85,53 @@ impl Pending {
 
     pub fn clear(&mut self, graph: &str) {
         // A new ID makes all earlier spilled operations on this graph invisible.
-        self.edits.remove(graph);
+        if let Some(edit) = self.edits.remove(graph) {
+            self.bytes -= edit.runs.iter().map(Run::bytes).sum::<usize>();
+            self.bytes -= edit.keys.keys().map(|k| k.len() + 96).sum::<usize>();
+        }
         self.edit(graph).reset = true;
     }
 
-    pub fn record(&mut self, graph: &str, [s, p, o]: [&[u8]; 3], insert: bool) -> Result<()> {
-        let mut key = Vec::with_capacity(s.len() + p.len() + o.len() + 2);
-        key.extend(s);
-        key.push(b' ');
-        key.extend(p);
-        key.push(b' ');
-        key.extend(o);
-        self.record_key(graph, key, insert)
+    pub fn section<T: AsRef<str>>(
+        &mut self,
+        graph: &str,
+        terms: &[T],
+        mut rows: Vec<Row>,
+        insert: bool,
+    ) -> Result<()> {
+        if rows.is_empty() {
+            return Ok(());
+        }
+        let stamp = self.operation | u64::from(insert);
+        match Run::build(stamp, terms, &mut rows, MEMORY - self.bytes)? {
+            Some(run) => {
+                self.bytes += run.bytes();
+                self.edit(graph).runs.push(run);
+                if self.bytes >= MEMORY || self.edits[graph].runs.len() >= 128 {
+                    self.spill()?;
+                }
+            }
+            None => {
+                // The transaction may exceed the in-memory target. Keep the
+                // overflow path sorted and bounded even for a single giant batch.
+                let id = self.edit(graph).id;
+                self.spill_with(rows.into_iter().map(|row| {
+                    (
+                        id,
+                        key(row.map(|i| terms[i as usize].as_ref().as_bytes())),
+                        stamp,
+                    )
+                }))?;
+            }
+        }
+        Ok(())
     }
 
-    fn record_key(&mut self, graph: &str, key: Vec<u8>, insert: bool) -> Result<()> {
-        let stamp = self.operation | u64::from(insert);
-        self.bytes += key.len() + 96;
-        let prior = self.edit(graph).keys.entry(key.into()).or_default();
-        *prior = (*prior).max(stamp);
+    fn baseline_key(&mut self, graph: &str, key: Bytes) -> Result<()> {
+        let len = key.len() + 96;
+        if self.edit(graph).keys.insert(key, 1).is_none() {
+            self.bytes += len;
+        }
         if self.bytes >= MEMORY {
             self.spill()?;
         }
@@ -97,6 +139,10 @@ impl Pending {
     }
 
     fn spill(&mut self) -> Result<()> {
+        self.spill_with(std::iter::empty())
+    }
+
+    fn spill_with(&mut self, extra: impl Iterator<Item = (u64, Bytes, u64)>) -> Result<()> {
         if self.scratch.is_none() {
             self.scratch = Some(
                 redb::Database::builder()
@@ -108,13 +154,25 @@ impl Pending {
         txn.set_durability(redb::Durability::None)?;
         {
             let mut table = txn.open_table(SCRATCH)?;
-            for edit in self.edits.values_mut() {
-                for (key, stamp) in std::mem::take(&mut edit.keys) {
-                    let k = (edit.id, key.as_ref());
-                    if table.get(k)?.is_none_or(|v| v.value() < stamp) {
-                        table.insert(k, stamp)?;
-                    }
+            let mut put = |id, key: Bytes, stamp| -> Result<()> {
+                let k = (id, key.as_ref());
+                if table.get(k)?.is_none_or(|v| v.value() < stamp) {
+                    table.insert(k, stamp)?;
                 }
+                Ok(())
+            };
+            for edit in self.edits.values_mut() {
+                let runs = std::mem::take(&mut edit.runs);
+                let mut merge = Merge::new(&runs)?;
+                while let Some((key, stamp)) = merge.next()? {
+                    put(edit.id, key, stamp)?;
+                }
+                for (key, stamp) in std::mem::take(&mut edit.keys) {
+                    put(edit.id, key, stamp)?;
+                }
+            }
+            for (id, key, stamp) in extra {
+                put(id, key, stamp)?;
             }
         }
         txn.commit()?;
@@ -161,7 +219,7 @@ impl Pending {
                         }
                         key.extend_from_slice(&page.word(id % d.frame_terms)?);
                     }
-                    self.record_key(graph, key, true)?;
+                    self.baseline_key(graph, key.into())?;
                 }
             }
             ensure!(scanned == section.triples, "invalid SPO count");
@@ -201,39 +259,23 @@ impl Pending {
             let mut page = if edit.reset { None } else { old.page };
             writer.added = 0;
             writer.removed = 0;
-            let mut batch = Changes::new();
             if let Some(table) = &table {
                 let empty = &[][..];
-                let mut size = 0;
-                for entry in table.range((edit.id, empty)..(edit.id + 1, empty))? {
-                    let (key, stamp) = entry?;
-                    let key = key.value().1;
-                    size += key.len() + 128;
-                    batch.insert(
-                        Bytes::copy_from_slice(key),
-                        (stamp.value() & 1 == 1).then(Bytes::new),
-                    );
-                    if size >= MEMORY {
-                        page = writer.edit_root(
-                            Kind::Members,
-                            page,
-                            std::mem::take(&mut batch),
-                            None,
-                        )?;
-                        writer.seal_members()?;
-                        page = page.map(|p| writer.absolute(p)).transpose()?;
-                        size = 0;
-                    }
-                }
-            } else {
-                batch.extend(
-                    edit.keys
-                        .iter()
-                        .map(|(k, v)| (k.clone(), (v & 1 == 1).then(Bytes::new))),
-                );
-            }
-            if !batch.is_empty() {
-                page = writer.edit_root(Kind::Members, page, batch, None)?;
+                let mut iter = table.range((edit.id, empty)..(edit.id + 1, empty))?;
+                page = writer.merge_members(page, || {
+                    let Some((key, stamp)) = iter.next().transpose()? else {
+                        return Ok(None);
+                    };
+                    Ok(Some((Bytes::copy_from_slice(key.value().1), stamp.value())))
+                })?;
+            } else if !edit.runs.is_empty() {
+                ensure!(edit.keys.is_empty(), "mixed membership staging");
+                let mut merge = Merge::new(&edit.runs)?;
+                page = writer.merge_members(page, || merge.next())?;
+            } else if !edit.keys.is_empty() {
+                let mut iter = edit.keys.iter();
+                page =
+                    writer.merge_members(page, || Ok(iter.next().map(|(k, v)| (k.clone(), *v))))?;
             }
             let initial = if edit.reset { 0 } else { old.quads };
             let quads = initial
@@ -410,11 +452,21 @@ impl Pending {
                 .map(redb::Database::begin_read)
                 .transpose()?;
             let table = read.as_ref().map(|t| t.open_table(SCRATCH)).transpose()?;
-            for i in 0..rows.len() {
-                let key = probe.key(i);
-                let mut stamp = edit.keys.get(key).copied();
-                if let Some(table) = &table {
-                    stamp = stamp.max(table.get((edit.id, key))?.map(|v| v.value()));
+            for (i, row) in rows.iter().enumerate() {
+                let mut stamp = None;
+                if !edit.runs.is_empty() {
+                    let words = row.map(|id| terms[id as usize].as_ref().as_bytes());
+                    let hash = run::fingerprint(&self.hashes, words);
+                    for run in edit.runs.iter().rev() {
+                        stamp = stamp.max(run.lookup(&self.hashes, hash, words)?);
+                    }
+                }
+                if table.is_some() || !edit.keys.is_empty() {
+                    let key = probe.key(i);
+                    stamp = stamp.max(edit.keys.get(key).copied());
+                    if let Some(table) = &table {
+                        stamp = stamp.max(table.get((edit.id, key))?.map(|v| v.value()));
+                    }
                 }
                 if let Some(last) = stamp {
                     probe.hits[i] = last & 1 == 1;
@@ -615,4 +667,38 @@ pub(super) fn difference(
         }
     }
     Ok((added, removed))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn direct_spill_preserves_operation_ties_and_clear_scope() -> Result<()> {
+        let mut pending = Pending::default();
+        let terms = ["<urn:a>", "<urn:b>", "<urn:p>"];
+        let row = [0, 2, 1];
+        pending.begin_operation();
+        pending.section("urn:g", &terms, vec![row], true)?;
+        // Force the next batch to use the direct-to-scratch route.
+        pending.bytes = MEMORY;
+        pending.section("urn:g", &terms, vec![row], false)?;
+        assert_eq!(pending.bytes, 0);
+        let id = pending.edits["urn:g"].id;
+        let get = |p: &Pending| -> Result<Option<u64>> {
+            let read = p.scratch.as_ref().unwrap().begin_read()?;
+            let table = read.open_table(SCRATCH)?;
+            let k = (p.edits["urn:g"].id, &b"<urn:a> <urn:p> <urn:b>"[..]);
+            Ok(table.get(k)?.map(|x| x.value()))
+        };
+        assert_eq!(get(&pending)?, Some(3));
+        pending.begin_operation();
+        pending.section("urn:g", &terms, vec![row], false)?;
+        pending.spill()?;
+        assert_eq!(get(&pending)?, Some(4));
+        pending.clear("urn:g");
+        assert_ne!(id, pending.edits["urn:g"].id);
+        assert_eq!(get(&pending)?, None);
+        Ok(())
+    }
 }

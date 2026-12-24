@@ -47,9 +47,10 @@ a later historical read can select any retained intermediate version.
 Logical timestamps remain strictly ordered and can precede external
 visibility. One pin, the transaction-local verified page cache and the
 publication are shared. Existing graph, segment and catalog formats stay
-unchanged. The implementation parses standalone INSERT DATA in parallel
-in windows of up to eight requests, borrowing canonical terms from the
-input. Membership, WHERE, N-Quads processing and version writes are ordered.
+unchanged. The publisher parses in-memory INSERT DATA in windows of up
+to eight requests, borrowing canonical terms from the input. Large HTTP
+inserts arrive as `GroupUpdate::Upload` with replayable sorted batches.
+Membership, WHERE and version writes are ordered.
 
 An inner error rejects only that request. A matching replay returns the
 original receipt. Neither consumes a new version. Other accepted updates
@@ -493,7 +494,11 @@ table, per-triple disk field or filter-wide mutex. The read-back cache uses
 short critical sections around immutable buffer lookup and eviction.
 
 A hit mask and a dense-ID remap remove matches and unused terms in place.
-Private changes, including spilled keys, override committed membership.
+[Transaction-local sections](ACTIVITY.md) retain the writer's SPO ID
+rows. Subsequent batches probe earlier sections using fingerprints followed
+by exact RDF comparisons. A sorted merge streams their canonical keys into
+the persistent membership tree at commit. Private changes, including
+spilled keys, override committed membership.
 CLEAR and DROP invalidate the previous set. General updates, compaction and
 physical rewrites keep their own staging semantics. An all-duplicate batch
 still publishes a receipt and version for a new request ID. A failed or
@@ -689,11 +694,17 @@ Removing a live pin can destroy an active snapshot.
   borrow the request text. Prefix expansion, escapes, blank nodes and other
   normalization can require owned terms. A compound request still goes
   through the standard parser, including cross-operation blank-node checks.
-- The N-Quads parser consumes one quad at a time from the buffered input
-  and interns owned term strings into graph-local ID tables.
-- The writer sorts local IDs in memory and stages at most one RDF segment per
-  nonempty graph in each INSERT DATA or N-Quads operation. It deduplicates within
-  the graph. An operation still allows 250,000 candidate changes before
+- N-Quads parsing consumes one quad at a time. For [streaming HTTP
+  uploads](HTTP.md#streaming-uploads), `PreparedUpload::nquads` and
+  `PreparedUpload::sparql` take a reader and an optional exact byte length.
+  The latter returns the original bytes for a general update. Reuse a prepared
+  insert only for retries of the same logical request. Each new request
+  needs its own blank-node scope. Call `Transaction::apply_upload` before
+  other writes, or supply `GroupUpdate::Upload`. The replay stream is private
+  local scratch space. No new persistent RDF or catalog format is required.
+- The writer sorts local IDs in memory per graph and batch. Buffered inserts
+  use one batch. A streamed insert can produce several sections in a graph.
+  The default membership index checks earlier batches in the same operation. An operation still allows 250,000 candidate changes before
   deduplication. Serialized terms must be shorter than 65,535 bytes.
   Read-dependent changes and compaction keep a 32 MiB staging target,
   counting ID rows and newly interned text. No request byte limit is

@@ -101,6 +101,36 @@ impl<T: AsRef<str> + Hash + Ord> Batch<T> {
 }
 
 impl Batch<String> {
+    /// Incoming frames can be dropped immediately. Only previously unseen
+    /// terms are copied from borrowed parser tokens into this batch.
+    pub(super) fn push_tokens(&mut self, words: [std::borrow::Cow<'_, str>; 3]) -> Result<usize> {
+        let mut row = [0; 3];
+        let mut bytes = size_of::<Row>();
+        for (word, id) in words.into_iter().zip(&mut row) {
+            if let Some(&known) = self.ids.get(word.as_ref()) {
+                *id = known;
+            } else {
+                ensure!(word.len() < 65535, super::RequestError::TermTooLong);
+                *id = self.ids.len().try_into()?;
+                bytes += word.len() + 48;
+                self.ids.insert(word.into_owned(), *id);
+            }
+        }
+        self.rows.push(row);
+        Ok(bytes)
+    }
+
+    pub(super) fn from_sorted(terms: Vec<String>, rows: Vec<Row>) -> Self {
+        Self {
+            ids: terms
+                .into_iter()
+                .enumerate()
+                .map(|(i, t)| (t, i as u32))
+                .collect(),
+            rows,
+        }
+    }
+
     pub(super) fn from_visible(
         terms: HashMap<Box<[u8]>, u32>,
         rows: std::collections::HashSet<Row>,

@@ -5,6 +5,7 @@ mod group;
 mod protocol;
 mod stream;
 mod update;
+mod upload;
 
 use axum::{
     Router,
@@ -340,28 +341,35 @@ async fn operation(State(state): State<Shared>, req: Request<Body>) -> Result<Re
                     move || {
                         let _permit = permit;
                         let m = &state.metrics;
-                        let sparql = (request.kind == Kind::Update)
-                            .then(|| request.sparql())
-                            .transpose()?;
+                        use s3graph::tx::GroupUpdate;
+                        let update = request.update(&id)?;
                         update::commit(&state.db, &id, state.max_update_retries, &m.retries, |tx| {
-                            let mut apply = |filter: &mut InsertFilter| -> anyhow::Result<()> {
-                                match sparql {
-                                    Some(text) => filter.apply(tx, text)?,
-                                    None => filter.insert_nquads(tx, &request.text)?,
+                            let mut apply =
+                                |filter: Option<&mut InsertFilter>| -> anyhow::Result<()> {
+                                    match (update, filter) {
+                                        (GroupUpdate::Upload { data, .. }, filter) => {
+                                            tx.apply_upload(data, filter)
+                                        }
+                                        (GroupUpdate::Sparql { text, .. }, None) => tx.apply(text),
+                                        (GroupUpdate::NQuads { bytes, .. }, None) => {
+                                            tx.insert_nquads(bytes)
+                                        }
+                                        (GroupUpdate::Sparql { text, .. }, Some(f)) => {
+                                            f.apply(tx, text).map(|_| ())
+                                        }
+                                        (GroupUpdate::NQuads { bytes, .. }, Some(f)) => {
+                                            f.insert_nquads(tx, bytes).map(|_| ())
+                                        }
+                                    }
                                 };
-                                Ok(())
-                            };
                             match &state.insert_filter {
-                                InsertMode::Indexed => match sparql {
-                                    Some(text) => tx.apply(text),
-                                    None => tx.insert_nquads(&request.text),
-                                },
-                                InsertMode::Segments => apply(&mut InsertFilter::new(0)),
+                                InsertMode::Indexed => apply(None),
+                                InsertMode::Segments => apply(Some(&mut InsertFilter::new(0))),
                                 InsertMode::Cached(cache) => {
                                     let mut filter = cache
                                         .lock()
                                         .map_err(|_| anyhow::anyhow!("insert cache poisoned"))?;
-                                    apply(&mut filter)
+                                    apply(Some(&mut filter))
                                 }
                             }
                         })

@@ -45,9 +45,11 @@ impl<'a> Delta<'a> {
     fn flush(&mut self) -> Result<()> {
         if !self.deletes.is_empty() {
             let before = self.before.context("missing pre-update snapshot")?;
-            self.tx
-                .work
-                .erase(before, std::mem::take(&mut self.deletes))?;
+            self.tx.work.erase(
+                before,
+                std::mem::take(&mut self.deletes),
+                &mut self.tx.pending,
+            )?;
         }
         self.tx.append(std::mem::take(&mut self.inserts))?;
         self.bytes = 0;
@@ -63,9 +65,6 @@ impl<'a> Delta<'a> {
         let changes = if insert {
             &mut self.inserts
         } else {
-            self.tx
-                .pending
-                .record(&graph, row.each_ref().map(String::as_bytes), false)?;
             &mut self.deletes
         };
         self.bytes += changes.entry(graph).or_default().push(row)?;
@@ -401,7 +400,12 @@ impl Manifest {
         }
         Ok(())
     }
-    fn erase(&mut self, rd: &Reader, deletes: Changes) -> Result<()> {
+    fn erase(
+        &mut self,
+        rd: &Reader,
+        deletes: Changes,
+        pending: &mut super::membership::Pending,
+    ) -> Result<()> {
         let deletes: BTreeMap<_, _> = deletes
             .into_iter()
             .map(|(g, batch)| (g, batch.finish()))
@@ -447,6 +451,9 @@ impl Manifest {
                     }
                 }
             }
+        }
+        for (graph, (terms, rows)) in deletes {
+            pending.section(&graph, &terms, rows, false)?;
         }
         Ok(())
     }

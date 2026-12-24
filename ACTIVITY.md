@@ -87,13 +87,32 @@ a dash. Retention clips the window to the oldest available dated snapshot.
   right-only keys. This works across page splits and different tree heights.
   The refresh cache retains at most 1,024 page-pair results. A broad change
   can still require comparing most of both membership indexes.
-- The 32 MiB change buffer target charges key bytes and estimated entry
-  overhead. Larger requests spill to an anonymous local redb file with
-  an 8 MiB cache. Sorted scratch results are applied in batches. Process
-  RSS can exceed these buffer targets. Per-graph bookkeeping, incoming
-  RDF, transient batches and metadata buffers also consume memory. Keys
-  can repeat long terms. Treat the metadata packs and scratch storage as
-  sensitive RDF data.
+- Transaction-local [sections](src/tx/membership/run.rs) keep the original
+  12-byte SPO ID rows and one private copy of each distinct term. A u32
+  offset per term plus a final sentinel indexes a contiguous byte buffer.
+  The high bit on the start offset indicates Zstd. Only terms of at least
+  1,024 bytes that shrink are compressed. This private representation can
+  outlive borrowed request text and survive a retry.
+- A second batch probing the same private graph builds a sorted array of
+  two u32s per row, a randomized fingerprint of the three length-delimited
+  terms and a row ordinal within that section. Lookup compares all three
+  RDF terms on every candidate, including collisions. No hash is persisted.
+  The normal single-batch path avoids allocating this array.
+- At publication a sorted merge holds one current key per private section.
+  The B+ writer streams edits against existing keys. It buffers at most two
+  leaf targets or a single oversize key, then folds separators into parent
+  pages as they fill. Untouched children keep their immutable references.
+  Persistent keys and historical comparisons use the same full lexical
+  order as before. Indexing an existing snapshot still stages full keys.
+- The 32 MiB change buffer target includes ID arrays, offsets, term data
+  and space for lazy probes. Overflow or a merge fan-in of 128 sections
+  on one graph spills pending edits to an anonymous local redb file with
+  an 8 MiB cache. Oversize batches can stream their keys directly there.
+  Process RSS also includes HTTP bodies, parsing, graph bookkeeping,
+  temporary allocations, page buffers and caches. Metadata packs and
+  scratch storage contain sensitive RDF data.
+- [HTTP measurements](evidence/membership-ids/README.md) cover 50 cases,
+  including graph overlap, long literals and LUBM ingestion.
 - Active RDF sums physical segment lengths including masked rows. Activity
   pages contribute to catalog storage. Inventory still lists objects and
   can include staged or orphaned writes. Covered reports still open catalog

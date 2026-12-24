@@ -1,9 +1,6 @@
 //! One blocking publisher per server. The existing admission permits bound
 //! queued plus in-flight work, including clients that disconnect after upload.
-use super::{
-    Error, InsertMode, Shared,
-    protocol::{Kind, Request},
-};
+use super::{Error, InsertMode, Shared, protocol::Request};
 use s3graph::tx::{Commit, CommitGroup, Conflict, GroupUpdate, InsertFilter};
 use std::sync::{
     atomic::Ordering::Relaxed,
@@ -54,22 +51,7 @@ pub(super) fn run(receiver: Receiver<Job>, limit: usize) {
         };
         let mut jobs = vec![first];
         jobs.extend(receiver.try_iter().take(limit - 1));
-        let requests: Vec<_> = jobs
-            .iter()
-            .map(|job| {
-                let id = job.id.as_str();
-                if job.request.kind == Kind::NQuads {
-                    Ok(GroupUpdate::NQuads {
-                        id,
-                        bytes: &job.request.text,
-                    })
-                } else {
-                    job.request
-                        .sparql()
-                        .map(|text| GroupUpdate::Sparql { id, text })
-                }
-            })
-            .collect();
+        let requests: Vec<_> = jobs.iter().map(|job| job.request.update(&job.id)).collect();
         let valid: Vec<_> = requests.iter().flatten().copied().collect();
         let replies = match commit(&state, base, &valid) {
             Ok(replies) => replies,

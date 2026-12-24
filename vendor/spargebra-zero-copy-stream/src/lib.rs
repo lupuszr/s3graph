@@ -10,6 +10,6 @@ mod query;
 pub mod term;
 mod update;
 
-pub use parser::{InsertTerm, SparqlParser, SparqlSyntaxError};
+pub use parser::{InsertStream, InsertTerm, SparqlParser, SparqlSyntaxError};
 pub use query::*;
 pub use update::*;

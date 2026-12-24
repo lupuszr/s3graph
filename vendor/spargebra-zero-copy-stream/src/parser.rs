@@ -1,7 +1,7 @@
 #![allow(clippy::ignored_unit_patterns)]
 
 mod stream;
-pub use stream::InsertTerm;
+pub use stream::{InsertStream, InsertTerm};
 
 use crate::algebra::*;
 use crate::query::*;
@@ -1065,6 +1065,39 @@ parser! {
             _ Prologue() _ i("INSERT") _ i("DATA") _ "{" _
             (StreamTemplate(emit, None) / StreamNamed(emit)) ** (_)
             _ "}" _ (";" _)? ![_] { true } / { false }
+
+        // These entry points commit only at a complete token boundary.
+        // Keep the same term grammar as StreamInsert. Unsupported productions
+        // and compound updates go through the original whole-request parser.
+        #[no_eof]
+        pub rule InsertStart() -> usize =
+            _ Prologue() _ i("INSERT") _ i("DATA") _ "{" n:position!() { n }
+
+        #[no_eof]
+        pub rule InsertStep() -> (usize, stream::Step<'input>) =
+            _ item:(
+                i("GRAPH") _ g:iri() _ "{" { stream::Step::Graph(g) } /
+                "}" { stream::Step::Close } /
+                "." { stream::Step::Dot } /
+                s:StreamResource() _ p:StreamPredicate() _
+                o:(StreamObject() / StreamBlank()) _
+                InsertBoundary() { stream::Step::Row([s, p, o]) } /
+                patterns:TriplesTemplate_inner() InsertBoundary() {?
+                    let group = patterns.into_iter().map(Triple::try_from)
+                        .collect::<Result<Vec<_>, _>>()
+                        .map_err(|()| "Variables are not allowed in INSERT DATA")?;
+                    Ok(stream::Step::Subject(group))
+                }
+            ) n:position!() { (n,item) }
+
+        // A dot at the very end of a partial buffer can still be part
+        // of a prefixed name or decimal. Wait for an unambiguous boundary.
+        rule InsertBoundary() = "." &(WS() / "#" / "}" / "<") / &"}"
+
+        rule StreamResource() -> InsertTerm<'input> = StreamIri() / StreamBlank()
+        rule StreamBlank() -> InsertTerm<'input> = b:BlankNode() { InsertTerm::Parsed(b.into()) }
+
+        pub rule InsertEnd() = _ (";" _)? ![_]
 
         rule StreamNamed(emit: &mut dyn FnMut(Option<&NamedNode>, [InsertTerm<'input>; 3]) -> bool) =
             i("GRAPH") _ g:iri() _ "{" _ StreamTemplate(emit, Some(&g))? _ "}" _ "."? {}

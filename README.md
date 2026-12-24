@@ -97,6 +97,11 @@ if necessary. Use a dedicated S3 prefix with `--bucket` for remote storage.
 target/release/s3graph serve work/http-db --bind 127.0.0.1:7878
 ```
 
+Large N-Quads and `INSERT DATA` uploads are prepared incrementally and
+committed atomically. See [streaming uploads](HTTP.md#streaming-uploads)
+for fallback, scratch space and retry behavior, and the [50-case comparison
+and eight concurrent uploads](evidence/http-stream/README.md).
+
 For repeated HTTP queries, try `--rdf-cache-mib 16`. Benchmark `--singleflight`
 separately with concurrent readers before enabling it.
 [Read controls](HTTP.md#sharing-immutable-reads) and the

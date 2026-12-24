@@ -26,6 +26,8 @@ mod manifest;
 mod membership;
 mod tree;
 mod update;
+mod upload;
+pub use upload::{ParsedUpload, PreparedUpload};
 mod wire;
 pub use backend::Io;
 pub(crate) use backend::valid_key;
@@ -361,6 +363,7 @@ pub struct Transaction {
     first_new: usize,
     id: String,
     intent: Sha256,
+    recorded: bool,
     append_only: bool,
     skipped_bytes: u64,
     skipped_triples: u64,
@@ -391,6 +394,7 @@ impl Transaction {
             state,
             pending: membership::Pending::default(),
             intent: Sha256::new(),
+            recorded: false,
             append_only: true,
             skipped_bytes: 0,
             skipped_triples: 0,
@@ -416,6 +420,7 @@ impl Transaction {
         self.work.receipts.contains_key(&self.id)
     }
     fn record(&mut self, kind: &[u8], bytes: &[u8]) {
+        self.recorded = true;
         self.intent.update(kind);
         self.intent.update((bytes.len() as u64).to_le_bytes());
         self.intent.update(bytes);

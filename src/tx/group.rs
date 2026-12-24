@@ -13,8 +13,18 @@ use std::{fs::File, sync::Arc};
 /// Each entry is a separate logical transaction with its own idempotency key.
 #[derive(Clone, Copy)]
 pub enum GroupUpdate<'a> {
-    Sparql { id: &'a str, text: &'a str },
-    NQuads { id: &'a str, bytes: &'a [u8] },
+    Sparql {
+        id: &'a str,
+        text: &'a str,
+    },
+    NQuads {
+        id: &'a str,
+        bytes: &'a [u8],
+    },
+    Upload {
+        id: &'a str,
+        data: &'a super::PreparedUpload,
+    },
 }
 
 /// A pinned base for an ordered group. Dropping it publishes nothing.
@@ -63,7 +73,7 @@ impl CommitGroup {
             fn parse<'a>(request: &GroupUpdate<'a>) -> Result<Option<insert::Graphs<'a>>> {
                 match request {
                     GroupUpdate::Sparql { text, .. } => insert::parse(text),
-                    GroupUpdate::NQuads { .. } => Ok(None),
+                    GroupUpdate::NQuads { .. } | GroupUpdate::Upload { .. } => Ok(None),
                 }
             }
             let prepared: Vec<_> = if chunk.len() == 1 {
@@ -125,7 +135,9 @@ impl CommitGroup {
         filter: Option<&mut InsertFilter>,
     ) -> Result<Commit> {
         let id = match request {
-            GroupUpdate::Sparql { id, .. } | GroupUpdate::NQuads { id, .. } => id,
+            GroupUpdate::Sparql { id, .. }
+            | GroupUpdate::NQuads { id, .. }
+            | GroupUpdate::Upload { id, .. } => id,
         };
         let mut tx = Transaction::begin_on(
             self.lease.clone(),
@@ -138,6 +150,7 @@ impl CommitGroup {
             GroupUpdate::Sparql { text, .. } => {
                 tx.apply_sparql(text, filter, || parsed)?;
             }
+            GroupUpdate::Upload { data, .. } => tx.apply_upload(data, filter)?,
             GroupUpdate::NQuads { bytes, .. } => {
                 tx.nquads(bytes, filter)?;
             }

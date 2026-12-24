@@ -898,3 +898,127 @@ fn read_memory_defaults_and_explicit_opt_out() -> Result<()> {
     }
     Ok(())
 }
+
+fn large_document(nquads: bool) -> String {
+    use std::fmt::Write;
+    let mut text = String::new();
+    if !nquads {
+        text.push_str("INSERT DATA { GRAPH <urn:g> {\n");
+    }
+    let suffix = if nquads { " <urn:g>" } else { "" };
+    let long = "ž.".repeat(8200);
+    for i in 0..24 {
+        writeln!(text, "_:b <urn:p> \"{long}{i}\"@sr{suffix} .").unwrap();
+    }
+    if !nquads {
+        text.push_str("} }");
+    }
+    text
+}
+
+#[test]
+fn streamed_uploads_share_receipts_across_transfer_encodings() -> Result<()> {
+    use reqwest::blocking::Body;
+    use std::io::Cursor;
+    for args in [
+        vec![],
+        vec!["--group-commit", "0", "--insert-filter-mib", "8"],
+        vec!["--insert-filter-mib", "0"],
+    ] {
+        let s = Server::start(&args)?;
+        for (i, media) in ["application/n-quads", "application/sparql-update"]
+            .into_iter()
+            .enumerate()
+        {
+            let text = large_document(i == 0);
+            for replay in [false, true] {
+                let req = s
+                    .post("/update", media, "")
+                    .header("idempotency-key", format!("large-{i}"));
+                let res = if replay == (i == 0) {
+                    req.body(Body::new(Cursor::new(text.clone()))).send()?
+                } else {
+                    req.body(text.clone()).send()?
+                };
+                assert_eq!(res.status(), 204);
+                assert_eq!(res.headers()["x-s3graph-replayed"], replay.to_string());
+                assert_eq!(res.headers()["x-s3graph-version"], (i + 1).to_string());
+            }
+            assert_eq!(
+                s.post("/update", media, &format!("{text} "))
+                    .header("idempotency-key", format!("large-{i}"))
+                    .send()?
+                    .status(),
+                409
+            );
+        }
+        let count = s.json("SELECT (COUNT(*) AS ?n) (COUNT(DISTINCT ?s) AS ?b) WHERE { GRAPH <urn:g> { ?s ?p ?o } }")?;
+        assert_eq!(count["results"]["bindings"][0]["n"]["value"], "48");
+        assert_eq!(count["results"]["bindings"][0]["b"]["value"], "2");
+    }
+    Ok(())
+}
+
+#[test]
+fn rejected_or_disconnected_stream_never_publishes_a_prefix() -> Result<()> {
+    use std::io::{Cursor, Write};
+    use std::net::{Shutdown, TcpStream};
+    let text = large_document(false);
+    let s = Server::start(&["--max-request-bytes", &(text.len() + 512).to_string()])?;
+    let mut conn = TcpStream::connect(s.base.strip_prefix("http://").unwrap())?;
+    write!(
+        conn,
+        "POST /update HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/sparql-update\r\nContent-Length: {}\r\n\r\n{text}",
+        text.len() + 1
+    )?;
+    conn.shutdown(Shutdown::Write)?;
+    std::io::copy(&mut conn, &mut std::io::sink())?;
+    let chunked = reqwest::blocking::Body::new(Cursor::new(format!("{text}{}", " ".repeat(1024))));
+    assert_eq!(s.update("").body(chunked).send()?.status(), 413);
+    assert_eq!(s.update(&format!("{text} BAD")).send()?.status(), 400);
+    assert_eq!(
+        s.post(
+            "/update",
+            "application/n-quads",
+            &format!("{}BAD", large_document(true))
+        )
+        .send()?
+        .status(),
+        400
+    );
+    s.await_idle()?;
+    assert_eq!(s.json("ASK { GRAPH ?g { ?s ?p ?o } }")?["boolean"], false);
+    let res = s.update(&format!("{text}; CLEAR GRAPH <urn:g>")).send()?;
+    assert_eq!(res.status(), 204);
+    assert_eq!(res.headers()["x-s3graph-version"], "1");
+    assert_eq!(s.json("ASK { GRAPH ?g { ?s ?p ?o } }")?["boolean"], false);
+    Ok(())
+}
+
+#[test]
+fn utf8_split_at_parser_chunk_boundary_keeps_all_graphs() -> Result<()> {
+    use std::io::Cursor;
+    let s = Server::start(&[])?;
+    let mut text =
+        String::from("PREFIX ex: <urn:ex:> INSERT DATA { _:b ex:p \"first\" . GRAPH ex:g {\n");
+    // Put the first byte of ž at the end of the ninth 64 KiB window.
+    let token = "_:b ex:q \"";
+    while text.len() + token.len() + 8_100 < (9 << 16) {
+        text.push_str(&format!("#{}\n", "x".repeat(7_980)));
+        text.push_str("_:b ex:q 1 .\n");
+    }
+    text.push_str(&" ".repeat((9 << 16) - 1 - text.len() - token.len()));
+    text.push_str(token);
+    text.push_str("ž\"@sr ; ex:ok true . } }");
+    let request = reqwest::blocking::Body::new(Cursor::new(text));
+    assert_eq!(s.update("").body(request).send()?.status(), 204);
+    assert_eq!(
+        s.json(
+            r#"PREFIX ex: <urn:ex:> ASK {
+        ?s ex:p "first" . GRAPH ex:g { ?s ex:q "ž"@sr ; ex:ok true }
+    }"#
+        )?["boolean"],
+        true
+    );
+    Ok(())
+}

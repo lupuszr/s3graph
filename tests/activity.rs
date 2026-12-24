@@ -329,3 +329,71 @@ fn membership_page_splits_and_equal_count_replacements_match_sets() -> Result<()
     );
     Ok(())
 }
+
+#[test]
+fn private_sections_and_spilled_rows_respect_operation_order() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    db.update("seed", "INSERT DATA { <urn:a> <urn:p> 1 }")?;
+    // WindowEnd::LastCommit starts at the oldest retained version here.
+    db.gc(1)?;
+    let base = visible(&db)?;
+    let mut tx = db.begin("many")?;
+    // The section-local IDs are identical for different RDF triples. This
+    // also exercises the merge fan-in spill without a large test fixture.
+    for i in 0..128 {
+        tx.apply(&format!(
+            "INSERT DATA {{ GRAPH <urn:g> {{ <urn:s{i}> <urn:p> 1 }} }}"
+        ))?;
+    }
+    let extra = r#"INSERT DATA { GRAPH <urn:g> {
+        <urn:aa> <urn:p> "x"@fr . <urn:s0> <urn:p> 1
+    } }"#;
+    tx.apply(extra)?;
+    tx.apply("DELETE DATA { GRAPH <urn:g> { <urn:s0> <urn:p> 1 } }")?;
+    tx.apply(extra)?;
+    tx.apply(extra)?;
+    tx.commit()?;
+    assert_eq!(db.take_io().deduplicated_triples, 4);
+    assert_eq!(visible(&db)?["urn:g"].len(), 129);
+    verify(&db, &base)?;
+    let mut tx = db.begin("again")?;
+    tx.apply("INSERT DATA { GRAPH <urn:g> { <urn:xx> <urn:p> 1 } }")?;
+    tx.apply("CLEAR GRAPH <urn:g>")?;
+    tx.apply(extra)?;
+    tx.apply(extra)?;
+    tx.commit()?;
+    assert_eq!(db.take_io().deduplicated_triples, 2);
+    assert_eq!(visible(&db)?["urn:g"].len(), 2);
+    verify(&db, &base)
+}
+
+#[test]
+fn long_separators_cross_parent_boundaries_and_survive_reopen() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    // Each key is larger than half a leaf. Grow an existing internal node
+    // past two full groups and leave one last child on the right edge.
+    let value = "x".repeat(33_000);
+    let request = |range: std::ops::Range<usize>, verb: &str| {
+        let mut text = format!("{verb} DATA {{");
+        for i in range {
+            write!(text, "<urn:s{i:03}> <urn:p> \"{value}\" .").unwrap();
+        }
+        text.push('}');
+        text
+    };
+    db.update("first", &request(0..65, "INSERT"))?;
+    db.update("more", &request(65..257, "INSERT"))?;
+    db.update("remove", &request(63..129, "DELETE"))?;
+    db.take_io();
+    db.update("duplicate", &request(129..257, "INSERT"))?;
+    assert_eq!(db.take_io().deduplicated_triples, 128);
+    db.gc(1)?;
+    drop(db);
+    let reopened = Database::local(dir.path())?;
+    let report = reopened.activity(5)?;
+    assert_eq!(report.graphs[""].quads, Some(191));
+    assert_eq!(visible(&reopened)?[""].len(), 191);
+    Ok(())
+}
