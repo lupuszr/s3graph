@@ -2,6 +2,11 @@
 
 [Transaction API](TRANSACTIONS.md) · [Writer](src/tx/filter.rs) · [Isolated samples](evidence/overlap/runs.jsonl.gz) · [Paired samples](evidence/overlap/paired.jsonl.gz) · [Summary](evidence/overlap/summary.json)
 
+This report predates the default B+ tree insert check. See the
+[three-way replay](MEMBERSHIP.md) for results with the activity index
+enabled in every writer. In current builds, explicitly pass
+`--insert-filter-mib 0` for the segment-only control.
+
 The captured `did:dkg:context-graph:agents` graph had 203,882 visible
 quads at version 251. Its 133 active segments contained 1,833,886 physical
 SPO rows, counting each triple once before permutations. The replay

@@ -16,12 +16,12 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 pub(super) const MAGIC: &[u8; 8] = b"R226BPT1";
 const HEADER: usize = 40;
-const REF: usize = 61;
+pub(super) const REF: usize = 61;
 const DEPTH: u8 = 16;
 const FANOUT: usize = 64;
 const CACHE_BYTES: usize = 16 << 20;
 const PAGE_TARGET: usize = 64 << 10;
-const ROOTS: usize = 4;
+const ROOTS: usize = 5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -30,12 +30,15 @@ pub(super) enum Kind {
     Graphs,
     Receipts,
     History,
+    Activity,
+    // Subtrees rooted in Activity leaves, never a top-level root.
+    Members,
 }
 impl Kind {
     fn width(self) -> Option<usize> {
         match self {
             Self::Parts => Some(8),
-            Self::Graphs => None,
+            Self::Graphs | Self::Activity | Self::Members => None,
             Self::Receipts => Some(32),
             Self::History => Some(16),
         }
@@ -46,7 +49,8 @@ impl Kind {
         }
         match self {
             Self::Parts => 24,
-            Self::Graphs => 128,
+            Self::Graphs | Self::Activity => 128,
+            Self::Members => 512,
             Self::Receipts | Self::History => 24,
         }
     }
@@ -62,7 +66,7 @@ pub(super) struct Page {
     pub(super) level: u8,
 }
 impl Page {
-    fn read(src: &mut &[u8]) -> Result<Self> {
+    pub(super) fn read(src: &mut &[u8]) -> Result<Self> {
         let p = Self {
             id: take(src)?,
             total: u32::from_le_bytes(take(src)?),
@@ -93,7 +97,7 @@ impl Page {
         );
         Ok(self)
     }
-    fn encode(self, b: &mut Vec<u8>) {
+    pub(super) fn encode(self, b: &mut Vec<u8>) {
         b.extend(self.id);
         b.extend(self.total.to_le_bytes());
         b.extend(self.start.to_le_bytes());
@@ -130,7 +134,10 @@ impl Roots {
         );
         let id = super::wire::raw::<16>(blob.name.strip_prefix(VERSION).context("bad pack name")?)?;
         let (&bits, body) = src.split_last().context("missing roots")?;
-        ensure!(bits < 16 && time > 0 && bits & 4 != 0, "invalid roots");
+        ensure!(
+            bits < (1 << ROOTS) && time > 0 && bits & 4 != 0,
+            "invalid roots"
+        );
         let mut refs = body
             .get(
                 body.len()
@@ -167,9 +174,18 @@ pub(super) struct Cache {
     packs: HashMap<[u8; 16], Bytes>,
     pages: HashMap<Page, (Bytes, usize)>,
     shared: bool,
+    probing: bool,
+    group: bool,
     size: usize,
 }
 impl Cache {
+    /// A group owns one private bounded cache across its logical versions.
+    pub fn group() -> Self {
+        Self {
+            group: true,
+            ..Self::default()
+        }
+    }
     pub fn reader(db: &Backend) -> Self {
         Self {
             shared: db.options.cache_bytes > 0,
@@ -189,7 +205,7 @@ impl Cache {
         }
         // A pack retained from an earlier open may contain this page.
         // Its original root digest does not replace the page hash check.
-        if let Some(b) = shared.containing(p)? {
+        if let Some(b) = shared.containing(p, self.probing)? {
             db.count(|s| s.metadata_hits += 1);
             self.remember(p.id, b);
             return Ok(true);
@@ -242,7 +258,11 @@ impl Cache {
     }
     // Siblings can live in different packs. Read independent ranges in
     // parallel, sharing one response for consecutive pages from a pack.
-    fn prefetch(&mut self, db: &Backend, children: impl Iterator<Item = Page>) -> Result<()> {
+    pub(super) fn prefetch(
+        &mut self,
+        db: &Backend,
+        children: impl Iterator<Item = Page>,
+    ) -> Result<()> {
         let mut groups: Vec<(Page, u32, Vec<Page>)> = Vec::new();
         for p in children {
             if self.packs.contains_key(&p.id) || self.pages.contains_key(&p) || self.hit(db, p)? {
@@ -298,7 +318,22 @@ impl Cache {
         }
         Ok(())
     }
-    fn page(&mut self, backend: &Backend, page: Page, kind: Kind) -> Result<Vec<Entry>> {
+    /// Share only immutable pages consulted by the membership probe. Keep
+    /// them in this traversal for the subsequent copy-on-write edit as well.
+    pub(super) fn probe<R>(
+        &mut self,
+        db: &Backend,
+        f: impl FnOnce(&mut Self) -> Result<R>,
+    ) -> Result<R> {
+        let previous = std::mem::replace(&mut self.shared, db.options.cache_bytes > 0);
+        self.probing = true;
+        let result = f(self);
+        self.probing = false;
+        self.shared = previous;
+        result
+    }
+
+    fn decode(&mut self, backend: &Backend, page: Page, kind: Kind) -> Result<Bytes> {
         if !self.packs.contains_key(&page.id) && !self.pages.contains_key(&page) {
             self.hit(backend, page)?;
         }
@@ -343,6 +378,54 @@ impl Cache {
             (tag[0] == kind as u8 || routed) && tag[1] == page.level,
             "wrong tree page type"
         );
+        Ok(bytes)
+    }
+
+    /// Validate and iterate the borrowed keys without allocating two Bytes
+    /// handles per row in a read-only intersection.
+    pub(super) fn member_leaf(
+        &mut self,
+        db: &Backend,
+        page: Page,
+        visit: impl FnMut(&[u8]),
+    ) -> Result<()> {
+        ensure!(page.level == 0, "expected membership leaf");
+        let bytes = self.decode(db, page, Kind::Members)?;
+        Self::each_key(&bytes[2..], visit)
+    }
+
+    fn each_key<'a>(mut src: &'a [u8], mut visit: impl FnMut(&'a [u8])) -> Result<()> {
+        let mut prev: &[u8] = &[];
+        let mut count = 0;
+        while !src.is_empty() {
+            let len = match take::<1>(&mut src)?[0] {
+                255 => table::number(&mut src)?,
+                n => usize::from(n),
+            };
+            let key = src.split_off(..len).context("short member key")?;
+            count += 1;
+            ensure!(
+                key > prev && count <= Kind::Members.capacity(0),
+                "invalid membership leaf"
+            );
+            visit(key);
+            prev = key;
+        }
+        ensure!(count != 0, "empty membership leaf");
+        Ok(())
+    }
+
+    pub(super) fn page(&mut self, backend: &Backend, page: Page, kind: Kind) -> Result<Vec<Entry>> {
+        let bytes = self.decode(backend, page, kind)?;
+        let mut src = &bytes[2..];
+        let routed = bytes[0] == 128;
+        if kind == Kind::Members && page.level == 0 {
+            let mut entries = Vec::new();
+            Self::each_key(src, |key| {
+                entries.push((bytes.slice_ref(key), Bytes::new()))
+            })?;
+            return Ok(entries);
+        }
         let rows = table::Rows::read(&mut src)?;
         ensure!(
             src.is_empty() && (1..=kind.capacity(page.level)).contains(&rows.len()),
@@ -353,6 +436,13 @@ impl Cache {
         for mut row in rows.iter() {
             let key = match kind.width() {
                 Some(n) => row.split_off(..n).context("short key")?,
+                None if kind == Kind::Members => {
+                    let n = row
+                        .len()
+                        .checked_sub(REF)
+                        .context("short member separator")?;
+                    row.split_off(..n).unwrap()
+                }
                 None => table::block(&mut row)?,
             };
             ensure!(
@@ -391,12 +481,23 @@ impl Cache {
                 ensure!(
                     match kind {
                         Kind::Parts => row.len() >= 52,
-                        Kind::Graphs => row.is_empty(),
+                        Kind::Graphs | Kind::Members => row.is_empty(),
+                        Kind::Activity => row.len() == 32 || row.len() == 32 + REF,
                         Kind::Receipts => row.len() == 40,
                         Kind::History => row.len() == 56,
                     },
                     "wrong leaf length"
                 );
+            }
+            if kind == Kind::Activity && row.len() > 32 {
+                let raw = Page::read(&mut &row[32..])?;
+                let child = raw.resolve(page.id, page.total)?;
+                if raw.total == 0 {
+                    let mut normalized = row[..32].to_vec();
+                    child.encode(&mut normalized);
+                    entries.push((bytes.slice_ref(key), normalized.into()));
+                    continue;
+                }
             }
             entries.push((bytes.slice_ref(key), bytes.slice_ref(row)));
         }
@@ -510,10 +611,14 @@ impl Cache {
 }
 
 pub(super) struct Builder<'a> {
-    db: &'a Backend,
-    cache: &'a mut Cache,
+    pub(super) db: &'a Backend,
+    pub(super) cache: &'a mut Cache,
+    sealed: HashMap<[u8; 16], u32>,
+    pub(super) added: u64,
+    pub(super) removed: u64,
     id: [u8; 16],
     output: Vec<u8>,
+    has_members: bool,
     pub roots: Roots,
 }
 impl<'a> Builder<'a> {
@@ -528,7 +633,11 @@ impl<'a> Builder<'a> {
             cache,
             id: rand::random(),
             output,
+            has_members: false,
             roots,
+            sealed: HashMap::new(),
+            added: 0,
+            removed: 0,
         }
     }
     pub fn store(mut self) -> Result<Blob> {
@@ -549,43 +658,120 @@ impl<'a> Builder<'a> {
             self.output.len() <= MAX_CATALOG_BYTES,
             "tree pack exceeds metadata budget"
         );
+        Self::persist(self.db, self.cache, self.id, self.output, self.has_members)
+    }
+
+    fn persist(
+        db: &Backend,
+        cache: &mut Cache,
+        id: [u8; 16],
+        data: Vec<u8>,
+        has_members: bool,
+    ) -> Result<Blob> {
         let b = Blob {
-            name: format!("{VERSION}{}", hex::encode(self.id)),
-            bytes: self.output.len() as u64,
-            digest: super::backend::sha(&self.output),
+            name: format!("{VERSION}{}", hex::encode(id)),
+            bytes: data.len() as u64,
+            digest: super::backend::sha(&data),
         };
         ensure!(
-            self.db.put(&b.name, self.output.into(), None)?,
+            db.put(&b.name, data.into(), None)?,
             "immutable key collision"
         );
-        b.load(self.db, MAX_CATALOG_BYTES)?;
+        let verified = b.load(db, MAX_CATALOG_BYTES)?;
+        // Keep the verified read-back for the next group member. No extra
+        // GET or byte copy, and no private root in the shared snapshot cache.
+        if cache.group && verified.len() <= CACHE_BYTES {
+            cache.remember(id, verified.clone());
+        }
+        // Admit the already verified, immutable buffer, never a tentative
+        // HEAD. A lost CAS cannot make a pack reachable through another root.
+        if has_members && db.options.cache_bytes != 0 {
+            db.cache.lock().unwrap().insert_members(
+                id,
+                super::wire::raw::<32>(&b.digest)?,
+                verified,
+            );
+        }
         Ok(b)
     }
+    // Membership pages are written first. Keep small paths inline. Seal bulk
+    // runs separately so opening HEAD never requires an entire bulk import.
+    pub(super) fn seal_members(&mut self) -> Result<()> {
+        if self.output.len() > HEADER {
+            let header = self.output[..HEADER].to_vec();
+            let data = std::mem::replace(&mut self.output, header);
+            let id = std::mem::replace(&mut self.id, rand::random());
+            self.sealed.insert(id, data.len().try_into()?);
+            Self::persist(self.db, self.cache, id, data, self.has_members)?;
+            self.has_members = false;
+        }
+        Ok(())
+    }
+
+    pub(super) fn finish_members(&mut self) -> Result<()> {
+        if self.output.len() > 32 << 10 {
+            self.seal_members()?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn absolute(&self, mut p: Page) -> Result<Page> {
+        if p.total == 0 && p.id != self.id {
+            p.total = *self.sealed.get(&p.id).context("unknown member pack")?;
+        }
+        Ok(p)
+    }
+
     fn write(&mut self, k: Kind, level: u8, rows: &[Entry]) -> Result<Page> {
         ensure!(level <= DEPTH && !rows.is_empty());
+        if k == Kind::Members && self.output.len() > 2 << 20 {
+            self.seal_members()?;
+        }
+        self.has_members |= k == Kind::Members;
         let routed = k == Kind::Parts && level > 0 && self.db.options.lazy;
         let mut raw = vec![if routed { 128 } else { k as u8 }, level];
-        table::write(&mut raw, rows.iter(), |out, (key, value)| {
-            if let Some(n) = k.width() {
-                ensure!(key.len() == n);
-                out.extend(key)
-            } else {
-                table::put_block(out, key)?
+        if k == Kind::Members && level == 0 {
+            for (key, _) in rows {
+                if key.len() < 255 {
+                    raw.push(key.len() as u8);
+                } else {
+                    raw.push(255);
+                    table::put(&mut raw, key.len())?;
+                }
+                raw.extend(key);
             }
-            if level == 0 {
-                out.extend(value)
-            } else {
-                out.extend(&value[..REF]);
-                if routed {
-                    if value.len() == REF {
-                        out.extend([255; super::selective::WIDTH])
+        } else {
+            table::write(&mut raw, rows.iter(), |out, (key, value)| {
+                if k == Kind::Members {
+                    out.extend(key);
+                } else if let Some(n) = k.width() {
+                    ensure!(key.len() == n);
+                    out.extend(key)
+                } else {
+                    table::put_block(out, key)?
+                }
+                if level == 0 {
+                    if k == Kind::Activity && value.len() > 32 {
+                        out.extend(&value[..32]);
+                        self.absolute(Page::read(&mut &value[32..])?)?.encode(out);
                     } else {
-                        out.extend(&value[REF..])
+                        out.extend(value)
+                    }
+                } else if k == Kind::Members {
+                    self.absolute(Page::read(&mut value.as_ref())?)?.encode(out);
+                } else {
+                    out.extend(&value[..REF]);
+                    if routed {
+                        if value.len() == REF {
+                            out.extend([255; super::selective::WIDTH])
+                        } else {
+                            out.extend(&value[REF..])
+                        }
                     }
                 }
-            }
-            Ok(())
-        })?;
+                Ok(())
+            })?;
+        }
         let data = catalog::finish(raw)?;
         let p = Page {
             id: self.id,
@@ -676,10 +862,14 @@ impl<'a> Builder<'a> {
             for (key, val) in changes {
                 match val {
                     Some(v) => {
-                        values.insert(key, v);
+                        if values.insert(key, v).is_none() && k == Kind::Members {
+                            self.added += 1;
+                        }
                     }
                     None => {
-                        values.remove(&key);
+                        if values.remove(&key).is_some() && k == Kind::Members {
+                            self.removed += 1;
+                        }
                     }
                 }
             }
@@ -729,16 +919,27 @@ impl<'a> Builder<'a> {
         if changes.is_empty() && cut.is_none() {
             return Ok(());
         }
-        let mut children = self.edit(k, self.roots.get(k), changes, cut.as_ref())?;
+        self.roots.pages[k as usize] =
+            self.edit_root(k, self.roots.get(k), changes, cut.as_ref())?;
+        Ok(())
+    }
+
+    pub(super) fn edit_root(
+        &mut self,
+        k: Kind,
+        page: Option<Page>,
+        changes: Changes,
+        cut: Option<&Bytes>,
+    ) -> Result<Option<Page>> {
+        let mut children = self.edit(k, page, changes, cut)?;
         while children.len() > 1 {
             let level = Page::read(&mut children[0].1.as_ref())?.level + 1;
             children = self.split(k, level, &children, true)?;
         }
-        self.roots.pages[k as usize] = children
+        children
             .first()
             .map(|e| Page::read(&mut e.1.as_ref()))
-            .transpose()?;
-        Ok(())
+            .transpose()
     }
 }
 

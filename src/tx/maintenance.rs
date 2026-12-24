@@ -43,6 +43,7 @@ impl Database {
                 .into_iter()
                 .partition(|p| p.segment.graph_id == target);
             if !selected.parts.is_empty() {
+                tx.pending.physical_only = true;
                 let batch = {
                     let mut reader = selected.reader(tx.lease.clone())?;
                     reader.set_cache_mib(2)?;
@@ -130,7 +131,9 @@ impl Transaction {
         }
         self.work.parts = keep;
         let reader = selected.reader(self.lease.clone())?;
+        self.pending.physical_only = true;
         self.copy_graph(&reader, name)?;
+        self.pending.physical_only = false;
         Ok(true)
     }
 }

@@ -69,28 +69,11 @@ impl InsertFilter {
     /// General updates still use the standard evaluator. Return the number
     /// of candidate rows already visible, not the number of unique triples.
     pub fn apply(&mut self, tx: &mut Transaction, text: &str) -> Result<usize> {
-        ensure!(!tx.failed, "transaction is aborted");
-        if tx.replay() || self.budget == 0 {
-            tx.apply(text)?;
-            return Ok(0);
-        }
-        tx.failed = true;
-        tx.record(b"update", text.as_bytes());
-        let removed = if let Some(batches) = insert::parse(text)? {
-            self.append(tx, batches)?
-        } else {
-            tx.general_update(text)?;
-            0
-        };
-        tx.failed = false;
-        Ok(removed)
+        tx.apply_sparql(text, Some(self), || insert::parse(text))
     }
 
     /// Filter a whole N-Quads document with document-local blank labels.
     pub fn insert_nquads(&mut self, tx: &mut Transaction, bytes: &[u8]) -> Result<usize> {
-        if self.budget == 0 {
-            return tx.nquads(bytes, None);
-        }
         tx.nquads(bytes, Some(self))
     }
 
@@ -99,6 +82,10 @@ impl InsertFilter {
         tx: &mut Transaction,
         mut batches: std::collections::BTreeMap<String, Batch<T>>,
     ) -> Result<usize> {
+        if self.budget == 0 {
+            tx.append(batches)?;
+            return Ok(0);
+        }
         if batches.is_empty() {
             return Ok(0);
         }
@@ -169,6 +156,7 @@ impl InsertFilter {
                 }
             }
         }
+        tx.skipped_triples += skipped as u64;
         Ok(skipped)
     }
 }

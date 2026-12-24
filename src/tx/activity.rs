@@ -1,9 +1,9 @@
 //! Time-window inspection of one pinned history, separate from physical
-//! object inventory. No log of request bodies or permanent statistics table.
+//! object inventory. Use exact membership roots when both endpoints have them.
 use super::{
     Database, Head, Medium, Snapshot, backend, dedup, diff,
     history::{self, Target},
-    tree,
+    membership, tree,
     wire::Mask,
 };
 use crate::{format::TERMS, pack, reader::Kind};
@@ -46,6 +46,8 @@ pub struct Activity {
     pub oldest_ms: Option<i64>,
     pub from_version: u64,
     pub version: u64,
+    /// Whether HEAD has a durable graph membership index.
+    pub indexed: bool,
     pub total_bytes: u64,
     pub total_objects: u64,
     pub bins: Vec<Bucket>,
@@ -66,6 +68,8 @@ type Hash = [u8; 32];
 // so compare hashes of canonical RDF terms, not SPO IDs or pack offsets.
 #[derive(Default)]
 pub struct ActivityCache {
+    pairs: HashMap<(tree::Page, tree::Page), (u64, u64)>,
+    // Only needed for retained endpoints predating the membership index.
     sections: HashMap<Hash, Vec<u32>>,
     ids: HashMap<Hash, u32>,
     rows: u64,
@@ -236,6 +240,110 @@ impl ActivityCache {
     }
 }
 
+struct Sample {
+    snapshot: Snapshot,
+    members: Option<membership::Records>,
+}
+
+impl Sample {
+    fn undated(&self) -> bool {
+        self.snapshot.version != 0 && self.snapshot.timestamp_micros.is_none()
+    }
+
+    fn exact_count(&self, name: &str, indices: &[usize]) -> Option<u64> {
+        match &self.members {
+            Some(members) => Some(members.get(name).map_or(0, |r| r.quads)),
+            None => count(&self.snapshot, indices),
+        }
+    }
+
+    fn changes(
+        &self,
+        next: &Sample,
+        db: &Database,
+        cache: &mut tree::Cache,
+        scan: &mut ActivityCache,
+        mut table: Option<&mut BTreeMap<String, Graph>>,
+    ) -> Result<Changes> {
+        let mut total = Changes::default();
+        if self.undated() || next.undated() {
+            total.partial = true;
+            if let Some(table) = table {
+                let end = diff::groups(&next.snapshot);
+                for (name, indices) in diff::groups(&self.snapshot).iter().chain(&end) {
+                    if name.is_empty() && indices.is_empty() {
+                        continue;
+                    }
+                    let graph = table.entry((*name).to_owned()).or_default();
+                    graph.changes.partial = true;
+                    graph.quads = if let Some(indices) = end.get(name) {
+                        next.exact_count(name, indices)
+                    } else {
+                        Some(0)
+                    };
+                }
+            }
+            return Ok(total);
+        }
+        let (Some(a), Some(b)) = (&self.members, &next.members) else {
+            scan.compare(&self.snapshot, &next.snapshot, &mut total, table)?;
+            return Ok(total);
+        };
+        // Graphs missing from the index are empty. The physical catalog still
+        // supplies empty named graphs and active segment bytes at HEAD.
+        for name in a
+            .keys()
+            .chain(b.keys().filter(|name| !a.contains_key(*name)))
+        {
+            let old = a.get(name).copied().unwrap_or_default();
+            let new = b.get(name).copied().unwrap_or_default();
+            if old.page == new.page {
+                continue;
+            }
+            let (added, removed) = match (old.page, new.page) {
+                (None, _) => (new.quads, 0),
+                (_, None) => (0, old.quads),
+                _ if new.version == next.snapshot.version
+                    && new.version == self.snapshot.version + 1 =>
+                {
+                    (new.added, new.removed)
+                }
+                (Some(x), Some(y)) => {
+                    if let Some(&pair) = scan.pairs.get(&(x, y)) {
+                        pair
+                    } else {
+                        let pair = membership::difference(&db.0, cache, Some(x), Some(y))?;
+                        if scan.pairs.len() >= 1024 {
+                            scan.pairs.clear();
+                        }
+                        scan.pairs.insert((x, y), pair);
+                        pair
+                    }
+                }
+            };
+            ensure!(
+                old.quads
+                    .checked_sub(removed)
+                    .and_then(|n| n.checked_add(added))
+                    == Some(new.quads),
+                "inconsistent activity counts"
+            );
+            total.added += added;
+            total.removed += removed;
+            if let Some(table) = &mut table {
+                let graph = table.entry(name.to_owned()).or_default();
+                graph.quads = Some(new.quads);
+                graph.changes = Changes {
+                    added,
+                    removed,
+                    partial: false,
+                };
+            }
+        }
+        Ok(total)
+    }
+}
+
 impl Database {
     /// Sample ten intervals ending at the current time. Count logical changes
     /// at sample boundaries, and physical inventory by object modification time.
@@ -274,24 +382,34 @@ impl Database {
         } else {
             history::select(&self.0, &head, Target::Version(head.oldest), &mut cache)?.1
         };
-        let mut sample = |ms: i64, previous: Option<u64>| -> Result<Option<Snapshot>> {
-            let target = if ms == end_ms {
-                Target::Version(head.version)
-            } else {
-                Target::Time(((ms.max(0) as u64) * 1000).max(oldest.unwrap_or(0)))
+        let sample =
+            |ms: i64, previous: Option<u64>, cache: &mut tree::Cache| -> Result<Option<Sample>> {
+                let target = if ms == end_ms {
+                    Target::Version(head.version)
+                } else {
+                    Target::Activity(((ms.max(0) as u64) * 1000).max(oldest.unwrap_or(0)))
+                };
+                let (version, timestamp_micros, selected) =
+                    history::select(&self.0, &head, target, cache)?;
+                if Some(version) == previous {
+                    return Ok(None);
+                }
+                let members = match &selected {
+                    history::Selected::Tree(r) => r
+                        .get(tree::Kind::Activity)
+                        .map(|p| membership::records(&self.0, cache, p))
+                        .transpose()?,
+                    history::Selected::Old(_) if version == 0 => Some(membership::Records::new()),
+                    _ => None,
+                };
+                let snapshot = Snapshot {
+                    version,
+                    timestamp_micros,
+                    reader: selected.reader(lease.clone(), cache)?,
+                };
+                Ok(Some(Sample { snapshot, members }))
             };
-            let (version, timestamp_micros, selected) =
-                history::select(&self.0, &head, target, &mut cache)?;
-            if Some(version) == previous {
-                return Ok(None);
-            }
-            Ok(Some(Snapshot {
-                version,
-                timestamp_micros,
-                reader: selected.reader(lease.clone(), &mut cache)?,
-            }))
-        };
-        let first = std::rc::Rc::new(sample(start_ms, None)?.unwrap());
+        let first = std::rc::Rc::new(sample(start_ms, None, &mut cache)?.unwrap());
         let mut prev = first.clone();
         let mut activity = Activity {
             storage: match self.0.storage {
@@ -301,7 +419,8 @@ impl Database {
             start_ms,
             end_ms,
             oldest_ms: oldest.map(|t| (t / 1000) as i64),
-            from_version: prev.version,
+            from_version: prev.snapshot.version,
+            indexed: false,
             version: head.version,
             total_bytes: 0,
             total_objects: 0,
@@ -315,32 +434,30 @@ impl Database {
                 end_ms: start_ms + width * n,
                 ..Default::default()
             };
-            if let Some(next) = sample(bin.end_ms, Some(prev.version))? {
-                scan.compare(&prev, &next, &mut bin.changes, None)?;
+            if let Some(next) = sample(bin.end_ms, Some(prev.snapshot.version), &mut cache)? {
+                bin.changes = prev.changes(&next, self, &mut cache, scan, None)?;
                 prev = std::rc::Rc::new(next);
             }
-            bin.version = prev.version;
+            bin.changes.partial |= prev.undated();
+            bin.version = prev.snapshot.version;
             activity.bins.push(bin);
         }
         // Headline and table count only differences between endpoints.
         // An insertion followed by a deletion may still appear on the line.
-        if first.version != prev.version {
-            scan.compare(
-                &first,
-                &prev,
-                &mut activity.changes,
-                Some(&mut activity.graphs),
-            )?;
+        activity.indexed = prev.members.is_some();
+        if first.snapshot.version != prev.snapshot.version || first.undated() {
+            activity.changes =
+                first.changes(&prev, self, &mut cache, scan, Some(&mut activity.graphs))?;
         }
-        for (name, indices) in diff::groups(&prev) {
+        for (name, indices) in diff::groups(&prev.snapshot) {
             if name.is_empty() && indices.is_empty() {
                 continue;
             }
             let graph = activity.graphs.entry(name.to_owned()).or_default();
-            graph.quads = count(&prev, &indices).or(graph.quads);
+            graph.quads = prev.exact_count(name, &indices).or(graph.quads);
             graph.active_bytes = indices
                 .into_iter()
-                .map(|i| prev.reader.catalog.segment_bytes(i))
+                .map(|i| prev.snapshot.reader.catalog.segment_bytes(i))
                 .sum();
         }
         self.0.inventory("", true, |key, size, ms| {

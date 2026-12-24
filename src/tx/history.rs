@@ -282,7 +282,7 @@ impl Parts {
 }
 
 pub(super) enum Selected {
-    Tree(Roots),
+    Tree(Box<Roots>),
     Old(Loaded),
 }
 impl Selected {
@@ -309,6 +309,8 @@ impl Selected {
 pub(super) enum Target {
     Version(u64),
     Time(u64),
+    /// Like Time, but return the undated boundary so reports can flag it.
+    Activity(u64),
 }
 pub(super) fn select(
     db: &Backend,
@@ -331,8 +333,10 @@ pub(super) fn select(
     };
     let b = cache.load(db, blob)?;
     if !b.starts_with(MAGIC) {
-        let Target::Version(v) = target else {
-            anyhow::bail!("old snapshots have no commit timestamps")
+        let v = match target {
+            Target::Version(v) => v,
+            Target::Activity(_) => head.version,
+            Target::Time(_) => anyhow::bail!("old snapshots have no commit timestamps"),
         };
         let mut m = Loaded::decode(b, head.version)?;
         for n in (v..head.version).rev() {
@@ -350,7 +354,7 @@ pub(super) fn select(
             ensure!(number(&entry.0) == v, "missing version");
             Some(entry)
         }
-        Target::Time(t) if t < latest.time => {
+        Target::Time(t) | Target::Activity(t) if t < latest.time => {
             let Some(entry) = cache.floor(db, Kind::History, history, &t.to_be_bytes(), true)?
             else {
                 ensure!(
@@ -360,7 +364,7 @@ pub(super) fn select(
                 return empty();
             };
             ensure!(
-                number(&entry.0[8..]) != 0,
+                number(&entry.0[8..]) != 0 || matches!(target, Target::Activity(_)),
                 "old snapshots have no commit timestamps"
             );
             Some(entry)
@@ -368,7 +372,11 @@ pub(super) fn select(
         _ => None,
     };
     let Some((key, reference)) = found else {
-        return Ok((head.version, Some(latest.time), Selected::Tree(latest)));
+        return Ok((
+            head.version,
+            Some(latest.time),
+            Selected::Tree(Box::new(latest)),
+        ));
     };
     let version = number(&key);
     let time = number(&key[8..]);
@@ -383,7 +391,32 @@ pub(super) fn select(
     }
     let roots = Roots::read(&b, &blob, version)?;
     ensure!(roots.time == time, "inconsistent timestamp");
-    Ok((version, Some(time), Selected::Tree(roots)))
+    Ok((version, Some(time), Selected::Tree(Box::new(roots))))
+}
+
+/// Resolve a lost publication acknowledgement by immutable root identity.
+pub(super) fn published(db: &Backend, expected: &Head) -> Result<bool> {
+    let (head, _) = Head::read(db)?;
+    if head.version == expected.version {
+        return Ok(head.root == expected.root);
+    }
+    if !(head.oldest..head.version).contains(&expected.version) {
+        return Ok(false);
+    }
+    let mut cache = Cache::default();
+    let root = head.root.as_ref().context("missing root")?;
+    let roots = Roots::read(&cache.load(db, root)?, root, head.version)?;
+    let Some((key, r)) = cache.floor(
+        db,
+        Kind::History,
+        roots.get(Kind::History),
+        &version_key(expected.version, u64::MAX),
+        false,
+    )?
+    else {
+        return Ok(false);
+    };
+    Ok(number(&key) == expected.version && Some(wire::read_ref(&mut r.as_ref())?) == expected.root)
 }
 
 /// Blind inserts only fetch the receipt path, touched graph keys and the
@@ -405,7 +438,21 @@ pub(super) struct State {
 }
 impl State {
     pub fn begin(db: &Backend, head: &Head, id: &str) -> Result<(Self, Manifest)> {
-        let mut s = Self::default();
+        Self::begin_with_cache(db, head, id, Cache::default())
+    }
+    pub fn into_cache(self) -> Cache {
+        self.cache
+    }
+    pub fn begin_with_cache(
+        db: &Backend,
+        head: &Head,
+        id: &str,
+        cache: Cache,
+    ) -> Result<(Self, Manifest)> {
+        let mut s = Self {
+            cache,
+            ..Self::default()
+        };
         let mut m = Manifest::default();
         if let Some(root) = &head.root {
             let b = s.cache.load(db, root)?;
@@ -510,7 +557,7 @@ impl State {
             Selected::Tree(r) => {
                 // Check every referenced page before reusing this root.
                 Parts::read(db, &mut self.cache, &r)?;
-                self.restore = Some(r);
+                self.restore = Some(*r);
             }
             Selected::Old(old) => {
                 self.expand(db, m)?;
@@ -521,7 +568,26 @@ impl State {
         }
         Ok(())
     }
-    pub fn write(&mut self, db: &Backend, head: &Head, m: &Manifest) -> Result<Blob> {
+    pub(super) fn membership(&mut self) -> (&mut Cache, Option<Page>) {
+        (&mut self.cache, self.roots.get(Kind::Activity))
+    }
+    pub fn indexed(&self) -> bool {
+        self.roots.get(Kind::Activity).is_some()
+    }
+    pub fn needs_baseline(&self) -> bool {
+        self.indexed()
+            && self
+                .restore
+                .as_ref()
+                .is_none_or(|r| r.get(Kind::Activity).is_none())
+    }
+    pub fn write(
+        &mut self,
+        db: &Backend,
+        head: &Head,
+        m: &Manifest,
+        pending: &mut super::membership::Pending,
+    ) -> Result<Blob> {
         #[cfg(test)]
         if self.full_control {
             ensure!(
@@ -553,7 +619,7 @@ impl State {
         let mut parts = Changes::new();
         if let Some(r) = &self.restore {
             roots.charge = r.charge;
-            for kind in [Kind::Parts, Kind::Graphs] {
+            for kind in [Kind::Parts, Kind::Graphs, Kind::Activity] {
                 roots.pages[kind as usize] = r.get(kind)
             }
         } else {
@@ -597,7 +663,11 @@ impl State {
         for (id, r) in &m.receipts {
             receipts.insert(Bytes::from(hex::decode(id)?), Some(receipt_bytes(r)?));
         }
+        if pending.baseline {
+            roots.pages[Kind::Activity as usize] = None;
+        }
         let mut writer = Builder::new(db, &mut self.cache, roots);
+        pending.write(&mut writer)?;
         writer.apply(Kind::Parts, parts, None)?;
         writer.apply(Kind::Graphs, graphs, None)?;
         writer.apply(Kind::Receipts, receipts, None)?;
@@ -664,6 +734,7 @@ pub(super) fn mark(db: &Backend, head: &Head, candidates: &mut HashSet<String>) 
     )?;
     let mut mark_catalog =
         |cache: &mut Cache, r: &Roots, candidates: &mut HashSet<String>| -> Result<()> {
+            super::membership::mark(db, cache, r.get(Kind::Activity), &mut seen)?;
             cache.visit(
                 db,
                 Kind::Graphs,

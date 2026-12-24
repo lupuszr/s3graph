@@ -9,7 +9,7 @@ use std::{
     collections::{BTreeMap, HashMap},
 };
 
-type Graphs<'a> = BTreeMap<String, Batch<Cow<'a, str>>>;
+pub(super) type Graphs<'a> = BTreeMap<String, Batch<Cow<'a, str>>>;
 
 pub(super) fn parse(text: &str) -> Result<Option<Graphs<'_>>> {
     let mut blanks = HashMap::<BlankNode, BlankNode>::new();

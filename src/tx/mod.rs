@@ -15,9 +15,12 @@ pub use maintenance::Maintenance;
 pub use selective::PreparedSnapshot;
 mod dedup;
 mod diff;
+mod group;
+pub use group::{CommitGroup, GroupUpdate};
 mod history;
 pub use diff::Diff;
 mod manifest;
+mod membership;
 mod tree;
 mod update;
 mod wire;
@@ -220,34 +223,23 @@ impl Database {
         tx.append_only = false;
         if !tx.replay() {
             tx.state.restore(&self.0, &tx.head, version, &mut tx.work)?;
+            if tx.state.needs_baseline() {
+                let rd = self.read_snapshot(
+                    tx.lease.clone(),
+                    &tx.head,
+                    history::Target::Version(version),
+                )?;
+                tx.pending.initialize(&rd.reader)?;
+            }
         }
         tx.commit()
     }
     /// Use a fresh ID for each logical request. An uncertain retry must
     /// repeat the same ID and sequence of update strings.
     pub fn begin(&self, id: &str) -> Result<Transaction> {
-        ensure!(
-            !id.is_empty() && id.len() <= 1024,
-            "expected a nonempty request ID up to 1024 bytes"
-        );
         let lease = self.0.lease()?;
         let (head, tag) = Head::read(&self.0)?;
-        let id = sha(id.as_bytes());
-        let (state, work) = history::State::begin(&self.0, &head, &id)?;
-        let first_new = work.parts.len();
-        Ok(Transaction {
-            lease,
-            head,
-            tag,
-            work,
-            first_new,
-            id,
-            state,
-            intent: Sha256::new(),
-            append_only: true,
-            skipped_bytes: 0,
-            failed: false,
-        })
+        Transaction::begin_on(lease, head, tag, id, tree::Cache::default())
     }
     pub fn update(&self, id: &str, sparql: &str) -> Result<Commit> {
         let mut tx = self.begin(id)?;
@@ -262,6 +254,7 @@ impl Database {
             let reader = tx.reader()?;
             tx.work.parts.clear();
             tx.first_new = 0;
+            tx.pending.physical_only = true;
             tx.copy_graphs(&reader)?;
         }
         tx.commit()
@@ -359,20 +352,53 @@ pub struct Transaction {
     tag: Option<String>,
     work: Manifest,
     state: history::State,
+    pending: membership::Pending,
     first_new: usize,
     id: String,
     intent: Sha256,
     append_only: bool,
     skipped_bytes: u64,
+    skipped_triples: u64,
     failed: bool,
 }
 impl Transaction {
+    fn begin_on(
+        lease: Arc<Lease>,
+        head: Head,
+        tag: Option<String>,
+        id: &str,
+        cache: tree::Cache,
+    ) -> Result<Self> {
+        ensure!(
+            !id.is_empty() && id.len() <= 1024,
+            "expected a nonempty request ID up to 1024 bytes"
+        );
+        let id = sha(id.as_bytes());
+        let (state, work) = history::State::begin_with_cache(&lease.backend, &head, &id, cache)?;
+        let first_new = work.parts.len();
+        Ok(Transaction {
+            lease,
+            head,
+            tag,
+            work,
+            first_new,
+            id,
+            state,
+            pending: membership::Pending::default(),
+            intent: Sha256::new(),
+            append_only: true,
+            skipped_bytes: 0,
+            skipped_triples: 0,
+            failed: false,
+        })
+    }
+
     pub fn base_version(&self) -> u64 {
         self.head.version
     }
     /// Blind appends can reuse staged segments across publication conflicts.
     pub fn is_append_only(&self) -> bool {
-        self.append_only && self.skipped_bytes == 0
+        self.append_only && self.skipped_bytes == 0 && self.skipped_triples == 0
     }
     fn expand(&mut self) -> Result<()> {
         self.state.expand(&self.lease.backend, &mut self.work)
@@ -411,16 +437,69 @@ impl Transaction {
     /// Apply the whole SPARQL Update request privately. Any failure aborts
     /// the transaction. A replay validates the request digest at commit.
     pub fn apply(&mut self, text: &str) -> Result<()> {
-        ensure!(!self.failed, "transaction is aborted");
-        self.record(b"update", text.as_bytes());
-        if self.replay() {
-            return Ok(());
+        self.apply_sparql(text, None, || insert::parse(text))
+            .map(|_| ())
+    }
+
+    fn replay_receipt(&self, m: &Manifest, intent: &str, conflicts: u32) -> Result<Option<Commit>> {
+        let Some(r) = m.receipts.get(&self.id) else {
+            return Ok(None);
+        };
+        ensure!(r.intent == intent, RequestError::RequestIdMismatch);
+        // A previous writer may have exited between rename and sync.
+        if let Medium::Disk(dir) = &self.lease.backend.storage {
+            File::open(dir)?.sync_all()?;
         }
-        self.failed = true;
-        self.execute(text)?;
-        self.failed = false;
+        Ok(Some(Commit {
+            version: r.version,
+            replayed: true,
+            conflicts,
+        }))
+    }
+
+    fn verify_staged(&self) -> Result<()> {
+        let backend = &self.lease.backend;
+        // New blobs must be both durable and readable before the only
+        // publication point. Already committed dependencies are immutable.
+        let mut verified = HashSet::new();
+        for part in self.work.parts.iter().filter(|p| p.staged) {
+            if verified.insert(&part.blob.name) {
+                part.blob.load(backend, part.blob.bytes.try_into()?)?;
+            }
+        }
+
         Ok(())
     }
+
+    fn write_version(&mut self, intent: &str) -> Result<Head> {
+        let version = self
+            .head
+            .version
+            .checked_add(1)
+            .context("version overflow")?;
+        self.work.version = version;
+        self.work.parent = self.head.root.clone();
+        self.work.receipts.insert(
+            self.id.clone(),
+            Receipt {
+                version,
+                intent: intent.to_owned(),
+            },
+        );
+        let blob = self.state.write(
+            &self.lease.backend,
+            &self.head,
+            &self.work,
+            &mut self.pending,
+        )?;
+        Ok(Head {
+            version,
+            oldest: self.head.oldest,
+            root: Some(blob),
+            ..Default::default()
+        })
+    }
+
     /// Publish once or resolve a retry. Only blind RDF appends
     /// rebase automatically. Downcast the error to [Conflict] for stale work.
     pub fn commit(mut self) -> Result<Commit> {
@@ -428,65 +507,22 @@ impl Transaction {
         let backend = self.lease.backend.clone();
         let can_rebase = self.is_append_only();
         let mut original = None;
-        let intent = hex::encode(self.intent.finalize());
+        let intent = hex::encode(self.intent.clone().finalize());
         let mut conflicts = 0;
-        let replay = |m: &Manifest, conflicts| -> Result<Option<Commit>> {
-            let Some(r) = m.receipts.get(&self.id) else {
-                return Ok(None);
-            };
-            ensure!(r.intent == intent, RequestError::RequestIdMismatch);
-            // A previous writer may have exited between rename and sync.
-            if let Medium::Disk(dir) = &backend.storage {
-                File::open(dir)?.sync_all()?;
-            }
-            Ok(Some(Commit {
-                version: r.version,
-                replayed: true,
-                conflicts,
-            }))
-        };
-        if let Some(c) = replay(&self.work, 0)? {
+        if let Some(c) = self.replay_receipt(&self.work, &intent, 0)? {
             return Ok(c);
         }
-        // New blobs must be both durable and readable before the only
-        // publication point. Already committed dependencies are immutable.
-        let mut verified = HashSet::new();
-        for part in self.work.parts.iter().filter(|p| p.staged) {
-            if verified.insert(&part.blob.name) {
-                part.blob.load(&backend, part.blob.bytes.try_into()?)?;
-            }
-        }
+        self.verify_staged()?;
         loop {
-            let version = self
-                .head
-                .version
-                .checked_add(1)
-                .context("version overflow")?;
-            self.work.version = version;
-            self.work.parent = self.head.root.clone();
-            self.work.receipts.insert(
-                self.id.clone(),
-                Receipt {
-                    version,
-                    intent: intent.clone(),
-                },
-            );
-            let blob = self.state.write(&backend, &self.head, &self.work)?;
-            let next = Head {
-                version,
-                oldest: self.head.oldest,
-                root: Some(blob),
-                ..Default::default()
-            };
-            let body = next.encode()?;
-            #[cfg(test)]
-            tests::crash("before");
-            let outcome = backend.put(HEAD, body.into(), self.tag.as_deref());
-            #[cfg(test)]
-            let outcome = tests::after(outcome);
+            let next = self.write_version(&intent)?;
+            let version = next.version;
+            let outcome = publish(&backend, &next, self.tag.as_deref());
             if matches!(outcome, Ok(true)) {
-                if self.skipped_bytes != 0 {
-                    backend.count(|io| io.deduplicated_bytes += self.skipped_bytes);
+                if self.skipped_bytes != 0 || self.skipped_triples != 0 {
+                    backend.count(|io| {
+                        io.deduplicated_bytes += self.skipped_bytes;
+                        io.deduplicated_triples += self.skipped_triples;
+                    });
                 }
                 return Ok(Commit {
                     version,
@@ -497,7 +533,6 @@ impl Transaction {
             let ambiguous = outcome.is_err();
             if !ambiguous {
                 conflicts += 1;
-                backend.count(|s| s.conflicts += 1);
             }
             let reload = || -> Result<_> {
                 let (head, tag) = Head::read(&backend)?;
@@ -506,7 +541,7 @@ impl Transaction {
             };
             let (head, tag, mut state, mut latest) = reload()
                 .context("outcome uncertain: retry with the same request ID and contents")?;
-            if let Some(c) = replay(&latest, conflicts)? {
+            if let Some(c) = self.replay_receipt(&latest, &intent, conflicts)? {
                 return Ok(c);
             }
             if let Err(e) = outcome {
@@ -556,6 +591,20 @@ impl Transaction {
             self.head = head;
         }
     }
+}
+
+/// Single conditional publication point for individual and grouped writers.
+fn publish(backend: &Backend, head: &Head, tag: Option<&str>) -> Result<bool> {
+    let body = head.encode()?;
+    #[cfg(test)]
+    tests::crash("before");
+    let outcome = backend.put(HEAD, body.into(), tag);
+    #[cfg(test)]
+    let outcome = tests::after(outcome);
+    if matches!(outcome, Ok(false)) {
+        backend.count(|s| s.conflicts += 1);
+    }
+    outcome
 }
 
 #[cfg(test)]

@@ -31,6 +31,7 @@ impl<'a> Delta<'a> {
         // A later flush can delete a matching pre-operation row. Never
         // reuse it for an insert produced by this DELETE/INSERT WHERE.
         tx.append_only &= before.is_none();
+        tx.pending.begin_operation();
         Self {
             tx,
             before,
@@ -62,6 +63,9 @@ impl<'a> Delta<'a> {
         let changes = if insert {
             &mut self.inserts
         } else {
+            self.tx
+                .pending
+                .record(&graph, row.each_ref().map(String::as_bytes), false)?;
             &mut self.deletes
         };
         self.bytes += changes.entry(graph).or_default().push(row)?;
@@ -77,6 +81,17 @@ impl Transaction {
         &mut self,
         groups: impl IntoIterator<Item = (G, Batch<T>)>,
     ) -> Result<()> {
+        self.write_batches(groups, false)
+    }
+
+    // Only standalone INSERT DATA and complete N-Quads documents can use
+    // membership. A general update can still produce later mask edits.
+    fn write_batches<G: AsRef<str>, T: AsRef<str> + Ord + std::hash::Hash>(
+        &mut self,
+        groups: impl IntoIterator<Item = (G, Batch<T>)>,
+        indexed: bool,
+    ) -> Result<()> {
+        use super::manifest::Dedup;
         let target = super::DEFAULT_OBJECT_BYTES;
         // Only the historical full-manifest test codec lacks extents.
         #[cfg(test)]
@@ -84,21 +99,31 @@ impl Transaction {
         let groups: Vec<_> = groups.into_iter().collect();
         // A DELETE/INSERT WHERE can mask more rows in later flushes of the
         // same operation. Never elide inserts against that intermediate view.
-        let existing = if self.append_only && !groups.is_empty() {
-            self.state.existing(
-                &self.lease.backend,
-                &self.work,
-                groups
-                    .iter()
-                    .map(|(name, _)| name.as_ref().to_owned())
-                    .collect(),
-            )?
+        let dedup = if indexed && (self.state.indexed() || self.head.version == 0) {
+            Dedup::Indexed(&mut self.state)
+        } else if self.append_only && !groups.is_empty() {
+            Dedup::Segments(
+                self.state.existing(
+                    &self.lease.backend,
+                    &self.work,
+                    groups
+                        .iter()
+                        .map(|(name, _)| name.as_ref().to_owned())
+                        .collect(),
+                )?,
+            )
         } else {
-            Default::default()
+            Dedup::Segments(Default::default())
         };
-        self.skipped_bytes += self
-            .work
-            .append(&self.lease.backend, groups, target, &existing)?;
+        let (bytes, triples) = self.work.append(
+            &self.lease.backend,
+            groups,
+            target,
+            dedup,
+            &mut self.pending,
+        )?;
+        self.skipped_bytes += bytes;
+        self.skipped_triples += triples;
         Ok(())
     }
 
@@ -141,21 +166,44 @@ impl Transaction {
         let skipped = if let Some(filter) = filter {
             filter.append(delta.tx, delta.inserts)?
         } else {
-            delta.flush()?;
+            delta.tx.write_batches(delta.inserts, true)?;
             0
         };
         self.failed = false;
         Ok(skipped)
     }
 
-    pub(super) fn execute(&mut self, text: &str) -> Result<()> {
-        if let Some(graphs) = super::insert::parse(text)? {
-            return self.append(graphs);
+    // Single writers parse lazily after the receipt lookup. Groups can pass
+    // an already parsed batch, still borrowing the original HTTP body.
+    pub(super) fn apply_sparql<'a>(
+        &mut self,
+        text: &'a str,
+        filter: Option<&mut super::InsertFilter>,
+        parse: impl FnOnce() -> Result<Option<super::insert::Graphs<'a>>>,
+    ) -> Result<usize> {
+        ensure!(!self.failed, "transaction is aborted");
+        self.record(b"update", text.as_bytes());
+        if self.replay() {
+            return Ok(0);
         }
-        self.general_update(text)
+        self.failed = true;
+        let removed = if let Some(graphs) = parse()? {
+            self.pending.begin_operation();
+            if let Some(f) = filter {
+                f.append(self, graphs)?
+            } else {
+                self.write_batches(graphs, true)?;
+                0
+            }
+        } else {
+            self.general_update(text)?;
+            0
+        };
+        self.failed = false;
+        Ok(removed)
     }
 
-    pub(super) fn general_update(&mut self, text: &str) -> Result<()> {
+    fn general_update(&mut self, text: &str) -> Result<()> {
         let update = SparqlParser::new().parse_update(text)?;
         for op in update.operations {
             self.append_only &= matches!(op, Op::InsertData { .. });
@@ -258,8 +306,12 @@ impl Transaction {
                     );
                     self.work.graph(graph.as_str())?;
                 }
-                Op::Clear { graph, silent } => self.work.clear(graph, silent, false)?,
-                Op::Drop { graph, silent } => self.work.clear(graph, silent, true)?,
+                Op::Clear { graph, silent } => {
+                    self.work.clear(graph, silent, false, &mut self.pending)?
+                }
+                Op::Drop { graph, silent } => {
+                    self.work.clear(graph, silent, true, &mut self.pending)?
+                }
                 Op::Load { .. } => bail!(super::RequestError::UnsupportedLoad),
             }
         }
@@ -303,11 +355,26 @@ impl Transaction {
 }
 
 impl Manifest {
-    fn clear(&mut self, target: GraphTarget, silent: bool, drop_name: bool) -> Result<()> {
+    fn clear(
+        &mut self,
+        target: GraphTarget,
+        silent: bool,
+        drop_name: bool,
+        pending: &mut super::membership::Pending,
+    ) -> Result<()> {
         match target {
-            GraphTarget::DefaultGraph => self.parts.retain(|p| p.segment.graph_id.is_some()),
+            GraphTarget::DefaultGraph => {
+                pending.clear("");
+                self.parts.retain(|p| p.segment.graph_id.is_some());
+            }
             GraphTarget::NamedGraphs | GraphTarget::AllGraphs => {
                 let all = matches!(target, GraphTarget::AllGraphs);
+                if all {
+                    pending.clear("");
+                }
+                for g in &self.graphs {
+                    pending.clear(g);
+                }
                 self.parts.retain(|p| !all && p.segment.graph_id.is_none());
                 if drop_name {
                     self.graphs.clear()
@@ -318,6 +385,7 @@ impl Manifest {
                     ensure!(silent, super::RequestError::UnknownGraph);
                     return Ok(());
                 };
+                pending.clear(n.as_str());
                 self.parts.retain(|p| p.segment.graph_id != Some(i as u32));
                 if drop_name {
                     self.graphs.remove(i);
@@ -407,6 +475,7 @@ mod tests {
         assert_eq!(tx.query(ask)?, Answer::Ask(true));
         tx.commit()?;
         assert_eq!(db.snapshot(None)?.query(ask)?, Answer::Ask(true));
+        assert_eq!(db.activity(1)?.graphs[""].quads, Some(1));
         Ok(())
     }
 }

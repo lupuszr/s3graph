@@ -69,6 +69,12 @@ Persistent B+ trees share unchanged catalog pages between commits. Use
 to read as of an RFC 3339 instant. `restore --id revert-1 1` publishes
 version 1's data as a new commit. [Time travel and retention](TRANSACTIONS.md#time-travel)
 
+Standalone `INSERT DATA` and N-Quads check existing triples through the
+[graph membership tree](TRANSACTIONS.md#checking-individual-triples) by
+default. See the [disk and RustFS comparison](MEMBERSHIP.md). On an older
+unindexed database, [initialize coverage](ACTIVITY.md#existing-databases)
+to enable this path.
+
 Reuse the same request ID and exact contents after an uncertain outcome.
 A reader keeps its snapshot while other clients commit. Blind
 `INSERT DATA` and N-Quads appends reuse staged segments on a conflict.
@@ -115,6 +121,13 @@ request N-Quads for CONSTRUCT and DESCRIBE. The server automatically
 reevaluates read-dependent updates after confirmed publication conflicts
 up to `--max-update-retries` times (default 16). See the [HTTP guide](HTTP.md)
 for formats, S3, cancellation, metrics and operational limits.
+
+By default, `s3graph serve` publishes up to eight ready updates together
+on disk and S3, including RustFS. Each successful new update gets its own
+version. A lone update proceeds without waiting for more requests.
+Use `--group-commit 0` for independent writers or `--group-commit 1` to
+serialize individual publications. See [group commit](HTTP.md#group-commit)
+and the [RustFS measurements](GROUP_COMMIT.md).
 
 ## Benchmarks
 

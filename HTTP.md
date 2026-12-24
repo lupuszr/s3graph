@@ -80,25 +80,32 @@ window. The latter works on an idle database. A URL ending in
   retains up to 301 samples in memory. RSS uses MiB. CPU is the percentage
   of one logical core and may exceed 100%. The first reading has no CPU
   delta. Both lines always show live samples. The S3 service and other processes
-  are excluded. Skipped bytes count newly committed insert
-  requests that avoided uploading matching RDF segments since startup.
+  are excluded. Skipped triples count individual matches removed before
+  encoding. Skipped bytes cover whole encoded segments reused since startup.
 
 The page polls `GET /api/resources` for process samples and
 `GET /api/activity/{minutes}` for activity. Append `?end=commit` to anchor
 the window to the most recent commit. HTML, resource samples and Prometheus
 scrapes do not read storage. An activity refresh uses one operation slot
-and can issue LIST, pin, history and RDF reads. A busy refresh returns 503.
+and can issue LIST, pin and metadata reads. A comparison against a
+pre-index snapshot can also read RDF. A busy refresh returns 503.
 The page pauses polling while hidden. The server shares reports for 15
 seconds and releases idle report caches after about a minute.
 
-The first comparison of overlapping segments can cost a full dictionary
-and SPO scan. The dashboard caches section memberships by authenticated
-roots and deletion mask, then compares bit sets of local triple fingerprints.
-The cache allows up to 500,000 distinct triple fingerprints, 2 million
-scanned rows, 500,000 rows per scanned section and a decoded-data budget
-of 384 MiB. These are dashboard work bounds, independent of query and
-update limits. An over-budget comparison sets `partial` and displays a
-gap or a dash. Existing storage validation and reader limits still apply.
+The `indexed` field describes graph membership coverage at HEAD. New
+databases maintain it automatically. For an older database, see
+[one-time initialization and compatibility](ACTIVITY.md#existing-databases).
+Covered comparisons read graph counts and changed membership pages under
+the same pinned HEAD. The API returns `quads` independently of whether
+an older boundary makes `added` and `removed` unavailable.
+
+Comparisons involving unindexed, dated endpoints retain the legacy scan
+limits of 500,000 distinct fingerprints, 2 million scanned rows, 500,000
+rows per scanned section and 384 MiB of decoded data. A comparison
+exceeding the budget or involving an undated boundary sets `partial`.
+Treat its change fields as incomplete. The dashboard displays a gap or a
+dash. A null `quads` also displays a dash. Existing storage validation
+and reader limits still apply.
 A list of objects and an RDF snapshot are separate observations. Concurrent
 writes and differences between server and object store clocks can affect
 their alignment.
@@ -184,7 +191,7 @@ Send a unique key before a write so a lost response can be resolved by
 repeating the exact same operation, body and key. The server generates a key
 when omitted. Once submitted, an update can commit after a client disconnects.
 
-On a confirmed stale publication of a read-dependent operation, the server
+With independent writers, on a confirmed stale publication of a read-dependent operation, the server
 opens a new transaction and evaluates the whole request again with the same
 key on the latest snapshot. WHERE results can change. Each retry waits a
 random 1 to 64 ms with an exponentially increasing upper bound. The default
@@ -202,6 +209,44 @@ outcomes do not trigger automatic reevaluation.
 that an existing receipt supplied the committed version. Metrics expose
 these events separately as `s3graph_cas_conflicts_total`,
 `s3graph_update_retries_total` and `s3graph_update_replays_total`.
+
+## Group commit
+
+The HTTP server uses group commit by default on disk and S3, including
+RustFS. It publishes up to eight ready updates per conditional HEAD write.
+
+```sh
+target/release/s3graph serve work/http-db
+```
+
+A single blocking publisher consumes a FIFO of uploaded updates. It pins
+the database and reads HEAD for the first ready request, then collects up
+to seven more ready requests by default. There is no batching timer.
+The limit is capped by `--max-concurrent-requests`. Every queued body holds
+an admission permit, even if its client disconnects. Requests waiting for
+a slow update can take longer, and each client still needs to bound its
+upload size appropriately. Reads continue on independently pinned versions.
+
+The publisher evaluates the group in order. Invalid requests receive their
+own errors. Fresh successes receive distinct versions. All successful new
+versions become visible with one conditional HEAD write. A successful
+response waits for that publication. The HTTP response fields and client
+idempotency contract are unchanged. See [transaction semantics](TRANSACTIONS.md#group-commit).
+
+Each server has its own queue. An external writer can still win the CAS.
+The server then retries the entire group up to `--max-update-retries` times
+on fresh state, including blind appends. An unresolved storage error never
+triggers an automatic retry. Clients should keep their original keys and
+bodies. Use `--group-commit 1` to serialize updates with a separate
+publication per update or `--group-commit 0` for independent writers.
+
+`s3graph_group_commit_limit` reports the effective limit after applying the
+concurrency cap. A value of zero means independent writers.
+`s3graph_head_puts_total` counts conditional HEAD write attempts, including
+failed attempts. `s3graph_cas_conflicts_total` counts lost races per physical
+publication. `s3graph_update_retries_total` counts individual requests
+re-evaluated, so one lost race can increment it by the group size.
+[Benchmark and reproduction](GROUP_COMMIT.md).
 
 ## Streaming and cancellation
 
@@ -237,7 +282,8 @@ late error aborts the body. Discard incomplete responses even after HTTP 200.
 | `--query-timeout-ms` | 30000 | Query preparation and production, including waits for queue capacity. Zero disables |
 | `--upload-timeout-secs` | 90 | Receiving a request body before execution |
 | `--max-request-bytes` | 0 | POST body or decoded GET query. Zero disables the HTTP byte limit |
-| `--insert-filter-mib` | 0 | Approximate cache budget for [per-triple filtering](OVERLAP.md) of INSERT DATA and N-Quads. Enabling it serializes update application under one cache lock. Publication and reads remain independent |
+| `--group-commit` | 8 | Maximum ready writes per publication. 1 serializes writes. 0 enables independent writers. |
+| `--insert-filter-mib` | omitted | Use the [persistent membership tree](TRANSACTIONS.md#checking-individual-triples) where indexed. Explicit zero selects segment-only reuse. A positive MiB budget selects the legacy one-graph filter and serializes update application under its cache lock. |
 | `--max-update-retries` | 16 | Extra evaluations after confirmed publication conflicts. Zero disables full reevaluation |
 
 The [engine limits](README.md#limits) still apply. Malformed requests
@@ -250,7 +296,10 @@ resolved by idempotency key, cancellation, timeouts, emitted rows and
 bytes, shared metadata hits and database S3 traffic. Counters are
 process-local. The process gauges are `s3graph_process_resident_memory_bytes`
 and `s3graph_process_cpu_percent`. The cumulative encoded RDF bytes
-skipped before upload are in `s3graph_deduplicated_bytes_total`.
+skipped through whole-segment reuse are in `s3graph_deduplicated_bytes_total`.
+`s3graph_deduplicated_triples_total` counts exact matches filtered before
+encoding. The corresponding resource fields are `deduplicated_bytes` and
+`deduplicated_triples`.
 A queued byte need not have reached the client.
 `/health` does not issue storage requests.
 

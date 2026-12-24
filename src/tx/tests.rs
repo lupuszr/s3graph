@@ -32,6 +32,15 @@ fn lost_ack_resolves_with_receipt() -> Result<()> {
     assert_eq!(db.snapshot(None)?.version, 1);
     assert_eq!(db.0.list(DATA)?.len(), 1);
     assert_eq!(db.snapshot(None)?.reader.catalog.segment_count(), 2);
+    let report = db.activity(1)?;
+    assert_eq!(
+        (
+            report.version,
+            report.changes.added,
+            report.graphs[""].quads
+        ),
+        (1, 2, Some(1))
+    );
     Ok(())
 }
 
@@ -115,7 +124,8 @@ fn insert_packs_whole_segments_without_padding_or_pin_changes() -> Result<()> {
             &db.0,
             insert::parse(&text)?.unwrap(),
             target,
-            &Default::default(),
+            manifest::Dedup::Segments(Default::default()),
+            &mut Default::default(),
         )?;
         m.validate_parts()?;
         Ok(m)
@@ -371,5 +381,256 @@ fn lost_pack_ack_resolves_to_one_shared_object() -> Result<()> {
             .query("ASK { ?b <urn:p> 1 . GRAPH <urn:g> { ?b <urn:p> 2 } }")?,
         Answer::Ask(true)
     );
+    Ok(())
+}
+
+// Only for isolated test databases, before another commit can reference this
+// pack. Provide deterministic commit times and a pre-index B+ tree fixture.
+fn fixture_root(db: &Database, micros: u64, legacy: bool) -> Result<()> {
+    let (mut head, tag) = Head::read(&db.0)?;
+    let blob = head.root.as_mut().unwrap();
+    let mut b = blob.load(&db.0, 1 << 24)?.to_vec();
+    b[16..24].copy_from_slice(&micros.to_le_bytes());
+    if legacy {
+        let mask = b.pop().unwrap();
+        assert_ne!(mask & 16, 0);
+        b.truncate(b.len() - tree::REF);
+        b.push(mask & !16);
+    }
+    let Medium::Disk(dir) = &db.0.storage else {
+        unreachable!()
+    };
+    blob.digest = sha(&b);
+    blob.bytes = b.len() as u64;
+    fs::write(dir.join(&blob.name), b)?;
+    db.clear_metadata_cache();
+    assert!(db.0.put(HEAD, head.encode()?.into(), tag.as_deref())?);
+    Ok(())
+}
+
+#[test]
+fn activity_compares_interval_endpoints_independently_of_the_window() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    let zero = 1_700_000_000_000_000;
+    let append = |v: u64, seconds: u64, op: &str| -> Result<()> {
+        db.update(&format!("v{v}"), op)?;
+        fixture_root(&db, zero + seconds * 1_000_000, false)
+    };
+    append(1, 0, "INSERT DATA { <urn:s> <urn:p> 0 }")?;
+    append(2, 11, "INSERT DATA { <urn:s> <urn:p> 1,2 }")?;
+    append(3, 15, "DELETE DATA { <urn:s> <urn:p> 2 }")?;
+    append(4, 16, "DELETE DATA { <urn:s> <urn:p> 1 }")?;
+    append(5, 51, "DELETE DATA { <urn:s> <urn:p> 0 }")?;
+    append(6, 70, "INSERT DATA { <urn:s> <urn:p> 0 }")?;
+    db.take_io();
+    let r = db.activity_with_cache(1, WindowEnd::LastCommit, &mut ActivityCache::default())?;
+    assert_eq!(db.take_io().data_reads, 0);
+    assert_eq!((r.from_version, r.version), (1, 6));
+    assert_eq!(
+        (r.changes.added, r.changes.removed, r.graphs[""].quads),
+        (0, 0, Some(1))
+    );
+    let mut from = r.from_version;
+    for b in &r.bins {
+        let d = db.diff(from, b.version)?;
+        assert_eq!(
+            (b.changes.added, b.changes.removed),
+            (d.added.len() as u64, d.removed.len() as u64)
+        );
+        assert!(!b.changes.partial);
+        from = b.version;
+    }
+    assert_eq!(r.bins[0].version, 4);
+    assert_eq!(r.bins[0].changes.added, 0);
+    assert_eq!(r.bins[6].changes.removed, 1);
+    assert_eq!(r.bins[9].changes.added, 1);
+    Ok(())
+}
+
+#[test]
+fn initialize_old_tree_with_masked_overlap_then_restore_gc_and_retry() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    let op = "INSERT DATA { GRAPH <urn:g> { <urn:s> <urn:p> 1,2 } }; INSERT DATA { GRAPH <urn:g> { <urn:s> <urn:p> 2,3,4 } }; DELETE DATA { GRAPH <urn:g> { <urn:s> <urn:p> 1 } }";
+    db.update("one", op)?;
+    fixture_root(&db, 1_700_000_000_000_000, true)?;
+    assert!(!db.activity(10)?.indexed);
+    db.take_io();
+    db.update(
+        "two",
+        "INSERT DATA { GRAPH <urn:g> { <urn:s> <urn:p> 4,5 } }",
+    )?;
+    assert_eq!(db.take_io().data_reads, 1);
+    assert!(!db.activity(10)?.indexed);
+    db.take_io();
+    let c = db.index_activity("init")?;
+    assert_eq!(c.version, 3);
+    let io = db.take_io();
+    assert!(io.data_reads > 0);
+    assert_eq!(io.data_written_bytes, 0);
+    assert!(db.index_activity("init")?.replayed);
+    assert!(db.diff(2, 3)?.added.is_empty());
+    db.update(
+        "four",
+        "DELETE DATA { GRAPH <urn:g> { <urn:s> <urn:p> 2 } }",
+    )?;
+    db.restore("back", 1)?;
+    db.gc(3)?;
+    let db = Database::local(dir.path())?;
+    let report = db.activity(10)?;
+    assert_eq!((report.from_version, report.version), (3, 5));
+    assert!(report.indexed && !report.changes.partial);
+    assert_eq!(
+        (
+            report.changes.added,
+            report.changes.removed,
+            report.graphs["urn:g"].quads
+        ),
+        (0, 1, Some(3))
+    );
+    assert_eq!(db.take_io().data_reads, 0);
+    db.update(
+        "restored-duplicate",
+        "INSERT DATA { GRAPH <urn:g> { <urn:s> <urn:p> 2,3,4 } }",
+    )?;
+    let io = db.take_io();
+    assert_eq!(
+        (
+            io.deduplicated_triples,
+            io.data_reads,
+            io.data_written_bytes
+        ),
+        (3, 0, 0)
+    );
+    Ok(())
+}
+
+#[test]
+fn undated_legacy_history_is_partial_even_after_initialization() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let db = Database::local(tmp.path())?;
+    old_update(&db, "first", ADD)?;
+    assert!(db.activity(1)?.changes.partial);
+    db.index_activity("init")?;
+    let r = db.activity(1)?;
+    assert!(r.indexed && r.changes.partial && r.graphs["urn:g"].changes.partial);
+    assert_eq!(r.graphs["urn:g"].quads, Some(1));
+    db.gc(1)?;
+    assert!(!db.activity(1)?.changes.partial);
+    Ok(())
+}
+
+#[test]
+fn indexed_probe_rejects_a_corrupt_immutable_member_pack() -> Result<()> {
+    use std::fmt::Write;
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    let mut text = String::from("INSERT DATA {");
+    for i in 0..3000 {
+        write!(
+            text,
+            "<urn:s{i}> <urn:p> \"{}\" .",
+            sha(i.to_string().as_bytes())
+        )?;
+    }
+    text.push('}');
+    db.update("seed", &text)?;
+    let mut tx = db.begin("inspect")?;
+    let (cache, root) = tx.state.membership();
+    let page = membership::records(&db.0, cache, root.unwrap())?[""]
+        .page
+        .unwrap();
+    let path = dir.path().join(page.name());
+    let mut data = fs::read(&path)?;
+    data[page.start as usize] ^= 1;
+    fs::write(path, data)?;
+    drop(tx);
+    db.clear_metadata_cache();
+    let mut tx = db.begin("bad")?;
+    let error = tx.apply(&text).unwrap_err();
+    assert!(
+        error.to_string().contains("tree page digest mismatch"),
+        "{error}"
+    );
+    assert!(tx.commit().is_err());
+    assert_eq!(Head::read(&db.0)?.0.version, 1);
+    Ok(())
+}
+
+fn grouped_requests() -> [GroupUpdate<'static>; 2] {
+    [
+        GroupUpdate::Sparql {
+            id: "group-1",
+            text: ADD,
+        },
+        GroupUpdate::Sparql {
+            id: "group-2",
+            text: "INSERT DATA { <urn:last> <urn:value> 7 }",
+        },
+    ]
+}
+
+#[test]
+fn group_lost_ack_is_resolved_by_exact_root() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let db = Database::local(tmp.path())?;
+    LOSE_ACK.set(true);
+    let receipts = db.begin_group()?.commit(&grouped_requests(), None)?;
+    assert_eq!(receipts.len(), 2);
+    assert!(
+        receipts
+            .into_iter()
+            .collect::<Result<Vec<_>>>()?
+            .iter()
+            .all(|c| c.replayed)
+    );
+    let (mut head, _) = Head::read(&db.0)?;
+    db.update("newer", ADD)?;
+    assert!(history::published(&db.0, &head)?);
+    head.root.as_mut().unwrap().name = unique(VERSION);
+    assert!(!history::published(&db.0, &head)?);
+    assert_eq!(db.snapshot(None)?.version, 3);
+    Ok(())
+}
+
+#[test]
+fn group_crash_child() -> Result<()> {
+    let Some(path) = std::env::var_os("S3GRAPH_GROUP_CRASH_DB") else {
+        return Ok(());
+    };
+    Database::local(path)?
+        .begin_group()?
+        .commit(&grouped_requests(), None)?;
+    panic!("missing crash")
+}
+
+#[test]
+fn group_crash_recovery_exposes_all_or_no_versions() -> Result<()> {
+    for (point, visible) in [("before", 0), ("after", 2)] {
+        let tmp = tempfile::tempdir()?;
+        let status = Command::new(std::env::current_exe()?)
+            .args(["--exact", "tx::tests::group_crash_child"])
+            .env("S3GRAPH_GROUP_CRASH_DB", tmp.path())
+            .env("S3GRAPH_TEST_CRASH", point)
+            .status()?;
+        assert_eq!(status.code(), Some(73));
+        let db = Database::local(tmp.path())?;
+        assert_eq!(db.snapshot(None)?.version, visible);
+        let receipts = db.begin_group()?.commit(&grouped_requests(), None)?;
+        for (i, receipt) in receipts.into_iter().enumerate() {
+            let c = receipt?;
+            assert_eq!((c.version, c.replayed), (i as u64 + 1, visible == 2));
+        }
+        db.gc(2)?;
+        assert_eq!(
+            db.snapshot(Some(1))?.query("ASK { <urn:last> ?p ?o }")?,
+            Answer::Ask(false)
+        );
+        assert_eq!(
+            db.snapshot(None)?.query("ASK { <urn:last> ?p ?o }")?,
+            Answer::Ask(true)
+        );
+    }
     Ok(())
 }

@@ -5,6 +5,11 @@ use std::{
     time::Duration,
 };
 
+pub(super) fn backoff(retries: u32) {
+    let jitter = rand::random_range(1..=(1_u64 << retries.min(6)));
+    std::thread::sleep(Duration::from_millis(jitter));
+}
+
 /// Runs on the blocking worker. Only a failed publication with a definite
 /// conflict is safe to retry. The request ID and body stay fixed throughout.
 pub(super) fn commit(
@@ -25,8 +30,7 @@ pub(super) fn commit(
             Err(e) if retry && e.is::<Conflict>() => {
                 retries += 1;
                 counter.fetch_add(1, Relaxed);
-                let jitter = rand::random_range(1..=(1_u64 << retries.min(6)));
-                std::thread::sleep(Duration::from_millis(jitter));
+                backoff(retries);
             }
             Err(e) => return Err(e),
         }
@@ -95,6 +99,28 @@ mod tests {
             assert_eq!(snap.version, u64::from(max) + 1);
             assert_eq!(snap.query("ASK { <urn:s> <urn:p> 1 }")?, Answer::Ask(true));
         }
+        Ok(())
+    }
+
+    #[test]
+    fn indexed_partial_overlap_retries_after_a_concurrent_mask() -> Result<()> {
+        let root = tempfile::tempdir()?;
+        let db = Database::local(root.path())?;
+        db.update("seed", "INSERT DATA { <urn:s> <urn:p> 1, 2 }")?;
+        let counter = AtomicU64::default();
+        let (receipt, retries) = commit(&db, "mix", 1, &counter, |tx| {
+            tx.apply("INSERT DATA { <urn:s> <urn:p> 1, 3 }")?;
+            if tx.base_version() == 1 {
+                db.update("delete", "DELETE DATA { <urn:s> <urn:p> 1 }")?;
+            }
+            Ok(())
+        })?;
+        assert_eq!((receipt.version, retries), (3, 1));
+        assert_eq!(
+            db.snapshot(None)?
+                .query("ASK { <urn:s> <urn:p> 1, 2, 3 }")?,
+            Answer::Ask(true)
+        );
         Ok(())
     }
 }

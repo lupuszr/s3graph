@@ -105,9 +105,11 @@ fn compaction_keeps_history_and_other_graphs_with_overlapping_segments() -> Resu
         "start",
         "INSERT DATA { GRAPH <urn:g>{<urn:s> <urn:p> 1, 2} GRAPH <urn:h>{<urn:s> <urn:p> 42} }",
     )?;
-    db.update("overlap", MIX)?;
+    // Build a physically overlapping fixture even on indexed databases.
+    let mut segments = InsertFilter::new(0);
+    segments.update(&db, "overlap", MIX)?;
     db.update("erase", DEL)?;
-    db.update("again", PAIR)?;
+    segments.update(&db, "again", PAIR)?;
     let old = db.snapshot(None)?;
     assert_eq!(count(&db, "urn:g")?, (3, 6));
     db.take_io();
@@ -199,7 +201,7 @@ fn changed_source_after_cache_warming_cannot_remove_a_live_overlap() -> Result<(
     let root = tempfile::tempdir()?;
     let db = Database::local(root.path())?;
     db.update("seed", PAIR)?;
-    db.update("mix", MIX)?;
+    InsertFilter::new(0).update(&db, "mix", MIX)?;
     let mut cache = InsertFilter::new(1 << 20);
     cache.update(&db, "warm", MIX)?;
     db.update("del", "DELETE DATA {GRAPH <urn:g>{<urn:s> <urn:p> 2}}")?;
@@ -256,5 +258,153 @@ fn filtered_nquads_retry_restores_join_after_concurrent_delete() -> Result<()> {
             assert!(rows.is_empty());
         }
     }
+    Ok(())
+}
+
+#[test]
+fn indexed_mixed_batches_follow_private_masks_clear_restore_and_gc() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    db.update("seed", PAIR)?;
+    db.take_io();
+    db.update("mixed", MIX)?;
+    let io = db.take_io();
+    assert_eq!((io.data_reads, io.deduplicated_triples), (1, 1));
+    assert_eq!(count(&db, "urn:g")?, (3, 3));
+    let mut tx = db.begin("private")?;
+    tx.apply(DEL)?;
+    tx.apply(MIX)?;
+    tx.apply("CLEAR GRAPH <urn:g>")?;
+    tx.apply(PAIR)?;
+    tx.insert_nquads(b"<urn:s> <urn:p> \"2\"^^<http://www.w3.org/2001/XMLSchema#integer> <urn:g> .\n<urn:s> <urn:p> <urn:z> <urn:g> .")?;
+    tx.commit()?;
+    assert_eq!(count(&db, "urn:g")?, (3, 3));
+    assert_eq!(db.activity(10)?.graphs["urn:g"].quads, Some(3));
+    db.restore("restore", 1)?;
+    db.gc(1)?;
+    let db = Database::local(dir.path())?;
+    db.update("again", MIX)?;
+    assert_eq!(db.take_io().deduplicated_triples, 1);
+    assert_eq!(count(&db, "urn:g")?, (3, 3));
+    Ok(())
+}
+
+#[test]
+fn indexed_rechecks_after_delete_without_double_counting_aborts_or_replays() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    db.update("seed", PAIR)?;
+    let mut stale = db.begin("race")?;
+    stale.apply(MIX)?;
+    assert!(!stale.is_append_only());
+    let pinned = db.snapshot(None)?;
+    db.update("delete", DEL)?;
+    assert!(stale.commit().unwrap_err().is::<Conflict>());
+    db.update("race", MIX)?;
+    assert!(db.update("race", MIX)?.replayed);
+    assert_eq!(db.take_io().deduplicated_triples, 0);
+    assert_eq!(count(&db, "urn:g")?, (3, 4));
+    assert_eq!(
+        pinned.query("ASK { GRAPH <urn:g> {<urn:s> <urn:p> 3} }")?,
+        Answer::Ask(false)
+    );
+    db.take_io();
+    db.update("repeat", PAIR)?;
+    assert!(db.update("repeat", PAIR)?.replayed);
+    let io = db.take_io();
+    assert_eq!(
+        (
+            io.data_reads,
+            io.data_written_bytes,
+            io.deduplicated_triples
+        ),
+        (0, 0, 2)
+    );
+    Ok(())
+}
+
+#[test]
+fn indexed_keys_preserve_rdf_identity_and_graph_scope_without_a_shared_cache() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local_with_options(
+        dir.path(),
+        s3graph::tx::Options {
+            cache_bytes: 0,
+            ..Default::default()
+        },
+    )?;
+    db.update(
+        "base",
+        r#"INSERT DATA {
+        <urn:s> <urn:p> "a b"@en, "01"^^<http://www.w3.org/2001/XMLSchema#integer> .
+        GRAPH <urn:g> { <urn:s> <urn:p> "a b"@fr . _:b <urn:p> "a b"@en }
+    }"#,
+    )?;
+    let next = r#"INSERT DATA {
+        <urn:s> <urn:p> "a b"@EN, "a b"@fr, 1 .
+        GRAPH <urn:g> { <urn:s> <urn:p> "a b"@en, "a b"@fr . _:b <urn:p> "a b"@en }
+        GRAPH <urn:h> { <urn:s> <urn:p> "a b"@en }
+    }"#;
+    db.update("more", next)?;
+    assert_eq!(db.take_io().deduplicated_triples, 2);
+    assert_eq!(count(&db, "")?, (4, 4));
+    assert_eq!(count(&db, "urn:g")?, (4, 4));
+    assert_eq!(count(&db, "urn:h")?, (1, 1));
+    Ok(())
+}
+
+#[test]
+fn indexed_sparse_probes_skip_unrelated_leaves_and_prune_dictionary_terms() -> Result<()> {
+    use std::fmt::Write;
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    let mut text = String::from("INSERT DATA {");
+    for i in 0..35_000 {
+        write!(text, "<urn:s{i:05}> <urn:p> \"a b {i}\" .")?;
+    }
+    text.push('}');
+    db.update("base", &text)?;
+    db.clear_metadata_cache();
+    db.take_io();
+    db.update(
+        "sparse",
+        r#"INSERT DATA {
+        <urn:s34999> <urn:p> "a b 34999" . <urn:s00000> <urn:p> "a b 0" .
+        <urn:s00512> <urn:p> "a b 512" . <urn:s32768> <urn:p> "a b 32768"
+    }"#,
+    )?;
+    let io = db.take_io();
+    assert_eq!(
+        (
+            io.deduplicated_triples,
+            io.data_reads,
+            io.data_written_bytes
+        ),
+        (4, 0, 0)
+    );
+    assert!(io.reads < 25, "expected sparse tree reads, got {io:?}");
+    db.update(
+        "ends",
+        r#"INSERT DATA {
+        <urn:a> <urn:q> "begin" . <urn:s01024> <urn:p> "a b 1024" .
+        <urn:z> <urn:q> "end"
+    }"#,
+    )?;
+    assert_eq!(db.take_io().deduplicated_triples, 1);
+    let other = tempfile::tempdir()?;
+    let control = Database::local(other.path())?;
+    control.update(
+        "ends",
+        r#"INSERT DATA { <urn:a> <urn:q> "begin" . <urn:z> <urn:q> "end" }"#,
+    )?;
+    let s = db.snapshot(None)?;
+    assert_eq!(
+        s.reader.catalog.segment_bytes(1),
+        control.io().data_written_bytes
+    );
+    assert_eq!(
+        s.query(r#"ASK { <urn:a> <urn:q> "begin" . <urn:z> <urn:q> "end" }"#)?,
+        Answer::Ask(true)
+    );
     Ok(())
 }

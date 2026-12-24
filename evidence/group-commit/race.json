@@ -1,0 +1,180 @@
+{
+  "metrics": [
+    {
+      "queries": 1,
+      "updates": 17,
+      "update_retries": 8,
+      "update_replays": 0,
+      "conflict_responses": 0,
+      "errors": 0,
+      "rejected": 0,
+      "cancelled_queries": 0,
+      "query_timeouts": 0,
+      "result_rows": 1,
+      "result_bytes": 140,
+      "metadata_cache_hits": 0,
+      "s3_gets": 545,
+      "s3_puts": 65,
+      "s3_deletes": 8,
+      "cas_conflicts": 2,
+      "head_puts": 7,
+      "deduplicated_bytes": 0,
+      "deduplicated_triples": 0
+    },
+    {
+      "queries": 1,
+      "updates": 16,
+      "update_retries": 8,
+      "update_replays": 0,
+      "conflict_responses": 0,
+      "errors": 0,
+      "rejected": 0,
+      "cancelled_queries": 0,
+      "query_timeouts": 0,
+      "result_rows": 1,
+      "result_bytes": 140,
+      "metadata_cache_hits": 0,
+      "s3_gets": 412,
+      "s3_puts": 61,
+      "s3_deletes": 7,
+      "cas_conflicts": 2,
+      "head_puts": 6,
+      "deduplicated_bytes": 0,
+      "deduplicated_triples": 0
+    }
+  ],
+  "updates": [
+    {
+      "version": 2,
+      "retries": 0
+    },
+    {
+      "version": 3,
+      "retries": 0
+    },
+    {
+      "version": 4,
+      "retries": 0
+    },
+    {
+      "version": 5,
+      "retries": 0
+    },
+    {
+      "version": 9,
+      "retries": 1
+    },
+    {
+      "version": 6,
+      "retries": 1
+    },
+    {
+      "version": 7,
+      "retries": 1
+    },
+    {
+      "version": 8,
+      "retries": 1
+    },
+    {
+      "version": 12,
+      "retries": 0
+    },
+    {
+      "version": 11,
+      "retries": 0
+    },
+    {
+      "version": 10,
+      "retries": 0
+    },
+    {
+      "version": 13,
+      "retries": 0
+    },
+    {
+      "version": 14,
+      "retries": 1
+    },
+    {
+      "version": 16,
+      "retries": 1
+    },
+    {
+      "version": 17,
+      "retries": 1
+    },
+    {
+      "version": 15,
+      "retries": 1
+    },
+    {
+      "version": 24,
+      "retries": 1
+    },
+    {
+      "version": 25,
+      "retries": 1
+    },
+    {
+      "version": 23,
+      "retries": 1
+    },
+    {
+      "version": 22,
+      "retries": 1
+    },
+    {
+      "version": 18,
+      "retries": 0
+    },
+    {
+      "version": 20,
+      "retries": 0
+    },
+    {
+      "version": 21,
+      "retries": 0
+    },
+    {
+      "version": 19,
+      "retries": 0
+    },
+    {
+      "version": 30,
+      "retries": 1
+    },
+    {
+      "version": 32,
+      "retries": 1
+    },
+    {
+      "version": 31,
+      "retries": 1
+    },
+    {
+      "version": 33,
+      "retries": 1
+    },
+    {
+      "version": 28,
+      "retries": 0
+    },
+    {
+      "version": 29,
+      "retries": 0
+    },
+    {
+      "version": 27,
+      "retries": 0
+    },
+    {
+      "version": 26,
+      "retries": 0
+    }
+  ],
+  "counter": 32,
+  "replayed": 32,
+  "cleaned": 99,
+  "remaining": 0
+}

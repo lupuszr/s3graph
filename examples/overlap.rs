@@ -1,4 +1,7 @@
 //! Commands for the isolated graph benchmark. See OVERLAP.md.
+#[allow(dead_code)]
+#[path = "../benches/support/minio.rs"]
+mod local_s3;
 use anyhow::{Context, Result, bail, ensure};
 use s3graph::{
     query::QueryStream,
@@ -13,8 +16,16 @@ fn main() -> Result<()> {
     let action = args.next().context("missing action")?;
     let root = args.next().context("missing local copy")?;
     let g = std::env::var("GRAPH_IRI")?;
-    let db = Database::local(&root)?;
-    match action.as_str() {
+    let remote = action.strip_prefix("rustfs-");
+    let db = if let Some(command) = remote {
+        ensure!(matches!(command, "replay" | "verify"));
+        local_s3::require_backend("rustfs")?;
+        Database::s3(local_s3::LocalS3::config(&root)?.s3)?
+    } else {
+        Database::local(&root)?
+    };
+    let action = remote.unwrap_or(&action);
+    match action {
         "probes" => probes(
             &db.snapshot(None)?,
             &g,
@@ -35,14 +46,31 @@ fn main() -> Result<()> {
             }
             let mut stored = 0;
             let mut rdf = 0;
-            for entry in fs::read_dir(&root)? {
-                let e = entry?;
-                let name = e.file_name();
-                let key = name.to_string_lossy();
-                if key == "HEAD" || key.starts_with("tx-version-") || key.starts_with("tx-data-") {
-                    stored += e.metadata()?.len();
-                    if key.starts_with("tx-data-") {
-                        rdf += e.metadata()?.len()
+            if remote.is_some() {
+                for (key, n) in local_s3::LocalS3::config(&root)?.inventory()? {
+                    if key == "HEAD"
+                        || key.starts_with("tx-version-")
+                        || key.starts_with("tx-data-")
+                    {
+                        stored += n;
+                        if key.starts_with("tx-data-") {
+                            rdf += n;
+                        }
+                    }
+                }
+            } else {
+                for entry in fs::read_dir(&root)? {
+                    let e = entry?;
+                    let name = e.file_name();
+                    let key = name.to_string_lossy();
+                    if key == "HEAD"
+                        || key.starts_with("tx-version-")
+                        || key.starts_with("tx-data-")
+                    {
+                        stored += e.metadata()?.len();
+                        if key.starts_with("tx-data-") {
+                            rdf += e.metadata()?.len()
+                        }
                     }
                 }
             }
@@ -76,6 +104,15 @@ fn main() -> Result<()> {
             }
             println!("{stats}");
         }
+        "index" => {
+            let start = Instant::now();
+            let commit = db.index_activity("probe-baseline")?;
+            ensure!(!commit.replayed);
+            println!(
+                "{}",
+                json!({"us":start.elapsed().as_micros(),"io":db.take_io(),"version":commit.version})
+            );
+        }
         "compact" => {
             let t = Instant::now();
             let commit = db.compact_graph("isolated-compact", &g)?;
@@ -96,43 +133,40 @@ fn main() -> Result<()> {
             files.sort();
             ensure!(!files.is_empty());
             let mut cache = InsertFilter::new(64 << 20);
-            let paired = args.next().map(Database::local).transpose()?;
-            let mut order = vec![(&db, strategy.as_str())];
-            if let Some(second) = paired.as_ref() {
-                order.push((
-                    second,
-                    if strategy == "exact" {
-                        "segment"
-                    } else {
-                        "exact"
-                    },
-                ));
-            }
+            let mut segment = InsertFilter::new(0);
+            let methods: Vec<_> = strategy.split(',').collect();
+            ensure!(remote.is_none() || args.len() == 0);
+            let others = args.map(Database::local).collect::<Result<Vec<_>>>()?;
+            ensure!(methods.len() == others.len() + 1);
+            let mut order: Vec<_> = std::iter::once(&db).chain(&others).zip(methods).collect();
             for f in files {
                 let id = f.file_stem().unwrap().to_str().unwrap();
                 let text = fs::read_to_string(&f)?;
                 for &(db, method) in &order {
                     let start = Instant::now();
                     let mut tx = db.begin(id)?;
-                    let skipped = match method {
+                    match method {
                         "segment" => {
-                            tx.apply(&text)?;
-                            0
+                            segment.apply(&mut tx, &text)?;
                         }
-                        "exact" => cache.apply(&mut tx, &text)?,
+                        "exact" => {
+                            cache.apply(&mut tx, &text)?;
+                        }
+                        "indexed" => tx.apply(&text)?,
                         _ => bail!("unknown replay strategy"),
-                    };
+                    }
                     let commit = tx.commit()?;
                     let us = start.elapsed().as_micros();
                     ensure!(!commit.replayed && commit.conflicts == 0);
                     let io = db.take_io();
-                    let mut result = json!({"op":id,"us":us,"io":io,"skipped":skipped});
-                    if paired.is_some() {
+                    let mut result =
+                        json!({"op":id,"us":us,"io":io,"skipped":io.deduplicated_triples});
+                    if order.len() > 1 {
                         result["method"] = json!(method);
                     }
                     println!("{result}");
                 }
-                order.reverse();
+                order.rotate_left(1);
             }
         }
         _ => bail!("expected replay, compact, status or verify"),

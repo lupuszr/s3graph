@@ -846,7 +846,8 @@ fn identical_segments_are_reused_before_upload_and_only_when_visible() -> Result
     db.update("seed", ADD)?;
     let initial = db.take_io().data_written_bytes;
     assert!(initial > 0);
-    db.update("repeat", ADD)?;
+    let mut segments = s3graph::tx::InsertFilter::new(0);
+    segments.update(&db, "repeat", ADD)?;
     let io = db.take_io();
     assert_eq!(
         (io.data_reads, io.data_written_bytes, io.deduplicated_bytes),
@@ -856,13 +857,16 @@ fn identical_segments_are_reused_before_upload_and_only_when_visible() -> Result
     assert_eq!(db.take_io().deduplicated_bytes, 0);
 
     let mut mixed = db.begin("mixed")?;
-    mixed.insert_nquads(b"<urn:s> <urn:p> <urn:o> <urn:g> .\n<urn:s> <urn:p> <urn:o> <urn:h> .")?;
+    segments.insert_nquads(
+        &mut mixed,
+        b"<urn:s> <urn:p> <urn:o> <urn:g> .\n<urn:s> <urn:p> <urn:o> <urn:h> .",
+    )?;
     mixed.commit()?;
     let io = db.take_io();
     assert!(io.deduplicated_bytes > 0 && io.data_written_bytes > 0);
     assert_eq!(rows(db.snapshot(None)?.query(NAMED)?).len(), 2);
     let mut stale = db.begin("stale")?;
-    stale.apply(ADD)?;
+    segments.apply(&mut stale, ADD)?;
     db.update("remove", "DELETE DATA { <urn:s> <urn:p> <urn:o> }")?;
     assert!(stale.commit().unwrap_err().is::<Conflict>());
     db.update("stale", ADD)?;

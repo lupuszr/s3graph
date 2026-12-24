@@ -1,6 +1,7 @@
 //! HTTP transport for the transactional database. Keep all blocking storage
 //! and evaluation, including S3 pin release, off the async I/O threads.
 mod dashboard;
+mod group;
 mod protocol;
 mod stream;
 mod update;
@@ -51,9 +52,12 @@ pub struct Options {
     /// Extra evaluations of a read-dependent update after publication conflicts.
     #[arg(long, default_value_t = 16)]
     max_update_retries: u32,
-    /// Opt into exact INSERT DATA and N-Quads filtering, with a shared cache in MiB.
-    #[arg(long, default_value_t = 0)]
-    insert_filter_mib: u32,
+    /// Publish up to N ready updates per HEAD. 1 serializes writes, 0 allows independent writers.
+    #[arg(long, default_value_t = 8)]
+    group_commit: usize,
+    /// Override the membership tree. Zero selects whole segments, positive MiB a shared one-graph RAM cache.
+    #[arg(long)]
+    insert_filter_mib: Option<u32>,
     /// Read the union of graphs as the default graph for queries.
     #[arg(long)]
     union: bool,
@@ -73,6 +77,12 @@ struct Metrics {
     rows: AtomicU64,
     bytes: AtomicU64,
 }
+enum InsertMode {
+    Indexed,
+    Segments,
+    Cached(Mutex<InsertFilter>),
+}
+
 struct Server {
     db: Database,
     slots: Arc<Semaphore>,
@@ -82,14 +92,16 @@ struct Server {
     upload_timeout: Duration,
     max_update_retries: u32,
     union: bool,
-    insert_filter: Option<Mutex<InsertFilter>>,
+    insert_filter: InsertMode,
+    group_limit: usize,
+    group_sender: Option<std::sync::mpsc::Sender<group::Job>>,
     queries: Mutex<HashMap<String, Arc<stream::Control>>>,
     metrics: Metrics,
     dashboard: dashboard::Dashboard,
 }
 type Shared = Arc<Server>;
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 struct Error(StatusCode, &'static str);
 impl Error {
     fn bad(message: &'static str) -> Self {
@@ -139,9 +151,13 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         "too many concurrent requests"
     );
     let db = super::open_database(options.database, options.bucket)?;
+    let group_limit = options.group_commit.min(capacity);
+    let (sender, receiver) = std::sync::mpsc::channel();
     // Keep the last blocking client reference outside the Tokio runtime.
     let state = Arc::new(Server {
         db: db.clone(),
+        group_limit,
+        group_sender: (group_limit > 0).then_some(sender),
         capacity,
         slots: Arc::new(Semaphore::new(capacity)),
         limit: if options.max_request_bytes == 0 {
@@ -154,53 +170,68 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         max_update_retries: options.max_update_retries,
         union: options.union,
         insert_filter: match options.insert_filter_mib {
-            0 => None,
-            mib => Some(Mutex::new(InsertFilter::new(usize::try_from(
-                (mib as u64) << 20,
+            None => InsertMode::Indexed,
+            Some(0) => InsertMode::Segments,
+            Some(mib) => InsertMode::Cached(Mutex::new(InsertFilter::new(usize::try_from(
+                u64::from(mib) << 20,
             )?))),
         },
         queries: Mutex::default(),
         metrics: Metrics::default(),
         dashboard: dashboard::Dashboard::default(),
     });
-    tokio::runtime::Builder::new_multi_thread()
+    let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
-        .build()?
-        .block_on(async move {
-            state.dashboard.start();
-            let app = Router::new()
-                .route("/", get(dashboard::page))
-                .route("/ui", get(dashboard::page))
-                .route("/dashboard.js", get(dashboard::script))
-                .route("/api/activity/{minutes}", get(dashboard::activity))
-                .route("/api/resources", get(dashboard::resources))
-                .route("/sparql", get(operation).post(operation))
-                .route("/query", get(operation).post(operation))
-                .route("/update", post(operation))
-                .route("/queries/{id}", delete(cancel))
-                .route("/health", get(|| async { "ok\n" }))
-                .route("/metrics", get(metrics))
-                .with_state(state.clone());
-            let listener = TcpListener::bind(options.bind).await?;
-            println!("Listening on http://{}", listener.local_addr()?);
-            axum::serve(listener, app)
-                .with_graceful_shutdown(async move {
-                    #[cfg(unix)]
-                    {
-                        use tokio::signal::unix::{SignalKind, signal};
-                        let mut term = signal(SignalKind::terminate()).expect("SIGTERM handler");
-                        tokio::select! { _ = tokio::signal::ctrl_c() => {}, _ = term.recv() => {} }
-                    }
-                    #[cfg(not(unix))]
-                    let _ = tokio::signal::ctrl_c().await;
-                    state.slots.close();
-                    for query in state.queries.lock().unwrap().values() {
-                        query.stop(stream::Stop::Cancelled);
-                    }
-                })
-                .await?;
-            Ok(())
+        .build()?;
+    let worker = (group_limit > 0)
+        .then(|| {
+            std::thread::Builder::new()
+                .name("s3graph-publish".into())
+                .spawn(move || group::run(receiver, group_limit))
         })
+        .transpose()?;
+    let result = runtime.block_on(async move {
+        state.dashboard.start();
+        let app = Router::new()
+            .route("/", get(dashboard::page))
+            .route("/ui", get(dashboard::page))
+            .route("/dashboard.js", get(dashboard::script))
+            .route("/api/activity/{minutes}", get(dashboard::activity))
+            .route("/api/resources", get(dashboard::resources))
+            .route("/sparql", get(operation).post(operation))
+            .route("/query", get(operation).post(operation))
+            .route("/update", post(operation))
+            .route("/queries/{id}", delete(cancel))
+            .route("/health", get(|| async { "ok\n" }))
+            .route("/metrics", get(metrics))
+            .with_state(state.clone());
+        let listener = TcpListener::bind(options.bind).await?;
+        println!("Listening on http://{}", listener.local_addr()?);
+        axum::serve(listener, app)
+            .with_graceful_shutdown(async move {
+                #[cfg(unix)]
+                {
+                    use tokio::signal::unix::{SignalKind, signal};
+                    let mut term = signal(SignalKind::terminate()).expect("SIGTERM handler");
+                    tokio::select! { _ = tokio::signal::ctrl_c() => {}, _ = term.recv() => {} }
+                }
+                #[cfg(not(unix))]
+                let _ = tokio::signal::ctrl_c().await;
+                state.slots.close();
+                for query in state.queries.lock().unwrap().values() {
+                    query.stop(stream::Stop::Cancelled);
+                }
+            })
+            .await?;
+        Ok(())
+    });
+    drop(runtime);
+    if let Some(worker) = worker {
+        worker
+            .join()
+            .map_err(|_| anyhow::anyhow!("group writer panicked"))?;
+    }
+    result
 }
 
 fn identifier(value: Option<&str>) -> Result<String, Error> {
@@ -251,71 +282,76 @@ async fn operation(State(state): State<Shared>, req: Request<Body>) -> Result<Re
                 }
             }
             let id = identifier(header_value(&parts.headers, "idempotency-key")?)?;
-            let mut result = tokio::task::spawn_blocking({
-                let id = id.clone();
-                move || {
-                    let _permit = permit;
-                    let m = &state.metrics;
-                    m.updates.fetch_add(1, Relaxed);
-                    let sparql = (request.kind == Kind::Update)
-                        .then(|| request.sparql())
-                        .transpose()?;
-                    let result = update::commit(
-                        &state.db,
-                        &id,
-                        state.max_update_retries,
-                        &m.retries,
-                        |tx| {
-                            if let Some(cache) = &state.insert_filter {
-                                let mut filter = cache
-                                    .lock()
-                                    .map_err(|_| anyhow::anyhow!("insert cache poisoned"))?;
+            state.metrics.updates.fetch_add(1, Relaxed);
+            let result = if let Some(sender) = &state.group_sender {
+                group::submit(sender, state.clone(), id.clone(), request, permit).await
+            } else {
+                tokio::task::spawn_blocking({
+                    let state = state.clone();
+                    let id = id.clone();
+                    move || {
+                        let _permit = permit;
+                        let m = &state.metrics;
+                        let sparql = (request.kind == Kind::Update)
+                            .then(|| request.sparql())
+                            .transpose()?;
+                        update::commit(&state.db, &id, state.max_update_retries, &m.retries, |tx| {
+                            let mut apply = |filter: &mut InsertFilter| -> anyhow::Result<()> {
                                 match sparql {
                                     Some(text) => filter.apply(tx, text)?,
                                     None => filter.insert_nquads(tx, &request.text)?,
                                 };
                                 Ok(())
-                            } else {
-                                match sparql {
+                            };
+                            match &state.insert_filter {
+                                InsertMode::Indexed => match sparql {
                                     Some(text) => tx.apply(text),
                                     None => tx.insert_nquads(&request.text),
+                                },
+                                InsertMode::Segments => apply(&mut InsertFilter::new(0)),
+                                InsertMode::Cached(cache) => {
+                                    let mut filter = cache
+                                        .lock()
+                                        .map_err(|_| anyhow::anyhow!("insert cache poisoned"))?;
+                                    apply(&mut filter)
                                 }
                             }
-                        },
-                    )
-                    .map_err(Error::database);
-                    match &result {
-                        Ok((commit, _)) => {
-                            m.replays.fetch_add(u64::from(commit.replayed), Relaxed);
-                        }
-                        Err(Error(StatusCode::CONFLICT, _)) => {
-                            m.conflicts.fetch_add(1, Relaxed);
-                        }
-                        Err(_) => {
-                            m.errors.fetch_add(1, Relaxed);
-                        }
+                        })
+                        .map_err(Error::database)
                     }
-                    result
+                })
+                .await
+                .map_err(|_| Error::INTERNAL)?
+            };
+            let m = &state.metrics;
+            match &result {
+                Ok((commit, _)) => {
+                    m.replays.fetch_add(u64::from(commit.replayed), Relaxed);
                 }
-            })
-            .await
-            .map_err(|_| Error::INTERNAL)?
-            .map(|(c, retries)| {
-                (
-                    StatusCode::NO_CONTENT,
-                    [
-                        ("x-s3graph-version", c.version.to_string()),
-                        ("x-s3graph-replayed", c.replayed.to_string()),
-                        (
-                            "x-s3graph-conflicts",
-                            (u64::from(c.conflicts) + u64::from(retries)).to_string(),
-                        ),
-                        ("x-s3graph-retries", retries.to_string()),
-                    ],
-                )
-                    .into_response()
-            })
-            .unwrap_or_else(IntoResponse::into_response);
+                Err(Error(StatusCode::CONFLICT, _)) => {
+                    m.conflicts.fetch_add(1, Relaxed);
+                }
+                Err(_) => {
+                    m.errors.fetch_add(1, Relaxed);
+                }
+            }
+            let mut result = result
+                .map(|(c, retries)| {
+                    (
+                        StatusCode::NO_CONTENT,
+                        [
+                            ("x-s3graph-version", c.version.to_string()),
+                            ("x-s3graph-replayed", c.replayed.to_string()),
+                            (
+                                "x-s3graph-conflicts",
+                                (u64::from(c.conflicts) + u64::from(retries)).to_string(),
+                            ),
+                            ("x-s3graph-retries", retries.to_string()),
+                        ],
+                    )
+                        .into_response()
+                })
+                .unwrap_or_else(IntoResponse::into_response);
             result
                 .headers_mut()
                 .insert("idempotency-key", id.parse().map_err(|_| Error::INTERNAL)?);
@@ -342,6 +378,7 @@ async fn metrics(State(state): State<Shared>) -> impl IntoResponse {
             (state.capacity - state.slots.available_permits()) as u64,
         ),
         ("active_queries", state.queries.lock().unwrap().len() as u64),
+        ("group_commit_limit", state.group_limit as u64),
         ("queries_total", m.queries.load(Relaxed)),
         ("updates_total", m.updates.load(Relaxed)),
         ("update_retries_total", m.retries.load(Relaxed)),
@@ -358,7 +395,9 @@ async fn metrics(State(state): State<Shared>) -> impl IntoResponse {
         ("s3_puts_total", io.puts),
         ("s3_deletes_total", io.deletes),
         ("cas_conflicts_total", io.conflicts),
+        ("head_puts_total", io.head_puts),
         ("deduplicated_bytes_total", io.deduplicated_bytes),
+        ("deduplicated_triples_total", io.deduplicated_triples),
     ] {
         writeln!(text, "s3graph_{name} {value}").unwrap();
     }

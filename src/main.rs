@@ -84,9 +84,9 @@ enum TransactionCommand {
         #[arg(long)]
         id: String,
         file: PathBuf,
-        /// Enable exact INSERT DATA filtering with this cache budget (MiB).
-        #[arg(long, default_value_t = 0)]
-        insert_filter_mib: u32,
+        /// Override the membership tree. Zero selects whole segments, positive MiB a one-graph RAM cache.
+        #[arg(long)]
+        insert_filter_mib: Option<u32>,
     },
     /// Read a consistent snapshot. Omit --version for the current version.
     Query {
@@ -139,6 +139,11 @@ enum TransactionCommand {
         id: String,
         #[arg(long,default_value_t = s3graph::tx::DEFAULT_OBJECT_BYTES)]
         object_bytes: u32,
+    },
+    /// Index current graph membership for activity reports on an older database.
+    IndexActivity {
+        #[arg(long)]
+        id: String,
     },
     /// Rewrite visible triples into fresh segments.
     Compact {
@@ -195,9 +200,14 @@ fn transact(database: String, bucket: Option<String>, op: TransactionCommand) ->
             file,
             insert_filter_mib,
         } => {
-            let budget = usize::try_from((insert_filter_mib as u64) << 20)?;
-            let mut filter = s3graph::tx::InsertFilter::new(budget);
-            json!(filter.update(&db, &id, &std::fs::read_to_string(file)?)?)
+            let text = std::fs::read_to_string(file)?;
+            json!(match insert_filter_mib {
+                None => db.update(&id, &text)?,
+                Some(mib) => {
+                    let bytes = usize::try_from(u64::from(mib) << 20)?;
+                    s3graph::tx::InsertFilter::new(bytes).update(&db, &id, &text)?
+                }
+            })
         }
         TransactionCommand::Query {
             file,
@@ -251,6 +261,7 @@ fn transact(database: String, bucket: Option<String>, op: TransactionCommand) ->
             }
         )?),
         TransactionCommand::Pack { id, object_bytes } => json!(db.pack(&id, object_bytes)?),
+        TransactionCommand::IndexActivity { id } => json!(db.index_activity(&id)?),
         TransactionCommand::Compact { id, graph } => json!(match graph {
             Some(g) => db.compact_graph(&id, &g)?,
             None => db.compact(&id)?,

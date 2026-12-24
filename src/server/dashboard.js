@@ -363,7 +363,7 @@ function showReport(data) {
   put(
     "net",
     partial
-      ? "Partial history scan"
+      ? "Partial history"
       : "Net " + signed(added - removed) + (clipped ? " since " + clock(oldest_ms) : " in " + minutes + " min"),
   );
   put("storage", data.storage === "S3" ? "Total on S3" : "Total on disk");
@@ -383,7 +383,8 @@ function showReport(data) {
   const lead = element("strong", bytes(total(bins, (b) => b.data)) + " in RDF objects");
   const notes = [bytes(total(bins, (b) => b.catalog)) + " in catalog versions"];
   if (partial || bins.some((b) => b.partial))
-    notes.push("Some changes exceed the dashboard scan budget. Missing counts are marked —");
+    notes.push("Some history predates the activity index or has no timestamp. Missing counts are marked —");
+  if (data.indexed === false) notes.push("Use the index-activity command to initialize graph counts");
   if (clipped) notes.push("RDF history starts at " + clock(oldest_ms));
   $("insight").replaceChildren(lead, " · " + notes.join(" · "));
   activityPlot();
@@ -602,7 +603,8 @@ async function resources() {
       table();
       if (!edited && selected === "") put("chosen", graphLabel(selected));
     }
-    put("avoided", bytes(data.deduplicated_bytes) + " of duplicate RDF writes skipped since startup");
+    put("avoided", num(data.deduplicated_triples) + " duplicate triples filtered · " +
+      bytes(data.deduplicated_bytes) + " of identical segments skipped since startup");
     put("sampling", "s3graph process · Live · 2 s samples");
     resourcesPlot();
   } catch {

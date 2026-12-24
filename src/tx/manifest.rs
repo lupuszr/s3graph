@@ -1,4 +1,5 @@
-use super::{Masks, backend::*, batch::Batch};
+use super::{Masks, backend::*, batch::Batch, history::State};
+
 use crate::{
     format::{Catalog, Codec, Row, Segment, object},
     predicates::{PredicateBuilder, PredicateIndex, PredicateMode},
@@ -16,7 +17,12 @@ use std::{
     sync::Arc,
 };
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+pub(super) enum Dedup<'a> {
+    Segments(std::collections::HashSet<[u8; 32]>),
+    Indexed(&'a mut State),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(super) struct Blob {
     pub name: String,
     pub bytes: u64,
@@ -280,9 +286,11 @@ impl Manifest {
         backend: &Backend,
         groups: impl IntoIterator<Item = (G, Batch<T>)>,
         target: u32,
-        existing: &std::collections::HashSet<[u8; 32]>,
-    ) -> Result<u64> {
+        mut dedup: Dedup<'_>,
+        activity: &mut super::membership::Pending,
+    ) -> Result<(u64, u64)> {
         let mut skipped = 0;
+        let mut filtered = 0;
         let mut data = BytesMut::new();
         let mut pending = Vec::new();
         for (graph, batch) in groups {
@@ -290,22 +298,40 @@ impl Manifest {
                 continue;
             }
             let graph = graph.as_ref();
+            let (mut terms, mut rows) = batch.finish();
+            if let Dedup::Indexed(state) = &mut dedup {
+                filtered +=
+                    activity.filter(backend, state.membership(), graph, &mut terms, &mut rows)?;
+                if rows.is_empty() {
+                    continue;
+                }
+            }
             let graph_id = self.graph(graph)?;
             let start = data.len();
-            let (terms, mut rows) = batch.finish();
             let mut builder = PredicateBuilder::new(PredicateMode::Local);
             let mut writer =
                 Writer::new((&mut data).writer(), Default::default()).with_predicates(&mut builder);
             let section = writer.write_sorted(graph, &terms, &mut rows)?;
-            drop((terms, rows));
             let bytes = writer.finish()?.objects_bytes;
             ensure!(bytes == (data.len() - start) as u64, "bad segment size");
-            if !existing.is_empty()
+            if let Dedup::Segments(existing) = &dedup
+                && !existing.is_empty()
                 && existing.contains(&super::dedup::identity(graph, bytes, (&section).into()))
             {
                 data.truncate(start);
                 skipped += bytes;
                 continue;
+            }
+            // write_sorted restores SPO orientation even though it sorts each
+            // index in turn. Reuse canonical terms before dropping the batch.
+            if !activity.physical_only {
+                for row in rows {
+                    activity.record(
+                        graph,
+                        row.map(|id| terms[id as usize].as_ref().as_bytes()),
+                        true,
+                    )?;
+                }
             }
             let mut single = Catalog::new(Codec::AdaptiveV1, false);
             single.segments.push(Segment {
@@ -328,7 +354,7 @@ impl Manifest {
         if !pending.is_empty() {
             self.stage(backend, data.freeze(), &mut pending)?;
         }
-        Ok(skipped)
+        Ok((skipped, filtered))
     }
     fn stage(
         &mut self,

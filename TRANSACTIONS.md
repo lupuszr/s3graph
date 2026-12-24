@@ -7,6 +7,61 @@ New commits use persistent B+ trees. [History benchmark](HISTORY.md)
 compares them with the previous full-manifest writer. The existing standalone
 snapshot commands and binary segments still work.
 
+## Group commit
+
+```rust
+use s3graph::tx::{Database, GroupUpdate};
+
+fn write(db: &Database) -> anyhow::Result<()> {
+    let updates = [
+        GroupUpdate::Sparql {
+            id: "batch-1",
+            text: "INSERT DATA { <urn:s> <urn:p> 1 }",
+        },
+        GroupUpdate::NQuads {
+            id: "batch-2",
+            bytes: b"<urn:s> <urn:p> <urn:o> <urn:g> .",
+        },
+    ];
+    let outcomes = db.begin_group()?.commit(&updates, None)?;
+    for result in outcomes {
+        match result {
+            Ok(receipt) => println!("version {}", receipt.version),
+            Err(error) => eprintln!("request rejected: {error}"),
+        }
+    }
+    Ok(())
+}
+```
+
+One lease protects the whole group. Supply a stable, nonempty ID of up to
+1,024 bytes and preserve the exact body per logical request. The optional
+second argument to `commit` accepts a mutable `InsertFilter` override.
+`None` uses indexed membership. The input slice defines serialization order.
+
+Each accepted update reads the latest private root and stages its own
+verified immutable version, including a receipt and history entry. All
+new versions become reachable by one conditional HEAD replacement. A
+reader opening the latest snapshot sees the old or the final HEAD, while
+a later historical read can select any retained intermediate version.
+Logical timestamps remain strictly ordered and can precede external
+visibility. One pin, the transaction-local verified page cache and the
+publication are shared. Existing graph, segment and catalog formats stay
+unchanged. The implementation parses standalone INSERT DATA in parallel
+in windows of up to eight requests, borrowing canonical terms from the
+input. Membership, WHERE, N-Quads processing and version writes are ordered.
+
+An inner error rejects only that request. A matching replay returns the
+original receipt. Neither consumes a new version. Other accepted updates
+can commit even if a neighbor fails. For all-or-nothing application of
+multiple operations, use one `Transaction`. An outer storage failure
+withholds the entire group's results. A confirmed stale CAS returns
+`Conflict` and requires re-evaluation of the entire slice on a fresh group.
+For a lost acknowledgement the writer checks the exact final immutable
+root in HEAD or retained history. An uncertain result must be resolved
+with the original request IDs and bodies. Unpublished objects can be
+reclaimed by normal GC. See [HTTP scheduling](HTTP.md#group-commit).
+
 ## Overlapping inserts and graph maintenance
 
 See [Overlap measurements and reproduction](OVERLAP.md) for real graph
@@ -15,12 +70,16 @@ sizes, cold and warm insert costs, and retention effects.
 - `tx DATABASE compact --id REQUEST --graph IRI` rewrites the visible set
   of a single graph. An empty IRI selects the default graph. Other graphs
   retain their data and masks. Omitting `--graph` runs full compaction.
-- `tx DATABASE update --id REQUEST --insert-filter-mib 64 FILE` checks
-  individual triples on a standalone INSERT DATA. The default of zero
-  keeps the existing whole-segment check. The CLI starts with a cold cache.
-  In Rust, keep a `tx::InsertFilter` and call `update`, or use its `apply`
-  and `insert_nquads` methods on an open transaction. A stale read-dependent
-  insert returns a conflict. Retry the original input with the same ID.
+- Standalone `INSERT DATA` and N-Quads use the persistent graph membership
+  index by default in the CLI, Rust API and HTTP server. New databases
+  maintain the index from the first commit. Existing unindexed databases
+  use segment reuse until [index initialization](ACTIVITY.md#existing-databases).
+- Explicit `--insert-filter-mib 0` selects whole-segment reuse alone. A
+  positive value selects the previous one-graph RAM filter. In Rust,
+  `tx::InsertFilter::new(bytes)` selects the same two overrides in bytes.
+  Both controls still maintain the index on an indexed database.
+  A stale read-dependent insert returns a conflict. Retry the original
+  input with the same ID.
 
 ## CLI
 
@@ -184,8 +243,11 @@ and digest. Stored page bytes are hashed before decoding even when sliced
 from a cached pack. The cache shares `Bytes` and charges an entire merged
 response per retained slice plus descriptor overhead. This conservative
 budget can evict sibling pages early. It excludes active reader buffers,
-allocator overhead and decompression. Only reader metadata is shared.
-Writers and GC bypass the cache. Every open still acquires a lease, fetches
+allocator overhead and decompression. The cache also admits verified
+read-back buffers of newly written membership packs. Only a membership
+probe can use those buffers. Snapshot readers must fetch and verify
+the published root before sharing it with other readers. Receipt checks, GC, publication
+and verification of newly written objects bypass it. Every open still acquires a lease, fetches
 HEAD and checks retention. Reopening a CLI process starts with an empty
 cache. Use `Options { cache_bytes: 0, lazy: false }` with
 `Database::local_with_options` or `s3_with_options` for the original tree
@@ -215,8 +277,8 @@ control. `clear_metadata_cache()` leaves open views valid.
   older HEAD lose the conditional write, even for changes to unrelated graphs.
   Blind INSERT DATA and N-Quads batches reuse prepared
   segments, remap graph IDs by IRI and retry against the latest roots,
-  giving up at 16 conflicts. An insert that skipped an upload because of
-  an existing segment depends on the snapshot and returns `tx::Conflict`
+  giving up at 16 conflicts. An insert that skipped any visible triples
+  or whole segments depends on the snapshot and returns `tx::Conflict`
   on a stale publication. A transaction that called `query`, a WHERE
   operation, deletion or compaction returns `tx::Conflict` on stale publication.
   Start a new transaction and reevaluate on the new snapshot. A read through
@@ -257,9 +319,10 @@ HEAD is never compressed.
 
 ### Persistent catalog pack
 
-Each publication writes a single immutable `tx-version-…` pack containing
-new pages for all changed trees. Unchanged subtrees continue to reference
-their previous packs. The [tree codec](src/tx/tree.rs) and
+Each publication writes an immutable `tx-version-…` root pack containing
+new paths. Bulk activity pages can occupy additional immutable packs.
+Unchanged subtrees continue to reference their previous packs.
+The [tree codec](src/tx/tree.rs) and
 [version resolver](src/tx/history.rs) use the following layout, with no
 padding between fields, pages or objects.
 
@@ -272,7 +335,7 @@ padding between fields, pages or objects.
 | 32 | 8 | Logical size of all active graph and segment leaf rows, including keys, excluding page directories |
 | 40 | variable | New pages written children before parents |
 | end − 1 − 61N | 61 × N | Present root references in ascending tree number |
-| end − 1 | 1 | Presence bitmap, N set bits. Bit 2 is required, bits 4–7 are zero |
+| end − 1 | 1 | Presence bitmap, N set bits. Bit 2 is required, bits 5–7 are zero |
 
 A page reference contains the 16-byte pack key suffix, u32 pack size, u32
 absolute offset, u32 stored length, SHA-256 of the stored page and u8 level.
@@ -284,7 +347,8 @@ with gaps up to 4,096 bytes, subject to the prefetch budget. It can fetch
 up to eight such ranges concurrently on S3.
 
 A page is raw or independently framed with [R226ZST1](FORMAT.md#framing-and-ownership).
-The decoded bytes are u8 tree number, u8 level and a
+Except for membership leaves described below, the decoded bytes are u8
+tree number, u8 level and a
 [variable-width table](FORMAT.md#record-layout) of key/value pairs. This
 table has a u32 count, one u32 exclusive end offset per row and a packed
 payload. Internal rows store the inclusive minimum key of a child and its
@@ -312,6 +376,17 @@ keep their original layout. Previous binaries cannot decode tag 128.
 | 1 Graphs | u32 LE length and UTF-8 IRI, ordered by IRI bytes | Empty | 128 |
 | 2 Receipts | SHA-256 of request ID | u64 original version and SHA-256 of intent | 24 |
 | 3 History | u64 version then u64 timestamp | 56-byte version reference | 24 |
+| 4 Activity | u32 LE length and UTF-8 IRI or a single zero byte for default | Four u64 values and optional membership page reference | 128 |
+
+The optional [activity index](ACTIVITY.md) stores live count, change version,
+added and removed, in that order. A nonzero count carries a 61-byte
+reference to a tree of kind 5. These subtrees have no bit in the root
+bitmap. Their internal rows concatenate the canonical triple key with
+the child reference. A leaf starts with bytes 5 and 0 followed by up to
+512 sorted keys. Each key uses a one-byte length for 1–254 bytes or
+0xff and a u32 LE length, then the key bytes. There is no offset table
+on these sequential leaves. Old readers reject bit 4. Upgrade all clients
+before initializing the index.
 
 The graph registry preserves empty named graphs. A segment uses a local
 graph table with ID zero for its IRI, or no named graph for the default.
@@ -355,9 +430,10 @@ selected pack. HEAD points to the latest pack directly. Lookup cost depends
 on tree height and active catalog size, independent of the number of
 intermediate versions that would have to be replayed in a delta chain.
 
-INSERT DATA loads the receipt path and candidate segment metadata for
-the incoming graphs. Graph summaries prune unrelated tree pages when
-possible. Many segments for one graph can still require many leaf reads. Read-dependent writes expand the active catalog once. A sorted batch
+Indexed standalone INSERT DATA reads the receipt and relevant graph
+membership paths. It skips the scan of candidate segment metadata.
+The segment-only control uses graph summaries to prune unrelated pages.
+Read-dependent general updates expand the active catalog once. A sorted batch
 rewrites the touched leaves and ancestors. Leaves target 64 KiB with an
 exception for a single larger row. Empty children disappear. Partially
 filled pages are not rebalanced after deletions. Sequential appends reuse
@@ -377,8 +453,9 @@ re-encodes the selected metadata. Reader and writer pins use separate
    HEAD and its root pack. Validate the version, length, digest and accessed pages.
 2. Write each new segment under a fresh name. Before publication, read back
    and verify the staged segments still referenced by the transaction.
-   Write and verify the new pack. Previously committed objects remain
-   immutable. The reader verifies accessed pages using existing pins.
+   Write and verify any bulk membership packs and the new root pack.
+   Previously committed objects remain immutable. The reader verifies
+   accessed pages using existing pins.
 3. Locally, sync each temporary file, persist immutable keys without replacing
    them and sync the containing directory. Under the stable `.tx-publish` lock,
    compare the observed HEAD digest to the current one, rename the staged
@@ -403,9 +480,35 @@ this guarantee.
 
 ## Packing RDF across graphs
 
+### Checking individual triples
+
+The [membership probe](src/tx/membership.rs) runs after graph-local
+dictionary ordering and SPO sorting and before encoding the segment.
+The same sorted input drives all three indexes. A reusable byte buffer
+assembles one canonical key at a time. Each separator routes a contiguous
+slice of candidate IDs. Sibling ranges are prefetched together where possible.
+Leaves are verified and decoded once per visited path during the probe.
+Their keys are compared as borrowed slices. There is no separate graph hash
+table, per-triple disk field or filter-wide mutex. The read-back cache uses
+short critical sections around immutable buffer lookup and eviction.
+
+A hit mask and a dense-ID remap remove matches and unused terms in place.
+Private changes, including spilled keys, override committed membership.
+CLEAR and DROP invalidate the previous set. General updates, compaction and
+physical rewrites keep their own staging semantics. An all-duplicate batch
+still publishes a receipt and version for a new request ID. A failed or
+replayed request adds nothing to `Io::deduplicated_triples`. This counter
+tracks rows removed before encoding. No compressed byte estimate is
+attributed to these rows.
+
+This is an optimization of the observed snapshot. Two blind writers
+with no existing matches can still race and publish partially overlapping
+segments after rebase. Logical RDF remains a set. Existing overlap can be
+removed with `compact --graph`.
+
 ### Reusing identical visible segments
 
-Before uploading an INSERT DATA or N-Quads batch, the writer checks
+With the segment-only policy or without index coverage, the writer checks
 unmasked segments of the same graph in its current snapshot and its
 staged inserts. The comparison uses the graph name, segment length, row
 count and the offsets, sizes and SHA-256 digests of the dictionary and
@@ -545,10 +648,10 @@ segments without old masks. Both re-encode data. The standalone `compact`
 command still concatenates existing segment bytes.
 
 `gc --keep N` keeps the newest N versions including HEAD. Retention can
-only advance. The collector follows the retained catalog roots, the current
-receipt and history trees and all referenced page packs. It marks shared
-pages once and sweeps only previously listed, unreferenced transaction
-keys. Expired versions immediately become inaccessible. The next commit
+only advance. The collector follows the retained catalog and activity roots,
+nested membership trees, the current receipt and history trees and all
+referenced page packs. It marks shared pages once and sweeps only
+previously listed, unreferenced transaction keys. Expired versions immediately become inaccessible. The next commit
 trims expired history keys. Packs that contain even one live page survive
 until that page becomes unreachable and another collection runs. On disk
 it needs an exclusive `.tx-readers` lock. Every local reader or transaction
@@ -588,7 +691,7 @@ Removing a live pin can destroy an active snapshot.
   through the standard parser, including cross-operation blank-node checks.
 - The N-Quads parser consumes one quad at a time from the buffered input
   and interns owned term strings into graph-local ID tables.
-- The writer sorts local IDs in memory and stages one RDF segment per
+- The writer sorts local IDs in memory and stages at most one RDF segment per
   nonempty graph in each INSERT DATA or N-Quads operation. It deduplicates within
   the graph. An operation still allows 250,000 candidate changes before
   deduplication. Serialized terms must be shorter than 65,535 bytes.

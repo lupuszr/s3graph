@@ -30,11 +30,17 @@ root = Path(sys.argv[1])
 trials = defaultdict(list)
 pairs = []
 views = set()
+probe_views = set()
+sequences = set()
 for trial in runs("runs.jsonl.gz"):
     phase = trial["phase"]
     method = trial["method"]
+    if phase == "setup":
+        trials["setup/index"].append(cost(trial["samples"]))
+        continue
     after = trial["after"]
     if phase == "cases":
+        probe_views.add((after["rows"], after["digest"]))
         for case in trial["samples"]:
             trials[f'{case["op"]}/{method}'].append(cost([case]))
         continue
@@ -45,6 +51,8 @@ for trial in runs("runs.jsonl.gz"):
                 segments=after["segments"], physical=after["physical"],
                 select_ms=after["read_us"] / 1000, select_rdf_reads=after["io"]["data_reads"],
                 select_rdf_bytes=after["io"]["data_read_bytes"])
+    if phase == "history":
+        sequences.add(tuple(s["op"] for s in trial["samples"]))
     if phase == "compact":
         item["collected_bytes"] = trial["retained_one"]["stored"]
         item["previous_bytes"] = trial["before"]["stored"]
@@ -54,16 +62,39 @@ for trial in runs("paired.jsonl.gz"):
     record = {}
     for view in trial["after"]:
         views.add((view["rows"], view["digest"]))
-    methods = ("segment", "exact")
+    methods = trial.get("order", ("segment", "exact"))
     steps = {m: [s for s in trial["samples"] if s["method"] == m] for m in methods}
-    if [s["op"] for s in steps["exact"]] != [s["op"] for s in steps["segment"]]:
+    if len({tuple(s["op"] for s in group) for group in steps.values()}) != 1:
         raise ValueError("unpaired operations")
     for method, samples in steps.items():
+        sequences.add(tuple(s["op"] for s in samples))
         for kind in ("INSERT", "DELETE", "all"):
             selected = [s for s in samples if kind == "all" or s["op"].endswith(kind)]
             trials[f"paired-{kind}/{method}"].append(cost(selected))
         record[method] = cost(samples)["ms"]
     pairs.append(record)
+if (root / "rustfs.jsonl.gz").is_file():
+    for trial in runs("rustfs.jsonl.gz"):
+        if trial["remaining"] or not trial["cleaned"]:
+            raise ValueError("RustFS trial cleanup failed")
+        view = trial["after"]
+        views.add((view["rows"], view["digest"]))
+        method, samples = trial["method"], trial["samples"]
+        sequences.add(tuple(s["op"] for s in samples))
+        for kind in ("INSERT", "DELETE", "all"):
+            selected = [s for s in samples if kind == "all" or s["op"].endswith(kind)]
+            item = cost(selected)
+            for counter in ("gets", "puts", "deletes", "put_bytes", "conflicts", "metadata_hits"):
+                item[counter] = sum(s["io"][counter] for s in selected)
+            if kind == "all":
+                item.update(rss_mib=trial["rss"] / (1 << 20),
+                            process_cpu_ms=trial["cpu_us"] / 1000,
+                            retained_bytes=view["stored"], active_bytes=view["active"],
+                            select_ms=view["read_us"] / 1000)
+            trials[f"rustfs-{kind}/{method}"].append(item)
+
+if len(sequences) != 1 or len(probe_views) != 1:
+    raise ValueError("inconsistent operation order or probe answers")
 if len(views) != 1:
     raise ValueError("inconsistent RDF views")
 rows, digest = views.pop()

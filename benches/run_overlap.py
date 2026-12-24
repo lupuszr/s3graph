@@ -67,21 +67,33 @@ def exercise():
     inputs = root / "inputs"
     if not inputs.is_dir():
         raise ValueError("run extract on the local copy first")
+    strategies = ["segment", "exact"] + (["indexed"] if args.indexed else [])
+
+    def order(trial):
+        n = trial % len(strategies)
+        return strategies[n:] + strategies[:n]
+
     if args.paired:
         for trial in range(args.rounds):
-            a, b = root / f"a-{trial}", root / f"b-{trial}"
-            first = "exact" if trial % 2 else "segment"
-            paired = run("replay", a, inputs, first, b)
-            views = [view(p, expected) for p in [a, b]]
-            emit(run=trial, phase="paired", method=first, after=views, **paired)
+            methods = order(trial)
+            paths = [root / f"{m}-{trial}" for m in methods]
+            paired = run("replay", paths[0], inputs, ",".join(methods), *paths[1:])
+            views = [view(p, expected) for p in paths]
+            emit(run=trial, phase="paired", method=methods[0], order=methods, after=views, **paired)
         return
     cases = root / "cases"
     for trial in range(args.rounds):
         # Alternate order. Each timed phase uses a fresh process.
-        methods = ("segment", "exact") if trial % 2 == 0 else ("exact", "segment")
+        methods = order(trial)
         base = root / f"base-{trial}"
         shutil.copytree(original, base)
         compact(base, expected, trial, "original", trial == 0)
+        if args.indexed:
+            # The retained v251 fixture predates coverage. All three probes
+            # start from the same indexed, collected copy. Keep setup separate.
+            setup = run("index", base)
+            view(base, expected)
+            emit(run=trial, phase="setup", method="index", **setup)
         if trial == 0:
             run("probes", base, cases)
         probe_ref = None
@@ -105,6 +117,8 @@ if __name__ == "__main__":
     parser.add_argument("copy", type=Path, help="private directory containing orig/ and inputs/")
     parser.add_argument("output", type=Path)
     parser.add_argument("--rounds", type=int, default=4)
+    parser.add_argument("--indexed", action="store_true",
+                        help="also measure the persistent membership tree on indexed probes")
     parser.add_argument("--paired", action="store_true",
                         help="alternate writers per update inside a shared process")
     args = parser.parse_args()

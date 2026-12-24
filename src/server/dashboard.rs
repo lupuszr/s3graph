@@ -136,11 +136,14 @@ pub(super) async fn resources(State(s): State<Shared>) -> Result<Response, Error
     struct Resources<'a> {
         samples: &'a VecDeque<Sample>,
         deduplicated_bytes: u64,
+        deduplicated_triples: u64,
         union: bool,
     }
+    let io = s.db.io();
     let value = serde_json::to_vec(&Resources {
         samples: &s.dashboard.history.lock().unwrap(),
-        deduplicated_bytes: s.db.io().deduplicated_bytes,
+        deduplicated_bytes: io.deduplicated_bytes,
+        deduplicated_triples: io.deduplicated_triples,
         union: s.union,
     })
     .map_err(|_| Error::INTERNAL)?;

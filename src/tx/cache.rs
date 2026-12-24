@@ -1,5 +1,5 @@
-//! Per-database immutable buffers for snapshot readers. Writers, GC, HEAD
-//! and leases always bypass this cache.
+//! Immutable buffers shared by snapshot readers and membership probes.
+//! HEAD, leases, publication verification and GC bypass this cache.
 use super::tree::Page;
 use anyhow::{Result, ensure};
 use bytes::Bytes;
@@ -7,11 +7,18 @@ use lru::LruCache;
 
 type Key = ([u8; 16], u32);
 
+#[derive(PartialEq)]
+enum Source {
+    Snapshot,
+    MemberPack,
+    Page(u8),
+}
+
 struct Entry {
     data: Bytes,
     digest: [u8; 32],
     total: u32,
-    level: u8,
+    source: Source,
     charge: usize,
 }
 pub(super) struct Shared {
@@ -36,16 +43,22 @@ impl Shared {
         let Some(e) = self.entries.get(&(id, 0)) else {
             return Ok(None);
         };
+        if e.source != Source::Snapshot {
+            return Ok(None);
+        }
         ensure!(
             e.data.len() as u64 == len && e.digest == digest,
             "cached pack reference mismatch"
         );
         Ok(Some(e.data.clone()))
     }
-    pub fn containing(&mut self, p: Page) -> Result<Option<Bytes>> {
+    pub fn containing(&mut self, p: Page, probe: bool) -> Result<Option<Bytes>> {
         let Some(e) = self.entries.get(&(p.id, 0)) else {
             return Ok(None);
         };
+        if !probe && e.source != Source::Snapshot {
+            return Ok(None);
+        }
         ensure!(
             e.data.len() == p.total as usize,
             "cached pack size mismatch"
@@ -60,21 +73,27 @@ impl Shared {
             e.total == p.total
                 && e.data.len() == p.size as usize
                 && e.digest == p.digest
-                && e.level == p.level,
+                && e.source == Source::Page(p.level),
             "cached page reference mismatch"
         );
         Ok(Some(e.data.clone()))
     }
     pub fn insert_pack(&mut self, id: [u8; 16], digest: [u8; 32], data: Bytes) {
         let n = data.len();
-        self.insert((id, 0), digest, n as u32, 0, data, n);
+        self.insert((id, 0), digest, n as u32, Source::Snapshot, data, n);
+    }
+    /// Verification read-back may seed subsequent membership intersections.
+    /// The first snapshot reader must still open the published root itself.
+    pub fn insert_members(&mut self, id: [u8; 16], digest: [u8; 32], data: Bytes) {
+        let n = data.len();
+        self.insert((id, 0), digest, n as u32, Source::MemberPack, data, n);
     }
     pub fn insert_page(&mut self, p: Page, data: Bytes, allocation: usize) {
         self.insert(
             (p.id, p.start),
             p.digest,
             p.total,
-            p.level,
+            Source::Page(p.level),
             data,
             allocation,
         );
@@ -84,7 +103,7 @@ impl Shared {
         key: Key,
         digest: [u8; 32],
         total: u32,
-        level: u8,
+        source: Source,
         data: Bytes,
         allocation: usize,
     ) {
@@ -106,7 +125,7 @@ impl Shared {
                 data,
                 digest,
                 total,
-                level,
+                source,
                 charge,
             },
         );

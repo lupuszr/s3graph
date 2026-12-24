@@ -46,6 +46,8 @@ pub struct Io {
     pub data_written_bytes: u64,
     /// Encoded bytes skipped by committed inserts reusing visible segments.
     pub deduplicated_bytes: u64,
+    /// Rows removed by an exact membership check before RDF encoding.
+    pub deduplicated_triples: u64,
     pub metadata_hits: u64,
     pub writes: u64,
     pub read_bytes: u64,
@@ -58,6 +60,8 @@ pub struct Io {
     pub lists: u64,
     pub deletes: u64,
     pub conflicts: u64,
+    /// Physical conditional HEAD writes, including lost races.
+    pub head_puts: u64,
 }
 pub(super) enum Medium {
     Disk(PathBuf),
@@ -219,6 +223,7 @@ impl Backend {
         let len = bytes.len() as u64;
         self.count(|s| {
             s.writes += 1;
+            s.head_puts += u64::from(key == HEAD);
             if self.remote() {
                 s.puts += 1;
                 s.put_bytes += len;

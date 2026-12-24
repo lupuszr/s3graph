@@ -490,8 +490,27 @@ fn simultaneous_http_writers_publish_distinct_versions() -> Result<()> {
 }
 
 #[test]
-fn concurrent_http_increments_observe_every_committed_value() -> Result<()> {
-    let s = Server::start(&[])?;
+fn independent_http_increments_observe_every_committed_value() -> Result<()> {
+    increments(&["--group-commit", "0"], 0)
+}
+
+#[test]
+fn default_grouped_http_increments_observe_every_committed_value() -> Result<()> {
+    increments(&[], 8)
+}
+
+#[test]
+fn group_limit_respects_capacity_and_serial_mode() -> Result<()> {
+    let capped = Server::start(&["--max-concurrent-requests", "3"])?;
+    assert_eq!(capped.metric("group_commit_limit")?, 3);
+    let serial = Server::start(&["--group-commit", "1"])?;
+    assert_eq!(serial.metric("group_commit_limit")?, 1);
+    Ok(())
+}
+
+fn increments(options: &[&str], group_limit: u64) -> Result<()> {
+    let s = Server::start(options)?;
+    assert_eq!(s.metric("group_commit_limit")?, group_limit);
     s.update("INSERT DATA { <urn:s> <urn:p> 0 }")
         .send()?
         .error_for_status()?;
@@ -526,6 +545,10 @@ fn concurrent_http_increments_observe_every_committed_value() -> Result<()> {
     versions.sort_unstable();
     assert_eq!(versions, (2..=9).collect::<Vec<_>>());
     assert_eq!(s.metric("update_retries_total")?, retries);
+    if group_limit > 0 {
+        assert_eq!(s.metric("cas_conflicts_total")?, 0);
+        assert_eq!(retries, 0);
+    }
     let replay = s
         .update(increment)
         .header("idempotency-key", "inc-1")
@@ -607,6 +630,8 @@ fn dashboard_reports_inventory_duplicate_savings_and_process_samples() -> Result
         assert_eq!(report["version"], 2);
         assert_eq!(report["storage"], "Local");
         assert_eq!(report["total_objects"], 4);
+        assert_eq!(report["indexed"], true);
+        assert_eq!(report["graphs"]["urn:g"]["partial"], false);
         assert_eq!(report["graphs"]["urn:g"]["added"], 2);
         assert_eq!(report["graphs"]["urn:g"]["quads"], 2);
         assert_eq!(report["bins"].as_array().unwrap().len(), 10);
@@ -624,7 +649,9 @@ fn dashboard_reports_inventory_duplicate_savings_and_process_samples() -> Result
         let usage = read("/api/resources")?;
         let samples = usage["samples"].as_array().unwrap();
         let skipped = usage["deduplicated_bytes"].as_u64().unwrap();
-        assert!(skipped > 0);
+        assert_eq!(skipped, 0);
+        assert_eq!(usage["deduplicated_triples"], 2);
+        assert_eq!(server.metric("deduplicated_triples_total")?, 2);
         assert_eq!(skipped, server.metric("deduplicated_bytes_total")?);
         if samples.len() >= 2 {
             assert!(samples[0]["cpu"].is_null());
@@ -688,29 +715,110 @@ fn dashboard_keeps_graph_iris_distinct_for_scoped_queries() -> Result<()> {
 }
 
 #[test]
-fn opt_in_filter_handles_partial_overlap_across_http_formats() -> Result<()> {
-    let server = Server::start(&["--insert-filter-mib", "2"])?;
-    server
-        .update("INSERT DATA {GRAPH <urn:g>{<urn:s> <urn:p> <urn:a>, <urn:b>}}")
-        .send()?
-        .error_for_status()?;
-    server
-        .post(
-            "/update",
-            "application/n-quads",
-            "<urn:s> <urn:p> <urn:b> <urn:g> .\n<urn:s> <urn:p> <urn:c> <urn:g> .",
-        )
-        .send()?
-        .error_for_status()?;
-    let db = s3graph::tx::Database::local(server.dir.path())?;
-    let snapshot = db.snapshot(None)?;
-    let c = &snapshot.reader.catalog;
-    assert_eq!(
-        (0..c.segment_count())
-            .flat_map(|i| c.sections(i))
-            .map(|s| s.triples)
-            .sum::<u64>(),
-        3
-    );
+fn partial_overlap_across_http_formats() -> Result<()> {
+    for (flags, expected) in [
+        (&[][..], 3),
+        (&["--insert-filter-mib", "2"], 3),
+        (&["--insert-filter-mib", "0"], 4),
+    ] {
+        let server = Server::start(flags)?;
+        server
+            .update("INSERT DATA {GRAPH <urn:g>{<urn:s> <urn:p> <urn:a>, <urn:b>}}")
+            .send()?
+            .error_for_status()?;
+        server
+            .post(
+                "/update",
+                "application/n-quads",
+                "<urn:s> <urn:p> <urn:b> <urn:g> .\n<urn:s> <urn:p> <urn:c> <urn:g> .",
+            )
+            .send()?
+            .error_for_status()?;
+        let db = s3graph::tx::Database::local(server.dir.path())?;
+        let snapshot = db.snapshot(None)?;
+        let c = &snapshot.reader.catalog;
+        assert_eq!(
+            (0..c.segment_count())
+                .flat_map(|i| c.sections(i))
+                .map(|s| s.triples)
+                .sum::<u64>(),
+            expected
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn grouped_http_mixed_requests_keep_individual_status_and_keys() -> Result<()> {
+    for filter in [None, Some("0"), Some("64")] {
+        let mut args = vec!["--group-commit", "4"];
+        if let Some(size) = filter {
+            args.extend(["--insert-filter-mib", size]);
+        }
+        let s = Server::start(&args)?;
+        let seed = "INSERT DATA { <urn:s> <urn:p> 1 }";
+        let jobs = [
+            ("a", "application/sparql-update", seed, 204),
+            ("b", "application/n-quads", "<urn:s> <urn:p> <urn:b> .", 204),
+            (
+                "syntax",
+                "application/sparql-update",
+                "INSERT DATA { ?oops",
+                400,
+            ),
+            ("invalid", "application/n-quads", "bad", 400),
+            ("a", "application/sparql-update", seed, 204),
+        ];
+        let gate = std::sync::Barrier::new(jobs.len());
+        let mut versions = Vec::new();
+        thread::scope(|scope| -> Result<()> {
+            let tasks = jobs
+                .into_iter()
+                .map(|(key, mime, body, code)| {
+                    let (s, gate) = (&s, &gate);
+                    scope.spawn(move || -> Result<_> {
+                        gate.wait();
+                        let res = s
+                            .post("/update", mime, body)
+                            .header("idempotency-key", key)
+                            .send()?;
+                        assert_eq!(res.status(), code);
+                        assert_eq!(res.headers()["idempotency-key"], key);
+                        Ok(res)
+                    })
+                })
+                .collect::<Vec<_>>();
+            for task in tasks {
+                let res = task.join().unwrap()?;
+                if res.status() == 204 && res.headers()["x-s3graph-replayed"] == "false" {
+                    versions.push(
+                        res.headers()["x-s3graph-version"]
+                            .to_str()?
+                            .parse::<u64>()?,
+                    );
+                }
+            }
+            Ok(())
+        })?;
+        versions.sort();
+        assert_eq!(versions, [1, 2]);
+        assert_eq!(s.metric("update_replays_total")?, 1);
+        assert_eq!(s.metric("cas_conflicts_total")?, 0);
+        assert!((1..=2).contains(&s.metric("head_puts_total")?));
+        assert_eq!(
+            s.update("CLEAR ALL")
+                .header("idempotency-key", "a")
+                .send()?
+                .status(),
+            409
+        );
+        assert_eq!(
+            s.json("SELECT * WHERE { ?s ?p ?o }")?["results"]["bindings"]
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
+    }
     Ok(())
 }
