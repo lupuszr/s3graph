@@ -26,6 +26,30 @@ pub(super) fn identity(graph: &str, bytes: u64, section: SectionRef<'_>) -> [u8;
     h.finalize().into()
 }
 
+/// Include canonical SPO deletion masks in a cached visibility proof.
+pub(super) fn visible_identity(
+    name: &str,
+    bytes: u64,
+    section: SectionRef<'_>,
+    mask: Option<wire::Mask<'_>>,
+) -> [u8; 32] {
+    use wire::Mask;
+    let mut h = Sha256::new();
+    h.update(identity(name, bytes, section));
+    match mask {
+        None => (),
+        Some(Mask::Binary(rows)) => h.update(rows.as_flattened()),
+        Some(Mask::Owned(rows)) => {
+            for row in rows {
+                for n in row {
+                    h.update(n.to_le_bytes());
+                }
+            }
+        }
+    }
+    h.finalize().into()
+}
+
 impl State {
     pub(super) fn existing(
         &mut self,

@@ -14,7 +14,7 @@ use axum::{
     routing::{delete, get, post},
 };
 use protocol::{Kind, header_value};
-use s3graph::tx::{Conflict, Database};
+use s3graph::tx::{Conflict, Database, InsertFilter};
 use std::{
     collections::HashMap,
     net::SocketAddr,
@@ -51,6 +51,9 @@ pub struct Options {
     /// Extra evaluations of a read-dependent update after publication conflicts.
     #[arg(long, default_value_t = 16)]
     max_update_retries: u32,
+    /// Opt into exact INSERT DATA and N-Quads filtering, with a shared cache in MiB.
+    #[arg(long, default_value_t = 0)]
+    insert_filter_mib: u32,
     /// Read the union of graphs as the default graph for queries.
     #[arg(long)]
     union: bool,
@@ -79,6 +82,7 @@ struct Server {
     upload_timeout: Duration,
     max_update_retries: u32,
     union: bool,
+    insert_filter: Option<Mutex<InsertFilter>>,
     queries: Mutex<HashMap<String, Arc<stream::Control>>>,
     metrics: Metrics,
     dashboard: dashboard::Dashboard,
@@ -149,6 +153,12 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         upload_timeout: Duration::from_secs(options.upload_timeout_secs),
         max_update_retries: options.max_update_retries,
         union: options.union,
+        insert_filter: match options.insert_filter_mib {
+            0 => None,
+            mib => Some(Mutex::new(InsertFilter::new(usize::try_from(
+                (mib as u64) << 20,
+            )?))),
+        },
         queries: Mutex::default(),
         metrics: Metrics::default(),
         dashboard: dashboard::Dashboard::default(),
@@ -255,9 +265,22 @@ async fn operation(State(state): State<Shared>, req: Request<Body>) -> Result<Re
                         &id,
                         state.max_update_retries,
                         &m.retries,
-                        |tx| match sparql {
-                            Some(text) => tx.apply(text),
-                            None => tx.insert_nquads(&request.text),
+                        |tx| {
+                            if let Some(cache) = &state.insert_filter {
+                                let mut filter = cache
+                                    .lock()
+                                    .map_err(|_| anyhow::anyhow!("insert cache poisoned"))?;
+                                match sparql {
+                                    Some(text) => filter.apply(tx, text)?,
+                                    None => filter.insert_nquads(tx, &request.text)?,
+                                };
+                                Ok(())
+                            } else {
+                                match sparql {
+                                    Some(text) => tx.apply(text),
+                                    None => tx.insert_nquads(&request.text),
+                                }
+                            }
                         },
                     )
                     .map_err(Error::database);

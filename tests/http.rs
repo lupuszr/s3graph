@@ -680,3 +680,31 @@ fn dashboard_keeps_graph_iris_distinct_for_scoped_queries() -> Result<()> {
     assert!(!script.contains("did:dkg:") && !script.contains("_verifiable_memory"));
     Ok(())
 }
+
+#[test]
+fn opt_in_filter_handles_partial_overlap_across_http_formats() -> Result<()> {
+    let server = Server::start(&["--insert-filter-mib", "2"])?;
+    server
+        .update("INSERT DATA {GRAPH <urn:g>{<urn:s> <urn:p> <urn:a>, <urn:b>}}")
+        .send()?
+        .error_for_status()?;
+    server
+        .post(
+            "/update",
+            "application/n-quads",
+            "<urn:s> <urn:p> <urn:b> <urn:g> .\n<urn:s> <urn:p> <urn:c> <urn:g> .",
+        )
+        .send()?
+        .error_for_status()?;
+    let db = s3graph::tx::Database::local(server.dir.path())?;
+    let snapshot = db.snapshot(None)?;
+    let c = &snapshot.reader.catalog;
+    assert_eq!(
+        (0..c.segment_count())
+            .flat_map(|i| c.sections(i))
+            .map(|s| s.triples)
+            .sum::<u64>(),
+        3
+    );
+    Ok(())
+}

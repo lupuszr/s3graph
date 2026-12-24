@@ -16,6 +16,47 @@ const SMALL: u64 = 64 * 1024;
 const MAX_INPUTS: usize = 256;
 
 impl Database {
+    /// Rewrite just one graph's visible set, retaining all other segments and history.
+    /// Pass an empty string for the default graph.
+    pub fn compact_graph(&self, id: &str, graph: &str) -> Result<Commit> {
+        let mut tx = self.begin(id)?;
+        tx.record(b"compact-graph", graph.as_bytes());
+        tx.append_only = false;
+        if !tx.replay() {
+            tx.expand()?;
+            let target = if graph.is_empty() {
+                None
+            } else {
+                Some(
+                    tx.work
+                        .graphs
+                        .iter()
+                        .position(|g| g == graph)
+                        .ok_or(super::RequestError::UnknownGraph)? as u32,
+                )
+            };
+            let mut selected = Manifest {
+                graphs: tx.work.graphs.clone(),
+                ..Default::default()
+            };
+            (selected.parts, tx.work.parts) = std::mem::take(&mut tx.work.parts)
+                .into_iter()
+                .partition(|p| p.segment.graph_id == target);
+            if !selected.parts.is_empty() {
+                let batch = {
+                    let mut reader = selected.reader(tx.lease.clone())?;
+                    reader.set_cache_mib(2)?;
+                    super::filter::compact(&reader, graph, crate::reader::CACHE)?
+                };
+                if let Some(rows) = batch {
+                    tx.append([(graph, rows)])?;
+                } else {
+                    tx.copy_graph(&selected.reader(tx.lease.clone())?, graph)?;
+                }
+            }
+        }
+        tx.commit()
+    }
     /// Return None without publishing when neither threshold is reached.
     pub fn maintain(&self, id: &str, options: Maintenance) -> Result<Option<Commit>> {
         let mut tx = self.begin(id)?;

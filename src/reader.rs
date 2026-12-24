@@ -225,7 +225,7 @@ pub struct Reader {
     cache: RefCell<Cache>,
     subjects: RefCell<LruCache<SubjectKey, SubjectRange>>,
     roots: RefCell<LruCache<(usize, u64), Rc<Dict>>>,
-    pool: rayon::ThreadPool,
+    pool: std::cell::OnceCell<Result<rayon::ThreadPool, rayon::ThreadPoolBuildError>>,
     start: Instant,
 }
 #[derive(Clone, Copy)]
@@ -275,7 +275,7 @@ impl Reader {
             }),
             subjects: RefCell::new(LruCache::new(NonZeroUsize::new(128).unwrap())),
             roots: RefCell::new(LruCache::new(NonZeroUsize::new(8).unwrap())),
-            pool: rayon::ThreadPoolBuilder::new().num_threads(BATCH).build()?,
+            pool: Default::default(),
             start: Instant::now(),
         })
     }
@@ -393,7 +393,12 @@ impl Reader {
         let data = if jobs.len() <= 1 {
             jobs.iter().map(read).collect::<Result<Vec<_>>>()?
         } else {
+            // Membership scans and compaction are sequential. Only allocate
+            // prefetch workers when there are multiple physical reads.
             self.pool
+                .get_or_init(|| rayon::ThreadPoolBuilder::new().num_threads(BATCH).build())
+                .as_ref()
+                .map_err(|e| anyhow::anyhow!("prefetch pool: {e}"))?
                 .install(|| jobs.par_iter().map(read).collect::<Result<Vec<_>>>())?
         };
         for (job, b) in jobs.into_iter().zip(data) {

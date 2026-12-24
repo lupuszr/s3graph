@@ -73,7 +73,7 @@ impl<'a> Delta<'a> {
 }
 
 impl Transaction {
-    fn append<G: AsRef<str>, T: AsRef<str> + Ord + std::hash::Hash>(
+    pub(super) fn append<G: AsRef<str>, T: AsRef<str> + Ord + std::hash::Hash>(
         &mut self,
         groups: impl IntoIterator<Item = (G, Batch<T>)>,
     ) -> Result<()> {
@@ -105,10 +105,17 @@ impl Transaction {
     /// Append one N-Quads document atomically. Blank labels are scoped to
     /// this document, including labels shared by several named graphs.
     pub fn insert_nquads(&mut self, bytes: &[u8]) -> Result<()> {
+        self.nquads(bytes, None).map(|_| ())
+    }
+    pub(super) fn nquads(
+        &mut self,
+        bytes: &[u8],
+        filter: Option<&mut super::InsertFilter>,
+    ) -> Result<usize> {
         ensure!(!self.failed, "transaction is aborted");
         self.record(b"nquads", bytes);
         if self.replay() {
-            return Ok(());
+            return Ok(0);
         }
         self.failed = true;
         let mut delta = Delta::new(self, None);
@@ -131,15 +138,24 @@ impl Transaction {
                 ],
             )?;
         }
-        delta.flush()?;
+        let skipped = if let Some(filter) = filter {
+            filter.append(delta.tx, delta.inserts)?
+        } else {
+            delta.flush()?;
+            0
+        };
         self.failed = false;
-        Ok(())
+        Ok(skipped)
     }
 
     pub(super) fn execute(&mut self, text: &str) -> Result<()> {
         if let Some(graphs) = super::insert::parse(text)? {
             return self.append(graphs);
         }
+        self.general_update(text)
+    }
+
+    pub(super) fn general_update(&mut self, text: &str) -> Result<()> {
         let update = SparqlParser::new().parse_update(text)?;
         for op in update.operations {
             self.append_only &= matches!(op, Op::InsertData { .. });

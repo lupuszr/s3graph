@@ -116,20 +116,7 @@ impl ActivityCache {
         for &i in indices {
             let section = rd.catalog.sections(i).next().context("missing section")?;
             let mask = rd.deleted.get(i, section.start);
-            let mut h = Sha256::new();
-            h.update(dedup::identity(name, rd.catalog.segment_bytes(i), section));
-            match mask {
-                None => (),
-                Some(Mask::Binary(rows)) => h.update(rows.as_flattened()),
-                Some(Mask::Owned(rows)) => {
-                    for row in rows {
-                        for n in row {
-                            h.update(n.to_le_bytes());
-                        }
-                    }
-                }
-            }
-            let key: Hash = h.finalize().into();
+            let key = dedup::visible_identity(name, rd.catalog.segment_bytes(i), section, mask);
             if !seen.insert(key) {
                 continue;
             }
