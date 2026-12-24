@@ -1,0 +1,22 @@
+PREFIX d: <http://dkg.io/ontology/>
+PREFIX kg: <https://dkg.network/ontology#>
+PREFIX report: <urn:report:>
+
+CONSTRUCT {
+  ?earlier report:nextPublication ?later .
+  ?later report:inContext ?context ; report:publishedAt ?end .
+}
+WHERE {
+  GRAPH ?meta {
+    ?context kg:accessPolicy "public" .
+    ?earlier d:contextGraph ?context ; d:publishedAt ?start ; d:status "confirmed" .
+    ?later d:contextGraph ?context ; d:publishedAt ?end ; d:status "confirmed" .
+  }
+  FILTER(?start < ?end)
+  FILTER NOT EXISTS {
+    GRAPH ?meta {
+      ?other d:contextGraph ?context ; d:publishedAt ?between ; d:status "confirmed" .
+    }
+    FILTER(?start < ?between && ?between < ?end)
+  }
+}

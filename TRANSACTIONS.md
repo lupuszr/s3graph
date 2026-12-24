@@ -200,7 +200,9 @@ control. `clear_metadata_cache()` leaves open views valid.
   older HEAD lose the conditional write, even for changes to unrelated graphs.
   Blind INSERT DATA and N-Quads batches reuse prepared
   segments, remap graph IDs by IRI and retry against the latest roots,
-  giving up at 16 conflicts. A transaction that called `query`, a WHERE
+  giving up at 16 conflicts. An insert that skipped an upload because of
+  an existing segment depends on the snapshot and returns `tx::Conflict`
+  on a stale publication. A transaction that called `query`, a WHERE
   operation, deletion or compaction returns `tx::Conflict` on stale publication.
   Start a new transaction and reevaluate on the new snapshot. A read through
   a separate snapshot creates no dependency for a later blind append.
@@ -338,8 +340,9 @@ selected pack. HEAD points to the latest pack directly. Lookup cost depends
 on tree height and active catalog size, independent of the number of
 intermediate versions that would have to be replayed in a delta chain.
 
-A blind INSERT DATA loads the receipt path and changed graph and segment
-paths. Read-dependent writes expand the active catalog once. A sorted batch
+INSERT DATA loads the receipt path and candidate segment metadata for
+the incoming graphs. Graph summaries prune unrelated tree pages when
+possible. Many segments for one graph can still require many leaf reads. Read-dependent writes expand the active catalog once. A sorted batch
 rewrites the touched leaves and ancestors. Leaves target 64 KiB with an
 exception for a single larger row. Empty children disappear. Partially
 filled pages are not rebalanced after deletions. Sequential appends reuse
@@ -384,6 +387,30 @@ if their original snapshot has expired. External side effects are outside
 this guarantee.
 
 ## Packing RDF across graphs
+
+### Reusing identical visible segments
+
+Before uploading an INSERT DATA or N-Quads batch, the writer checks
+unmasked segments of the same graph in its current snapshot and its
+staged inserts. The comparison uses the graph name, segment length, row
+count and the offsets, sizes and SHA-256 digests of the dictionary and
+three index roots. These roots authenticate the pages beneath them. A
+whole-object digest would miss a repeated graph when its neighbors in a
+pack changed. No RDF GET, new catalog fields or on-disk padding are needed.
+
+The writer still parses, orders and encodes the incoming graph. On a
+match it truncates that segment from the pending pack. Other graphs in
+the request can still require an upload. A new request ID still publishes
+a receipt, version and HEAD even if every graph matched. The
+`Io::deduplicated_bytes` counter reports encoded segment bytes saved by
+successful commits, excluding idempotent replays and already-staged bytes.
+
+Masked segments, partial overlaps, different encodings and fresh blank
+node identities take the ordinary write path. WHERE operations and
+maintenance also bypass this shortcut. If a concurrent writer publishes
+the same data after upload, rebasing a blind append can drop the redundant
+reference. A later rebase checks the original staged inputs again.
+Unreferenced objects remain eligible for GC.
 
 ### During INSERT
 

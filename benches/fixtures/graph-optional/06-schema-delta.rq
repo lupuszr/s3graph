@@ -1,0 +1,19 @@
+PREFIX d: <http://dkg.io/ontology/>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX report: <urn:report:>
+
+CONSTRUCT {
+  ?new report:replaces ?old ; report:changedSubject ?subject .
+  ?subject ?predicate ?value .
+}
+WHERE {
+  GRAPH <did:dkg:context-graph:ontology/_meta> {
+    ?a d:assertionGraph ?newGraph .
+    ?b d:assertionGraph ?oldGraph .
+  }
+  GRAPH ?newGraph { ?ontology owl:versionIRI ?new ; owl:priorVersion ?old }
+  GRAPH ?oldGraph { ?ontology owl:versionIRI ?old }
+  OPTIONAL { GRAPH ?newGraph { ?subject ?predicate ?value } }
+  FILTER(BOUND(?predicate))
+  FILTER NOT EXISTS { GRAPH ?oldGraph { ?subject ?predicate ?value } }
+}

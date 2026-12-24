@@ -1,0 +1,14 @@
+SELECT ?slot ?graph (COUNT(?p) AS ?properties)
+FROM NAMED <did:dkg:context-graph:ontology/_meta>
+FROM NAMED <did:dkg:context-graph:ontology/_verifiable_memory/0xed1eeb64cac09874257f05fd6b51a55695ad0b69/30>
+WHERE {
+  VALUES (?slot ?graph) {
+    (1 <did:dkg:context-graph:ontology/_meta>)
+    (2 <did:dkg:context-graph:ontology/_meta>)
+    (3 <urn:missing>)
+    (4 UNDEF)
+  }
+  OPTIONAL { GRAPH ?graph { ?s ?p ?o } }
+}
+GROUP BY ?slot ?graph
+ORDER BY ?slot ?graph

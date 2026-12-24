@@ -1,0 +1,19 @@
+PREFIX d: <http://dkg.io/ontology/>
+PREFIX kg: <https://dkg.network/ontology#>
+
+SELECT ?predicate (COUNT(DISTINCT ?target) AS ?graphs)
+       (COUNT(?object) AS ?uses) (COUNT(DISTINCT ?object) AS ?values)
+WHERE {
+  {
+    SELECT DISTINCT ?target WHERE {
+      GRAPH ?meta {
+        ?context kg:accessPolicy "public" .
+        ?asset d:contextGraph ?context ; d:assertionGraph ?target ; d:status "confirmed" .
+      }
+    }
+  }
+  OPTIONAL { GRAPH ?target { ?subject ?predicate ?object } }
+}
+GROUP BY ?predicate
+HAVING(COUNT(DISTINCT ?target) > 1)
+ORDER BY DESC(?graphs) ?predicate

@@ -280,7 +280,9 @@ impl Manifest {
         backend: &Backend,
         groups: impl IntoIterator<Item = (G, Batch<T>)>,
         target: u32,
-    ) -> Result<()> {
+        existing: &std::collections::HashSet<[u8; 32]>,
+    ) -> Result<u64> {
+        let mut skipped = 0;
         let mut data = BytesMut::new();
         let mut pending = Vec::new();
         for (graph, batch) in groups {
@@ -298,6 +300,13 @@ impl Manifest {
             drop((terms, rows));
             let bytes = writer.finish()?.objects_bytes;
             ensure!(bytes == (data.len() - start) as u64, "bad segment size");
+            if !existing.is_empty()
+                && existing.contains(&super::dedup::identity(graph, bytes, (&section).into()))
+            {
+                data.truncate(start);
+                skipped += bytes;
+                continue;
+            }
             let mut single = Catalog::new(Codec::AdaptiveV1, false);
             single.segments.push(Segment {
                 graph_id,
@@ -319,7 +328,7 @@ impl Manifest {
         if !pending.is_empty() {
             self.stage(backend, data.freeze(), &mut pending)?;
         }
-        Ok(())
+        Ok(skipped)
     }
     fn stage(
         &mut self,

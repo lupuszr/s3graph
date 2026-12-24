@@ -1,4 +1,6 @@
 //! Optimistic, immutable RDF snapshots. Only HEAD is replaced.
+mod activity;
+pub use activity::{Activity, ActivityCache, WindowEnd};
 mod backend;
 mod batch;
 mod cache;
@@ -9,6 +11,7 @@ pub use packing::DEFAULT_OBJECT_BYTES;
 mod selective;
 pub use maintenance::Maintenance;
 pub use selective::PreparedSnapshot;
+mod dedup;
 mod diff;
 mod history;
 pub use diff::Diff;
@@ -104,7 +107,6 @@ pub enum RequestError {
     GraphExists,
     UnknownGraph,
     UnsupportedLoad,
-    UnsupportedFrom,
     InvalidNQuads,
     BlankGraphName,
     TermTooLong,
@@ -117,7 +119,6 @@ impl std::fmt::Display for RequestError {
             Self::GraphExists => "graph exists",
             Self::UnknownGraph => "unknown graph",
             Self::UnsupportedLoad => "LOAD is unsupported",
-            Self::UnsupportedFrom => "FROM is unsupported",
             Self::InvalidNQuads => "invalid N-Quads",
             Self::BlankGraphName => "graph names must be IRIs",
             Self::TermTooLong => "term exceeds dictionary contract",
@@ -242,6 +243,7 @@ impl Database {
             state,
             intent: Sha256::new(),
             append_only: true,
+            skipped_bytes: 0,
             failed: false,
         })
     }
@@ -359,6 +361,7 @@ pub struct Transaction {
     id: String,
     intent: Sha256,
     append_only: bool,
+    skipped_bytes: u64,
     failed: bool,
 }
 impl Transaction {
@@ -367,7 +370,7 @@ impl Transaction {
     }
     /// Blind appends can reuse staged segments across publication conflicts.
     pub fn is_append_only(&self) -> bool {
-        self.append_only
+        self.append_only && self.skipped_bytes == 0
     }
     fn expand(&mut self) -> Result<()> {
         self.state.expand(&self.lease.backend, &mut self.work)
@@ -421,6 +424,8 @@ impl Transaction {
     pub fn commit(mut self) -> Result<Commit> {
         ensure!(!self.failed, "transaction is aborted");
         let backend = self.lease.backend.clone();
+        let can_rebase = self.is_append_only();
+        let mut original = None;
         let intent = hex::encode(self.intent.finalize());
         let mut conflicts = 0;
         let replay = |m: &Manifest, conflicts| -> Result<Option<Commit>> {
@@ -478,6 +483,9 @@ impl Transaction {
             #[cfg(test)]
             let outcome = tests::after(outcome);
             if matches!(outcome, Ok(true)) {
+                if self.skipped_bytes != 0 {
+                    backend.count(|io| io.deduplicated_bytes += self.skipped_bytes);
+                }
                 return Ok(Commit {
                     version,
                     replayed: false,
@@ -494,7 +502,7 @@ impl Transaction {
                 let (state, m) = history::State::begin(&backend, &head, &self.id)?;
                 Ok((head, tag, state, m))
             };
-            let (head, tag, state, mut latest) = reload()
+            let (head, tag, mut state, mut latest) = reload()
                 .context("outcome uncertain: retry with the same request ID and contents")?;
             if let Some(c) = replay(&latest, conflicts)? {
                 return Ok(c);
@@ -504,17 +512,42 @@ impl Transaction {
                     e.context("outcome uncertain: retry with the same request ID and contents")
                 );
             }
-            if !self.append_only || conflicts >= 16 {
+            if !can_rebase || conflicts >= 16 {
                 return Err(Conflict.into());
             }
-            let first_new = latest.parts.len();
-            for mut part in self.work.parts.drain(self.first_new..) {
-                if let Some(id) = part.segment.graph_id {
-                    part.segment.graph_id = latest.graph(&self.work.graphs[id as usize])?;
+            // Another writer may have published the same segments. Keep
+            // all staged inputs until CAS succeeds, even if the next race
+            // deletes one we could have reused on this attempt.
+            let staged = original.get_or_insert_with(|| {
+                self.work
+                    .parts
+                    .drain(self.first_new..)
+                    .map(|p| {
+                        let name = p
+                            .segment
+                            .graph_id
+                            .map_or_else(String::new, |i| self.work.graphs[i as usize].clone());
+                        (name, p)
+                    })
+                    .collect::<Vec<_>>()
+            });
+            let existing = state.existing(
+                &backend,
+                &latest,
+                staged.iter().map(|(name, _)| name.clone()).collect(),
+            )?;
+            for (name, p) in staged.iter() {
+                if let [section] = p.segment.sections.as_slice()
+                    && existing.contains(&dedup::identity(name, p.segment.bytes, section.into()))
+                {
+                    // The object was already uploaded. This saves a catalog
+                    // reference only, so don't count it as avoided PUT bytes.
+                    continue;
                 }
+                let mut part = p.clone();
+                part.segment.graph_id = latest.graph(name)?;
                 latest.parts.push(part);
             }
-            self.first_new = first_new;
             self.work = latest;
             self.state = state;
             self.tag = tag;

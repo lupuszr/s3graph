@@ -1,0 +1,13 @@
+PREFIX d: <http://dkg.io/ontology/>
+PREFIX kg: <https://dkg.network/ontology#>
+
+SELECT ?meta (COUNT(DISTINCT ?asset) AS ?assets) (COUNT(?p) AS ?pairs)
+WHERE {
+  GRAPH ?meta {
+    ?context kg:accessPolicy "public" .
+    ?asset d:contextGraph ?context ; d:status "confirmed" .
+  }
+  OPTIONAL { GRAPH ?meta { ?s ?p ?o } }
+}
+GROUP BY ?meta
+ORDER BY DESC(?pairs) ?meta

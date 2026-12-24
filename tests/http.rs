@@ -254,6 +254,42 @@ _:b <urn:id> <urn:two> <urn:h> .
 }
 
 #[test]
+fn sparql_dataset_clauses_isolate_swm_graphs_even_in_union_mode() -> Result<()> {
+    let s = Server::start(&["--union"])?;
+    s.update(
+        r#"INSERT DATA {
+        <urn:s> <urn:name> "default" .
+        GRAPH <urn:alpha> { <urn:s> <urn:name> "Žika"@sr ; <urn:knows> <urn:t> }
+        GRAPH <urn:beta> { <urn:s> <urn:name> "Petar"@sr ; <urn:knows> <urn:t> }
+        GRAPH <urn:friends> { <urn:t> <urn:name> "Друг"@sr }
+    }"#,
+    )
+    .send()?
+    .error_for_status()?;
+    let q = "SELECT ?name ?friend ?g FROM <urn:alpha> FROM NAMED <urn:friends>
+        WHERE { <urn:s> <urn:name> ?name ; <urn:knows> ?t . GRAPH ?g { ?t <urn:name> ?friend } }";
+    let answer = s.json(q)?;
+    let rows = answer["results"]["bindings"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["name"]["value"], "Žika");
+    assert_eq!(rows[0]["name"]["xml:lang"], "sr");
+    assert_eq!(rows[0]["friend"]["value"], "Друг");
+    assert_eq!(rows[0]["g"]["value"], "urn:friends");
+    for query in [
+        "ASK FROM <urn:alpha> WHERE { GRAPH <urn:alpha> { ?s ?p ?o } }",
+        "ASK FROM NAMED <urn:alpha> WHERE { ?s ?p ?o }",
+        "ASK FROM <urn:alpha> FROM NAMED <urn:beta> WHERE { GRAPH <urn:alpha> {} }",
+        "ASK FROM <urn:missing> WHERE { ?s ?p ?o }",
+    ] {
+        assert_eq!(s.json(query)?["boolean"], false, "{query}");
+    }
+    let merged =
+        s.json("SELECT ?s FROM <urn:alpha> FROM <urn:beta> WHERE { ?s <urn:knows> ?friend }")?;
+    assert_eq!(merged["results"]["bindings"].as_array().unwrap().len(), 1);
+    Ok(())
+}
+
+#[test]
 fn nquads_reject_invalid_documents_atomically() -> Result<()> {
     let s = Server::start(&[])?;
     let first = "<urn:s> <urn:p> <urn:o> .\n";
@@ -519,5 +555,128 @@ fn direct_post_and_stream_have_no_implicit_small_limits() -> Result<()> {
     assert_eq!(lines.next().unwrap()?, "i,j");
     let n = lines.try_fold(0, |n, row| row.map(|_| n + 1))?;
     assert_eq!(n, 67600);
+    Ok(())
+}
+
+#[test]
+fn dashboard_reports_inventory_duplicate_savings_and_process_samples() -> Result<()> {
+    let server = Server::start(&[])?;
+    for path in ["/", "/ui"] {
+        let response = server.get(path).send()?.error_for_status()?;
+        assert!(
+            response.headers()["content-security-policy"]
+                .to_str()?
+                .contains("script-src 'self'")
+        );
+        let html = response.text()?;
+        for label in [
+            "Writes &amp; RDF data",
+            "Resident RAM",
+            "CPU usage",
+            "Run query",
+            "/dashboard.js",
+        ] {
+            assert!(html.contains(label));
+        }
+    }
+    let js = server
+        .get("/dashboard.js")
+        .send()?
+        .error_for_status()?
+        .text()?;
+    assert!(js.contains("createElementNS") && js.contains("/query"));
+    assert_eq!(server.get("/api/activity/2").send()?.status(), 400);
+    let insert = "INSERT DATA { GRAPH <urn:g> { <urn:a> <urn:p> 1,2 } }";
+    for _ in 0..2 {
+        server.update(insert).send()?.error_for_status()?;
+    }
+    let read = |path: &str| -> Result<Value> {
+        let response = server.get(path).send()?.error_for_status()?;
+        assert_eq!(response.headers()["cache-control"], "no-store");
+        Ok(serde_json::from_slice(&response.bytes()?)?)
+    };
+    for minutes in [1, 5, 10] {
+        let path = format!("/api/activity/{minutes}");
+        let report = read(&path)?;
+        assert_eq!(report["version"], 2);
+        assert_eq!(report["storage"], "Local");
+        assert_eq!(report["total_objects"], 4);
+        assert_eq!(report["graphs"]["urn:g"]["added"], 2);
+        assert_eq!(report["graphs"]["urn:g"]["quads"], 2);
+        assert_eq!(report["bins"].as_array().unwrap().len(), 10);
+        assert_eq!(read(&path)?, report);
+    }
+    let last = read("/api/activity/10?end=commit")?;
+    assert_eq!(last["version"], 2);
+    assert_eq!(last["changes"]["added"], 2);
+    assert_eq!(
+        server.get("/api/activity/10?end=unknown").send()?.status(),
+        400
+    );
+    let until = Instant::now() + Duration::from_secs(8);
+    loop {
+        let usage = read("/api/resources")?;
+        let samples = usage["samples"].as_array().unwrap();
+        let skipped = usage["deduplicated_bytes"].as_u64().unwrap();
+        assert!(skipped > 0);
+        assert_eq!(skipped, server.metric("deduplicated_bytes_total")?);
+        if samples.len() >= 2 {
+            assert!(samples[0]["cpu"].is_null());
+            assert!(samples.last().unwrap()["cpu"].as_f64().unwrap() >= 0.);
+            assert!(samples.last().unwrap()["rss"].as_u64().unwrap() > 0);
+            assert!(server.metric("process_resident_memory_bytes")? > 0);
+            assert!(
+                server
+                    .get("/metrics")
+                    .send()?
+                    .text()?
+                    .contains("s3graph_process_cpu_percent ")
+            );
+            break;
+        }
+        ensure!(Instant::now() < until, "no process samples");
+        thread::sleep(Duration::from_millis(100));
+    }
+    Ok(())
+}
+
+#[test]
+fn dashboard_keeps_graph_iris_distinct_for_scoped_queries() -> Result<()> {
+    let server = Server::start(&[])?;
+    let names = [
+        "urn:catalog:items",
+        "urn:catalog:items/_meta",
+        "urn:catalog:items/_verifiable_memory/a",
+        "urn:catalog:items/_verifiable_memory/b",
+        "https://example.org/sales?tag=a&lang=日本語",
+    ];
+    let mut insert = String::from("INSERT DATA { <urn:x> <urn:p> 0 .");
+    for (i, name) in names.iter().enumerate() {
+        insert.push_str(&format!(" GRAPH <{name}> {{ <urn:x> <urn:p> {} }}", i + 1));
+    }
+    insert.push('}');
+    server.update(&insert).send()?.error_for_status()?;
+    let report: Value = serde_json::from_slice(
+        &server
+            .get("/api/activity/1")
+            .send()?
+            .error_for_status()?
+            .bytes()?,
+    )?;
+    let graphs = report["graphs"].as_object().unwrap();
+    assert_eq!(graphs.len(), names.len() + 1);
+    assert_eq!(graphs[""]["quads"], 1);
+    for (i, name) in names.iter().enumerate() {
+        assert_eq!(graphs[*name]["added"], 1);
+        let select = format!("SELECT ?s ?p ?o WHERE {{ GRAPH <{name}> {{ ?s ?p ?o }} }} LIMIT 25");
+        let response = server.json(&select)?;
+        let rows = response["results"]["bindings"].as_array().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["o"]["value"], (i + 1).to_string());
+    }
+    let doc = server.get("/").send()?.text()?;
+    assert!(doc.contains("Filter by graph IRI") && doc.contains("All named graphs"));
+    let script = server.get("/dashboard.js").send()?.text()?;
+    assert!(!script.contains("did:dkg:") && !script.contains("_verifiable_memory"));
     Ok(())
 }

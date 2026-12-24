@@ -21,7 +21,11 @@ use std::{
     rc::Rc,
 };
 
+#[cfg(feature = "lateral")]
+mod graph_join;
 mod stream;
+#[cfg(feature = "lateral")]
+mod successor;
 mod terms;
 pub use stream::{Answer, Binding, QueryStream};
 pub(crate) use terms::TermCache;
@@ -135,6 +139,7 @@ impl Reader {
         pat: Pattern,
         predicate: Option<Term>,
         scope: Scope,
+        from: Option<&BTreeSet<u32>>,
         co: &Co<Item>,
     ) -> Result<()> {
         let default = scope == Some(None);
@@ -146,8 +151,13 @@ impl Reader {
                 GraphScope::One(Some(id))
             }
             Some(Some(_)) => return Ok(()),
-            Some(None) if self.policy.union => GraphScope::All,
-            Some(None) => GraphScope::One(None),
+            Some(None) => match from {
+                Some(ids) if ids.is_empty() => return Ok(()),
+                Some(ids) if ids.len() == 1 => GraphScope::One(ids.first().copied()),
+                Some(_) => GraphScope::All,
+                None if self.policy.union => GraphScope::All,
+                None => GraphScope::One(None),
+            },
             None => GraphScope::Named,
         };
         let postings = pat[1].as_deref().and_then(|p| self.catalog.lookup(p));
@@ -155,6 +165,14 @@ impl Reader {
         let mut local_ids = vec![];
         for (i, first) in self.segments_for(graph, false) {
             self.check_cancelled()?;
+            if let Some(ids) = from
+                && !self
+                    .catalog
+                    .segment_graph(i)
+                    .is_some_and(|id| ids.contains(&id))
+            {
+                continue;
+            }
             for (j, s) in self.catalog.sections(i).enumerate() {
                 if s.matches(&pat, self.policy.full) {
                     let id = match postings.as_ref().map(|p| p.section(first + j)) {
@@ -407,20 +425,32 @@ impl Reader {
         project: fn(&Term) -> T,
     ) -> Result<QueryStream<'a, T>> {
         self.check_cancelled()?;
-        ensure!(q.dataset().is_none(), "FROM is unsupported");
-        let selected = graph_selection(&q, self);
-        if self.policy.prune_optional {
+        // The native optimizations assume the reader's ordinary graph scope.
+        let explicit = q.dataset().is_some();
+        let selected = if explicit {
+            None
+        } else {
+            graph_selection(&q, self)
+        };
+        if !explicit && self.policy.prune_optional {
             crate::prune::prune(self, &mut q, selected.as_deref())?;
         }
         #[cfg(feature = "lateral")]
-        if self.policy.adaptive_joins
-            && let Some(answer) = crate::adaptive::execute(self, &q, project)
-        {
-            return Ok(answer);
+        if !explicit && self.policy.adaptive_joins {
+            if let Some(answer) = crate::adaptive::execute(self, &q, project) {
+                return Ok(answer);
+            }
+            if self.routes.is_some() && self.catalog.graph_count() > 1 {
+                self.stats.borrow_mut().graph_lateral_joins += graph_join::plan(&mut q);
+            }
         }
         let mut eval = QueryEvaluator::new();
         if let Some(token) = &self.cancellation {
             eval = eval.with_cancellation_token(token.clone());
+        }
+        #[cfg(feature = "lateral")]
+        if !explicit && self.policy.adaptive_joins {
+            successor::plan(self, &eval, &mut q)?;
         }
         let mut prepared = eval.prepare(&q);
         if let Some(graphs) = selected {
@@ -430,7 +460,32 @@ impl Reader {
                 .collect::<Result<_, _>>()?;
             prepared.dataset_mut().set_available_named_graphs(names);
         }
-        Ok(match prepared.execute(self)? {
+        let results = if let Some(dataset) = q.dataset() {
+            // spareval concatenates multiple FROM sources. Use a single
+            // default scan so overlapping triples are deduplicated before
+            // joins and projection, without losing solution multiplicity.
+            let ids = |graphs: &[NamedNode]| {
+                graphs
+                    .iter()
+                    .filter_map(|g| self.graph_id(g.as_str()))
+                    .collect::<BTreeSet<_>>()
+            };
+            let named = ids(dataset.named.as_deref().unwrap_or_default())
+                .into_iter()
+                .map(|id| NamedNode::new(self.catalog.graph_name(id as usize)).map(Into::into))
+                .collect::<Result<_, _>>()?;
+            prepared.dataset_mut().set_available_named_graphs(named);
+            prepared
+                .dataset_mut()
+                .set_default_graph(vec![oxrdf::GraphName::DefaultGraph]);
+            prepared.execute(ExplicitDataset {
+                reader: self,
+                from: Rc::new(ids(&dataset.default)),
+            })?
+        } else {
+            prepared.execute(self)?
+        };
+        Ok(match results {
             QueryResults::Boolean(v) => QueryStream::Ask(v),
             QueryResults::Solutions(rows) => {
                 let vars = rows
@@ -480,13 +535,56 @@ impl<'a> QueryableDataset<'a> for &'a Reader {
         o: Option<&Term>,
         g: Option<Option<&Term>>,
     ) -> impl Iterator<Item = Item> + use<'a> {
-        let rd: &'a Reader = self;
-        rd.stats.borrow_mut().calls += 1;
+        self.quad_iter(s, p, o, g, None)
+    }
+}
+
+// The evaluator restricts named graph access. The default graph is the
+// RDF merge of only the local FROM sources pinned for this query.
+struct ExplicitDataset<'a> {
+    reader: &'a Reader,
+    from: Rc<BTreeSet<u32>>,
+}
+
+impl<'a> QueryableDataset<'a> for ExplicitDataset<'a> {
+    type InternalTerm = Term;
+    type Error = io::Error;
+
+    fn internalize_term(&self, t: Term) -> io::Result<Term> {
+        Ok(t)
+    }
+
+    fn externalize_term(&self, t: Term) -> io::Result<Term> {
+        Ok(t)
+    }
+
+    fn internal_quads_for_pattern(
+        &self,
+        s: Option<&Term>,
+        p: Option<&Term>,
+        o: Option<&Term>,
+        g: Option<Option<&Term>>,
+    ) -> impl Iterator<Item = Item> + use<'a> {
+        let from = matches!(g, Some(None)).then(|| self.from.clone());
+        self.reader.quad_iter(s, p, o, g, from)
+    }
+}
+
+impl Reader {
+    fn quad_iter<'a>(
+        &'a self,
+        s: Option<&Term>,
+        p: Option<&Term>,
+        o: Option<&Term>,
+        g: Option<Option<&Term>>,
+        from: Option<Rc<BTreeSet<u32>>>,
+    ) -> impl Iterator<Item = Item> + use<'a> {
+        self.stats.borrow_mut().calls += 1;
         let pat = [s, p, o].map(|x| x.map(ToString::to_string));
         let predicate = p.cloned();
         let scope = g.map(|x| x.cloned());
         Gen::new(move |co| async move {
-            if let Err(e) = rd.scan(pat, predicate, scope, &co).await {
+            if let Err(e) = self.scan(pat, predicate, scope, from.as_deref(), &co).await {
                 co.yield_(Err(io::Error::other(e))).await
             }
         })

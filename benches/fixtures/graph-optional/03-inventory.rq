@@ -1,0 +1,31 @@
+PREFIX d: <http://dkg.io/ontology/>
+PREFIX kg: <https://dkg.network/ontology#>
+PREFIX report: <urn:report:>
+
+CONSTRUCT {
+  ?asset report:category ?category ; report:source ?target ;
+         report:predicates ?predicates ; report:distinctSubjects ?subjects .
+}
+WHERE {
+  SELECT ?asset ?category ?target
+         (COUNT(DISTINCT ?predicate) AS ?predicates)
+         (COUNT(DISTINCT ?subject) AS ?subjects)
+  WHERE {
+    {
+      GRAPH <did:dkg:context-graph:ontology/_meta> {
+        ?asset d:assertionGraph ?target .
+      }
+      BIND("ontology" AS ?category)
+    } UNION {
+      GRAPH ?meta {
+        ?context kg:accessPolicy "public" .
+        ?asset d:contextGraph ?context ; d:assertionGraph ?target ;
+               d:publicTripleCount ?declared .
+      }
+      FILTER(CONTAINS(STR(?context), "/bb-") && ?declared >= 30)
+      BIND("large batch" AS ?category)
+    }
+    OPTIONAL { GRAPH ?target { ?subject ?predicate ?value } }
+  }
+  GROUP BY ?asset ?category ?target
+}

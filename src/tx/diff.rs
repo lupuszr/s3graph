@@ -17,7 +17,7 @@ pub struct Diff {
     pub added: Vec<String>,
     pub removed: Vec<String>,
 }
-fn groups(snapshot: &Snapshot) -> BTreeMap<&str, Vec<usize>> {
+pub(super) fn groups(snapshot: &Snapshot) -> BTreeMap<&str, Vec<usize>> {
     let c = &snapshot.reader.catalog;
     let mut out: BTreeMap<_, Vec<usize>> = std::iter::once("")
         .chain(c.graph_names())
@@ -29,7 +29,7 @@ fn groups(snapshot: &Snapshot) -> BTreeMap<&str, Vec<usize>> {
     }
     out
 }
-fn equal(a: &Snapshot, b: &Snapshot, left: &[usize], right: &[usize]) -> bool {
+pub(super) fn equal(a: &Snapshot, b: &Snapshot, left: &[usize], right: &[usize]) -> bool {
     left.len() == right.len()
         && left.iter().zip(right).all(|(&i, &j)| {
             let x = a.reader.catalog.sections(i).next().unwrap();

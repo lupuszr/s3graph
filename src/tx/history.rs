@@ -435,6 +435,24 @@ impl State {
         s.loaded = s.roots.version == 0;
         Ok((s, m))
     }
+    pub(super) fn visit_existing(
+        &mut self,
+        db: &Backend,
+        filter: Option<&super::selective::Selection>,
+        mut inspect: impl FnMut(Bytes) -> Result<()>,
+    ) -> Result<()> {
+        if self.loaded {
+            return Ok(());
+        }
+        self.cache.visit_if(
+            db,
+            Kind::Parts,
+            self.roots.get(Kind::Parts),
+            &mut HashSet::new(),
+            filter,
+            &mut |_, b| inspect(b),
+        )
+    }
     pub fn expand(&mut self, db: &Backend, m: &mut Manifest) -> Result<()> {
         if self.loaded {
             return Ok(());

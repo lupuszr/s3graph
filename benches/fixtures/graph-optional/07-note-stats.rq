@@ -1,0 +1,17 @@
+PREFIX d: <http://dkg.io/ontology/>
+PREFIX bb: <http://example.org/bb#>
+
+SELECT ?asset (COUNT(?note) AS ?notes)
+       (SUM(STRLEN(STR(?note))) AS ?characters)
+       (MAX(STRLEN(STR(?note))) AS ?longest)
+WHERE {
+  GRAPH ?meta {
+    ?asset d:contextGraph ?context ; d:assertionGraph ?target ; d:status "confirmed" .
+  }
+  FILTER(CONTAINS(STR(?context), "/bb-"))
+  OPTIONAL { GRAPH ?target { ?subject bb:note ?note } }
+}
+GROUP BY ?asset
+HAVING(COUNT(?note) >= 10)
+ORDER BY DESC(?characters) ?asset
+LIMIT 15

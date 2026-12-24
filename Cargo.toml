@@ -41,6 +41,7 @@ flate2 = "1"
 
 rand = "0.9"
 quick-xml = {version="0.38",features=["serialize"]}
+sysinfo = { version = "0.37", default-features = false, features = ["system"] }
 
 [dev-dependencies]
 libc = "0.2"

@@ -1,0 +1,20 @@
+PREFIX d: <http://dkg.io/ontology/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX report: <urn:report:>
+
+CONSTRUCT {
+  ?version report:defines ?property .
+  ?property rdfs:domain ?domain ; rdfs:range ?range ; rdfs:label ?label .
+  ?domain report:relatesTo ?range .
+}
+WHERE {
+  GRAPH <did:dkg:context-graph:ontology/_meta> {
+    ?asset d:assertionGraph ?schema ; d:status "confirmed" .
+  }
+  GRAPH ?schema {
+    ?ontology owl:versionIRI ?version .
+    ?property rdfs:domain ?domain ; rdfs:range ?range .
+    OPTIONAL { ?property rdfs:label ?label }
+  }
+}

@@ -1,0 +1,646 @@
+{
+  "version": 672,
+  "reference": {
+    "pyoxigraph": "0.5.5",
+    "public_nquads_sha256": "1996e4c0499bfecd88faffe63258cbcdb3347b845f9831d809c87b8ee893f7bb",
+    "graphs": 72,
+    "quads": 2558
+  },
+  "binary_sha256": {
+    "before": "f430b4aa28960c2df64543b8222d7df41325ee74ecf44689045d24b9e8f2efc6",
+    "after": "4a11be79917343d8e61b6552da82dc436139127fbf714718b65619ef45079499"
+  },
+  "suite": {
+    "queries": {
+      "01-latest": {
+        "form": "Graph",
+        "answer": 380,
+        "before": {
+          "ms": 90.834,
+          "gets": 134,
+          "peak_rss_bytes": 17563648,
+          "read_bytes": 484915,
+          "rdf_bytes": 309235,
+          "calls": 591,
+          "rewrites": 1,
+          "quads": 903,
+          "segments": 99,
+          "dedup": 1009,
+          "decoded": 2804953,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 109,
+          "range_ms": [
+            85.318,
+            1285.359
+          ]
+        },
+        "after": {
+          "ms": 87.399,
+          "gets": 134,
+          "peak_rss_bytes": 17268736,
+          "read_bytes": 484915,
+          "rdf_bytes": 309235,
+          "calls": 591,
+          "rewrites": 1,
+          "quads": 903,
+          "segments": 99,
+          "dedup": 1009,
+          "decoded": 2804953,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 109,
+          "range_ms": [
+            81.0,
+            12664.647
+          ]
+        },
+        "speedup": 1.0393025091820274
+      },
+      "02-schema": {
+        "form": "Graph",
+        "answer": 155,
+        "before": {
+          "ms": 23.546,
+          "gets": 17,
+          "peak_rss_bytes": 12926976,
+          "read_bytes": 79747,
+          "rdf_bytes": 23532,
+          "calls": 119,
+          "rewrites": 0,
+          "quads": 176,
+          "segments": 8,
+          "dedup": 6,
+          "decoded": 45424,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 8,
+          "range_ms": [
+            21.974,
+            312.129
+          ]
+        },
+        "after": {
+          "ms": 22.779,
+          "gets": 17,
+          "peak_rss_bytes": 12861440,
+          "read_bytes": 79747,
+          "rdf_bytes": 23532,
+          "calls": 119,
+          "rewrites": 0,
+          "quads": 176,
+          "segments": 8,
+          "dedup": 6,
+          "decoded": 45424,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 8,
+          "range_ms": [
+            22.579,
+            169.343
+          ]
+        },
+        "speedup": 1.0336713639755915
+      },
+      "03-inventory": {
+        "form": "Graph",
+        "answer": 52,
+        "before": {
+          "ms": 78.853,
+          "gets": 143,
+          "peak_rss_bytes": 17514496,
+          "read_bytes": 497649,
+          "rdf_bytes": 321969,
+          "calls": 446,
+          "rewrites": 1,
+          "quads": 1207,
+          "segments": 108,
+          "dedup": 859,
+          "decoded": 1572436,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 118,
+          "range_ms": [
+            68.69,
+            5332.947
+          ]
+        },
+        "after": {
+          "ms": 88.258,
+          "gets": 143,
+          "peak_rss_bytes": 17498112,
+          "read_bytes": 497649,
+          "rdf_bytes": 321969,
+          "calls": 446,
+          "rewrites": 1,
+          "quads": 1207,
+          "segments": 108,
+          "dedup": 859,
+          "decoded": 1572436,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 118,
+          "range_ms": [
+            70.845,
+            1730.963
+          ]
+        },
+        "speedup": 0.8934374221033787
+      },
+      "04-policy": {
+        "form": "Graph",
+        "answer": 25,
+        "before": {
+          "ms": 55.311,
+          "gets": 130,
+          "peak_rss_bytes": 17121280,
+          "read_bytes": 477028,
+          "rdf_bytes": 301348,
+          "calls": 20,
+          "rewrites": 0,
+          "quads": 392,
+          "segments": 95,
+          "dedup": 743,
+          "decoded": 347100,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 105,
+          "range_ms": [
+            46.838,
+            678.872
+          ]
+        },
+        "after": {
+          "ms": 52.892,
+          "gets": 130,
+          "peak_rss_bytes": 17154048,
+          "read_bytes": 477028,
+          "rdf_bytes": 301348,
+          "calls": 20,
+          "rewrites": 0,
+          "quads": 392,
+          "segments": 95,
+          "dedup": 743,
+          "decoded": 347100,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 105,
+          "range_ms": [
+            48.248,
+            487.867
+          ]
+        },
+        "speedup": 1.045734704681237
+      },
+      "05-timeline": {
+        "form": "Graph",
+        "answer": 189,
+        "before": {
+          "ms": 4289.267,
+          "gets": 130,
+          "peak_rss_bytes": 17874944,
+          "read_bytes": 477028,
+          "rdf_bytes": 301348,
+          "calls": 9654,
+          "rewrites": 0,
+          "quads": 155756,
+          "segments": 95,
+          "dedup": 156127,
+          "decoded": 111492718,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 105,
+          "range_ms": [
+            4150.19,
+            65672.431
+          ]
+        },
+        "after": {
+          "ms": 64.993,
+          "gets": 99,
+          "peak_rss_bytes": 16171008,
+          "read_bytes": 271506,
+          "rdf_bytes": 95826,
+          "calls": 202,
+          "rewrites": 0,
+          "quads": 268,
+          "segments": 74,
+          "dedup": 213,
+          "decoded": 1330374,
+          "successor": 1,
+          "fallback": 0,
+          "rdf_gets": 74,
+          "range_ms": [
+            59.594,
+            2027.405
+          ]
+        },
+        "speedup": 65.99583032018833
+      },
+      "06-schema-delta": {
+        "form": "Graph",
+        "answer": 35,
+        "before": {
+          "ms": 28.629,
+          "gets": 31,
+          "peak_rss_bytes": 14598144,
+          "read_bytes": 189120,
+          "rdf_bytes": 13440,
+          "calls": 164,
+          "rewrites": 1,
+          "quads": 300,
+          "segments": 6,
+          "dedup": 4,
+          "decoded": 28824,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 6,
+          "range_ms": [
+            27.167,
+            1263.267
+          ]
+        },
+        "after": {
+          "ms": 28.938,
+          "gets": 31,
+          "peak_rss_bytes": 14467072,
+          "read_bytes": 189120,
+          "rdf_bytes": 13440,
+          "calls": 164,
+          "rewrites": 1,
+          "quads": 300,
+          "segments": 6,
+          "dedup": 4,
+          "decoded": 28824,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 6,
+          "range_ms": [
+            27.894,
+            15974.224
+          ]
+        },
+        "speedup": 0.989321998755961
+      },
+      "07-note-stats": {
+        "form": "Select",
+        "answer": 15,
+        "before": {
+          "ms": 70.023,
+          "gets": 159,
+          "peak_rss_bytes": 18923520,
+          "read_bytes": 330370,
+          "rdf_bytes": 154690,
+          "calls": 133,
+          "rewrites": 0,
+          "quads": 1403,
+          "segments": 134,
+          "dedup": 198,
+          "decoded": 1398280,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 134,
+          "range_ms": [
+            64.067,
+            26683.345
+          ]
+        },
+        "after": {
+          "ms": 74.79,
+          "gets": 159,
+          "peak_rss_bytes": 18890752,
+          "read_bytes": 330370,
+          "rdf_bytes": 154690,
+          "calls": 133,
+          "rewrites": 0,
+          "quads": 1403,
+          "segments": 134,
+          "dedup": 198,
+          "decoded": 1398280,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 134,
+          "range_ms": [
+            64.104,
+            2286.743
+          ]
+        },
+        "speedup": 0.936261532290413
+      },
+      "08-fanout": {
+        "form": "Select",
+        "answer": 4,
+        "before": {
+          "ms": 142.741,
+          "gets": 130,
+          "peak_rss_bytes": 19939328,
+          "read_bytes": 477028,
+          "rdf_bytes": 301348,
+          "calls": 448,
+          "rewrites": 1,
+          "quads": 35509,
+          "segments": 95,
+          "dedup": 36303,
+          "decoded": 1880606,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 105,
+          "range_ms": [
+            134.401,
+            985.084
+          ]
+        },
+        "after": {
+          "ms": 141.525,
+          "gets": 130,
+          "peak_rss_bytes": 19644416,
+          "read_bytes": 477028,
+          "rdf_bytes": 301348,
+          "calls": 448,
+          "rewrites": 1,
+          "quads": 35509,
+          "segments": 95,
+          "dedup": 36303,
+          "decoded": 1880606,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 105,
+          "range_ms": [
+            132.594,
+            1361.596
+          ]
+        },
+        "speedup": 1.008592121533298
+      },
+      "09-undef": {
+        "form": "Select",
+        "answer": 5,
+        "before": {
+          "ms": 27.138,
+          "gets": 16,
+          "peak_rss_bytes": 13533184,
+          "read_bytes": 75712,
+          "rdf_bytes": 19497,
+          "calls": 2,
+          "rewrites": 0,
+          "quads": 340,
+          "segments": 7,
+          "dedup": 328,
+          "decoded": 30259,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 7,
+          "range_ms": [
+            22.801,
+            608.255
+          ]
+        },
+        "after": {
+          "ms": 27.556,
+          "gets": 16,
+          "peak_rss_bytes": 13615104,
+          "read_bytes": 75712,
+          "rdf_bytes": 19497,
+          "calls": 2,
+          "rewrites": 0,
+          "quads": 340,
+          "segments": 7,
+          "dedup": 328,
+          "decoded": 30259,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 7,
+          "range_ms": [
+            23.968,
+            700.619
+          ]
+        },
+        "speedup": 0.9848308898243577
+      },
+      "10-shared-subject": {
+        "form": "Select",
+        "answer": 874,
+        "before": {
+          "ms": 77.333,
+          "gets": 130,
+          "peak_rss_bytes": 17809408,
+          "read_bytes": 477028,
+          "rdf_bytes": 301348,
+          "calls": 448,
+          "rewrites": 0,
+          "quads": 1321,
+          "segments": 95,
+          "dedup": 1674,
+          "decoded": 1559678,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 105,
+          "range_ms": [
+            66.57,
+            1505.43
+          ]
+        },
+        "after": {
+          "ms": 73.158,
+          "gets": 130,
+          "peak_rss_bytes": 17907712,
+          "read_bytes": 477028,
+          "rdf_bytes": 301348,
+          "calls": 448,
+          "rewrites": 0,
+          "quads": 1321,
+          "segments": 95,
+          "dedup": 1674,
+          "decoded": 1559678,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 105,
+          "range_ms": [
+            68.178,
+            1713.069
+          ]
+        },
+        "speedup": 1.0570682632111321
+      },
+      "11-predicate-profile": {
+        "form": "Select",
+        "answer": 13,
+        "before": {
+          "ms": 90.281,
+          "gets": 197,
+          "peak_rss_bytes": 18841600,
+          "read_bytes": 548745,
+          "rdf_bytes": 373065,
+          "calls": 515,
+          "rewrites": 1,
+          "quads": 2029,
+          "segments": 162,
+          "dedup": 867,
+          "decoded": 1641610,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 172,
+          "range_ms": [
+            87.566,
+            2410.432
+          ]
+        },
+        "after": {
+          "ms": 88.377,
+          "gets": 197,
+          "peak_rss_bytes": 18661376,
+          "read_bytes": 548745,
+          "rdf_bytes": 373065,
+          "calls": 515,
+          "rewrites": 1,
+          "quads": 2029,
+          "segments": 162,
+          "dedup": 867,
+          "decoded": 1641610,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 172,
+          "range_ms": [
+            86.153,
+            12916.923
+          ]
+        },
+        "speedup": 1.0215440668952331
+      },
+      "12-missing": {
+        "form": "Ask",
+        "answer": false,
+        "before": {
+          "ms": 86.812,
+          "gets": 190,
+          "peak_rss_bytes": 17809408,
+          "read_bytes": 534623,
+          "rdf_bytes": 358943,
+          "calls": 496,
+          "rewrites": 0,
+          "quads": 568,
+          "segments": 155,
+          "dedup": 856,
+          "decoded": 1617108,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 165,
+          "range_ms": [
+            80.985,
+            109.761
+          ]
+        },
+        "after": {
+          "ms": 90.294,
+          "gets": 190,
+          "peak_rss_bytes": 17563648,
+          "read_bytes": 534623,
+          "rdf_bytes": 358943,
+          "calls": 496,
+          "rewrites": 0,
+          "quads": 568,
+          "segments": 155,
+          "dedup": 856,
+          "decoded": 1617108,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 165,
+          "range_ms": [
+            86.714,
+            90.775
+          ]
+        },
+        "speedup": 0.961437083305646
+      }
+    },
+    "passes": {
+      "before": {
+        "ms": 5213.786999999999,
+        "gets": 1407,
+        "read_bytes": 4648993,
+        "rdf_bytes": 2779763,
+        "quads": 199904,
+        "calls": 13036,
+        "max_rss_bytes": 20758528
+      },
+      "after": {
+        "ms": 973.3369999999999,
+        "gets": 1376,
+        "read_bytes": 4443471,
+        "rdf_bytes": 2574241,
+        "quads": 44416,
+        "calls": 3584,
+        "max_rss_bytes": 21118976
+      }
+    }
+  },
+  "alternate": {
+    "queries": {
+      "05-next-time": {
+        "form": "Graph",
+        "answer": 189,
+        "before": {
+          "ms": 883.127,
+          "gets": 130,
+          "peak_rss_bytes": 17858560,
+          "read_bytes": 475859,
+          "rdf_bytes": 301348,
+          "calls": 5931,
+          "rewrites": 0,
+          "quads": 8635,
+          "segments": 95,
+          "dedup": 8991,
+          "decoded": 61007096,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 105,
+          "range_ms": [
+            845.24,
+            966.647
+          ]
+        },
+        "after": {
+          "ms": 839.824,
+          "gets": 130,
+          "peak_rss_bytes": 17645568,
+          "read_bytes": 475859,
+          "rdf_bytes": 301348,
+          "calls": 5931,
+          "rewrites": 0,
+          "quads": 8635,
+          "segments": 95,
+          "dedup": 8991,
+          "decoded": 61007096,
+          "successor": 0,
+          "fallback": 0,
+          "rdf_gets": 105,
+          "range_ms": [
+            825.31,
+            992.728
+          ]
+        },
+        "speedup": 1.0515619939415877
+      }
+    },
+    "passes": {
+      "before": {
+        "ms": 883.127,
+        "gets": 130,
+        "read_bytes": 475859,
+        "rdf_bytes": 301348,
+        "quads": 8635,
+        "calls": 5931,
+        "max_rss_bytes": 17924096
+      },
+      "after": {
+        "ms": 839.824,
+        "gets": 130,
+        "read_bytes": 475859,
+        "rdf_bytes": 301348,
+        "quads": 8635,
+        "calls": 5931,
+        "max_rss_bytes": 17940480
+      }
+    }
+  }
+}

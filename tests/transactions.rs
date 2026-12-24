@@ -24,6 +24,87 @@ const ADD: &str =
 const MOVE: &str = "DELETE { ?s <urn:p> ?x } INSERT { GRAPH <urn:moved> { ?s <urn:value> ?x } } WHERE { ?s <urn:p> ?x }";
 
 #[test]
+fn nested_construct_probes_only_linked_graphs_on_the_pinned_version() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    db.update(
+        "seed",
+        r#"INSERT DATA {
+        GRAPH <urn:index> {
+            <urn:owner> <urn:catalog> <urn:index> .
+            <urn:a> <urn:points> <urn:live> .
+            <urn:b> <urn:points> <urn:missing> .
+            <urn:c> <urn:points> "not a graph" .
+        }
+        GRAPH <urn:live> { <urn:s> <urn:p> 1, 2 }
+        GRAPH <urn:noise> { <urn:x> <urn:y> 99 }
+    }"#,
+    )?;
+    let q = "CONSTRUCT { ?asset <urn:count> ?n } WHERE {
+        SELECT ?asset (COUNT(?predicate) AS ?n) WHERE {
+            GRAPH ?index { ?who <urn:catalog> ?index }
+            FILTER(isIRI(?index))
+            OPTIONAL {
+                GRAPH ?index { ?asset <urn:points> ?target }
+                OPTIONAL { GRAPH ?target { ?subject ?predicate ?value } }
+            }
+        } GROUP BY ?asset
+    }";
+    let pinned = db.prepare_query(None, q, false)?;
+    db.update(
+        "mask",
+        "DELETE DATA { GRAPH <urn:live> { <urn:s> <urn:p> 1 } }",
+    )?;
+    let current = db.prepare_query(None, q, false)?;
+    for (snap, n) in [(pinned, 2), (current, 1)] {
+        let mut control = db.snapshot(Some(snap.version))?;
+        control.reader.policy.adaptive_joins = false;
+        let answer = snap.execute()?;
+        assert_eq!(answer, control.query(q)?);
+        let Answer::Graph(actual) = answer else {
+            panic!("expected graph")
+        };
+        assert_eq!(actual.len(), 3);
+        assert!(actual[0].contains(&format!("\"{n}\"")));
+        assert!(actual[1..].iter().all(|s| s.contains("\"0\"")));
+        assert_eq!(
+            snap.metrics().graph_lateral_joins,
+            u64::from(cfg!(feature = "lateral"))
+        );
+        if cfg!(feature = "lateral") {
+            assert_eq!(snap.metrics().segments_touched, 2);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn explicit_dataset_pins_only_selected_graphs_and_keeps_empty_names() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    db.update(
+        "seed",
+        "CREATE GRAPH <urn:empty>; INSERT DATA {
+      <urn:s> <urn:p> 0 .
+      GRAPH <urn:a> { <urn:s> <urn:p> 1 }
+      GRAPH <urn:b> { <urn:s> <urn:p> 2 }
+    }",
+    )?;
+    let text = "SELECT ?g FROM <urn:a> FROM NAMED <urn:empty>
+        WHERE { <urn:s> <urn:p> 1 . GRAPH ?g {} }";
+    let pin = db.prepare_query(None, text, true)?;
+    assert_eq!(pin.candidate_segments(), 1);
+    db.update("drop", "DROP GRAPH <urn:empty>")?;
+    assert_eq!(rows(pin.execute()?), vec![vec![Some("<urn:empty>".into())]]);
+    assert!(rows(db.prepare_query(None, text, true)?.execute()?).is_empty());
+    assert_eq!(
+        db.prepare_query(Some(1), text, false)?.execute()?,
+        pin.execute()?
+    );
+    Ok(())
+}
+
+#[test]
 fn masks_all_permutations_duplicates_and_reinsert() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let db = Database::local(dir.path())?;
@@ -744,5 +825,63 @@ fn streamed_cli_json_matches_answers_and_reports_final_metrics() -> Result<()> {
             assert_eq!(json["metrics"]["yielded"], 2);
         }
     }
+    Ok(())
+}
+
+#[test]
+fn identical_segments_are_reused_before_upload_and_only_when_visible() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    db.update("seed", ADD)?;
+    let initial = db.take_io().data_written_bytes;
+    assert!(initial > 0);
+    db.update("repeat", ADD)?;
+    let io = db.take_io();
+    assert_eq!(
+        (io.data_reads, io.data_written_bytes, io.deduplicated_bytes),
+        (0, 0, initial)
+    );
+    assert!(db.update("repeat", ADD)?.replayed);
+    assert_eq!(db.take_io().deduplicated_bytes, 0);
+
+    let mut mixed = db.begin("mixed")?;
+    mixed.insert_nquads(b"<urn:s> <urn:p> <urn:o> <urn:g> .\n<urn:s> <urn:p> <urn:o> <urn:h> .")?;
+    mixed.commit()?;
+    let io = db.take_io();
+    assert!(io.deduplicated_bytes > 0 && io.data_written_bytes > 0);
+    assert_eq!(rows(db.snapshot(None)?.query(NAMED)?).len(), 2);
+    let mut stale = db.begin("stale")?;
+    stale.apply(ADD)?;
+    db.update("remove", "DELETE DATA { <urn:s> <urn:p> <urn:o> }")?;
+    assert!(stale.commit().unwrap_err().is::<Conflict>());
+    db.update("stale", ADD)?;
+    assert_eq!(rows(db.snapshot(None)?.query(ALL)?).len(), 1);
+
+    let pair = "INSERT DATA { <urn:a> <urn:p> 1, 2 }";
+    db.update("pair", pair)?;
+    db.update("mask", "DELETE DATA { <urn:a> <urn:p> 1 }")?;
+    db.take_io();
+    db.update("restore-pair", pair)?;
+    assert!(db.take_io().data_written_bytes > 0);
+    assert_eq!(rows(db.snapshot(None)?.query(ALL)?).len(), 3);
+    let blanks = "INSERT DATA { _:b <urn:p> \"test\"@en }";
+    db.update("blank1", blanks)?;
+    db.update("blank2", blanks)?;
+    assert_eq!(rows(db.snapshot(None)?.query(ALL)?).len(), 5);
+    Ok(())
+}
+
+#[test]
+fn racing_identical_appends_keep_one_visible_segment_per_graph() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    let mut a = db.begin("a")?;
+    let mut b = db.begin("b")?;
+    a.apply(ADD)?;
+    b.apply(ADD)?;
+    a.commit()?;
+    assert_eq!(b.commit()?.conflicts, 1);
+    assert_eq!(db.snapshot(None)?.reader.catalog.segment_count(), 2);
+    assert_eq!(rows(db.snapshot(None)?.query(ALL)?).len(), 1);
     Ok(())
 }

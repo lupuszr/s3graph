@@ -1,0 +1,26 @@
+PREFIX d: <http://dkg.io/ontology/>
+PREFIX kg: <https://dkg.network/ontology#>
+PREFIX report: <urn:report:>
+
+CONSTRUCT {
+  ?earlier report:nextPublication ?later .
+  ?later report:inContext ?context ; report:publishedAt ?end .
+}
+WHERE {
+  {
+    SELECT ?meta ?context ?earlier ?start (MIN(?candidate) AS ?nextTime)
+    WHERE {
+      GRAPH ?meta {
+        ?context kg:accessPolicy "public" .
+        ?earlier d:contextGraph ?context ; d:publishedAt ?start ; d:status "confirmed" .
+        ?other d:contextGraph ?context ; d:publishedAt ?candidate ; d:status "confirmed" .
+      }
+      FILTER(?start < ?candidate)
+    }
+    GROUP BY ?meta ?context ?earlier ?start
+  }
+  GRAPH ?meta {
+    ?later d:contextGraph ?context ; d:publishedAt ?end ; d:status "confirmed" .
+  }
+  FILTER(?end = ?nextTime)
+}

@@ -28,6 +28,9 @@ struct Delta<'a> {
 }
 impl<'a> Delta<'a> {
     fn new(tx: &'a mut Transaction, before: Option<&'a Reader>) -> Self {
+        // A later flush can delete a matching pre-operation row. Never
+        // reuse it for an insert produced by this DELETE/INSERT WHERE.
+        tx.append_only &= before.is_none();
         Self {
             tx,
             before,
@@ -78,7 +81,25 @@ impl Transaction {
         // Only the historical full-manifest test codec lacks extents.
         #[cfg(test)]
         let target = if self.state.full_control { 1 } else { target };
-        self.work.append(&self.lease.backend, groups, target)
+        let groups: Vec<_> = groups.into_iter().collect();
+        // A DELETE/INSERT WHERE can mask more rows in later flushes of the
+        // same operation. Never elide inserts against that intermediate view.
+        let existing = if self.append_only && !groups.is_empty() {
+            self.state.existing(
+                &self.lease.backend,
+                &self.work,
+                groups
+                    .iter()
+                    .map(|(name, _)| name.as_ref().to_owned())
+                    .collect(),
+            )?
+        } else {
+            Default::default()
+        };
+        self.skipped_bytes += self
+            .work
+            .append(&self.lease.backend, groups, target, &existing)?;
+        Ok(())
     }
 
     /// Append one N-Quads document atomically. Blank labels are scoped to

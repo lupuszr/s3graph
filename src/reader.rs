@@ -64,6 +64,12 @@ pub struct Metrics {
     pub subject_misses: u64,
     pub subject_ranges: u64,
     pub optionals_removed: u64,
+    /// OPTIONAL graph scans rewritten to use the incoming graph binding.
+    pub graph_lateral_joins: u64,
+    /// Strict successor joins planned with one sorted input.
+    pub successor_joins: u64,
+    /// Recognized shapes that required the original evaluator at runtime.
+    pub successor_fallbacks: u64,
     pub planning_lookups: u64,
     pub dedup_checks: u64,
     pub term_hits: u64,
@@ -87,7 +93,7 @@ pub struct Policy {
     pub share_terms: bool,
     /// Build the graph-to-segment directory when the reader opens.
     pub graph_index: bool,
-    /// Choose the join operator after observing the input batch.
+    /// Enable adaptive BGP execution, bound-graph OPTIONAL and successor planning.
     pub adaptive_joins: bool,
     /// Optional caller ceiling. The default (usize::MAX) leaves SELECT unbounded.
     /// Exceeding a finite ceiling is an error, unlike a SPARQL LIMIT.
@@ -414,6 +420,21 @@ impl Reader {
             batch = &batch[self.prefetch_batch(batch)?..];
         }
         Ok(())
+    }
+    /// A history comparison visits every term and the complete SPO index.
+    /// Keep a single bounded range alive for that pass, including packed
+    /// sections too large for the selective query prefetch threshold.
+    pub(crate) fn scan_section<'a>(&'a self, i: usize, s: SectionRef<'a>) -> Result<View<'a>> {
+        let mut view = self.section(i, s);
+        let len = s
+            .root()
+            .end()?
+            .checked_sub(s.start)
+            .context("section bounds")?;
+        if view.small.is_none() && len <= DEFAULT_RANGE {
+            view.small = Some(self.read_segment(i, s.start, len)?);
+        }
+        Ok(view)
     }
     pub fn section<'a>(&'a self, i: usize, s: impl Into<SectionRef<'a>>) -> View<'a> {
         let s = s.into();

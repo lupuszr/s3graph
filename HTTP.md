@@ -36,6 +36,69 @@ on a trusted network. Protect access before exposing it outside loopback.
 Updates with a browser Origin header must match the request host. S3
 credentials stay with the server.
 
+## Dashboard
+
+Open the server URL in a browser. The [dashboard](http://127.0.0.1:7878/)
+and its JavaScript ship in the binary. No separate frontend service or CDN
+is required. Choose **Live** or **Last commit** and a 1, 5 or 10 minute
+window. The latter works on an idle database. A URL ending in
+`/#last-commit` opens this view directly.
+
+- **New objects** counts immutable RDF and catalog objects still present,
+  by modification time. **Total storage** also includes HEAD and retained
+  history. Temporary reader pins are excluded. This is a current inventory,
+  including any uncollected or staged objects. It cannot recover objects
+  already collected, count overwrites, or measure network traffic. Copying
+  files without preserving modification times changes this chart.
+- **RDF quads** compares the visible sets at both ends of the window under
+  one pinned HEAD. Repeated triples count once per graph. Each point on the
+  line compares adjacent sample boundaries. An add followed by a delete can
+  appear in two points while the window total is zero. Changes reversed
+  inside a single interval are invisible. The display marks clipped retention
+  and missing counts. **Active RDF** sums current segment lengths by graph,
+  including dictionaries, indexes and masked rows.
+- **Changes by graph** lists each full graph IRI separately. Use the
+  search box to filter names. Select a row to load a query with
+  `GRAPH <iri> { ?s ?p ?o }`. **Triples**, **Predicates** and **Count**
+  use that graph. Choose **All named graphs** for `GRAPH ?g`. The default
+  graph uses an unscoped pattern and follows the server's `--union` setting.
+  Selecting a different named graph preserves edits after the generated
+  graph clause. For a custom query, **Restore query** recovers the draft
+  after choosing a new template. Refreshing the table never submits or
+  replaces an edited query. **Run query** (Ctrl/Command+Enter) sends a read
+  against the latest snapshot. The editor accepts responses up to 64 MiB
+  (TSV for SELECT and ASK, N-Triples for graph results). Browse up to 200
+  rows per page with **Previous** and **Next**. Large rows can shorten a
+  page. Switching pages reuses the same response without rerunning the query.
+  Use **Copy curl** to stream larger responses. The preview limit applies
+  only to the dashboard.
+- **Server resources** samples the s3graph process every two seconds and
+  retains up to 301 samples in memory. RSS uses MiB. CPU is the percentage
+  of one logical core and may exceed 100%. The first reading has no CPU
+  delta. Both lines always show live samples. The S3 service and other processes
+  are excluded. Skipped bytes count newly committed insert
+  requests that avoided uploading matching RDF segments since startup.
+
+The page polls `GET /api/resources` for process samples and
+`GET /api/activity/{minutes}` for activity. Append `?end=commit` to anchor
+the window to the most recent commit. HTML, resource samples and Prometheus
+scrapes do not read storage. An activity refresh uses one operation slot
+and can issue LIST, pin, history and RDF reads. A busy refresh returns 503.
+The page pauses polling while hidden. The server shares reports for 15
+seconds and releases idle report caches after about a minute.
+
+The first comparison of overlapping segments can cost a full dictionary
+and SPO scan. The dashboard caches section memberships by authenticated
+roots and deletion mask, then compares bit sets of local triple fingerprints.
+The cache allows up to 500,000 distinct triple fingerprints, 2 million
+scanned rows, 500,000 rows per scanned section and a decoded-data budget
+of 384 MiB. These are dashboard work bounds, independent of query and
+update limits. An over-budget comparison sets `partial` and displays a
+gap or a dash. Existing storage validation and reader limits still apply.
+A list of objects and an RDF snapshot are separate observations. Concurrent
+writes and differences between server and object store clocks can affect
+their alignment.
+
 ## Send a request
 
 The server implements the GET and POST bindings of the
@@ -55,8 +118,15 @@ POST accepts UTF-8 `application/sparql-query`, `application/sparql-update`, `app
 or `application/x-www-form-urlencoded` with one `query` or `update` field.
 Use `--data-binary` for direct bodies. The server rejects extra dataset
 parameters. Use GRAPH to select named graphs. The query default graph is
-separate unless the server was started with `--union`. FROM and LOAD
-are unsupported. There is no remote SERVICE handler.
+separate unless the server was started with `--union`. LOAD is unsupported.
+There is no remote SERVICE handler.
+
+Explicit dataset clauses override `--union` for that query. `FROM` merges
+the specified local graphs into the query default graph, removing duplicate
+triples before joins and projection. `FROM NAMED` controls which graphs are
+visible inside GRAPH. Using only one kind leaves the other set empty.
+Unknown IRIs contribute no graph. The server never fetches a graph IRI.
+These queries use the general evaluator and the same pinned snapshot.
 
 ```sh
 url=http://127.0.0.1:7878
@@ -117,6 +187,9 @@ random 1 to 64 ms with an exponentially increasing upper bound. The default
 allows 16 extra attempts. Exhaustion returns 409. Blind INSERT DATA and
 N-Quads appends already reuse staged segments inside the transaction engine
 and stop at 16 conflicts. The server does not multiply that retry budget.
+Skipping a duplicate before upload depends on the current snapshot. A
+stale publication then follows the read-dependent retry path, so a
+concurrent delete cannot hide a requested insertion.
 Conflicting key reuse, graph precondition failures and uncertain storage
 outcomes do not trigger automatic reevaluation.
 
@@ -170,9 +243,61 @@ without exposing paths or credentials.
 Metrics include active operations, query and update counts, retries
 resolved by idempotency key, cancellation, timeouts, emitted rows and
 bytes, shared metadata hits and database S3 traffic. Counters are
-process-local. A queued byte need not have reached the client.
+process-local. The process gauges are `s3graph_process_resident_memory_bytes`
+and `s3graph_process_cpu_percent`. The cumulative encoded RDF bytes
+skipped before upload are in `s3graph_deduplicated_bytes_total`.
+A queued byte need not have reached the client.
 `/health` does not issue storage requests.
 
 Run `cargo test --locked --test http` for end-to-end tests over loopback.
 They exercise concurrent commits, pinned streaming reads, large results,
 protocol formats, cancellation, backpressure, atomic errors and retries.
+
+## DKG node integration check
+
+Use a dedicated, empty s3graph database per node. The DKG daemon writes a
+store identity and can delete scoped data during network resets. Point a
+fresh DKG profile at the listener with this store configuration.
+
+```json
+{
+  "store": {
+    "backend": "sparql-http",
+    "options": {
+      "queryEndpoint": "http://127.0.0.1:7878/query",
+      "updateEndpoint": "http://127.0.0.1:7878/update",
+      "consistencyProfile": "atomic-update"
+    }
+  }
+}
+```
+
+The local check used the DKG 10.2.3 edge daemon at revision
+`51f731d8d30c90195684095e7299fe2c89ecc2df`, with a new profile, a mock
+chain, no relays and no connected peers. The daemon's SPARQL HTTP adapter
+was unchanged. Both a local directory and a private prefix on loopback
+MinIO passed the following sequence.
+
+1. Verify the backend and endpoint through `GET /api/status`. Register a
+   local author through `POST /api/agent/register` and use the author's
+   credentials for the remaining DKG requests.
+2. Create two local context graphs with `POST /api/context-graph/create`
+   and `register: false`. Write three triples per graph for the same
+   subject, one name, one relationship and the related subject's name.
+   Give the first subject a different name in each graph.
+3. For each graph, call `wm/write`, `wm/finalize` and `swm/share` under
+   `/api/knowledge-assets/{name}/`. Check the signed assertion and the
+   promoted count. Use `POST /api/query` with the corresponding
+   `contextGraphId` and `view` set to `shared-working-memory` to join the
+   relationship and names. Verify one exact result per graph and the
+   language tags. Confirm the two stored graph IRIs directly in s3graph.
+4. Stop both processes. Restart s3graph with the same storage and endpoint,
+   then the same DKG profile. Repeat the DKG queries and direct verification.
+
+In the MinIO run, the DKG API accepted connections before its shared memory
+catalog authority was ready. The first read returned HTTP 503 with
+`CONTEXT_GRAPH_READ_AUTHORITY_UNAVAILABLE`. The test client honored the
+three-second `Retry-After` and both reads passed. This client retry is
+independent of s3graph's write-conflict retries. The check covers a single
+node and local persistence. Peer sync, live-chain publication and RFC-64
+adapter certification remain unverified.

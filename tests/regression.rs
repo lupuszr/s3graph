@@ -114,6 +114,86 @@ fn graph_values_fall_back_for_undef_and_other_graph_scopes() -> Result<()> {
     assert_eq!(rows(&r, q)?, vec![vec![Some("<urn:a>".into())]]);
     Ok(())
 }
+
+#[test]
+fn optional_graph_probes_keep_bags_and_unmatched_bindings() -> Result<()> {
+    let tmp = dataset(
+        &[
+            ("urn:a", "<urn:s> <urn:p> \"A\"@en ."),
+            ("urn:a", "<urn:s> <urn:p> \"A\"@en .\n_:b <urn:q>  \"B\" ."),
+            ("urn:empty", ""),
+            ("urn:unrelated", "<urn:other> <urn:p> <urn:z> ."),
+        ],
+        Options::default(),
+    )?;
+    let mut rd = open(&tmp, Policy::default())?;
+    let reference = open(
+        &tmp,
+        Policy {
+            adaptive_joins: false,
+            ..Policy::default()
+        },
+    )?;
+    let q = "SELECT * WHERE {
+        VALUES ?target { <urn:a> <urn:a> <urn:empty> <urn:missing> }
+        OPTIONAL { GRAPH ?target { ?s ?p ?o } }
+    }";
+    let got = rows(&rd, q)?;
+    assert_eq!(got, rows(&reference, q)?);
+    assert_eq!(got.len(), 6);
+    assert_eq!(
+        got.iter().filter(|r| r.iter().any(Option::is_none)).count(),
+        2
+    );
+    assert_eq!(
+        rd.metrics().graph_lateral_joins,
+        u64::from(cfg!(feature = "lateral"))
+    );
+    assert_eq!(reference.metrics().graph_lateral_joins, 0);
+    if cfg!(feature = "lateral") {
+        assert_eq!(rd.metrics().segments_touched, 2);
+    }
+    rd.replay();
+    assert_eq!(rows(&rd, q)?, got);
+    assert_eq!(rd.metrics().reads, 0);
+    Ok(())
+}
+
+#[test]
+fn optional_graph_planner_preserves_unbound_scopes_and_complex_patterns() -> Result<()> {
+    let tmp = dataset(
+        &[
+            ("urn:a", "<urn:s> <urn:p> <urn:o> ."),
+            ("urn:b", "<urn:x> <urn:p> <urn:o> ."),
+        ],
+        Options::default(),
+    )?;
+    let mut rd = open(&tmp, Policy::default())?;
+    let reference = open(
+        &tmp,
+        Policy {
+            adaptive_joins: false,
+            ..Policy::default()
+        },
+    )?;
+    for q in [
+        "SELECT * WHERE { VALUES ?g { UNDEF <urn:a> } OPTIONAL { GRAPH ?g { ?s ?p ?o } } }",
+        "SELECT * WHERE { { VALUES ?g { <urn:a> } } UNION { VALUES ?x { 1 } } OPTIONAL { GRAPH ?g { ?s ?p ?o } } }",
+        "SELECT * WHERE { VALUES ?x { 1 } OPTIONAL { ?x <urn:points> ?g } OPTIONAL { GRAPH ?g { ?s ?p ?o } } }",
+        "SELECT * WHERE { VALUES ?g { <urn:a> } OPTIONAL { GRAPH ?g { ?s ?p ?o } FILTER(?o = <urn:x>) } }",
+        "SELECT * WHERE { VALUES ?g { <urn:a> } OPTIONAL { GRAPH ?g { ?s <urn:p> ?o } } }",
+        "SELECT * WHERE { VALUES (?g ?s) { (<urn:a> <urn:x>) } OPTIONAL { GRAPH ?g { ?s ?p ?o } } }",
+        "SELECT * WHERE { VALUES ?g { <urn:a> } OPTIONAL { GRAPH ?g { ?s ?p ?s } } }",
+        "SELECT * WHERE { VALUES ?g { <urn:a> } OPTIONAL { GRAPH ?g { ?s ?p ?o . ?s ?q ?o } } }",
+        "SELECT * FROM NAMED <urn:a> FROM NAMED <urn:b> WHERE { VALUES ?g { <urn:a> } OPTIONAL { GRAPH ?g { ?s ?p ?o } } }",
+    ] {
+        rd.replay();
+        assert_eq!(rows(&rd, q)?, rows(&reference, q)?, "{q}");
+        assert_eq!(rd.metrics().graph_lateral_joins, 0, "{q}");
+    }
+    Ok(())
+}
+
 #[test]
 fn graphs_scope_collisions_join_and_empty_graph() -> Result<()> {
     let t = "<urn:x> <urn:p> <urn:y> .\n";
@@ -162,7 +242,40 @@ fn graphs_scope_collisions_join_and_empty_graph() -> Result<()> {
         rows(&r, "SELECT * WHERE {?s <urn:p> ?o; <urn:q> ?x}")?.len(),
         1
     );
-    assert!(r.query("SELECT * FROM <urn:a> WHERE {?s ?p ?o}").is_err());
+    assert_eq!(rows(&r, "SELECT * FROM <urn:a> WHERE {?s ?p ?o}")?.len(), 1);
+    assert_eq!(
+        rows(
+            &r,
+            "SELECT * FROM <urn:a> FROM <urn:b> FROM <urn:b> WHERE {?s ?p ?o}"
+        )?
+        .len(),
+        2
+    );
+    assert_eq!(
+        rows(
+            &r,
+            "SELECT ?s FROM <urn:a> FROM <urn:b> WHERE {?s <urn:p> ?o VALUES ?n {1 2}}"
+        )?
+        .len(),
+        2
+    );
+    assert!(rows(&r, "SELECT * FROM NAMED <urn:a> WHERE {?s ?p ?o}")?.is_empty());
+    assert!(rows(&r, "SELECT * FROM <urn:a> WHERE {GRAPH ?g {?s ?p ?o}}")?.is_empty());
+    assert!(rows(&r, "SELECT * FROM <urn:missing> WHERE {?s ?p ?o}")?.is_empty());
+    assert_eq!(
+        rows(
+            &r,
+            "SELECT ?g FROM NAMED <urn:empty> FROM NAMED <urn:empty> FROM NAMED <urn:missing> WHERE {GRAPH ?g {}}"
+        )?,
+        vec![vec![Some("<urn:empty>".into())]]
+    );
+    assert!(
+        rows(
+            &r,
+            "SELECT ?g FROM NAMED <urn:a> WHERE {VALUES ?g {<urn:b>} GRAPH ?g {?s ?p ?o}}"
+        )?
+        .is_empty()
+    );
     Ok(())
 }
 #[test]

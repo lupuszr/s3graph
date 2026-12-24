@@ -1,0 +1,50 @@
+[
+  {
+    "server": "after",
+    "ms": 154.671,
+    "version": 793,
+    "gets": 167,
+    "triples": 27,
+    "answer_sha256": "9515d7f64d5f26e0d633be42892183f5bf0c263b20cdde92aab31878b1757685"
+  },
+  {
+    "server": "before",
+    "ms": 6022.741,
+    "version": 793,
+    "gets": 2139,
+    "triples": 27,
+    "answer_sha256": "9515d7f64d5f26e0d633be42892183f5bf0c263b20cdde92aab31878b1757685"
+  },
+  {
+    "server": "before",
+    "ms": 6494.571,
+    "version": 793,
+    "gets": 2116,
+    "triples": 27,
+    "answer_sha256": "9515d7f64d5f26e0d633be42892183f5bf0c263b20cdde92aab31878b1757685"
+  },
+  {
+    "server": "after",
+    "ms": 118.337,
+    "version": 793,
+    "gets": 144,
+    "triples": 27,
+    "answer_sha256": "9515d7f64d5f26e0d633be42892183f5bf0c263b20cdde92aab31878b1757685"
+  },
+  {
+    "server": "after",
+    "ms": 168.425,
+    "version": 793,
+    "gets": 144,
+    "triples": 27,
+    "answer_sha256": "9515d7f64d5f26e0d633be42892183f5bf0c263b20cdde92aab31878b1757685"
+  },
+  {
+    "server": "before",
+    "ms": 6082.585,
+    "version": 793,
+    "gets": 2116,
+    "triples": 27,
+    "answer_sha256": "9515d7f64d5f26e0d633be42892183f5bf0c263b20cdde92aab31878b1757685"
+  }
+]

@@ -11,7 +11,7 @@ use crate::{
     query::{Answer, QueryStream},
     reader::{Metrics, Reader},
 };
-use anyhow::{Result, ensure};
+use anyhow::Result;
 use bytes::Bytes;
 use sha2::{Digest, Sha256};
 use spargebra::{Query, SparqlParser, algebra::GraphPattern as G, term::NamedNodePattern};
@@ -65,7 +65,44 @@ pub(super) struct Selection {
     names: Option<BTreeSet<String>>,
 }
 impl Selection {
+    pub(super) fn graphs(names: &BTreeSet<String>) -> Option<Self> {
+        if names.len() > 64 {
+            return None;
+        }
+        Some(Self {
+            patterns: Self::graph_patterns(names),
+            names: None,
+        })
+    }
+    fn graph_patterns(names: &BTreeSet<String>) -> Vec<Pattern> {
+        names
+            .iter()
+            .map(|g| {
+                let mut required = Summary::default();
+                add(&mut required.0[..32], g);
+                Pattern {
+                    graph: Some(g.clone()),
+                    predicate: None,
+                    required,
+                }
+            })
+            .collect()
+    }
     fn parse(q: &Query, union: bool) -> Option<Self> {
+        if let Some(dataset) = q.dataset() {
+            // Every part visible to this query belongs to the explicit dataset,
+            // even for nested patterns that the simple algebra walker skips.
+            let names: BTreeSet<_> = dataset
+                .default
+                .iter()
+                .chain(dataset.named.iter().flatten())
+                .map(|g| g.as_str().to_owned())
+                .collect();
+            return Some(Self {
+                patterns: Self::graph_patterns(&names),
+                names: Some(names),
+            });
+        }
         let (Query::Select { pattern, .. }
         | Query::Ask { pattern, .. }
         | Query::Construct { pattern, .. }) = q
@@ -211,10 +248,6 @@ impl Database {
     }
     fn prepare(&self, target: Option<Target>, text: &str, union: bool) -> Result<PreparedSnapshot> {
         let query = SparqlParser::new().parse_query(text)?;
-        ensure!(
-            query.dataset().is_none(),
-            super::RequestError::UnsupportedFrom
-        );
         let filter = if self.0.options.lazy {
             Selection::parse(&query, union)
         } else {

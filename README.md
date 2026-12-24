@@ -86,6 +86,11 @@ if necessary. Use a dedicated S3 prefix with `--bucket` for remote storage.
 target/release/s3graph serve work/http-db --bind 127.0.0.1:7878
 ```
 
+Open [the dashboard](http://127.0.0.1:7878/) to inspect writes, RDF changes
+by graph, server RAM and CPU, and run SPARQL. **Last commit** shows the
+most recent activity on an idle database. See the [dashboard guide](HTTP.md#dashboard)
+for measurement scope and storage costs.
+
 From another terminal, write to a named graph and query it.
 
 ```sh
@@ -463,7 +468,9 @@ still collect the entire answer, including sorting graph output.
    hash join per batch for eligible SELECT queries. Both it and the
    general `spareval` evaluator use the same verified quad iterator.
    The `joins` metric shows the first 128 decisions, input sizes and
-   relative cost estimates. [Selection rules and measurements](ADAPTIVE.md).
+   relative cost estimates. A separate [OPTIONAL rule](ADAPTIVE.md#optional-scans-of-bound-graphs)
+   lets the general evaluator open a named graph directly when the left
+   side already binds its name. `graph_lateral_joins` counts these rewrites.
 
 ### Graph semantics
 
@@ -475,9 +482,12 @@ are scoped to their source document. Keep related blank nodes together.
 
 Patterns outside `GRAPH` read the default graph. `GRAPH ?g` visits named
 graphs only. Pass `query --union` to use the union of all graphs as the
-default. The reader supports SELECT, ASK and graph results. It preserves
-SELECT multiplicity and deduplicates CONSTRUCT triples. It rejects FROM
-clauses and has no custom SERVICE handler. Submit updates via `tx update`, the Rust API or [HTTP](HTTP.md).
+default. Explicit `FROM` and `FROM NAMED` clauses override that choice and
+select graphs from the pinned local catalog. The reader supports SELECT,
+ASK and graph results. It preserves SELECT multiplicity and deduplicates
+CONSTRUCT triples. There is no remote SERVICE handler. Submit updates via
+`tx update`, the Rust API or [HTTP](HTTP.md). See the
+[DKG node integration check](HTTP.md#dkg-node-integration-check).
 
 ## Compact a local snapshot
 

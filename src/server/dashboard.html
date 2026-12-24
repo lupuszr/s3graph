@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Writes &amp; RDF data · s3graph</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: light-dark(#fbfafc, #17161d);
+        --ink: light-dark(#251c2a, #f4eff6);
+        --muted: light-dark(#736977, #b3a9bc);
+        --edge: light-dark(#dad5df, #3d3848);
+        --tint: light-dark(#efecf3, #2b2833);
+        --teal: light-dark(#078f83, #39cabb);
+        --amber: light-dark(#cb7603, #ffb655);
+        --violet: light-dark(#7853c4, #b49aef);
+        --blue: light-dark(#3274bd, #70b4fa);
+        --wash: color-mix(in srgb, var(--teal) 8%, var(--paper));
+        --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        max-width: 1056px;
+        margin: 0 auto;
+        padding: 32px clamp(16px, 4vw, 48px) 50px;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          14px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        border: 0;
+        cursor: pointer;
+        background: none;
+        padding: 0;
+      }
+      button:hover {
+        color: var(--teal);
+      }
+      :focus-visible {
+        outline: 2px solid var(--teal);
+        outline-offset: 2px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 24px;
+        letter-spacing: -0.7px;
+        line-height: 1.3;
+      }
+      h2 {
+        font-size: 18px;
+        letter-spacing: -0.3px;
+      }
+      small,
+      .muted {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      header,
+      .row,
+      .title,
+      .tools,
+      .switch,
+      .legend,
+      .label {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header,
+      .row {
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      header {
+        padding-bottom: 20px;
+      }
+      .title {
+        gap: 15px;
+      }
+      .title svg {
+        width: 40px;
+        color: var(--teal);
+      }
+      #source {
+        display: block;
+        margin-top: 3px;
+      }
+      .tools,
+      .legend {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .switch {
+        background: var(--tint);
+        border-radius: 10px;
+        padding: 4px;
+        gap: 1px;
+      }
+      .switch button,
+      .button {
+        border-radius: 7px;
+        font-size: 13px;
+        font-weight: 550;
+        padding: 6px 13px;
+        color: var(--muted);
+      }
+      .switch button[aria-pressed="true"] {
+        color: var(--ink);
+        background: var(--paper);
+        box-shadow: 0 1px 4px #1f143128;
+      }
+      .switch button:hover,
+      .button:hover {
+        color: var(--teal);
+      }
+      .stats,
+      .resources {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        border-block: 1px solid var(--edge);
+        padding: 19px 0;
+        gap: 20px;
+      }
+      .stats > div + div,
+      .resources > div + div {
+        border-left: 1px solid var(--edge);
+        padding-left: 24px;
+      }
+      .stat {
+        display: flex;
+        gap: 6px;
+        align-items: baseline;
+        font-size: 32px;
+        font-weight: 600;
+        line-height: 1.4;
+        letter-spacing: -0.8px;
+        flex-wrap: wrap;
+      }
+      .unit,
+      .removed {
+        font-size: 18px;
+        letter-spacing: 0;
+      }
+      .removed {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      section {
+        margin-top: 24px;
+      }
+      .legend {
+        margin-top: 9px;
+        gap: 16px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .label {
+        gap: 6px;
+      }
+      .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .plot {
+        position: relative;
+        height: 190px;
+        min-width: 0;
+        margin-top: 8px;
+      }
+      .plot svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .plot text {
+        fill: var(--muted);
+        font:
+          11px -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+      .tip {
+        background: var(--ink);
+        color: var(--paper);
+        padding: 7px 11px;
+        border-radius: 8px;
+        position: absolute;
+        top: 0;
+        pointer-events: none;
+        white-space: pre;
+        line-height: 1.6;
+        font-size: 12px;
+        box-shadow: 0 2px 10px #0001;
+      }
+      .insight {
+        margin-top: 12px;
+        padding: 11px 15px;
+        background: var(--wash);
+        border-radius: 9px;
+        font-size: 13px;
+      }
+      .resources {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin-top: 12px;
+        padding: 15px 0;
+      }
+      .resources .plot {
+        height: 95px;
+      }
+      .resources .stat {
+        font-size: 23px;
+      }
+      .resources .unit {
+        font-size: 14px;
+      }
+      .scroll {
+        overflow: auto;
+        max-height: 360px;
+        margin: 10px 0 7px;
+      }
+      table {
+        border-collapse: separate;
+        border-spacing: 0;
+        text-align: right;
+        width: 100%;
+        font-size: 13px;
+      }
+      th,
+      td {
+        border-bottom: 1px solid var(--edge);
+        padding: 8px 10px;
+        white-space: nowrap;
+      }
+      th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: var(--paper);
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+        padding-left: 13px;
+      }
+      #filter {
+        min-width: 0;
+        width: min(290px, 100%);
+        background: var(--paper);
+        border: 1px solid var(--edge);
+        border-radius: 7px;
+        font: inherit;
+        color: inherit;
+        padding: 6px 10px;
+      }
+      #filter:focus-visible {
+        outline: 2px solid var(--teal);
+      }
+      .graphTools {
+        margin-top: 10px;
+      }
+      #graphs td:first-child {
+        width: 100%;
+        min-width: 200px;
+        white-space: normal;
+      }
+      .graphName {
+        display: block;
+        width: 100%;
+        text-align: left;
+        font: 12px/1.55 var(--mono);
+        overflow-wrap: anywhere;
+        color: inherit;
+      }
+      #graphs tbody tr {
+        cursor: pointer;
+      }
+      #graphs button[aria-pressed="true"] {
+        color: var(--teal);
+      }
+      .button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      #editor .row > div:first-child {
+        flex: 1 1 255px;
+        min-width: 0;
+        max-width: 100%;
+      }
+      #chosen {
+        display: block;
+        max-width: min(520px, 100%);
+        font: 12px/1.5 var(--mono);
+        margin-top: 3px;
+      }
+      #graphs tbody tr:hover {
+        background: var(--tint);
+      }
+      #graphs tr.active {
+        background: var(--wash);
+      }
+      #graphs tr.active td:first-child {
+        box-shadow: inset 3px 0 0 var(--teal);
+      }
+      #query {
+        field-sizing: content;
+        min-height: 174px;
+        max-height: 440px;
+      }
+      #editor {
+        border-top: 1px solid var(--edge);
+        padding-top: 20px;
+      }
+      textarea,
+      pre {
+        display: block;
+        font: 13px/1.6 var(--mono);
+        background: var(--tint);
+        padding: 14px 16px;
+        border-radius: 10px;
+        border: 1px solid var(--edge);
+        resize: vertical;
+        width: 100%;
+        margin: 12px 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .button {
+        border: 1px solid var(--edge);
+        color: var(--ink);
+      }
+      .primary {
+        background: light-dark(#047c71, #177f75);
+        color: #fff;
+        border-color: transparent;
+      }
+      .primary:hover {
+        color: #fff;
+        filter: brightness(1.1);
+      }
+      #chosen {
+        overflow-wrap: anywhere;
+      }
+      #result table {
+        text-align: left;
+        font: 12px/1.5 var(--mono);
+      }
+      #result td {
+        white-space: pre-wrap;
+        min-width: 100px;
+        max-width: 380px;
+        overflow-wrap: anywhere;
+        vertical-align: top;
+      }
+      #result th {
+        font: 600 13px var(--mono);
+      }
+      #resultNav:not(:empty) {
+        margin-top: 12px;
+      }
+      #result:empty {
+        display: none;
+      }
+      .error {
+        color: light-dark(#ad3434, #ffa296);
+      }
+      footer {
+        border-top: 1px solid var(--edge);
+        margin-top: 22px;
+        padding-top: 16px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      summary {
+        cursor: pointer;
+      }
+      footer p {
+        margin-top: 8px;
+      }
+      @media (max-width: 680px) {
+        body {
+          padding-top: 18px;
+        }
+        h1 {
+          font-size: 21px;
+        }
+        h2 {
+          font-size: 16px;
+        }
+        .title svg {
+          width: 30px;
+        }
+        .title {
+          gap: 9px;
+        }
+        .stats {
+          gap: 9px;
+        }
+        .stats > div + div,
+        .resources > div + div {
+          padding-left: 10px;
+        }
+        .stat {
+          font-size: clamp(18px, 4.1vw, 24px);
+          gap: 3px;
+        }
+        small,
+        .muted,
+        .legend {
+          font-size: 11px;
+        }
+        .removed,
+        .unit {
+          font-size: 13px;
+        }
+        .switch button,
+        .button {
+          padding: 5px 9px;
+          font-size: 12px;
+        }
+        .resources .row {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+        .resources {
+          gap: 9px;
+        }
+        .resources .row {
+          gap: 4px;
+        }
+        .resources .stat {
+          font-size: 18px;
+        }
+        .plot {
+          height: 155px;
+        }
+        .resources .plot {
+          height: 86px;
+        }
+        th,
+        td {
+          padding: 7px;
+        }
+        .row {
+          gap: 7px;
+        }
+      }
+      @media (max-width: 580px) {
+        #filter {
+          width: 100%;
+        }
+        #graphs,
+        #graphs tbody {
+          display: block;
+        }
+        #graphs thead {
+          position: absolute;
+          clip-path: inset(50%);
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+        #graphs tr {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr);
+          border-bottom: 1px solid var(--edge);
+          padding: 9px 0;
+        }
+        #graphs td {
+          padding: 2px 6px;
+          border: 0;
+          text-align: left;
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        #graphs td:first-child {
+          grid-column: 1/-1;
+          margin-bottom: 6px;
+        }
+        #graphs td[data-label]::before {
+          content: attr(data-label);
+          display: block;
+          font-size: 11px;
+          color: var(--muted);
+        }
+      }
+      @media (max-width: 440px) {
+        .stats {
+          grid-template-columns: 1fr 1fr;
+        }
+        .stats > div:last-child {
+          grid-column: 1/-1;
+          border: 0;
+          padding: 7px 0 0;
+          border-top: 1px solid var(--edge);
+          display: flex;
+          align-items: baseline;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+      }
+    </style>
+    <script defer src="/dashboard.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="title">
+        <svg
+          viewBox="0 0 32 32"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path fill="currentColor" fill-opacity=".13" d="M2 9l14-7 14 7-14 7z" />
+          <path d="M2 15.7l14 7 14-7M2 22.5l14 7 14-7" />
+        </svg>
+        <div>
+          <h1>Writes &amp; RDF data</h1>
+          <small id="source">s3graph · Reading snapshot…</small>
+        </div>
+      </div>
+      <div class="tools">
+        <div class="switch" id="anchor" role="group" aria-label="End of time window">
+          <button data-value="now" aria-pressed="true">Live</button
+          ><button data-value="commit">Last commit</button>
+        </div>
+        <div class="switch" id="time" role="group" aria-label="Time window">
+          <button data-value="1">1 min</button><button data-value="5">5 min</button
+          ><button data-value="10" aria-pressed="true">10 min</button>
+        </div>
+      </div>
+    </header>
+    <p id="warning" class="error" role="status" hidden></p>
+    <div class="stats">
+      <div>
+        <small>New objects</small>
+        <div class="stat" id="writes">—</div>
+        <small id="rate">Waiting for inventory</small>
+      </div>
+      <div>
+        <small>RDF quads</small>
+        <div class="stat" id="delta">—</div>
+        <small id="net">Waiting for history</small>
+      </div>
+      <div>
+        <small id="storage">Total storage</small>
+        <div class="stat" id="size">—</div>
+        <small id="objects">Including history</small>
+      </div>
+    </div>
+    <section>
+      <div class="row">
+        <h2 id="chartTitle">RDF changes per minute</h2>
+        <div class="switch" role="group" aria-label="Write metric" id="units">
+          <button data-value="bytes">Bytes</button><button data-value="quads" aria-pressed="true">Quads</button>
+        </div>
+      </div>
+      <div id="legend" class="legend"></div>
+      <div class="plot" id="activity"></div>
+      <div class="insight" id="insight">Loading graph changes…</div>
+    </section>
+    <section>
+      <div class="row">
+        <h2>Server resources</h2>
+        <small id="sampling">s3graph process · Live · 2 s samples</small>
+      </div>
+      <div class="resources">
+        <div>
+          <div class="row">
+            <div class="label"><i class="dot" style="color: var(--violet)"></i>Resident RAM</div>
+            <div class="stat" id="rss">—</div>
+          </div>
+          <div class="plot" id="memoryChart"></div>
+        </div>
+        <div>
+          <div class="row">
+            <div class="label"><i class="dot" style="color: var(--blue)"></i>CPU usage</div>
+            <div class="stat" id="cpu">—</div>
+          </div>
+          <div class="plot" id="cpuChart"></div>
+        </div>
+      </div>
+      <div class="row">
+        <small>100% CPU = one logical core</small><small id="avoided">Checking duplicate writes…</small>
+      </div>
+    </section>
+    <section>
+      <div class="row">
+        <h2>Changes by graph</h2>
+        <small id="period"></small>
+      </div>
+      <div class="row graphTools">
+        <input
+          id="filter"
+          type="search"
+          placeholder="Filter by graph IRI"
+          aria-label="Filter by graph IRI"
+          autocomplete="off"
+        />
+        <div class="tools">
+          <small id="graphCount" role="status"></small>
+          <button class="button" id="previous" hidden>Previous</button>
+          <button class="button" id="next" hidden>Next</button>
+          <button class="button" id="allGraphs">All named graphs</button>
+        </div>
+      </div>
+      <div class="scroll" id="graphScroll">
+        <table id="graphs" aria-label="Changes by graph">
+          <thead>
+            <tr>
+              <th>Graph IRI</th>
+              <th>Added</th>
+              <th>Removed</th>
+              <th>Quads</th>
+              <th>Active RDF</th>
+            </tr>
+          </thead>
+          <tbody id="graphRows"></tbody>
+        </table>
+      </div>
+      <small id="graphNote"
+        >Select a graph to use it in the SPARQL editor. A dash means the count is unavailable.</small
+      >
+    </section>
+    <section id="editor">
+      <div class="row">
+        <div>
+          <h2>SPARQL</h2>
+          <small id="chosen">All named graphs</small>
+        </div>
+        <div class="switch" id="presets" role="group" aria-label="Query preset">
+          <button data-value="triples" aria-pressed="true">Triples</button
+          ><button data-value="predicates">Predicates</button><button data-value="count">Count</button>
+        </div>
+      </div>
+      <textarea id="query" rows="7" spellcheck="false" aria-label="SPARQL query">
+SELECT ?g ?s ?p ?o
+WHERE { GRAPH ?g { ?s ?p ?o } }
+LIMIT 25</textarea
+      >
+      <div class="row">
+        <div class="tools">
+          <button class="button primary" id="run">Run query</button
+          ><small id="status" role="status">⌘ / Ctrl + Enter</small>
+        </div>
+        <div class="tools">
+          <button class="button" id="restore" hidden>Restore query</button>
+          <button class="button" id="copy">Copy query</button
+          ><button class="button" id="curl">Copy curl</button>
+        </div>
+      </div>
+      <textarea id="fallback" aria-label="Copy manually" rows="3" readonly hidden></textarea>
+      <nav id="resultNav" class="tools" aria-label="Query result pages"></nav>
+      <div class="scroll" id="result"></div>
+    </section>
+    <footer>
+      <details>
+        <summary>How these measurements work</summary>
+        <p>
+          Live windows end now. Last commit windows end at the latest commit, even after writes stop. Process
+          measurements always use current time. The summary and table compare the two ends of the selected
+          window.
+        </p>
+        <p>
+          Each point compares two retained snapshots. A change reversed inside one interval is invisible.
+          Repeated triples count once per graph. Graph queries run against the latest committed version.
+        </p>
+        <p>
+          New objects include RDF and catalog files still present in storage. The inventory can include
+          uncommitted objects. Total storage includes HEAD and historical versions, excluding temporary reader
+          pins. Active RDF is the size of current segments, including their indexes, dictionaries and masked
+          rows.
+        </p>
+        <p>
+          RAM and CPU cover this s3graph server only. Samples are kept in memory for ten minutes. Skipped bytes
+          count encoded RDF segments reused before upload since startup. Metadata writes still occur.
+        </p>
+      </details>
+    </footer>
+  </body>
+</html>

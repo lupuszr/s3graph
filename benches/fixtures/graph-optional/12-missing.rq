@@ -1,0 +1,11 @@
+PREFIX d: <http://dkg.io/ontology/>
+PREFIX kg: <https://dkg.network/ontology#>
+
+ASK WHERE {
+  GRAPH ?meta {
+    ?context kg:accessPolicy "public" .
+    ?asset d:contextGraph ?context ; d:assertionGraph ?graph ; d:status "confirmed" .
+  }
+  FILTER(CONTAINS(STR(?context), "/bb-"))
+  FILTER NOT EXISTS { GRAPH ?graph { ?s <http://example.org/bb#note> ?note } }
+}

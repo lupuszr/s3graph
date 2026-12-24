@@ -111,7 +111,12 @@ fn insert_packs_whole_segments_without_padding_or_pin_changes() -> Result<()> {
     text.push('}');
     let encode = |target| -> Result<Manifest> {
         let mut m = Manifest::default();
-        m.append(&db.0, insert::parse(&text)?.unwrap(), target)?;
+        m.append(
+            &db.0,
+            insert::parse(&text)?.unwrap(),
+            target,
+            &Default::default(),
+        )?;
         m.validate_parts()?;
         Ok(m)
     };

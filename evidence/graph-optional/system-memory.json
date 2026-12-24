@@ -1,0 +1,12 @@
+[
+  {
+    "build": "before",
+    "maximum resident set size": 605667328,
+    "peak memory footprint": 605670016
+  },
+  {
+    "build": "after",
+    "maximum resident set size": 21069824,
+    "peak memory footprint": 13190528
+  }
+]

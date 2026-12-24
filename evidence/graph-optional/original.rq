@@ -1,0 +1,48 @@
+PREFIX d: <http://dkg.io/ontology/>
+PREFIX kg: <https://dkg.network/ontology#>
+PREFIX audit: <urn:audit:>
+
+CONSTRUCT {
+  ?curator audit:curates ?cg .
+  ?cg audit:confirmedAssets ?assets ;
+      audit:declaredTriples ?declared ;
+      audit:localTriples ?local ;
+      audit:mismatchedAssets ?mismatches ;
+      audit:latestPublication ?latest ;
+      audit:verdict ?verdict .
+}
+WHERE {
+  {
+    SELECT ?cg ?curator
+           (COUNT(?ka) AS ?assets)
+           (SUM(COALESCE(?expected, 0)) AS ?declared)
+           (SUM(?actual) AS ?local)
+           (SUM(IF(BOUND(?ka) && ?actual != ?expected, 1, 0)) AS ?mismatches)
+           (MAX(?time) AS ?latest)
+    WHERE {
+      {
+        SELECT ?cg ?curator ?ka ?vm ?expected ?time
+               (COUNT(?p) AS ?actual)
+        WHERE {
+          GRAPH ?meta { ?cg kg:curator ?curator }
+          FILTER(CONTAINS(STR(?cg), "/bb-"))
+          FILTER(STR(?meta) = CONCAT(STR(?cg), "/_meta"))
+          OPTIONAL {
+            GRAPH ?meta {
+              ?ka d:contextGraph ?cg ;
+                  d:status "confirmed" ;
+                  d:assertionGraph ?vm ;
+                  d:publicTripleCount ?expected ;
+                  d:publishedAt ?time .
+            }
+            OPTIONAL { GRAPH ?vm { ?s ?p ?o } }
+          }
+        }
+        GROUP BY ?cg ?curator ?ka ?vm ?expected ?time
+      }
+    }
+    GROUP BY ?cg ?curator
+  }
+  BIND(IF(?assets = 0, "NO_CONFIRMED_ASSETS",
+       IF(?mismatches = 0, "COUNTS_MATCH", "COUNT_MISMATCH")) AS ?verdict)
+}

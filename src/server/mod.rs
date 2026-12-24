@@ -1,5 +1,6 @@
 //! HTTP transport for the transactional database. Keep all blocking storage
 //! and evaluation, including S3 pin release, off the async I/O threads.
+mod dashboard;
 mod protocol;
 mod stream;
 mod update;
@@ -80,6 +81,7 @@ struct Server {
     union: bool,
     queries: Mutex<HashMap<String, Arc<stream::Control>>>,
     metrics: Metrics,
+    dashboard: dashboard::Dashboard,
 }
 type Shared = Arc<Server>;
 
@@ -104,7 +106,7 @@ impl Error {
                 StatusCode::CONFLICT,
                 "idempotency key already used for another update",
             ),
-            Some(UnsupportedLoad | UnsupportedFrom) => Self::bad("unsupported dataset operation"),
+            Some(UnsupportedLoad) => Self::bad("LOAD is unsupported"),
             Some(InvalidNQuads) => Self::bad("invalid N-Quads"),
             Some(BlankGraphName) => Self::bad("graph names must be IRIs"),
             Some(GraphExists) => Self(StatusCode::CONFLICT, "graph exists"),
@@ -149,12 +151,19 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         union: options.union,
         queries: Mutex::default(),
         metrics: Metrics::default(),
+        dashboard: dashboard::Dashboard::default(),
     });
     tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?
         .block_on(async move {
+            state.dashboard.start();
             let app = Router::new()
+                .route("/", get(dashboard::page))
+                .route("/ui", get(dashboard::page))
+                .route("/dashboard.js", get(dashboard::script))
+                .route("/api/activity/{minutes}", get(dashboard::activity))
+                .route("/api/resources", get(dashboard::resources))
                 .route("/sparql", get(operation).post(operation))
                 .route("/query", get(operation).post(operation))
                 .route("/update", post(operation))
@@ -326,9 +335,11 @@ async fn metrics(State(state): State<Shared>) -> impl IntoResponse {
         ("s3_puts_total", io.puts),
         ("s3_deletes_total", io.deletes),
         ("cas_conflicts_total", io.conflicts),
+        ("deduplicated_bytes_total", io.deduplicated_bytes),
     ] {
         writeln!(text, "s3graph_{name} {value}").unwrap();
     }
+    state.dashboard.metrics(&mut text);
     (
         [(
             header::CONTENT_TYPE,

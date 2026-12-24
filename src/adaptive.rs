@@ -23,7 +23,7 @@ use std::{collections::HashMap, io, mem::size_of};
 #[path = "../benches/lubm/choices.rs"]
 mod choices;
 
-const JOIN_BYTES: usize = 32 << 20;
+pub(crate) const JOIN_BYTES: usize = 32 << 20;
 type Row = Vec<Term>;
 type Rows<'a> = Box<dyn Iterator<Item = Result<Row>> + 'a>;
 type Quad = InternalQuad<Term>;

@@ -1,0 +1,12 @@
+PREFIX d: <http://dkg.io/ontology/>
+PREFIX kg: <https://dkg.network/ontology#>
+
+SELECT ?asset ?property
+WHERE {
+  GRAPH ?meta {
+    ?context kg:accessPolicy "public" .
+    ?asset d:contextGraph ?context ; d:status "confirmed" .
+  }
+  OPTIONAL { GRAPH ?meta { ?asset ?property ?value } }
+}
+ORDER BY ?asset ?property

@@ -1,0 +1,21 @@
+PREFIX kg: <https://dkg.network/ontology#>
+PREFIX d: <http://dkg.io/ontology/>
+PREFIX report: <urn:report:>
+
+CONSTRUCT {
+  ?context report:access "public" ; report:publishPolicy ?policy ;
+           report:curator ?curator ; report:hasConfirmedAsset ?published .
+  ?curator report:manages ?context .
+}
+WHERE {
+  GRAPH ?meta {
+    ?context kg:accessPolicy "public" .
+    OPTIONAL { ?context kg:curator ?curator }
+    OPTIONAL { ?context kg:publishPolicy ?raw }
+  }
+  FILTER(STR(?meta) = CONCAT(STR(?context), "/_meta"))
+  BIND(COALESCE(?raw, "unspecified") AS ?policy)
+  BIND(EXISTS {
+    GRAPH ?meta { ?asset d:contextGraph ?context ; d:status "confirmed" }
+  } AS ?published)
+}

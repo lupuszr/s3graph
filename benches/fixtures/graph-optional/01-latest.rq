@@ -1,0 +1,26 @@
+PREFIX d: <http://dkg.io/ontology/>
+PREFIX kg: <https://dkg.network/ontology#>
+PREFIX report: <urn:report:>
+
+CONSTRUCT {
+  ?context report:latest ?asset .
+  ?asset report:publishedAt ?latest ; report:includes ?subject .
+  ?subject ?predicate ?value .
+}
+WHERE {
+  {
+    SELECT ?meta ?context (MAX(?when) AS ?latest)
+    WHERE {
+      GRAPH ?meta {
+        ?context kg:accessPolicy "public" .
+        ?a d:contextGraph ?context ; d:status "confirmed" ; d:publishedAt ?when .
+      }
+    }
+    GROUP BY ?meta ?context
+  }
+  GRAPH ?meta {
+    ?asset d:contextGraph ?context ; d:status "confirmed" ;
+           d:publishedAt ?latest ; d:assertionGraph ?target .
+  }
+  OPTIONAL { GRAPH ?target { ?subject ?predicate ?value } }
+}

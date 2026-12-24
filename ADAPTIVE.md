@@ -107,14 +107,143 @@ with no search over pattern order, merge joins or other algorithms.
 [Forced and automatic runs](evidence/lubm/adaptive/choices.jsonl) ·
 [All plan medians](evidence/lubm/adaptive/choices-summary.json)
 
+## Optional scans of bound graphs
+
+Consider a query that looks up a graph name in a directory and counts its
+triples, including directories that point to missing or empty graphs.
+
+```sparql
+SELECT ?entry (COUNT(?p) AS ?n) WHERE {
+  GRAPH <urn:directory> { ?entry <urn:pointsTo> ?graph }
+  OPTIONAL { GRAPH ?graph { ?s ?p ?o } }
+} GROUP BY ?entry
+```
+
+A hash left join can read all named graphs to build the right side before
+matching the directory entries. The default [planner](src/query/graph_join.rs)
+instead passes the graph binding to each lookup through
+`LATERAL { OPTIONAL { GRAPH ?graph { ?s ?p ?o } } }`. Keeping the OPTIONAL
+inside preserves the incoming row on a miss. The existing graph index
+selects segments. The reader still applies deletion masks and deduplicates
+overlapping segments. Repeated input rows keep their multiplicity.
+
+This is a static rule for the general evaluator, including nested groups
+and CONSTRUCT. It requires the default `lateral` feature, adaptive joins,
+an active graph directory and at least two named graphs. The planner
+looks for a mandatory binding from a fixed-predicate pattern or an IRI
+column in VALUES. A UNION must provide the binding on both branches.
+The right side must be one unrestricted triple with three distinct, fresh
+variables in the bound graph. Conditional left joins, explicit datasets,
+SERVICE bodies and more complex right sides keep their existing plans.
+The `graph_lateral_joins` metric counts rewrites per reader, independently
+of the per-batch `joins` decisions. Repeated references to a large graph
+can repeat work. The rule does not estimate how often a name will recur.
+
+### Local MinIO check
+
+The [original CONSTRUCT](evidence/graph-optional/original.rq) checks the
+triple counts of 63 local testnet assets across four context graphs.
+All 15 CLI runs returned the same 27 sorted RDF triples on snapshot 672.
+The release binaries used the same working tree immediately before and
+after this rule. The manual control used the earlier binary and wrapped
+the inner OPTIONAL in LATERAL. The automatic plan used the original text.
+
+| CLI plan | Wall ms | Peak RSS MiB | GETs | RDF bytes fetched | Quads emitted by reader | Duplicate checks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous | 4,662.2 | 623.6 | 1,993 | 32,494,003 | 211,147 | 2,970,520 |
+| Manual LATERAL | 97.6 | 20.1 | 168 | 169,948 | 1,856 | 339 |
+| Automatic | 112.0 | 20.5 | 168 | 169,948 | 1,856 | 339 |
+
+[CLI runs](evidence/graph-optional/results.jsonl) are in execution order.
+Each row above reports medians across five fresh processes, rotating
+the plans. Wall time includes startup, open, query, output and exit.
+Peak RSS uses macOS wait4 for the CLI process and excludes MinIO and the
+node. An [independent run](evidence/graph-optional/system-memory.json)
+used `/usr/bin/time -l`. GETs include 25 metadata requests. Neither the
+OS nor MinIO cache was flushed. Automatic timings ranged from 99 to
+381 ms, so the manual and automatic times should be treated as noisy.
+
+In a separate [HTTP check](evidence/graph-optional/http-results.json),
+two dedicated servers read the same live database, one per release binary.
+All six requests reported snapshot 793 and the same sorted response hash
+as the CLI. The median time through the last response byte went from
+6,083 to 155 ms over three requests per server. HTTP uses a shared
+metadata cache and opens a new reader for each request.
+
+To repeat on a retained copy of the dataset, run the following with a
+local MinIO configuration and a version available under that prefix.
+The testnet snapshot itself is not distributed here.
+
+```sh
+cargo build --release --locked
+target/release/s3graph tx "$PREFIX" --bucket "$BUCKET" query \
+  evidence/graph-optional/original.rq --version "$VERSION"
+```
+
+The [transaction regression](tests/transactions.rs) exercises a smaller
+self-contained fixture with counts before and after a deletion. Run it
+with `cargo test --locked --test transactions nested_construct`.
+
+The [twelve-query follow-up](benches/fixtures/graph-optional/README.md)
+excludes the motivating query. Five queries used the new rule. The median
+time for one complete pass fell from 30.83 s to 5.06 s on the same retained
+version 672. Both builds returned identical answers for every query.
+
+## Strict successor joins
+
+For an ordered set of events within each group, consider the condition
+`a < b AND NOT EXISTS c WHERE a < c AND c < b`. Both endpoints and
+the witness must range over the same relation. If two distinct values
+are adjacent in that relation's sorted order, there is no witness.
+Every nonadjacent pair has at least one witness. The result includes
+**all** pairs from two adjacent groups of equal values. A row-by-row
+`LEAD` or a single arbitrary nearest neighbor would lose ties.
+
+The [successor rule](src/query/successor.rs) recognizes this condition
+on `spargebra` operators. The logical match reads no data. It checks the
+two copies of a fixed-predicate star against the witness up to variable
+renaming, including constants, shared variables and the graph scope.
+Other triples may reference partition keys but cannot reference the
+endpoints or witness variables. Variable graph names and all other shared bindings
+are partition keys. There are no application IRIs or query text checks.
+
+For a match, the executor reads one copy through the pinned reader,
+partitions and sorts the input, then joins two linear-size `VALUES`
+relations on a private rank. Each distinct value gets a rank. One side
+refers to the next rank, and the other to the current rank. The rank is
+projected out before the outer query runs. The evaluator handles the
+cross product of tied endpoints, projection, ordering, aggregation and
+CONSTRUCT. Sorted values determine adjacency. Output terms retain their
+original lexical forms. The sort takes O(n log n) work and the tables
+take O(n) space for a fixed pattern. Output can still be quadratic.
+
+The default adaptive planner enables this rule for top-level SELECT and
+CONSTRUCT under projection, ordering, grouping or distinctness operators.
+It leaves explicit datasets, slices, other scopes and unrecognized filters
+to the normal evaluator. Each partition must contain only integers,
+decimals, simple strings or dateTimes of one kind, with consistent time
+zone presence. Blank nodes, unsupported terms, incomparable values or
+exhaustion of the 32 MiB logical join budget abandon the staged plan
+before any output. The normal plan may then read the input again.
+This budget covers staging only. RSS and result size can be larger.
+The rule currently uses structural eligibility and these runtime guards.
+It does not yet compare estimated costs of both plans.
+`successor_joins` counts applied plans and `successor_fallbacks` counts
+abandoned ones. Disabling `adaptive_joins` bypasses the rule.
+
+Run `cargo test --locked --test successor` for the differential tests.
+See [the paired MinIO runs](benches/fixtures/graph-optional/README.md#strict-successor-follow-up)
+for timings, control queries and answer checks.
+
 ## How the planner decides
 
-* The default reader accepts connected SELECT basic graph patterns
+* The adaptive BGP executor accepts connected SELECT basic graph patterns
   with 2–32 fixed-predicate triples, in the default graph, explicit
   union view or one fixed named graph. It preserves the left-deep
   pattern order chosen by sparopt. Other algebra, including OPTIONAL,
   FILTER, DISTINCT, variable graphs, repeated variables within a triple,
-  and queries without catalog statistics, uses the general evaluator.
+  and queries without catalog statistics, uses the general evaluator
+  with the separate graph and successor rules above where applicable.
 * The [writer](src/cardinality.rs) collects per-section counts and POS
   bytes while encoding. On this dataset 32 predicates grew the compressed
   catalog from 440 to 1,156 bytes. A byte comparison confirmed the

@@ -44,6 +44,8 @@ pub struct Io {
     pub data_reads: u64,
     pub data_read_bytes: u64,
     pub data_written_bytes: u64,
+    /// Encoded bytes skipped by committed inserts reusing visible segments.
+    pub deduplicated_bytes: u64,
     pub metadata_hits: u64,
     pub writes: u64,
     pub read_bytes: u64,
@@ -290,19 +292,46 @@ impl Backend {
         Ok(())
     }
     pub fn list(&self, filter: &str) -> Result<Vec<String>> {
+        let mut names = Vec::new();
+        self.inventory(filter, false, |k, _, _| names.push(k.to_owned()))?;
+        Ok(names)
+    }
+
+    /// GC only needs names. Dashboard inventory also uses size and mtime
+    /// returned by LIST, without issuing a HEAD request per object.
+    pub(super) fn inventory(
+        &self,
+        filter: &str,
+        details: bool,
+        mut visit: impl FnMut(&str, u64, i64),
+    ) -> Result<()> {
         match &self.storage {
             Medium::Disk(dir) => {
-                let mut names = Vec::new();
                 for entry in fs::read_dir(dir)? {
-                    let name = entry?.file_name();
+                    let entry = entry?;
+                    let name = entry.file_name();
                     if let Some(k) = name
                         .to_str()
                         .filter(|k| k.starts_with(filter) && valid_key(k))
                     {
-                        names.push(k.to_owned());
+                        if details {
+                            let meta = match entry.metadata() {
+                                Ok(m) => m,
+                                Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                                Err(e) => return Err(e.into()),
+                            };
+                            visit(
+                                k,
+                                meta.len(),
+                                chrono::DateTime::<chrono::Utc>::from(meta.modified()?)
+                                    .timestamp_millis(),
+                            );
+                        } else {
+                            visit(k, 0, 0)
+                        }
                     }
                 }
-                Ok(names)
+                Ok(())
             }
             Medium::S3(s) => {
                 #[derive(Deserialize)]
@@ -317,9 +346,12 @@ impl Backend {
                 struct Item {
                     #[serde(rename = "Key")]
                     key: String,
+                    #[serde(rename = "Size")]
+                    size: Option<u64>,
+                    #[serde(rename = "LastModified")]
+                    modified: Option<String>,
                 }
                 let mut next = String::new();
-                let mut names = Vec::new();
                 for _ in 0..1000 {
                     let q = format!(
                         "{next}list-type=2&prefix={}{}",
@@ -340,11 +372,22 @@ impl Backend {
                         let key = item.key.strip_prefix(&s.prefix).context("unexpected key")?;
                         ensure!(key.starts_with(filter));
                         if valid_key(key) {
-                            names.push(key.to_owned())
+                            if details {
+                                let time = chrono::DateTime::parse_from_rfc3339(
+                                    &item.modified.context("missing object time")?,
+                                )?;
+                                visit(
+                                    key,
+                                    item.size.context("missing size")?,
+                                    time.timestamp_millis(),
+                                )
+                            } else {
+                                visit(key, 0, 0)
+                            }
                         }
                     }
                     if !page.is_truncated {
-                        return Ok(names);
+                        return Ok(());
                     }
                     let token = page
                         .next_continuation_token
