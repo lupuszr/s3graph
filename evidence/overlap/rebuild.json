@@ -1,0 +1,12 @@
+{
+  "source": "Read-only CONSTRUCT of agents, no export of physical objects or history",
+  "version": 3074,
+  "rows": 204558,
+  "active_before_and_after": 124825182,
+  "nt_bytes": 34692748,
+  "nt_sha256": "2d93ba94d1ef62963fb9316d6f146904dd19df2de651943cdf88c645dd4ac054",
+  "rebuilt_active": 3299950,
+  "rebuilt_stored": 3301720,
+  "result_sha256": "4c5ee8e06148a313af307845143bc84ae0aa697215129e8b83cac6cf890ac2e7",
+  "same_triples": true
+}

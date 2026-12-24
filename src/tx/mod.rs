@@ -4,7 +4,9 @@ pub use activity::{Activity, ActivityCache, WindowEnd};
 mod backend;
 mod batch;
 mod cache;
+mod filter;
 mod insert;
+pub use filter::InsertFilter;
 mod maintenance;
 mod packing;
 pub use packing::DEFAULT_OBJECT_BYTES;
@@ -562,3 +564,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../../benches/support/history.rs"]
 mod history_trials;
+
+#[cfg(test)]
+#[path = "../../benches/support/overlap.rs"]
+mod overlap_trials;

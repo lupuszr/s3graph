@@ -435,6 +435,27 @@ impl State {
         s.loaded = s.roots.version == 0;
         Ok((s, m))
     }
+    /// A blind append has no private edits yet. Narrow the membership read
+    /// to incoming graphs while keeping this transaction's original roots.
+    pub(super) fn insert_reader(
+        &mut self,
+        lease: Arc<Lease>,
+        work: &mut Manifest,
+        names: BTreeSet<String>,
+    ) -> Result<Reader> {
+        if self.loaded || !work.parts.is_empty() {
+            self.expand(&lease.backend, work)?;
+            return work.reader(lease);
+        }
+        let filter = super::selective::Selection::graphs(&names);
+        Parts::select(
+            &lease.backend,
+            &mut self.cache,
+            &self.roots,
+            filter.as_ref(),
+        )?
+        .reader(lease)
+    }
     pub(super) fn visit_existing(
         &mut self,
         db: &Backend,

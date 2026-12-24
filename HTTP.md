@@ -237,6 +237,7 @@ late error aborts the body. Discard incomplete responses even after HTTP 200.
 | `--query-timeout-ms` | 30000 | Query preparation and production, including waits for queue capacity. Zero disables |
 | `--upload-timeout-secs` | 90 | Receiving a request body before execution |
 | `--max-request-bytes` | 0 | POST body or decoded GET query. Zero disables the HTTP byte limit |
+| `--insert-filter-mib` | 0 | Approximate cache budget for [per-triple filtering](OVERLAP.md) of INSERT DATA and N-Quads. Enabling it serializes update application under one cache lock. Publication and reads remain independent |
 | `--max-update-retries` | 16 | Extra evaluations after confirmed publication conflicts. Zero disables full reevaluation |
 
 The [engine limits](README.md#limits) still apply. Malformed requests

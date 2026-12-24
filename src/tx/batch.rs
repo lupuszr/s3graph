@@ -31,6 +31,51 @@ impl<T: AsRef<str> + Hash + Ord> Batch<T> {
         Ok(bytes)
     }
 
+    /// Translate each distinct local ID once, then filter in that ID space.
+    /// Keep the translated rows to seed the next cache entry without a GET.
+    pub(super) fn filter(
+        &mut self,
+        mut intern: impl FnMut(&[u8]) -> Option<u32>,
+        visible: &std::collections::HashSet<Row>,
+    ) -> Option<Vec<Row>> {
+        let mut ids = vec![0; self.ids.len()];
+        for (word, &id) in &self.ids {
+            ids[id as usize] = intern(word.as_ref().as_bytes())?;
+        }
+        let len = self.len();
+        let mut staged = Vec::new();
+        self.rows.retain(|row| {
+            let key = row.map(|i| ids[i as usize]);
+            if visible.contains(&key) {
+                return false;
+            }
+            staged.push(key);
+            true
+        });
+        if self.len() != len && !self.rows.is_empty() {
+            self.prune(&mut ids);
+        }
+        Some(staged)
+    }
+
+    fn prune(&mut self, ids: &mut [u32]) {
+        // Drop terms used solely by removed rows and restore dense IDs.
+        ids.fill(u32::MAX);
+        let mut next = 0;
+        for id in self.rows.iter_mut().flatten() {
+            let slot = &mut ids[*id as usize];
+            if *slot == u32::MAX {
+                *slot = next;
+                next += 1;
+            }
+            *id = *slot;
+        }
+        self.ids.retain(|_, id| {
+            *id = ids[*id as usize];
+            *id != u32::MAX
+        });
+    }
+
     /// The reverse lookup index requires lexical dictionary order. Sort the
     /// handles once, then translate temporary IDs in place before sorting SPO.
     pub fn finish(self) -> (Vec<T>, Vec<Row>) {
@@ -52,5 +97,23 @@ impl<T: AsRef<str> + Hash + Ord> Batch<T> {
         rows.sort_unstable();
         rows.dedup();
         (words, rows)
+    }
+}
+
+impl Batch<String> {
+    pub(super) fn from_visible(
+        terms: HashMap<Box<[u8]>, u32>,
+        rows: std::collections::HashSet<Row>,
+    ) -> Result<Self> {
+        let mut remap = vec![0; terms.len()];
+        let mut batch = Self {
+            ids: terms
+                .into_iter()
+                .map(|(term, id)| Ok((String::from_utf8(term.into_vec())?, id)))
+                .collect::<Result<_>>()?,
+            rows: rows.into_iter().collect(),
+        };
+        batch.prune(&mut remap);
+        Ok(batch)
     }
 }

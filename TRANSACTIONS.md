@@ -7,6 +7,21 @@ New commits use persistent B+ trees. [History benchmark](HISTORY.md)
 compares them with the previous full-manifest writer. The existing standalone
 snapshot commands and binary segments still work.
 
+## Overlapping inserts and graph maintenance
+
+See [Overlap measurements and reproduction](OVERLAP.md) for real graph
+sizes, cold and warm insert costs, and retention effects.
+
+- `tx DATABASE compact --id REQUEST --graph IRI` rewrites the visible set
+  of a single graph. An empty IRI selects the default graph. Other graphs
+  retain their data and masks. Omitting `--graph` runs full compaction.
+- `tx DATABASE update --id REQUEST --insert-filter-mib 64 FILE` checks
+  individual triples on a standalone INSERT DATA. The default of zero
+  keeps the existing whole-segment check. The CLI starts with a cold cache.
+  In Rust, keep a `tx::InsertFilter` and call `update`, or use its `apply`
+  and `insert_nquads` methods on an open transaction. A stale read-dependent
+  insert returns a conflict. Retry the original input with the same ID.
+
 ## CLI
 
 Use a fresh directory, or start with the [import example](README.md#transactions).

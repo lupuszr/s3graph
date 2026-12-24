@@ -84,6 +84,9 @@ enum TransactionCommand {
         #[arg(long)]
         id: String,
         file: PathBuf,
+        /// Enable exact INSERT DATA filtering with this cache budget (MiB).
+        #[arg(long, default_value_t = 0)]
+        insert_filter_mib: u32,
     },
     /// Read a consistent snapshot. Omit --version for the current version.
     Query {
@@ -141,6 +144,9 @@ enum TransactionCommand {
     Compact {
         #[arg(long)]
         id: String,
+        /// Only rewrite this graph IRI. An empty argument selects the default graph.
+        #[arg(long)]
+        graph: Option<String>,
     },
     /// Retain the newest N versions and reclaim unreachable objects.
     Gc {
@@ -184,8 +190,14 @@ fn transact(database: String, bucket: Option<String>, op: TransactionCommand) ->
     let result = match op {
         TransactionCommand::Diff { from, to } => json!(db.diff(from, to)?),
         TransactionCommand::Restore { id, version } => json!(db.restore(&id, version)?),
-        TransactionCommand::Update { id, file } => {
-            json!(db.update(&id, &std::fs::read_to_string(file)?)?)
+        TransactionCommand::Update {
+            id,
+            file,
+            insert_filter_mib,
+        } => {
+            let budget = usize::try_from((insert_filter_mib as u64) << 20)?;
+            let mut filter = s3graph::tx::InsertFilter::new(budget);
+            json!(filter.update(&db, &id, &std::fs::read_to_string(file)?)?)
         }
         TransactionCommand::Query {
             file,
@@ -239,7 +251,10 @@ fn transact(database: String, bucket: Option<String>, op: TransactionCommand) ->
             }
         )?),
         TransactionCommand::Pack { id, object_bytes } => json!(db.pack(&id, object_bytes)?),
-        TransactionCommand::Compact { id } => json!(db.compact(&id)?),
+        TransactionCommand::Compact { id, graph } => json!(match graph {
+            Some(g) => db.compact_graph(&id, &g)?,
+            None => db.compact(&id)?,
+        }),
         TransactionCommand::Gc { keep } => json!(db.gc(keep)?),
         TransactionCommand::Pins => json!(db.pins()?),
         TransactionCommand::ReleaseAbandonedPin {
