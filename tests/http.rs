@@ -114,9 +114,15 @@ fn http_protocol_rdf_types_graphs_and_replays() -> Result<()> {
             .status(),
         409
     );
+    let fixed =
+        s.json("SELECT ?name ?n WHERE { GRAPH <urn:g> { ?s <urn:p> ?name ; <urn:n> ?n } }")?;
     let q = "SELECT ?g ?s ?name ?n ?missing WHERE {GRAPH ?g { ?s <urn:p> ?name ; <urn:n> ?n }}";
     let r = s.json(q)?;
     let row = &r["results"]["bindings"][0];
+    let fixed_rows = fixed["results"]["bindings"].as_array().unwrap();
+    assert_eq!(fixed_rows.len(), 1);
+    assert_eq!(fixed_rows[0]["name"], row["name"]);
+    assert_eq!(fixed_rows[0]["n"], row["n"]);
     assert_eq!(row["name"]["xml:lang"], "sr");
     assert_eq!(row["name"]["value"], "Ž+%");
     assert_eq!(

@@ -236,24 +236,22 @@ impl<'a> SectionRef<'a> {
         self.summary().unwrap().predicates.contains(key)
     }
     pub(crate) fn matches(self, pat: &[Option<String>; 3], full: bool) -> bool {
+        self.matches_ref(pat.each_ref().map(|v| v.as_deref()), full)
+    }
+    pub(crate) fn matches_ref(self, pat: [Option<&str>; 3], full: bool) -> bool {
         let s = self.summary().unwrap();
-        if pat[1]
-            .as_ref()
-            .is_some_and(|p| s.predicates.contains(p) == Some(false))
-        {
+        if pat[1].is_some_and(|p| s.predicates.contains(p) == Some(false)) {
             return false;
         }
         if full {
             return true;
         }
-        if let (Some(v), Some([a, b])) = (pat[0].as_deref(), s.subjects)
+        if let (Some(v), Some([a, b])) = (pat[0], s.subjects)
             && (v < a || v > b)
         {
             return false;
         }
-        pat[2]
-            .as_ref()
-            .is_none_or(|o| s.objects.contains(o) != Some(false))
+        pat[2].is_none_or(|o| s.objects.contains(o) != Some(false))
     }
     pub fn owned(self) -> Section {
         let summary = self.summary().unwrap();

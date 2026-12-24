@@ -1,11 +1,6 @@
-//! Direct spareval adapter. Only full RDF terms cross a dictionary boundary.
-use crate::{
-    format::TERMS,
-    pack,
-    predicates::Match,
-    reader::{Kind, Reader},
-    routing::Scope as GraphScope,
-};
+//! Direct spareval adapter. Eligible BGPs share exact query-local IDs across
+//! dictionaries. The general evaluator exchanges RDF terms.
+use crate::{format::TERMS, predicates::Match, reader::Reader, routing::Scope as GraphScope};
 use anyhow::{Context, Result, ensure};
 use genawaiter::rc::{Co, Gen};
 use oxrdf::{NamedNode, Term};
@@ -23,6 +18,9 @@ use std::{
 
 #[cfg(feature = "lateral")]
 mod graph_join;
+#[cfg(feature = "lateral")]
+mod ids;
+mod index;
 mod stream;
 #[cfg(feature = "lateral")]
 mod successor;
@@ -270,77 +268,19 @@ impl Reader {
                 if miss {
                     continue;
                 }
-                let count = ids.iter().flatten().count();
-                let order = (0..3)
-                    .find(|j| (0..count).all(|k| ids[(j + k) % 3].is_some()))
-                    .unwrap();
-                ids.rotate_left(order);
-                let lo = ids.map(|x| x.unwrap_or(0));
-                let hi = ids.map(|x| x.unwrap_or(u32::MAX));
-                let leaves = if cached.is_none() {
-                    view.leaves(order, lo, hi)?
-                } else {
-                    vec![]
-                };
-                let pages = (0..leaves.len()).map(|i| -> Result<_> {
-                    if i % 32 == 0 {
-                        let window = &leaves[i..(i + 32).min(leaves.len())];
-                        view.gather(
-                            &window.iter().map(|e| &e.pin).collect::<Vec<_>>(),
-                            Kind::Index,
-                        )?;
-                    }
-                    let leaf = &leaves[i];
-                    let b = view.page(&leaf.pin, Kind::Index)?;
-                    ensure!(pack::row(&b) == leaf.first, "incorrect lower bound");
-                    Ok((b, Some(&leaf.pin)))
-                });
-                for page in cached.map(|(_, b)| Ok((b, None))).into_iter().chain(pages) {
+                let range = index::IndexRange::new(ids);
+                for page in range.pages(&view, &d, cached.map(|(_, b)| b))? {
                     self.check_cancelled()?;
                     let (b, pin) = page?;
-                    let mut pages = BTreeSet::new();
-                    let mut prev = None;
-                    for raw in b.chunks_exact(12) {
-                        let row = pack::row(raw);
-                        if pin.is_some() {
-                            ensure!(
-                                prev.is_none_or(|p| p < row)
-                                    && row.iter().all(|&x| (x as usize) < d.n),
-                                "invalid leaf"
-                            );
-                            prev = Some(row);
-                        }
-                        if row >= lo && row <= hi {
-                            pages.extend(
-                                row.into_iter()
-                                    .filter(|&x| Some(x) != predicate_id)
-                                    .map(|x| x as usize / TERMS),
-                            )
-                        }
-                    }
-                    if let (Some(term), Some(id), Some(pin)) = (subject, ids[0], pin) {
-                        debug_assert_eq!(order, 0);
+                    if let (Some(term), Some(id), Some(pin)) = (subject, ids[0], pin.as_ref()) {
                         view.remember_subject(term, id, pin, &b);
                     }
-                    let kind = Kind::dictionary(&d);
-                    let needed: Vec<_> = pages.iter().map(|&j| &d.pages[j]).collect();
-                    view.gather(&needed, kind)?;
+                    range.gather_words(&view, &d, &b, predicate_id, None)?;
                     let share = reuse && window.next_leaf();
                     let mut mapped = HashMap::<u32, Term>::new();
                     let mut shared = HashMap::<u32, Rc<Term>>::new();
                     let mut owned = 0;
-                    for raw in b.chunks_exact(12) {
-                        let mut row = pack::row(raw);
-                        if row < lo
-                            || row > hi
-                            || ids
-                                .iter()
-                                .zip(row)
-                                .any(|(v, x)| v.is_some_and(|id| id != x))
-                        {
-                            continue;
-                        }
-                        row.rotate_right(order);
+                    for row in range.rows(&b) {
                         if deleted.is_some_and(|mask| mask.contains(&row)) {
                             continue;
                         }
@@ -432,24 +372,69 @@ impl Reader {
         } else {
             graph_selection(&q, self)
         };
+        #[cfg(feature = "lateral")]
+        use crate::planner::Planner;
+        use crate::planner::Planning;
+        let requested = self.planner;
+        self.stats.borrow_mut().planning = Planning {
+            planner_requested: requested.name(),
+            ..Default::default()
+        };
+        #[cfg(feature = "lateral")]
+        let custom = if matches!(
+            requested,
+            Planner::Legacy | Planner::Adaptive | Planner::Stock
+        ) {
+            None
+        } else {
+            crate::planner::prepare(self, &q, false)?
+        };
+        // Decide eligibility on the original algebra, before an absent OPTIONAL
+        // can be removed and leave behind a different, simpler query.
         if !explicit && self.policy.prune_optional {
             crate::prune::prune(self, &mut q, selected.as_deref())?;
         }
         #[cfg(feature = "lateral")]
-        if !explicit && self.policy.adaptive_joins {
-            if let Some(answer) = crate::adaptive::execute(self, &q, project) {
-                return Ok(answer);
+        let adaptive = match requested {
+            Planner::Stock => false,
+            Planner::Adaptive | Planner::AdaptiveReordered => true,
+            _ => self.policy.adaptive_joins,
+        };
+        #[cfg(feature = "lateral")]
+        if !explicit && adaptive {
+            let reorder = requested == Planner::AdaptiveReordered && custom.is_some();
+            if custom.is_none() || reorder {
+                let start = std::time::Instant::now();
+                if let Some(answer) = crate::adaptive::execute(self, &q, custom.as_ref(), project) {
+                    let m = &mut self.stats.borrow_mut().planning;
+                    m.planner_used = if reorder {
+                        requested.name()
+                    } else {
+                        "adaptive"
+                    };
+                    m.executor_used = "adaptive";
+                    m.plan_ns += start.elapsed().as_nanos() as u64;
+                    return Ok(answer);
+                }
+            }
+            if reorder {
+                self.stats.borrow_mut().planning.fallback_reason = Some("adaptive-shape");
             }
             if self.routes.is_some() && self.catalog.graph_count() > 1 {
                 self.stats.borrow_mut().graph_lateral_joins += graph_join::plan(&mut q);
             }
+        }
+        {
+            let m = &mut self.stats.borrow_mut().planning;
+            m.planner_used = "stock";
+            m.executor_used = "spareval";
         }
         let mut eval = QueryEvaluator::new();
         if let Some(token) = &self.cancellation {
             eval = eval.with_cancellation_token(token.clone());
         }
         #[cfg(feature = "lateral")]
-        if !explicit && self.policy.adaptive_joins {
+        if !explicit && adaptive {
             successor::plan(self, &eval, &mut q)?;
         }
         let mut prepared = eval.prepare(&q);
@@ -483,6 +468,25 @@ impl Reader {
                 from: Rc::new(ids(&dataset.default)),
             })?
         } else {
+            #[cfg(feature = "lateral")]
+            if let Some(plan) = custom.filter(|_| requested != Planner::AdaptiveReordered) {
+                let dataset = ids::Bindings::for_bgp(self, &q)?;
+                let start = std::time::Instant::now();
+                let choose = |_: &sparopt::algebra::GraphPattern| {
+                    let m = &mut self.stats.borrow_mut().planning;
+                    m.plan_ns += start.elapsed().as_nanos() as u64;
+                    m.planner_used = requested.name();
+                    Some(plan)
+                };
+                if let Some(dataset) = dataset {
+                    prepared.execute_with_planner(dataset, choose)?
+                } else {
+                    prepared.execute_with_planner(self, choose)?
+                }
+            } else {
+                prepared.execute(self)?
+            }
+            #[cfg(not(feature = "lateral"))]
             prepared.execute(self)?
         };
         Ok(match results {

@@ -127,8 +127,8 @@ def rotate(items, n):
 if __name__ == "__main__":
     if sys.argv[1:] == ["--plans"]:
         ENGINES = ["s3graph", "lateral", "hash", "oxigraph", "blazegraph"]
-        COMMANDS.update(s3graph=["./default-lubm"], lateral=["./default-lubm", "--static"],
-                        hash=["./hash-lubm"])
+        COMMANDS.update(s3graph=["./default-lubm", "--planner", "legacy"], lateral=["./default-lubm", "--static"],
+                        hash=["./hash-lubm", "--planner", "legacy"])
     elif sys.argv[1:]:
         raise SystemExit("usage: run.py [--plans]")
     check_input()

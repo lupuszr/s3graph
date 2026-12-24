@@ -220,6 +220,7 @@ impl BinaryVersion {
                         entries: vec![],
                         rare: None,
                         frequencies: BTreeMap::new(),
+                        values: vec![],
                     }),
                     deleted: mask(record).iter().map(|r| pack::row(r)).collect(),
                 }
@@ -237,6 +238,17 @@ impl BinaryVersion {
                     let index = parts[pair[0] as usize].index.as_mut().unwrap();
                     index.entries.push((term.clone(), vec![0, pair[1]]));
                 }
+            }
+            for (i, k, n) in idx.values {
+                budget = budget
+                    .checked_sub(16)
+                    .context("statistics expansion budget")?;
+                parts[i as usize]
+                    .index
+                    .as_mut()
+                    .unwrap()
+                    .values
+                    .push((0, k, n));
             }
             for (term, records) in idx.frequencies {
                 for mut f in records {

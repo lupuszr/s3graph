@@ -1,0 +1,69 @@
+{
+  "platform": "macOS-15.5-arm64-arm-64bit",
+  "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+  "inputs": {
+    "departments": 15,
+    "raw": 100545,
+    "with_ontology": 100838,
+    "closure": 194777,
+    "triples": 173606,
+    "bytes": 29016648,
+    "sha256": "74d9db57a49d530c57bd5b16a776d8bc6841558896fa10f8849ef7790f29b7bd",
+    "queries": {
+      "q01": "9aa864f34dc637298b58884d8a970014ecb50a34733ffad09fbca038fb636329",
+      "q02": "08fd4f1b829ab7132943ab2ff196adf16a5bad5f630c804b5dc84ad2e9b392e4",
+      "q03": "add395f15a36308d5849339ac47e1ac8f10e9f919a64ec367a465bfe389cc9e5",
+      "q04": "7dba9709ad1d5e59fccd02fd2d0cd3c7091e1c53f094a7e93dcbe04784663685",
+      "q05": "3a45b4ee10143a5b4f521ec701b8dcb2f8544af8cc6aabe58b71edb1d9bd7f67",
+      "q06": "bb87e2e268bd87f09cda3e196f05e48293b4eec2e897175211bbcb9af28c928e",
+      "q07": "c406ec2b047ec23117738645fc2dbdb3af7a05f5f3590d351fb533f1042cddbd",
+      "q08": "456c1c742a100bb938496b6774e1c5d9d50618b9798ea8163650cbdff1a479df",
+      "q09": "446ef0c183be839973885bdbfa6c7ba4c5d7937f557a5588120ecd6785b61fa7",
+      "q10": "70e8516426c9cf572e3104c622d6a78965fb86fda6b9a868365369ac20254559",
+      "q11": "88d5038f6d997478354ce1073f921725089d8138294b91e0aba37338cba4410c",
+      "q12": "95067006f699a6ebdb474382771b841f3e59b45ddcec0a3188bda53db80d6349",
+      "q13": "3d22e4923ca02382166261ff86817940fba30b7b4c7612c2e3018d77dc9a0aca",
+      "q14": "6ba34a24fa139fd2bf3fc83a04e6cf3a6d317980f03a13a944276f142f19dd22"
+    }
+  },
+  "pin": {
+    "bytes": 4421,
+    "sha256": "2d0dbbe3f1590e65c5c6ca6b842e58a8b97472105f1edb7e2063451773b8cf78"
+  },
+  "objects": {
+    "00005.bin": "e5e220820661b9e503454af371f28af62df1e1b1a5dde9681930ce0c59a160f3",
+    "00004.bin": "d8639c72b5a9fb446b6cf11bdffbd7340df666f649352f518faa5b300042e242",
+    "00006.bin": "1cae2de1f8fefa2359706d27dd129afd9e8474231f6415c203b4995d16878468",
+    "00007.bin": "0e3d9111d315559cda5b080ad7a4f87dbda90647c416346c5371f248696aff75",
+    "00003.bin": "c9a57195d143ae7e0368cd4018b2b6c079f3eb74a0e1a7e069a9a53a73bae032",
+    "00002.bin": "73dd714daf9af63a6ef3f82014764c061161b3dfef04091e05ec24f121e2cca9",
+    "00000.bin": "6fbdf7fc61204307ac37bc3acb6b0dd8d14f77143b437521d074e051caeac19d",
+    "00001.bin": "925d1dbf67676a5a50abde4031844bde0db97818c99260f211683b930fb7167b"
+  },
+  "oracle": "8e2ff311e75d08a9e2a31eb239c8435191bf7e7d18fe3d08e8b24e18dadf6bf9",
+  "trials": 5,
+  "series": [
+    "stream"
+  ],
+  "queries": [
+    "q01",
+    "q02",
+    "q03",
+    "q04",
+    "q05",
+    "q06",
+    "q07",
+    "q08",
+    "q09",
+    "q10",
+    "q11",
+    "q12",
+    "q13",
+    "q14"
+  ],
+  "binary_sha256": {
+    "s3graph": "73f4634504eb3e602de372a393d75bb67e3dcd153280f008f88f0d094e298d85",
+    "hypergraph": "73f4634504eb3e602de372a393d75bb67e3dcd153280f008f88f0d094e298d85"
+  },
+  "remote": true
+}

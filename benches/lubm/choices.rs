@@ -72,6 +72,7 @@ fn compare_operators() -> Result<()> {
         let id = format!("q{i:02}");
         let query = fs::read_to_string(dir.join(format!("queries/{id}.rq")))?;
         let mut rd = Reader::open(Box::new(Local(snapshot.clone())), &pin, Default::default())?;
+        rd.set_planner(crate::planner::Planner::Adaptive)?;
         let answer = &reference[&id];
         let auto = run(&mut rd, &query, None, answer)?;
         let count = auto["plan"].as_str().unwrap().len();

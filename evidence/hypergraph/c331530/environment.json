@@ -1,0 +1,38 @@
+{
+  "base": "c331530081bf54353a15cda7bad5d69a7c726ec3",
+  "dirty": true,
+  "os": "macOS 15.5 arm64",
+  "cpu": "Apple M3",
+  "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+  "mode": "release",
+  "cache_mib": 64,
+  "threads_per_reader": 16,
+  "range_bytes": 1048576,
+  "gap_bytes": 4096,
+  "rss_mib": 256,
+  "timeout_s": 120,
+  "bootstrap_seed": 7301,
+  "bootstrap_samples": 10000,
+  "synthetic_seed": 7302,
+  "feature": "lateral (except hash)",
+  "calibration": "heuristic, see HYPERGRAPH.md",
+  "spareval_source_patch_sha256": "1bed911208f69962343ffe48c9f5a6288991c48c9770911d846f7a14beaf9f39",
+  "final_source_sha256": {
+    "Cargo.lock": "d3a62e6eb138a94d7c58337f4465c1e40d629e1607eed936b250c607f421685b",
+    "benches/lubm/Cargo.lock": "46d520526cec7d7f8374b18838ad53d7053a4ecc1850d694d7fa2e7b9e846b2e",
+    "src/planner/graph.rs": "898592dd341ae2faf86422ed33ec567423eb2ddaeb1efa8e4b4a8876b9b5f154",
+    "src/planner/lower.rs": "d92da281bc7b0c7c58d5e922971bc60527edc16592fb6a6ceeadff8ae201de1d",
+    "src/planner/mod.rs": "a7dc5a1db8024990adadff14cec3132664b8d140683c03af07db9f83579e6fea",
+    "src/planner/search.rs": "c07d315643ee4f089befaaa0c7f2d84ecaece842717a33c8fd22a621eeb065cd",
+    "src/query.rs": "0a6e3b2390864d4df626c330a91d58ac1f8ffee17935400af3a79866a8593d40",
+    "tests/planner_cost.rs": "fb30c2807749250f79ed11ca1bb5879b558ee54ec7d9d66ce9d610903c4a9825",
+    "vendor/spareval-planner/src/lib.rs": "825faa8968bc895598b169bc4b8b6a9b732e8d5a551e8b88cb47f03ec0136aa9"
+  },
+  "verified_executions": 9060,
+  "cleanup": {
+    "minio": 2,
+    "rustfs": 2,
+    "ranges-minio": 2,
+    "ranges-rustfs": 2
+  }
+}

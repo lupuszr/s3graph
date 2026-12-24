@@ -10,6 +10,7 @@ pub mod format;
 mod frames;
 pub mod inspect;
 pub mod pack;
+pub mod planner;
 pub mod predicates;
 pub mod prepare;
 mod prune;

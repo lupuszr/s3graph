@@ -1,0 +1,83 @@
+{
+  "control": {
+    "binary_sha256": "234f8779611427a55a4ad418bc3aaa9dbb0bdc44560b9ef8796475b6144e45e8",
+    "q02": {
+      "sha256": "ba5c0e2e9291173f54944fdf687772313e1efb144da5ef46d53225223106da9a",
+      "rows": 28,
+      "plan_id": "H(H(H(4,H(H(1,5)[2],3)[1])[6],0)[1],2)[4]",
+      "est_rows": 9,
+      "calls": 6,
+      "yielded": 168322,
+      "reads": 883,
+      "bytes": 8023465,
+      "decoded": 16621470,
+      "dictionary_decoded": 12367939
+    },
+    "q09": {
+      "sha256": "dff6cc6db73b0cc77096ddc3f0db552430fe679a5ee2316e63a59287e7ff947c",
+      "rows": 2540,
+      "plan_id": "H(H(H(H(H(1,4)[2],3)[2],5)[5],2)[4],0)[1]",
+      "est_rows": 1,
+      "calls": 6,
+      "yielded": 461307,
+      "reads": 475,
+      "bytes": 7814185,
+      "decoded": 21284953,
+      "dictionary_decoded": 14312342
+    }
+  },
+  "order_only": {
+    "binary_sha256": "14a898e84e74011a708c454cc897087c2ffb17e4e6028f1825745b1909aac23f",
+    "q02": {
+      "sha256": "ba5c0e2e9291173f54944fdf687772313e1efb144da5ef46d53225223106da9a",
+      "rows": 28,
+      "plan_id": "H(H(H(4,H(H(1,5)[2],3)[1])[6],0)[1],2)[4]",
+      "est_rows": 9,
+      "calls": 6,
+      "yielded": 168322,
+      "reads": 883,
+      "bytes": 8023465,
+      "decoded": 16621470,
+      "dictionary_decoded": 12367939
+    },
+    "q09": {
+      "sha256": "dff6cc6db73b0cc77096ddc3f0db552430fe679a5ee2316e63a59287e7ff947c",
+      "rows": 2540,
+      "plan_id": "H(H(H(H(4,H(3,5)[1])[6],1)[2],2)[4],0)[1]",
+      "est_rows": 1,
+      "calls": 6,
+      "yielded": 461307,
+      "reads": 125,
+      "bytes": 7220296,
+      "decoded": 21284953,
+      "dictionary_decoded": 14312342
+    }
+  },
+  "full": {
+    "binary_sha256": "1363a61707987c09afd6e772768a36df0d81ae583f57d040db95a47e136f7aee",
+    "q02": {
+      "sha256": "ba5c0e2e9291173f54944fdf687772313e1efb144da5ef46d53225223106da9a",
+      "rows": 28,
+      "plan_id": "H(H(H(4,H(H(1,5)[2],3)[1])[6],0)[1],2)[4]",
+      "est_rows": 52,
+      "calls": 6,
+      "yielded": 168322,
+      "reads": 80,
+      "bytes": 7302597,
+      "decoded": 16621470,
+      "dictionary_decoded": 12367939
+    },
+    "q09": {
+      "sha256": "dff6cc6db73b0cc77096ddc3f0db552430fe679a5ee2316e63a59287e7ff947c",
+      "rows": 2540,
+      "plan_id": "H(H(H(H(4,H(3,5)[1])[6],1)[2],2)[4],0)[1]",
+      "est_rows": 83,
+      "calls": 6,
+      "yielded": 461307,
+      "reads": 85,
+      "bytes": 7774732,
+      "decoded": 21284953,
+      "dictionary_decoded": 14312342
+    }
+  }
+}

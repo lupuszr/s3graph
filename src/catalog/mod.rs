@@ -104,14 +104,25 @@ pub(crate) fn write_body(out: &mut Vec<u8>, c: &Catalog) -> Result<()> {
         Codec::AdaptiveV1 => 2,
     });
     out.push(c.alignment);
-    out.push(match c.predicate_index.as_ref().map(|idx| idx.mode) {
-        None => 0,
-        Some(PredicateMode::Presence) => 1,
-        Some(PredicateMode::Local) => 2,
-        Some(PredicateMode::Frequent) => 3,
-        Some(PredicateMode::BloomV1) => 4,
-        Some(PredicateMode::Off) => bail!("invalid index mode"),
-    });
+    let flag = if c
+        .predicate_index
+        .as_ref()
+        .is_some_and(|v| !v.values.is_empty())
+    {
+        128
+    } else {
+        0
+    };
+    out.push(
+        flag | match c.predicate_index.as_ref().map(|idx| idx.mode) {
+            None => 0,
+            Some(PredicateMode::Presence) => 1,
+            Some(PredicateMode::Local) => 2,
+            Some(PredicateMode::Frequent) => 3,
+            Some(PredicateMode::BloomV1) => 4,
+            Some(PredicateMode::Off) => bail!("invalid index mode"),
+        },
+    );
     table::write(out, c.graphs.iter(), |out, g| {
         out.extend(g.as_bytes());
         Ok(())
@@ -206,14 +217,15 @@ impl Binary {
         }
         ensure!(offset == 0 && id == count, "incomplete object coverage");
         if mode != 0 {
-            let mode = match mode {
+            let values = mode & 128 != 0;
+            let mode = match mode & 127 {
                 1 => PredicateMode::Presence,
                 2 => PredicateMode::Local,
                 3 => PredicateMode::Frequent,
                 4 => PredicateMode::BloomV1,
                 _ => bail!("invalid predicate mode"),
             };
-            cat.index = Some(Index::read(&b, &mut src, mode, total)?);
+            cat.index = Some(Index::read(&b, &mut src, mode, total, values)?);
         }
         ensure!(src.is_empty(), "trailing catalog bytes");
         Ok(cat)
@@ -525,6 +537,20 @@ impl CatalogView {
             Some(b) => b.index.as_ref()?.lookup(term),
             None => self.predicate_index.as_ref()?.lookup(term),
         }
+    }
+    #[cfg(feature = "lateral")]
+    pub(crate) fn value_count(&self, i: usize, key: u64) -> Option<u64> {
+        if let Some(s) = &self.shards {
+            return s.parts[i].1.index.as_ref()?.value_count(0, key);
+        }
+        if let Some(b) = &self.binary {
+            return b.index.as_ref()?.value_count(i as u32, key);
+        }
+        let values = &self.predicate_index.as_ref()?.values;
+        let pos = values
+            .binary_search_by_key(&(i as u32, key), |r| (r.0, r.1))
+            .ok()?;
+        Some(u64::from(values[pos].2))
     }
     #[cfg(feature = "lateral")]
     pub(crate) fn stats<'a>(&'a self, term: &'a str) -> Option<Statistics<'a>> {

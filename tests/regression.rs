@@ -2,7 +2,9 @@ use anyhow::{Result, ensure};
 use s3graph::{
     dict,
     format::*,
-    pack, prepare,
+    pack,
+    planner::Planner,
+    prepare,
     query::Answer,
     reader::{Kind, Policy, Reader},
     store::{Local, validate},
@@ -1286,6 +1288,8 @@ fn adaptive_joins_keep_bags_keys_graphs_and_fallbacks() -> Result<()> {
             ..Default::default()
         },
     )?;
+    rd.set_planner(Planner::Adaptive)?;
+    reference.set_planner(Planner::Stock)?;
     let body = "?s <urn:class> <urn:t> . ?s <urn:p> ?v . ?v <urn:large> ?label";
     let mixed = format!("SELECT ?s ?missing WHERE {{ GRAPH <urn:g> {{ {body} }} }}");
     let got = rows(&rd, &mixed)?;
@@ -1332,11 +1336,16 @@ fn adaptive_joins_keep_bags_keys_graphs_and_fallbacks() -> Result<()> {
     }
     let union = format!("SELECT ?s ?v ?label WHERE {{ {body} }}");
     assert!(rows(&rd, &union)?.is_empty());
+    rd.set_planner(Planner::default())?;
     rd.policy.union = true;
     reference.policy.union = true;
     let expected = rows(&reference, &union)?;
     assert_eq!(expected.len(), 129);
     assert_eq!(rows(&rd, &union)?, expected);
+    let planning = rd.metrics().planning;
+    assert_eq!(planning.planner_requested, "hypergraph");
+    assert_eq!(planning.fallback_reason, Some("scope"));
+    assert_eq!(planning.planner_used, "adaptive");
     rd.catalog
         .predicate_index
         .as_mut()
@@ -1416,14 +1425,12 @@ fn streaming_select_crosses_both_former_limits_on_each_executor() -> Result<()> 
     }
     let tmp = dataset(&[("", &nt)], Options::default())?;
     let q = "SELECT ?l ?r ?unused WHERE { ?s <urn:left> ?l . ?s <urn:right> ?r }";
-    for adaptive in [false, true] {
-        let rd = open(
-            &tmp,
-            Policy {
-                adaptive_joins: adaptive,
-                ..Policy::default()
-            },
-        )?;
+    for planner in [Planner::Stock, Planner::Adaptive, Planner::Hypergraph] {
+        if !cfg!(feature = "lateral") && planner != Planner::Stock {
+            continue;
+        }
+        let mut rd = open(&tmp, Policy::default())?;
+        rd.set_planner(planner)?;
         let QueryStream::Select { vars, rows } = rd.query_stream(q)? else {
             panic!()
         };
@@ -1442,10 +1449,8 @@ fn streaming_select_crosses_both_former_limits_on_each_executor() -> Result<()> 
             bytes += left.len() + right.len();
         }
         assert!(seen.iter().all(|x| *x) && bytes > 16 << 20);
-        assert_eq!(
-            !rd.metrics().joins.is_empty(),
-            adaptive && cfg!(feature = "lateral")
-        );
+        assert_eq!(rd.metrics().planning.planner_used, planner.name());
+        assert_eq!(!rd.metrics().joins.is_empty(), planner == Planner::Adaptive);
     }
     Ok(())
 }

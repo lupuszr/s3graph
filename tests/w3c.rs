@@ -2,6 +2,7 @@ use anyhow::{Result, ensure};
 use oxrdf::{Graph, Triple, graph::CanonicalizationAlgorithm};
 use oxrdfio::{RdfFormat, RdfParser};
 use s3graph::{
+    planner::Planner,
     predicates::PredicateMode,
     prepare,
     query::Answer,
@@ -26,7 +27,11 @@ fn graph(iter: impl IntoIterator<Item = Triple>) -> Graph {
 #[test]
 #[ignore = "set W3C_SUITE to the pinned rdf-tests checkout"]
 fn official() -> Result<()> {
-    run_suite(PredicateMode::default(), Policy::default())
+    run_suite(
+        PredicateMode::default(),
+        Policy::default(),
+        Planner::default(),
+    )
 }
 
 #[test]
@@ -43,16 +48,29 @@ fn official_without_optimizations() -> Result<()> {
             prune_optional: false,
             ..Policy::default()
         },
+        Planner::Legacy,
     )
 }
 
-fn run_suite(mode: PredicateMode, policy: Policy) -> Result<()> {
+#[cfg(feature = "lateral")]
+#[test]
+#[ignore = "set W3C_SUITE to the pinned rdf-tests checkout"]
+fn official_adaptive() -> Result<()> {
+    run_suite(
+        PredicateMode::default(),
+        Policy::default(),
+        Planner::Adaptive,
+    )
+}
+
+fn run_suite(mode: PredicateMode, policy: Policy, planner: Planner) -> Result<()> {
     let suite = PathBuf::from(std::env::var("W3C_SUITE")?);
     let pin = std::process::Command::new("git")
         .current_dir(&suite)
         .args(["rev-parse", "HEAD"])
         .output()?;
     ensure!(String::from_utf8(pin.stdout)?.trim() == "03a6561af4a7e4ef782b00a37716ec1f8d3b76b3");
+    let mut custom = 0;
     let mut count = 0;
     for name in [
         "pp01",
@@ -131,8 +149,10 @@ fn run_suite(mode: PredicateMode, policy: Policy) -> Result<()> {
             s3graph::compact::compact(&out, &packed, u64::MAX)?;
             for out in [out, packed] {
                 let anchor = serde_json::from_slice(&fs::read(out.join("pin.json"))?)?;
-                let rd = Reader::open(Box::new(Local(out)), &anchor, policy)?;
+                let mut rd = Reader::open(Box::new(Local(out)), &anchor, policy)?;
+                rd.set_planner(planner)?;
                 let result = rd.query(&q)?;
+                custom += usize::from(rd.metrics().planning.planner_used == "hypergraph");
                 if kind == "construct" {
                     let Answer::Graph(actual) = result else {
                         panic!()
@@ -193,6 +213,7 @@ fn run_suite(mode: PredicateMode, policy: Policy) -> Result<()> {
             }
         }
     }
+    println!("{planner:?} hypergraph coverage {custom}/{count}");
     assert_eq!(count, 68);
     Ok(())
 }

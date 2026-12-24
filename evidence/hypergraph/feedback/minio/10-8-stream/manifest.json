@@ -1,0 +1,73 @@
+{
+  "platform": "macOS-15.5-arm64-arm-64bit",
+  "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+  "inputs": {
+    "departments": 189,
+    "raw": 1272577,
+    "universities": 10,
+    "with_ontology": 1272870,
+    "closure": 2417972,
+    "triples": 2160529,
+    "bytes": 363539621,
+    "sha256": "3f0221e7a32c56cafb21da73177122f82e06542ec852742f63c46c52599d553f",
+    "queries": {
+      "q01": "9aa864f34dc637298b58884d8a970014ecb50a34733ffad09fbca038fb636329",
+      "q02": "08fd4f1b829ab7132943ab2ff196adf16a5bad5f630c804b5dc84ad2e9b392e4",
+      "q03": "add395f15a36308d5849339ac47e1ac8f10e9f919a64ec367a465bfe389cc9e5",
+      "q04": "7dba9709ad1d5e59fccd02fd2d0cd3c7091e1c53f094a7e93dcbe04784663685",
+      "q05": "3a45b4ee10143a5b4f521ec701b8dcb2f8544af8cc6aabe58b71edb1d9bd7f67",
+      "q06": "bb87e2e268bd87f09cda3e196f05e48293b4eec2e897175211bbcb9af28c928e",
+      "q07": "c406ec2b047ec23117738645fc2dbdb3af7a05f5f3590d351fb533f1042cddbd",
+      "q08": "456c1c742a100bb938496b6774e1c5d9d50618b9798ea8163650cbdff1a479df",
+      "q09": "446ef0c183be839973885bdbfa6c7ba4c5d7937f557a5588120ecd6785b61fa7",
+      "q10": "70e8516426c9cf572e3104c622d6a78965fb86fda6b9a868365369ac20254559",
+      "q11": "88d5038f6d997478354ce1073f921725089d8138294b91e0aba37338cba4410c",
+      "q12": "95067006f699a6ebdb474382771b841f3e59b45ddcec0a3188bda53db80d6349",
+      "q13": "3d22e4923ca02382166261ff86817940fba30b7b4c7612c2e3018d77dc9a0aca",
+      "q14": "6ba34a24fa139fd2bf3fc83a04e6cf3a6d317980f03a13a944276f142f19dd22"
+    }
+  },
+  "pin": {
+    "bytes": 12712,
+    "sha256": "96712918243d625ad96128ba91fa342719ce6d5604d552bd9db947124e4e95a8"
+  },
+  "objects": {
+    "00005.bin": "427f6e1a931e7defc2b7dcb2d5308dca547aa5f39a4bd99a9d77c4a70a8b299f",
+    "00004.bin": "0391708d3a06eb6d716f4d9fa6586fb39f1f119f2f18da29c2bac50d65e4b069",
+    "00006.bin": "9d1a1f5ce47d19417ca35bbf29dcc07275f051355fc5a4257019ff96027cac5e",
+    "00007.bin": "399f5d72b32cb6e0f1cfc8ca2b9706d3f6e3779c407eac1bfc2bf37bc8cf7bc7",
+    "00003.bin": "48e903547b73205f9ecff49f1ca88c999ab6a633c5b6beff89e68da0c642d16c",
+    "00002.bin": "4c31a89f5e40ac86a861754b6250fe258bbbe78410bbdffc7f08d9590d9b5e3c",
+    "00000.bin": "098a46c21ae0a2f111c8a98b665e9a16b87a8fdb1d3f53383cdd1c28a53ca4db",
+    "00001.bin": "de0914fc1b8a9192921ca58ab7258f9bb7fbf8eac4cbd171f9837f5b2fad81da"
+  },
+  "oracle": "970205d9acb00d67dffc3b47abab32582d96a12901158ee3d80b11a22784ea69",
+  "trials": 3,
+  "series": [
+    "stream"
+  ],
+  "queries": [
+    "q01",
+    "q02",
+    "q03",
+    "q04",
+    "q05",
+    "q06",
+    "q07",
+    "q08",
+    "q09",
+    "q10",
+    "q11",
+    "q12",
+    "q13",
+    "q14"
+  ],
+  "binary_sha256": {
+    "s3graph": "f85a2c26c4c0ab2997e52bb5d6d1c33e48d89bce8896b62c6607ed0484a26065",
+    "hg-base": "f85a2c26c4c0ab2997e52bb5d6d1c33e48d89bce8896b62c6607ed0484a26065",
+    "hg-stats": "f85a2c26c4c0ab2997e52bb5d6d1c33e48d89bce8896b62c6607ed0484a26065",
+    "hg-switch": "f85a2c26c4c0ab2997e52bb5d6d1c33e48d89bce8896b62c6607ed0484a26065",
+    "hypergraph": "f85a2c26c4c0ab2997e52bb5d6d1c33e48d89bce8896b62c6607ed0484a26065"
+  },
+  "remote": true
+}

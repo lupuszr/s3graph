@@ -5,6 +5,10 @@ database handle, immutable catalog page cache and S3 transport. Each query
 pins its own snapshot. The server refreshes HEAD for the next request.
 A slow reader can keep an old version alive while writers commit.
 
+The standard server uses [Hypergraph](HYPERGRAPH.md) for eligible SELECT
+joins. Queries outside its scope retain the Adaptive and general SPARQL
+fallbacks. This requires no change to SPARQL clients or stored data.
+
 ## Start
 
 ```sh

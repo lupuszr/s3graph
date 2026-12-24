@@ -1,6 +1,8 @@
 use anyhow::Result;
 use s3graph::{
-    compact, prepare,
+    compact,
+    planner::Planner,
+    prepare,
     query::Answer,
     reader::Reader,
     store::Local,
@@ -363,10 +365,19 @@ fn adaptive_and_general_joins_agree_after_delete_and_compaction() -> Result<()> 
     let q = "SELECT ?s ?v WHERE { ?s <urn:kind> <urn:T> . ?s <urn:p> ?v }";
     let snap = db.snapshot(None)?;
     let optimized = rows(snap.query(q)?);
+    assert_eq!(
+        snap.reader.metrics().planning.planner_used,
+        Planner::default().name()
+    );
     #[cfg(feature = "lateral")]
-    assert!(!snap.reader.metrics().joins.is_empty());
+    {
+        let mut adaptive = db.snapshot(None)?;
+        adaptive.reader.set_planner(Planner::Adaptive)?;
+        assert_eq!(optimized, rows(adaptive.query(q)?));
+        assert!(!adaptive.reader.metrics().joins.is_empty());
+    }
     let mut general = db.snapshot(None)?;
-    general.reader.policy.adaptive_joins = false;
+    general.reader.set_planner(Planner::Stock)?;
     general.reader.policy.subject_cache = false;
     assert_eq!(optimized.len(), 1500);
     assert_eq!(optimized, rows(general.query(q)?));

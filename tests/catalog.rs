@@ -137,6 +137,7 @@ fn packed_optional_summaries_frequencies_and_zstd_limits() -> Result<()> {
         mode: PredicateMode::Local,
         entries: vec![("<urn:p>".into(), vec![0, 2])],
         rare: None,
+        values: vec![(0, 0x123456789, 1)],
         frequencies: BTreeMap::from([("<urn:p>".to_owned(), vec![Frequency(0, 1, 1, 1, 23)])]),
     });
     for i in 1..40 {
@@ -157,6 +158,21 @@ fn packed_optional_summaries_frequencies_and_zstd_limits() -> Result<()> {
     assert!(parse(Bytes::copy_from_slice(&z[..z.len() - 1])).is_err());
     let raw = catalog::encode_raw(&c)?;
     let mut bad = raw.clone();
+    assert_eq!(raw[11], 0x80 | 2);
+    assert_eq!(&raw[raw.len() - 20..raw.len() - 16], &16u32.to_le_bytes());
+    for (offset, value) in [(20, 15), (16, 40), (4, 0)] {
+        let mut invalid = raw.clone();
+        let pos = raw.len() - offset;
+        invalid[pos..pos + 4].copy_from_slice(&u32::to_le_bytes(value));
+        assert!(parse(invalid.into()).is_err());
+    }
+    let mut invalid = raw.clone();
+    invalid[11] &= 127;
+    assert!(parse(invalid.into()).is_err());
+    let mut invalid = raw.clone();
+    invalid.extend_from_slice(&raw[raw.len() - 16..]);
+    invalid[raw.len() - 20..raw.len() - 16].copy_from_slice(&32u32.to_le_bytes());
+    assert!(parse(invalid.into()).is_err());
     // Header, graph table, object sizes, segment directory, graph, length and object ID.
     let first_offset = 12 + 13 + 12 + (4 + 4 * c.segments.len()) + 16;
     assert_eq!(&bad[first_offset..first_offset + 8], &[0; 8]);

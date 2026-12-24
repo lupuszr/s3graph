@@ -1,0 +1,5 @@
+Adaptive stream worker on Q02 exited 101. The harness polled an empty generator twice.
+
+thread 'main' (28227836) panicked at src/adaptive.rs:365:33:
+`async fn` resumed after completion
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

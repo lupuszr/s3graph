@@ -51,6 +51,9 @@ enum Command {
         query: PathBuf,
         #[arg(long)]
         union: bool,
+        /// Choose a planner for basic SELECT graph patterns.
+        #[arg(long, value_enum, default_value_t)]
+        planner: s3graph::planner::Planner,
         /// Limit retained page buffers in MiB. Memory is allocated on demand.
         #[arg(long, default_value_t = s3graph::reader::DEFAULT_CACHE_MIB)]
         cache_mib: usize,
@@ -92,6 +95,9 @@ enum TransactionCommand {
         at: Option<String>,
         #[arg(long)]
         union: bool,
+        /// Choose a planner for basic SELECT graph patterns.
+        #[arg(long, value_enum, default_value_t)]
+        planner: s3graph::planner::Planner,
     },
     /// Show the version, graph names and number of immutable segments.
     Status {
@@ -186,9 +192,10 @@ fn transact(database: String, bucket: Option<String>, op: TransactionCommand) ->
             version,
             at,
             union,
+            planner,
         } => {
             let text = std::fs::read_to_string(file)?;
-            let prepared = if let Some(t) = at {
+            let mut prepared = if let Some(t) = at {
                 db.prepare_query_at(
                     chrono::DateTime::parse_from_rfc3339(&t)?
                         .timestamp_micros()
@@ -199,6 +206,7 @@ fn transact(database: String, bucket: Option<String>, op: TransactionCommand) ->
             } else {
                 db.prepare_query(version, &text, union)?
             };
+            prepared.set_planner(planner)?;
             let stream = prepared.execute_stream()?;
             let mut out = BufWriter::new(io::stdout().lock());
             write!(out, "{{\"version\":{},\"timestamp\":", prepared.version)?;
@@ -310,11 +318,13 @@ fn main() -> Result<()> {
             source,
             query,
             union,
+            planner,
             cache_mib,
             max_gap_bytes,
             max_range_bytes,
         } => {
             let mut rd = source.open()?;
+            rd.set_planner(planner)?;
             rd.set_cache_mib(cache_mib)?;
             rd.policy.union = union;
             rd.policy.max_gap_bytes = max_gap_bytes;

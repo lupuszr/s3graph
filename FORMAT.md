@@ -69,11 +69,12 @@ The reader checks order, bounds and exact consumption of records.
 | 8 | 1 | Placement 0 for `rfc226-graphs-1`, 1 for `rfc226-graphs-2` |
 | 9 | 1 | Triple codec 0 raw, 1 packed-v1, 2 adaptive-v1 |
 | 10 | 1 | Segment page alignment 1 or 8. Catalog fields always use alignment 1 |
-| 11 | 1 | Predicate mode 0 off, 1 presence, 2 local, 3 frequent, 4 bloom-v1 |
+| 11 | 1 | Low 7 bits select predicate mode (0 off, 1 presence, 2 local, 3 frequent, 4 bloom-v1). Bit 7 signals a value statistics block |
 | 12 | variable | `T(graph)` of distinct UTF-8 IRIs without angle brackets, in graph ID order |
 | next | 4 + 8 × M | u32 physical object count M, then M u64 lengths in object ID order. M is zero in v1 |
 | next | variable | `T(segment)` in logical order |
 | next | variable | Only for nonzero mode, `T(posting)`, a Bloom block for mode 4 only, then `T(frequency)` |
+| next | variable | Only when bit 7 is set, one `block` of 16-byte value hints |
 
 A segment starts with a u32 graph ID (0 for the first named graph,
 `0xffffffff` for default) and a u64 segment length. In v2 only, the next
@@ -172,6 +173,39 @@ section. The planner uses the section's total triple count as a conservative
 scan estimate for missing keys. If the entire table is missing or empty,
 the reader uses the general evaluator. Only the predicate postings and
 the Bloom test described here can prove predicate absence in the index.
+
+### Bound value statistics
+
+Bit 7 of byte 11 requires a nonzero predicate mode. If clear, the
+frequency table ends the index as before. If set, the following u32 byte
+length must be positive and divisible by 16. Records are packed in strictly
+increasing order by (section ordinal, fingerprint). All integers are little
+endian. There is no padding, including before the u64.
+
+| Record offset | Bytes | Meaning |
+| ---: | ---: | --- |
+| 0 | 4 | Dense section ordinal, u32 |
+| 4 | 8 | Predicate, position and constant fingerprint, u64 |
+| 12 | 4 | Positive local run length, saturating u32 |
+
+Let H(x) be the first eight bytes of SHA-256 over x in digest byte order.
+The middle eight bytes are H(H(predicate) || position || H(value)). The
+inputs are the exact UTF-8 dictionary spellings including RDF delimiters.
+Position is one byte, 1 for a subject and 0 for an object. The stored
+fingerprint is interpreted as a little-endian u64 for sorting and lookup.
+The reader validates lengths, section bounds, strict order and positive
+counts before binary search directly on the shared buffer. The underlying
+page and catalog digests still cover all bytes.
+
+The writer keeps the 256 largest complete (subject, predicate) and
+(predicate, object) runs together per multi-page section, with a minimum
+length of eight. It fingerprints selected terms in the existing dictionary
+pass. Each collector emits at most 8,192 hints across its sections. A
+transaction snapshot can combine multiple collectors. Short runs, ties at
+the cutoff, masks and overlapping segments can make estimates incomplete.
+A miss uses the predicate average. A match is capped at the section's
+predicate count. A collision can change only the cost estimate. No value
+hint controls RDF equality, filtering or deduplication.
 
 ### Rare predicate Bloom filter
 

@@ -1,5 +1,9 @@
 # Choosing a join at execution time
 
+This study used Adaptive as its default. Current standard builds try
+[Hypergraph](HYPERGRAPH.md) first. Use `--planner adaptive` to select
+the batch planner described here.
+
 On one LUBM university the default reader took **95.47 ms** for the
 second pass through all 14 queries. That is 7.34 times as fast as the
 lateral control and 1.85 times as fast as the static hash control.
@@ -217,7 +221,7 @@ CONSTRUCT. Sorted values determine adjacency. Output terms retain their
 original lexical forms. The sort takes O(n log n) work and the tables
 take O(n) space for a fixed pattern. Output can still be quadratic.
 
-The default adaptive planner enables this rule for top-level SELECT and
+The adaptive fallback enables this rule for top-level SELECT and
 CONSTRUCT under projection, ordering, grouping or distinctness operators.
 It leaves explicit datasets, slices, other scopes and unrecognized filters
 to the normal evaluator. Each partition must contain only integers,

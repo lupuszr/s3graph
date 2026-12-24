@@ -36,6 +36,9 @@ pub struct PredicateIndex {
     /// Cost hints only. Never used to rule out a candidate.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub frequencies: BTreeMap<String, Vec<Frequency>>,
+    /// Section ordinal, predicate/position/value fingerprint, run length.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub values: Vec<(u32, u64, u32)>,
 }
 
 /// A versioned, byte-packed filter. The catalog pin covers the entire filter.
@@ -177,6 +180,16 @@ impl PredicateIndex {
                 "invalid Bloom length"
             );
         }
+        ensure!(
+            self.values
+                .iter()
+                .all(|&(i, _, n)| (i as usize) < sections && n > 0)
+                && self
+                    .values
+                    .windows(2)
+                    .all(|w| (w[0].0, w[0].1) < (w[1].0, w[1].1)),
+            "invalid value statistics"
+        );
         for (key, records) in &self.frequencies {
             ensure!(key.starts_with('<') && key.ends_with('>') && !records.is_empty());
             ensure!(records.windows(2).all(|r| r[0].0 < r[1].0));
@@ -285,6 +298,7 @@ impl PredicateBuilder {
         if self.mode == PredicateMode::Off {
             return;
         }
+        self.collector.words(first, words);
         let start = self.ids.partition_point(|&id| (id as usize) < first);
         for j in start..self.ids.len() {
             let id = self.ids[j];
@@ -313,7 +327,7 @@ impl PredicateBuilder {
             "predicate ID out of bounds"
         );
         self.ids.clear();
-        self.collector.next_section();
+        self.collector.next_section(self.section);
         self.section = self
             .section
             .checked_add(1)
@@ -354,6 +368,7 @@ impl PredicateBuilder {
                 entries,
                 rare,
                 frequencies: self.collector.done,
+                values: self.collector.values,
             });
         Ok(())
     }
@@ -365,8 +380,10 @@ pub(crate) fn merge<'a>(
 ) -> Option<PredicateIndex> {
     let mut entries: BTreeMap<String, Vec<u32>> = BTreeMap::new();
     let mut frequencies: BTreeMap<String, Vec<_>> = BTreeMap::new();
+    let mut values = vec![];
     for (i, p) in parts.enumerate() {
         let index = p?;
+        values.extend(index.values.iter().map(|&(_, k, n)| (i as u32, k, n)));
         for (key, local) in &index.entries {
             entries
                 .entry(key.clone())
@@ -384,6 +401,7 @@ pub(crate) fn merge<'a>(
             mode: PredicateMode::Local,
             entries: entries.into_iter().collect(),
             rare: None,
+            values,
             frequencies,
         });
     }

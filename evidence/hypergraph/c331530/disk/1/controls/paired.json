@@ -1,0 +1,98 @@
+{
+  "stock": {
+    "first": {
+      "baseline_ms": 101.13958400000001,
+      "candidate_ms": 482.5774179999999,
+      "delta_ms": 380.56112700000006,
+      "speedup": 0.20922070986810212,
+      "wins": 0
+    },
+    "repeat": {
+      "baseline_ms": 96.82937700000001,
+      "candidate_ms": 479.82179299999996,
+      "delta_ms": 383.64104299999997,
+      "speedup": 0.2004509828506268,
+      "wins": 0
+    }
+  },
+  "fixed": {
+    "first": {
+      "baseline_ms": 101.13958400000001,
+      "candidate_ms": 129.072207,
+      "delta_ms": 28.86874999999999,
+      "speedup": 0.7777116490326836,
+      "wins": 0
+    },
+    "repeat": {
+      "baseline_ms": 96.82937700000001,
+      "candidate_ms": 125.165415,
+      "delta_ms": 27.625997999999996,
+      "speedup": 0.7792840937730283,
+      "wins": 0
+    }
+  },
+  "greedy": {
+    "first": {
+      "baseline_ms": 101.13958400000001,
+      "candidate_ms": 124.08863,
+      "delta_ms": 21.655083000000005,
+      "speedup": 0.8218763717029652,
+      "wins": 0
+    },
+    "repeat": {
+      "baseline_ms": 96.82937700000001,
+      "candidate_ms": 115.08979300000001,
+      "delta_ms": 18.498419999999996,
+      "speedup": 0.8381425960751897,
+      "wins": 0
+    }
+  },
+  "left-dp": {
+    "first": {
+      "baseline_ms": 101.13958400000001,
+      "candidate_ms": 114.783251,
+      "delta_ms": 14.865002000000018,
+      "speedup": 0.870495025445829,
+      "wins": 0
+    },
+    "repeat": {
+      "baseline_ms": 96.82937700000001,
+      "candidate_ms": 108.04908499999999,
+      "delta_ms": 11.561791000000014,
+      "speedup": 0.8922999278968423,
+      "wins": 1
+    }
+  },
+  "hypergraph": {
+    "first": {
+      "baseline_ms": 101.13958400000001,
+      "candidate_ms": 114.946749,
+      "delta_ms": 14.263749000000004,
+      "speedup": 0.8753900833396772,
+      "wins": 0
+    },
+    "repeat": {
+      "baseline_ms": 96.82937700000001,
+      "candidate_ms": 108.48399999999998,
+      "delta_ms": 12.574416000000014,
+      "speedup": 0.883961714981731,
+      "wins": 1
+    }
+  },
+  "adaptive-reordered": {
+    "first": {
+      "baseline_ms": 101.13958400000001,
+      "candidate_ms": 91.635333,
+      "delta_ms": -8.673626000000027,
+      "speedup": 1.0903899809039814,
+      "wins": 5
+    },
+    "repeat": {
+      "baseline_ms": 96.82937700000001,
+      "candidate_ms": 85.60900000000001,
+      "delta_ms": -10.94187599999998,
+      "speedup": 1.1283672048506879,
+      "wins": 5
+    }
+  }
+}

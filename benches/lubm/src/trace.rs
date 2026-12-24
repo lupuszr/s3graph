@@ -1,7 +1,10 @@
 //! Observe the actual default-graph dataset calls separately from all timings.
 use anyhow::{Result, bail, ensure};
 use oxrdf::Term;
-use s3graph::{reader::Reader, store::Local};
+use s3graph::{
+    reader::Reader,
+    store::{Local, Store},
+};
 use serde_json::json;
 use spareval::{InternalQuad, QueryEvaluator, QueryResults, QueryableDataset};
 use spargebra::SparqlParser;
@@ -9,9 +12,26 @@ use std::{
     cell::RefCell,
     collections::{HashMap, HashSet},
     env, fs, io,
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
     time::Instant,
 };
 
+// Count every local range while using either local or S3 planner costs.
+// No network. A fresh reader per query avoids priming pages during validation.
+struct Counted(Local, Arc<AtomicU64>, bool);
+impl Store for Counted {
+    fn remote(&self) -> bool {
+        self.2
+    }
+    fn get(&self, name: &str, offset: u64, len: usize, total: u64) -> Result<bytes::Bytes> {
+        let data = self.0.get(name, offset, len, total)?;
+        self.1.fetch_add(1, Ordering::Relaxed);
+        Ok(data)
+    }
+}
 #[derive(Default)]
 struct Group {
     pattern: String,
@@ -20,9 +40,11 @@ struct Group {
     hits: usize,
     outputs: usize,
     ns: u128,
+    ranges: u64,
 }
 struct Trace {
     reader: Reader,
+    ranges: Arc<AtomicU64>,
     groups: RefCell<Vec<Group>>,
 }
 fn short(term: Option<&Term>) -> &str {
@@ -79,14 +101,19 @@ impl<'a> QueryableDataset<'a> for &'a Trace {
             .insert([s.cloned(), p.cloned(), o.cloned()]);
         drop(groups);
         let start = Instant::now();
+        let initial = trace.ranges.load(Ordering::Relaxed);
         let mut it = (&trace.reader).internal_quads_for_pattern(s, p, o, g);
+        let mut opening = trace.ranges.load(Ordering::Relaxed) - initial;
         let mut ns = start.elapsed().as_nanos();
         let mut first = true;
         std::iter::from_fn(move || {
             let start = Instant::now();
+            let before = trace.ranges.load(Ordering::Relaxed);
             let next = it.next();
             ns += start.elapsed().as_nanos();
             let group = &mut trace.groups.borrow_mut()[index];
+            group.ranges += opening + trace.ranges.load(Ordering::Relaxed) - before;
+            opening = 0;
             group.ns += ns;
             ns = 0;
             if matches!(next, Some(Ok(_))) {
@@ -102,18 +129,57 @@ impl<'a> QueryableDataset<'a> for &'a Trace {
 }
 fn main() -> Result<()> {
     let pin = serde_json::from_slice(&fs::read("snapshot/pin.json")?)?;
-    let mut trace = Trace {
-        reader: Reader::open(Box::new(Local("snapshot".into())), &pin, Default::default())?,
-        groups: RefCell::default(),
-    };
-    trace.reader.policy.adaptive_joins = false;
-    for path in env::args().skip(1) {
+    let mut args = env::args().skip(1).peekable();
+    let hypergraph = args.next_if(|x| x == "--hypergraph").is_some();
+    let remote = args.next_if(|x| x == "--s3-cost").is_some();
+    for path in args {
+        let make_reader = |counter| -> Result<Reader> {
+            let mut reader = Reader::open(
+                Box::new(Counted(Local("snapshot".into()), counter, remote)),
+                &pin,
+                Default::default(),
+            )?;
+            reader.policy.adaptive_joins = false;
+            reader.set_planner(if hypergraph {
+                s3graph::planner::Planner::Hypergraph
+            } else {
+                s3graph::planner::Planner::Stock
+            })?;
+            reader.replay();
+            Ok(reader)
+        };
         let query = fs::read_to_string(&path)?;
-        let expected = trace.reader.query(&query)?;
-        trace.reader.replay();
-        trace.groups.get_mut().clear();
+        let (expected, executed) = {
+            let control = make_reader(Arc::default())?;
+            (control.query(&query)?, control.metrics().planning)
+        };
+        let ranges = Arc::default();
+        let trace = Trace {
+            reader: make_reader(Arc::clone(&ranges))?,
+            groups: RefCell::default(),
+            ranges,
+        };
         let parsed = SparqlParser::new().parse_query(&query)?;
-        let (result, explanation) = QueryEvaluator::new().prepare(&parsed).explain(&trace);
+        let eval = QueryEvaluator::new().compute_statistics();
+        #[cfg(feature = "default")]
+        let physical = if hypergraph {
+            let plan = trace.reader.explain_bgp(&parsed)?;
+            ensure!(trace.reader.metrics().calls == 0 && trace.reader.metrics().reads == 0);
+            ensure!(
+                plan.is_some()
+                    && executed.planner_used == "hypergraph"
+                    && executed.plan_id == trace.reader.metrics().planning.plan_id,
+                "not the same custom plan"
+            );
+            plan
+        } else {
+            None
+        };
+        #[cfg(not(feature = "default"))]
+        let physical = None;
+        let (result, explanation) = eval
+            .prepare(&parsed)
+            .explain_with_planner(&trace, |_| physical);
         let QueryResults::Solutions(rows) = result? else {
             bail!("SELECT required")
         };
@@ -139,13 +205,14 @@ fn main() -> Result<()> {
         let all = trace.groups.borrow();
         let metrics = trace.reader.metrics();
         ensure!(all.iter().map(|g| g.probes).sum::<usize>() == metrics.calls as usize);
+        ensure!(all.iter().map(|g| g.ranges).sum::<u64>() == metrics.reads);
         let groups = all
             .iter()
             .map(|g| {
                 json!({
                     "pattern": g.pattern, "calls": g.probes, "distinct": g.keys.len(),
                     "repeat": g.probes - g.keys.len(), "empty": g.probes - g.hits,
-                    "yielded": g.outputs, "iterator_ms": g.ns as f64 / 1e6
+                    "ranges":g.ranges,"yielded": g.outputs, "iterator_ms": g.ns as f64 / 1e6
                 })
             })
             .collect::<Vec<_>>();
@@ -154,7 +221,7 @@ fn main() -> Result<()> {
         let explain: serde_json::Value = serde_json::from_slice(&plan)?;
         println!(
             "{}",
-            json!({"query":path,"rows":count,"groups":groups,"io":metrics,"explain":explain})
+            json!({"query":path,"simulated_remote":remote,"rows":count,"groups":groups,"executed":executed,"io":metrics,"explain":explain})
         );
     }
     Ok(())

@@ -205,6 +205,9 @@ pub struct PreparedSnapshot {
     query: Query,
 }
 impl PreparedSnapshot {
+    pub fn set_planner(&mut self, planner: crate::planner::Planner) -> Result<()> {
+        self.reader.set_planner(planner)
+    }
     pub fn execute(&self) -> Result<Answer> {
         self.execute_stream()?.collect()
     }

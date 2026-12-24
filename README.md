@@ -5,6 +5,11 @@ library, CLI and HTTP server. It uses immutable indexed segments and reads verif
 ranges. A standalone snapshot has a local catalog pin. A transactional database
 publishes a versioned catalog and supports atomic changes across graphs.
 
+The standard build uses [Hypergraph](HYPERGRAPH.md) by default in the
+Rust API, CLI and HTTP server. It plans connected SELECT joins in one
+graph. Other queries use Adaptive when eligible, then the general SPARQL
+evaluator. No snapshot rebuild is required.
+
 [Quick start](#quick-start) · [Transactions](#transactions) · [HTTP server](#http-server) · [Benchmarks](#benchmarks) · [S3 reads](#s3-reads) · [Rust API](#rust-api) · [Binary format](FORMAT.md) · [Limits](#limits) · [Next tasks](#next-tasks)
 
 ## Quick start
@@ -211,6 +216,41 @@ the `frequent` catalog and the baseline reader. The
 query optimizations on the same input.
 
 ### LUBM joins
+
+The [Hypergraph planner](HYPERGRAPH.md) chooses a join tree, build
+sides and keys for connected SELECT patterns. A later
+[binding optimization](evidence/hypergraph/bindings/README.md) keeps local
+dictionary IDs through single-section joins. On MinIO the median peak
+client RSS for LUBM Q9 at ten universities fell from 108 to 40 MiB
+against the earlier hypergraph executor.
+
+[Multi-section joins](evidence/hypergraph/translation/README.md) now share
+four-byte bindings across dictionaries in one graph. On LUBM(10) with
+eight sections partitioned by predicate, Q9 dropped from 602 to 272 ms
+on loopback MinIO with the same plan and 99 query GETs. With 32 sections
+on LUBM(1) the first Q9 was slightly slower. The translation table lives
+for one query and requires no snapshot rewrite.
+
+The [planner comparison](evidence/hypergraph/feedback/README.md) measures
+14 LUBM queries with bound-value estimates and runtime join selection.
+On ten universities spread across eight objects the full first pass on
+loopback MinIO took 15.92 s with Adaptive, 4.39 s with the previous
+Hypergraph planner and 3.76 s with both changes. Runtime selection alone
+took 3.45 s. The combined mode reduced query transfer from 81.20 to
+51.32 MB versus previous Hypergraph.
+
+The [cycle study](evidence/hypergraph/cycles/README.md) repeats that
+workload with the previous and current Hypergraph binaries. Q2 and Q9
+together went from 1,358 to **165 query GETs**. The complete first
+pass fell from 3.52 to 2.87 s on local MinIO and from 2.56 to 2.30 s
+on local RustFS. Repeats already had zero GETs. Oxigraph completed the
+same isolated queries in 1.53 s and Blazegraph in 4.10 s on disk.
+The study also covers one-section graphs and persistent local sessions.
+Use `--planner adaptive` on `query` or `tx ... query` for the former
+default or `--planner stock` for the general evaluator. Builds without
+the `lateral` feature default to Stock.
+
+The following older comparisons used a different build and answer policy.
 
 With [ten universities](LUBM10.md) and 2,160,529 triples, the adaptive
 reader took **4.30 s** for the second pass, compared with 2.20 s for
@@ -462,13 +502,15 @@ still collect the entire answer, including sorting graph output.
    holds up to 512 terms. Independent Zstd frames let the reader decode
    as few as 64 terms from a full page. Decoding packed IDs, decompressing
    frames and reconstructing RDF terms can allocate memory.
-4. **Join.** The [SPARQL adapter](src/query.rs) resolves IDs to RDF terms
-   before comparing them across sections. The default [adaptive executor](src/adaptive.rs)
-   keeps the pattern order from `sparopt` and chooses a bound lookup or
-   hash join per batch for eligible SELECT queries. Both it and the
-   general `spareval` evaluator use the same verified quad iterator.
-   The `joins` metric shows the first 128 decisions, input sizes and
-   relative cost estimates. A separate [OPTIONAL rule](ADAPTIVE.md#optional-scans-of-bound-graphs)
+4. **Join.** [Hypergraph](src/planner/mod.rs) chooses a join tree and
+   hash or bound lookups. It keeps local IDs within one dictionary and
+   translates IDs across dictionaries using exact RDF term identity.
+   The [adaptive fallback](src/adaptive.rs) keeps the pattern order from
+   `sparopt` and chooses a join per batch for eligible SELECT queries.
+   Remaining shapes use the general `spareval` evaluator. Check
+   `planner_used` and `fallback_reason` to see the actual path. The
+   `joins` metric records the first 128 adaptive decisions.
+   A separate [OPTIONAL rule](ADAPTIVE.md#optional-scans-of-bound-graphs)
    lets the general evaluator open a named graph directly when the left
    side already binds its name. `graph_lateral_joins` counts these rewrites.
 
@@ -553,7 +595,7 @@ Library callers must manage their own process limits. See the separate
 | Prefetch | Sections up to 64 KiB, at most 16 physical ranges and 16 MiB per batch. |
 | Query budget interval | 32,768 reads, 128 MiB transferred, 512 MiB of page materialization and a 180-second time check at reads. |
 | Results | No default row or answer-byte ceiling. A finite Rust `Policy::max_select_rows` reports an error on the first excess binding. Use SPARQL `LIMIT` for a successful restricted result. |
-| Cross-section deduplication | 250,000 unique matches per pattern across output graphs with multiple candidate sections. A default union merges all its candidate sections into one output graph. Graphs with a single candidate section need no duplicate set. |
+| Cross-section deduplication | The general reader allows 250,000 unique matches per pattern across output graphs with multiple candidate sections. A default union merges all its candidates into one output graph. Translated hypergraph scans use an exact pair set with an 8 MiB memory target per scan and temporary disk overflow. Single-candidate scans need no duplicate set. |
 
 ## Next tasks
 
@@ -568,7 +610,8 @@ and the latest snapshot. The following tasks are planned.
   partial or duplicate commits. Track latency, throughput, conflicts, RSS,
   physical footprint and S3 object growth. Include a short CI check and
   opt-in 10-minute, 2-hour and 24-hour runs with a 256 MiB client budget.
-- [ ] **Budget cross-section deduplication in bytes.** Replace the reader's
+- [ ] **Budget cross-section deduplication in bytes.** Extend the translated
+  scan's spill support to the general reader. Replace the reader's
   fixed `MAX_SEEN` threshold with a configurable memory budget and update
   the adaptive planner to use it. Spill to temporary disk or use another
   bounded-memory algorithm when the budget fills. Force that path with

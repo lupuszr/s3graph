@@ -220,6 +220,8 @@ impl Step {
                 lateral_cost: lateral,
                 hash_cost: hash,
             });
+        } else {
+            metrics.joins_truncated = true;
         }
         use_hash
     }
@@ -318,6 +320,7 @@ fn row_bytes(row: &Row) -> usize {
 pub(crate) fn execute<'a, T: 'a>(
     rd: &'a Reader,
     query: &Query,
+    reordered: Option<&Op>,
     project: fn(&Term) -> T,
 ) -> Option<QueryStream<'a, T>> {
     let Query::Select {
@@ -340,10 +343,16 @@ pub(crate) fn execute<'a, T: 'a>(
     if !(2..=32).contains(&patterns.len()) || !rd.catalog.has_stats() {
         return None;
     }
-    let plan = Optimizer::optimize_graph_pattern(Op::from(inner.as_ref()));
+    let stock;
+    let plan = if let Some(Op::Project { inner, .. }) = reordered {
+        inner.as_ref()
+    } else {
+        stock = Optimizer::optimize_graph_pattern(Op::from(inner.as_ref()));
+        &stock
+    };
     let mut slots = Vec::new();
     let mut steps = Vec::new();
-    if Step::compile(&plan, &mut slots, &mut steps).is_none() || steps.len() < 2 {
+    if Step::compile(plan, &mut slots, &mut steps).is_none() || steps.len() < 2 {
         return None;
     }
     let columns: Vec<_> = variables

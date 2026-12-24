@@ -1,6 +1,27 @@
 # Reproduce the local LUBM experiment
 
-This is a separate Cargo workspace. It uses the unmodified s3graph
+For the new paired planner controls see [HYPERGRAPH.md](../../HYPERGRAPH.md).
+An unqualified `sg-lubm` run now uses the same planner as the CLI.
+In `planner_matrix.py`, use `--engines default hypergraph` to compare
+that choice with explicit Hypergraph. The historical `s3graph` arm
+explicitly requests the legacy Adaptive policy to preserve the controls
+and open accounting of the earlier planner studies.
+The [cycle comparison](../../evidence/hypergraph/cycles/README.md) includes
+all 14 queries on two local S3 stores and disk. Its [audit](cycle_report.py)
+checks paired runs against the independent reference. Use `--oxigraph`
+and `--blazegraph` in `planner_matrix.py` for local embedded controls.
+The diagnostic `sg-lubm --planner hypergraph --s3-cost --stream` uses
+local files with the remote cost model. Only `--s3` uses a real server.
+The [five-arm study](../../evidence/hypergraph/feedback/README.md) includes
+the reproduction commands and [audit](feedback_report.py) for the base,
+value estimates, runtime switching, both and Adaptive. Rebuild snapshots
+to collect the optional bound-value hints.
+The [earlier default planner comparison](../../evidence/hypergraph/defaults/README.md)
+includes verification and replay commands for [default_report.py](default_report.py).
+Use [sections.py](sections.py) with a generated LUBM workspace to reproduce
+the [multi-dictionary study](../../evidence/hypergraph/translation/README.md).
+
+This is a separate Cargo workspace. It uses the s3graph
 library and the native Oxigraph API in separate release binaries.
 Building each binary separately prevents Cargo feature unification
 from enabling lateral joins in the hash control via Oxigraph.
@@ -87,7 +108,7 @@ independent SQLite check are outside these limits.
 ## Compare join plans
 
 `plans.sh --all` rotates five configurations across five trials. The
-s3graph default and the static lateral control use the same binary.
+s3graph Adaptive control and the static lateral control use the same binary.
 The benchmark-only `--static` argument sends eligible queries to spareval.
 A separate build without default features supplies the static hash control.
 All three share one snapshot. The other two configurations use Oxigraph

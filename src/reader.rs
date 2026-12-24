@@ -42,6 +42,8 @@ pub struct JoinDecision {
 
 #[derive(Default, Clone, Debug, Serialize)]
 pub struct Metrics {
+    #[serde(flatten)]
+    pub planning: crate::planner::Planning,
     pub reads: u64,
     pub gets: u64,
     pub bytes: u64,
@@ -59,6 +61,7 @@ pub struct Metrics {
     pub calls: u64,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub joins: Vec<JoinDecision>,
+    pub joins_truncated: bool,
     pub segment_checks: u64,
     pub subject_hits: u64,
     pub subject_misses: u64,
@@ -93,7 +96,8 @@ pub struct Policy {
     pub share_terms: bool,
     /// Build the graph-to-segment directory when the reader opens.
     pub graph_index: bool,
-    /// Enable adaptive BGP execution, bound-graph OPTIONAL and successor planning.
+    /// Enable adaptive fallback, bound-graph OPTIONAL and successor planning.
+    /// Select Planner::Stock to bypass both Hypergraph and Adaptive.
     pub adaptive_joins: bool,
     /// Optional caller ceiling. The default (usize::MAX) leaves SELECT unbounded.
     /// Exceeding a finite ceiling is an error, unlike a SPARQL LIMIT.
@@ -213,6 +217,7 @@ struct SubjectRange {
     bytes: std::ops::Range<usize>,
 }
 pub struct Reader {
+    pub(crate) planner: crate::planner::Planner,
     pub catalog: CatalogView,
     // Sparse section-local SPO keys, empty for a plain immutable snapshot.
     pub(crate) deleted: crate::tx::Masks,
@@ -258,6 +263,7 @@ impl Reader {
     ) -> Result<Self> {
         let catalog = catalog.into();
         Ok(Self {
+            planner: Default::default(),
             deleted: Default::default(),
             routes: policy
                 .graph_index
@@ -292,6 +298,10 @@ impl Reader {
     pub fn replay(&mut self) {
         self.start = Instant::now();
         self.stats.replace(Metrics::default());
+    }
+    #[cfg(feature = "lateral")]
+    pub(crate) fn cache_limit(&self) -> usize {
+        self.cache.borrow().limit
     }
     pub fn metrics(&self) -> Metrics {
         let mut m = self.stats.borrow().clone();
@@ -647,6 +657,27 @@ impl View<'_> {
             self.rd.cache.borrow_mut().put_shared(len, shared);
         }
         Ok(())
+    }
+    pub(crate) fn cycle_prefetch_bytes(&self, d: &Dict) -> Result<Option<usize>> {
+        if self.small.is_some() {
+            return Ok(None);
+        }
+        let Some(first) = d.pages.first() else {
+            return Ok(None);
+        };
+        let Some(last) = d.pages.last() else {
+            return Ok(None);
+        };
+        let size = last
+            .end()?
+            .checked_sub(first.0)
+            .context("invalid page extent")?;
+        if size > self.rd.policy.max_range_bytes.min(PREFETCH_BYTES)
+            || self.rd.cache.borrow().items.contains(&key(self.i, first))
+        {
+            return Ok(None);
+        }
+        Ok(Some(size as usize))
     }
     pub fn dict(&self) -> Result<Rc<Dict>> {
         let k = (self.i, self.s.start);

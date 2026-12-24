@@ -25,7 +25,31 @@ pub(super) fn write(out: &mut Vec<u8>, index: &PredicateIndex) -> Result<()> {
             }
         }
         Ok(())
-    })
+    })?;
+    if !index.values.is_empty() {
+        table::put(
+            out,
+            index
+                .values
+                .len()
+                .checked_mul(16)
+                .ok_or_else(|| anyhow::anyhow!("statistics overflow"))?,
+        )?;
+        for &(i, key, n) in &index.values {
+            out.extend(i.to_le_bytes());
+            out.extend(key.to_le_bytes());
+            out.extend(n.to_le_bytes());
+        }
+    }
+    Ok(())
+}
+
+fn hint(b: &[u8; 16]) -> (u32, u64, u32) {
+    (
+        ordinal(b),
+        u64::from_le_bytes(b[4..12].try_into().unwrap()),
+        ordinal(&b[12..]),
+    )
 }
 
 fn ordinal(b: &[u8]) -> u32 {
@@ -62,6 +86,7 @@ pub(super) struct Index {
     pub postings: Table,
     pub frequencies: Table,
     bloom: Bytes,
+    values: Bytes,
 }
 fn split(mut row: &[u8]) -> (&str, &[u8]) {
     let key = table::block(&mut row).unwrap();
@@ -89,6 +114,7 @@ impl Index {
         src: &mut &[u8],
         mode: PredicateMode,
         sections: usize,
+        has_values: bool,
     ) -> Result<Self> {
         let postings = Table::read(owner, src)?;
         let bloom = if mode == PredicateMode::BloomV1 {
@@ -141,12 +167,43 @@ impl Index {
                 }
             }
         }
+        let values = if has_values {
+            let block = table::block(src)?;
+            ensure!(
+                !block.is_empty() && block.len().is_multiple_of(16),
+                "invalid value statistics length"
+            );
+            let mut prev = None;
+            for row in block.as_chunks::<16>().0 {
+                let (i, key, n) = hint(row);
+                ensure!(
+                    (i as usize) < sections && n > 0 && prev.is_none_or(|p| p < (i, key)),
+                    "invalid value statistics"
+                );
+                prev = Some((i, key));
+            }
+            owner.slice_ref(block)
+        } else {
+            Bytes::new()
+        };
         Ok(Self {
+            values,
             mode,
             postings,
             frequencies,
             bloom,
         })
+    }
+    #[cfg(feature = "lateral")]
+    pub fn value_count(&self, i: u32, key: u64) -> Option<u64> {
+        let rows = self.values.as_chunks::<16>().0;
+        let pos = rows
+            .binary_search_by_key(&(i, key), |r| {
+                let (i, k, _) = hint(r);
+                (i, k)
+            })
+            .ok()?;
+        Some(u64::from(hint(&rows[pos]).2))
     }
     pub fn lookup<'a>(&'a self, term: &'a str) -> Option<Postings<'a>> {
         let b = match search(&self.postings, term) {
@@ -200,6 +257,7 @@ impl Index {
             .collect();
         PredicateIndex {
             mode: self.mode,
+            values: self.values.as_chunks::<16>().0.iter().map(hint).collect(),
             entries,
             frequencies,
             rare: (!self.bloom.is_empty()).then(|| Bloom(self.bloom.to_vec())),

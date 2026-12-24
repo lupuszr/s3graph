@@ -1637,6 +1637,7 @@ dependencies = [
  "criterion",
  "flate2",
  "genawaiter",
+ "hashbrown",
  "hex",
  "hmac",
  "libc",
@@ -1659,6 +1660,7 @@ dependencies = [
  "sysinfo",
  "tempfile",
  "tokio",
+ "xxhash-rust",
  "zstd",
 ]
 
@@ -1836,8 +1838,6 @@ dependencies = [
 [[package]]
 name = "spareval"
 version = "0.2.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "642c4f8b24f2a043fd304758a471556de482c5f29a508aac846d1c6128c3df48"
 dependencies = [
  "hex",
  "json-event-parser",
@@ -2480,6 +2480,12 @@ name = "writeable"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
+
+[[package]]
+name = "xxhash-rust"
+version = "0.8.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "40de123dbb523ebcc00d61ec01840ad192578afc378d859f3429caa38308fad5"
 
 [[package]]
 name = "yoke"

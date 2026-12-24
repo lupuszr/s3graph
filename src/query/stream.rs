@@ -36,6 +36,8 @@ impl<'a, T: 'a> QueryStream<'a, T> {
         rows: impl Iterator<Item = Result<Binding<T>>> + 'a,
         max: usize,
     ) -> Self {
+        // Some generators panic if resumed after their final None.
+        let rows = rows.fuse();
         let rows: Box<dyn Iterator<Item = _>> = if max == usize::MAX {
             Box::new(rows)
         } else {
@@ -59,7 +61,7 @@ impl<'a, T: 'a> QueryStream<'a, T> {
                 out.yield_(Err(e)).await;
             }
         });
-        Self::Graph(Box::new(stream.into_iter()))
+        Self::Graph(Box::new(stream.into_iter().fuse()))
     }
 }
 impl QueryStream<'_> {
