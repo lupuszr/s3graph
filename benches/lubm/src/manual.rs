@@ -1,7 +1,7 @@
 //! Physical controls for the pinned LUBM Q09 only. No production query matching.
 use anyhow::{Result, ensure};
+use s3graph::spareval::{QueryEvaluator, QueryResults};
 use s3graph::{query::Answer, reader::Reader};
-use spareval::{QueryEvaluator, QueryResults};
 use spargebra::SparqlParser;
 use sparopt::algebra::{GraphPattern as G, JoinAlgorithm};
 

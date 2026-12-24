@@ -2,6 +2,7 @@
 mod translated;
 
 use super::index::IndexRange;
+use crate::spareval::{InternalQuad, QueryableDataset};
 use crate::{
     dict::Dict,
     format::TERMS,
@@ -12,7 +13,6 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use genawaiter::rc::{Co, Gen};
 use oxrdf::Term;
-use spareval::{InternalQuad, QueryableDataset};
 use spargebra::{Query, algebra::GraphPattern as G, term::NamedNodePattern};
 use std::{cell::RefCell, io, num::NonZeroU32, rc::Rc};
 use translated::Translated;

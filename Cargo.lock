@@ -1624,7 +1624,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1f232fd0249f55adbe7f15bee58bbbd3d40708000b84e6482066d2ba599e08a9"
 
 [[package]]
-name = "s3graph"
+name = "s3graph-db"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -1641,25 +1641,35 @@ dependencies = [
  "hex",
  "hmac",
  "http-body-util",
+ "json-event-parser",
  "libc",
  "lru",
+ "md-5",
+ "oxilangtag",
+ "oxiri",
  "oxrdf",
  "oxrdfio",
+ "oxsdatatypes",
+ "peg",
  "percent-encoding",
  "quick-xml 0.38.4",
  "rand 0.9.5",
  "rayon",
  "redb",
+ "regex",
  "reqwest",
+ "rustc-hash",
  "serde",
  "serde_json",
+ "sha1",
  "sha2 0.10.9",
+ "sha2 0.11.3",
  "sparesults",
- "spareval",
  "spargebra",
  "sparopt",
  "sysinfo",
  "tempfile",
+ "thiserror",
  "tokio",
  "xxhash-rust",
  "zstd",
@@ -1837,29 +1847,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "spareval"
-version = "0.2.10"
-dependencies = [
- "hex",
- "json-event-parser",
- "md-5",
- "oxiri",
- "oxrdf",
- "oxsdatatypes",
- "rand 0.10.5",
- "regex",
- "rustc-hash",
- "sha1",
- "sha2 0.11.3",
- "sparesults",
- "spargebra",
- "sparopt",
- "thiserror",
-]
-
-[[package]]
 name = "spargebra"
 version = "0.4.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b33c4c9b6b90e291cf689f16f2a84a8208017eb5456d74a78cb554d201b1ecb7"
 dependencies = [
  "oxilangtag",
  "oxiri",

@@ -1,10 +1,10 @@
 //! Direct spareval adapter. Eligible BGPs share exact query-local IDs across
 //! dictionaries. The general evaluator exchanges RDF terms.
+use crate::spareval::{InternalQuad, QueryEvaluator, QueryResults, QueryableDataset};
 use crate::{format::TERMS, predicates::Match, reader::Reader, routing::Scope as GraphScope};
 use anyhow::{Context, Result, ensure};
 use genawaiter::rc::{Co, Gen};
 use oxrdf::{NamedNode, Term};
-use spareval::{InternalQuad, QueryEvaluator, QueryResults, QueryableDataset};
 use spargebra::{
     Query, SparqlParser,
     algebra::{Expression, GraphPattern as G, OrderExpression},

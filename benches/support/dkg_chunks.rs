@@ -4,9 +4,9 @@
 use super::{keys, memory, minio, remote};
 use anyhow::{Context, Result, ensure};
 use oxrdf::{NamedNode, Term};
+use s3graph::spareval::QueryableDataset;
 use serde_json::json;
 use sha2::{Digest, Sha256};
-use spareval::QueryableDataset;
 use std::{
     fs::File,
     io::{BufRead, BufReader, Read},
@@ -119,7 +119,7 @@ pub fn run(backend: &str, input: &Path, dir: &Path, mib: Option<usize>) -> Resul
 
 /// Inspect borrowing outside the timed worker so a second parse cannot warm it.
 pub fn audit(input: &Path) -> Result<()> {
-    use spargebra::{InsertTerm, SparqlParser};
+    use s3graph::insert_parser::{InsertTerm, SparqlParser};
     let mut text = String::from(PREFIX);
     File::open(input)?.read_to_string(&mut text)?;
     ensure!(hex::encode(Sha256::digest(&text.as_bytes()[PREFIX.len()..])) == PIN);

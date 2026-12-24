@@ -410,7 +410,7 @@ mod enabled {
         assert_eq!(rd.metrics().planning.planner_used, "hypergraph");
         let mut snapshot = db.prepare_query(None, q, false)?;
         snapshot.set_planner(Planner::Hypergraph)?;
-        let token = spareval::CancellationToken::new();
+        let token = s3graph::spareval::CancellationToken::new();
         snapshot.set_cancellation_token(token.clone());
         token.cancel();
         assert!(snapshot.execute().is_err());
@@ -522,7 +522,7 @@ fn large_missing_statistics_and_mid_stream_cancellation() -> Result<()> {
     db.update("rows", &format!("INSERT DATA {{ {nt} }}"))?;
     let mut prep = db.prepare_query(None, q, false)?;
     prep.set_planner(Planner::Hypergraph)?;
-    let token = spareval::CancellationToken::new();
+    let token = s3graph::spareval::CancellationToken::new();
     prep.set_cancellation_token(token.clone());
     let QueryStream::Select { mut rows, .. } = prep.execute_stream()? else {
         panic!()

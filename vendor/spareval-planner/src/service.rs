@@ -1,4 +1,4 @@
-use crate::{QueryEvaluationError, QuerySolutionIter};
+use crate::spareval::{QueryEvaluationError, QuerySolutionIter};
 use oxiri::Iri;
 use oxrdf::NamedNode;
 use spargebra::algebra::GraphPattern;
@@ -17,7 +17,7 @@ use std::sync::Arc;
 /// use oxiri::Iri;
 /// use oxrdf::{Dataset, Literal, NamedNode, Variable};
 /// use sparesults::QuerySolution;
-/// use spareval::{QueryEvaluator, QueryResults, QuerySolutionIter, ServiceHandler};
+/// use s3graph::spareval::{QueryEvaluator, QueryResults, QuerySolutionIter, ServiceHandler};
 /// use spargebra::SparqlParser;
 /// use spargebra::algebra::GraphPattern;
 /// use std::convert::Infallible;
@@ -85,7 +85,7 @@ pub trait ServiceHandler: Send + Sync {
 /// use oxiri::Iri;
 /// use oxrdf::{Dataset, NamedNode, Variable};
 /// use sparesults::QuerySolution;
-/// use spareval::{DefaultServiceHandler, QueryEvaluator, QueryResults, QuerySolutionIter};
+/// use s3graph::spareval::{DefaultServiceHandler, QueryEvaluator, QueryResults, QuerySolutionIter};
 /// use spargebra::SparqlParser;
 /// use spargebra::algebra::GraphPattern;
 /// use std::convert::Infallible;

@@ -4,10 +4,10 @@ use super::{
     InsertFilter, RequestError, Transaction, batch::Batch, manifest::Dedup, update::MAX_CHANGES,
 };
 use crate::format::Row;
+use crate::insert_parser::{InsertStream, InsertTerm};
 use anyhow::{Context, Result, bail, ensure};
 use oxrdf::{BlankNode, Term};
 use sha2::{Digest, Sha256};
-use spargebra::{InsertStream, InsertTerm};
 use std::{
     borrow::Cow,
     collections::{BTreeMap, HashMap},

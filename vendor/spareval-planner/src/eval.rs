@@ -1,16 +1,16 @@
 mod packed;
 
 #[cfg(feature = "sparql-12")]
-use crate::dataset::ExpressionTriple;
-use crate::dataset::{ExpressionTerm, InternalQuad, QueryableDataset};
-use crate::error::QueryEvaluationError;
-use crate::expression::{
+use crate::spareval::dataset::ExpressionTriple;
+use crate::spareval::dataset::{ExpressionTerm, InternalQuad, QueryableDataset};
+use crate::spareval::error::QueryEvaluationError;
+use crate::spareval::expression::{
     CustomFunctionRegistry, ExpressionEvaluator, ExpressionEvaluatorContext, NumericBinaryOperands,
     build_expression_evaluator, try_build_internal_expression_evaluator,
 };
-use crate::model::{QuerySolutionIter, QueryTripleIter};
-use crate::service::ServiceHandlerRegistry;
-use crate::{
+use crate::spareval::model::{QuerySolutionIter, QueryTripleIter};
+use crate::spareval::service::ServiceHandlerRegistry;
+use crate::spareval::{
     AggregateFunctionAccumulator, CustomAggregateFunctionRegistry, QueryDatasetSpecification,
 };
 use json_event_parser::{JsonEvent, WriterJsonSerializer};
@@ -1310,7 +1310,7 @@ impl<'a, D: QueryableDataset<'a>> SimpleEvaluator<'a, D> {
                     }
                 }
             }
-            #[cfg(feature = "sep-0006")]
+            #[cfg(feature = "lateral")]
             GraphPattern::Lateral { left, right } => {
                 let (left, left_stats) = self.graph_pattern_evaluator(left, encoded_variables);
                 stat_children.push(left_stats);
@@ -4111,7 +4111,7 @@ impl<T: Clone + Eq + Hash> Iterator for HashLeftJoinIterator<'_, T> {
     }
 }
 
-#[cfg(feature = "sep-0006")]
+#[cfg(feature = "lateral")]
 struct ForLoopLeftJoinIterator<'a, T> {
     right_evaluator: InternalTupleEvaluator<'a, T>,
     left_iter: InternalTuplesIterator<'a, T>,
@@ -4119,7 +4119,7 @@ struct ForLoopLeftJoinIterator<'a, T> {
     left_tuple_to_yield: Option<InternalTuple<T>>,
 }
 
-#[cfg(feature = "sep-0006")]
+#[cfg(feature = "lateral")]
 impl<T: Clone> Iterator for ForLoopLeftJoinIterator<'_, T> {
     type Item = Result<InternalTuple<T>, QueryEvaluationError>;
 
@@ -4780,7 +4780,7 @@ fn eval_node_label(node: &GraphPattern) -> String {
                 format_list(keys)
             ),
         },
-        #[cfg(feature = "sep-0006")]
+        #[cfg(feature = "lateral")]
         GraphPattern::Lateral { right, .. } => {
             if let GraphPattern::LeftJoin {
                 left: nested_left,

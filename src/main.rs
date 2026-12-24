@@ -11,7 +11,11 @@ use std::{
     path::PathBuf,
 };
 #[derive(Parser)]
-#[command(version, about = "Build and query immutable RDF segments")]
+#[command(
+    name = "s3graph",
+    version,
+    about = "Build and query immutable RDF segments"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Command,

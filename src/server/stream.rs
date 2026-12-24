@@ -12,8 +12,8 @@ use axum::{
 use bytes::Bytes;
 use oxrdf::{Term, Variable};
 use s3graph::query::QueryStream;
+use s3graph::spareval::CancellationToken;
 use sparesults::{QueryResultsFormat, QueryResultsSerializer};
-use spareval::CancellationToken;
 use std::{
     cell::RefCell,
     io::{self, Write},

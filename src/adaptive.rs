@@ -1,6 +1,7 @@
 //! Keep sparopt's pattern order. For a connected inner join we can either
 //! bind the right scan per row or hash an input batch and scan once.
 //! Both paths use the same verified dataset and compare complete RDF terms.
+use crate::spareval::{InternalQuad, QueryableDataset};
 use crate::{
     format::ROWS,
     predicates::{Frequency, Match},
@@ -11,7 +12,6 @@ use crate::{
 use anyhow::Result;
 use genawaiter::rc::{Co, Gen};
 use oxrdf::{Term, Variable};
-use spareval::{InternalQuad, QueryableDataset};
 use spargebra::{Query, algebra::GraphPattern as G};
 use sparopt::{
     Optimizer,

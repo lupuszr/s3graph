@@ -1,10 +1,10 @@
 //! Plan the strict successor self-join: a < b and no c with a < c < b.
 //! The next distinct value is MIN(b) above a. Compute it once per value
 //! group, retaining every original binding on both sides of a tie.
+use crate::spareval::{ExpressionTerm as Value, QueryEvaluator, QueryResults};
 use crate::{adaptive::JOIN_BYTES, reader::Reader};
 use anyhow::Result;
 use oxrdf::{Literal, Term, Variable};
-use spareval::{ExpressionTerm as Value, QueryEvaluator, QueryResults};
 use spargebra::{
     Query,
     algebra::{Expression as E, GraphPattern as G},

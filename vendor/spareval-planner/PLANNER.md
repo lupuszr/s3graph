@@ -1,13 +1,15 @@
 # Local SELECT planner extension
 
-Source, README and normalized manifest come from spareval 0.2.10,
+Source and README come from spareval 0.2.10,
 Oxigraph revision `7b54ff749c51baa729f7a733a2f02917823ff4a9`, archive SHA-256
 `642c4f8b24f2a043fd304758a471556de482c5f29a508aac846d1c6128c3df48`.
 Licenses match the spargebra snapshot from that revision.
 
-Both workspace manifests use a local Cargo patch. The digest crates and
-rand use the same major/minor series as the original s3graph locks to avoid
-resolving incompatible Digest traits. The SELECT hook lives in src/lib.rs.
+The evaluator ships as `s3graph::spareval`. It uses the registry versions
+of spargebra and sparopt shared with the caller. The s3graph `lateral`
+feature enables SEP-0006 in both the evaluator and optimizer. The evaluator
+uses SHA-2 0.11 for its Digest trait, separately from storage's SHA-2 0.10.
+The SELECT hook lives in src/lib.rs.
 PreparedQuery exposes execute_with_planner and explain_with_planner. The
 callback borrows the converted SELECT root once. None delegates to sparopt.
 Some must supply an equivalent complete physical algebra tree. Other query

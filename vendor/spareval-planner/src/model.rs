@@ -1,4 +1,4 @@
-use crate::error::QueryEvaluationError;
+use crate::spareval::error::QueryEvaluationError;
 use oxrdf::{Term, Triple, Variable};
 pub use sparesults::QuerySolution;
 use sparesults::{
@@ -63,7 +63,7 @@ impl<'a> From<SliceQueryResultsParserOutput<'a>> for QueryResults<'a> {
 ///
 /// ```
 /// use oxrdf::Dataset;
-/// use spareval::{QueryEvaluator, QueryResults};
+/// use s3graph::spareval::{QueryEvaluator, QueryResults};
 /// use spargebra::SparqlParser;
 ///
 /// let query = SparqlParser::new().parse_query("SELECT ?s ?o WHERE { ?s ?p ?o }")?;
@@ -110,7 +110,7 @@ impl<'a> QuerySolutionIter<'a> {
     ///
     /// ```
     /// use oxrdf::{Dataset, Variable};
-    /// use spareval::{QueryEvaluator, QueryResults};
+    /// use s3graph::spareval::{QueryEvaluator, QueryResults};
     /// use spargebra::SparqlParser;
     ///
     /// let query = SparqlParser::new().parse_query("SELECT ?s ?o WHERE { ?s ?p ?o }")?;
@@ -172,7 +172,7 @@ impl<'a> From<SliceSolutionsParser<'a>> for QuerySolutionIter<'a> {
 ///
 /// ```
 /// use oxrdf::Dataset;
-/// use spareval::{QueryEvaluator, QueryResults};
+/// use s3graph::spareval::{QueryEvaluator, QueryResults};
 /// use spargebra::SparqlParser;
 ///
 /// let query = SparqlParser::new().parse_query("CONSTRUCT WHERE { ?s ?p ?o }")?;

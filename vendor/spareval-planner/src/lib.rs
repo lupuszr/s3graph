@@ -1,8 +1,4 @@
-#![cfg_attr(doc, doc = include_str!("../README.md"))]
-#![doc(test(attr(deny(warnings))))]
-#![cfg_attr(docsrs, feature(doc_cfg))]
-#![doc(html_favicon_url = "https://raw.githubusercontent.com/oxigraph/oxigraph/main/logo.svg")]
-#![doc(html_logo_url = "https://raw.githubusercontent.com/oxigraph/oxigraph/main/logo.svg")]
+//! SPARQL evaluator with s3graph's physical plan and packed join extensions.
 
 mod dataset;
 mod error;
@@ -13,18 +9,18 @@ mod service;
 mod update;
 
 #[cfg(feature = "sparql-12")]
-pub use crate::dataset::ExpressionTriple;
-pub use crate::dataset::{ExpressionTerm, InternalQuad, QueryableDataset};
-pub use crate::error::QueryEvaluationError;
-pub use crate::eval::CancellationToken;
-use crate::eval::{EvalNodeWithStats, SimpleEvaluator, Timer};
-use crate::expression::{
+pub use crate::spareval::dataset::ExpressionTriple;
+pub use crate::spareval::dataset::{ExpressionTerm, InternalQuad, QueryableDataset};
+pub use crate::spareval::error::QueryEvaluationError;
+pub use crate::spareval::eval::CancellationToken;
+use crate::spareval::eval::{EvalNodeWithStats, SimpleEvaluator, Timer};
+use crate::spareval::expression::{
     CustomFunctionRegistry, ExpressionEvaluatorContext, build_expression_evaluator,
 };
-pub use crate::model::{QueryResults, QuerySolution, QuerySolutionIter, QueryTripleIter};
-use crate::service::ServiceHandlerRegistry;
-pub use crate::service::{DefaultServiceHandler, ServiceHandler};
-pub use crate::update::{DeleteInsertIter, DeleteInsertQuad};
+pub use crate::spareval::model::{QueryResults, QuerySolution, QuerySolutionIter, QueryTripleIter};
+use crate::spareval::service::ServiceHandlerRegistry;
+pub use crate::spareval::service::{DefaultServiceHandler, ServiceHandler};
+pub use crate::spareval::update::{DeleteInsertIter, DeleteInsertQuad};
 use json_event_parser::{JsonEvent, WriterJsonSerializer};
 use oxiri::Iri;
 use oxrdf::{GraphName, Literal, NamedNode, NamedOrBlankNode, Term, Variable};
@@ -45,7 +41,7 @@ use std::{fmt, io};
 ///
 /// ```
 /// use oxrdf::{Dataset, GraphName, NamedNode, Quad};
-/// use spareval::{QueryEvaluator, QueryResults};
+/// use s3graph::spareval::{QueryEvaluator, QueryResults};
 /// use spargebra::SparqlParser;
 ///
 /// let ex = NamedNode::new("http://example.com")?;
@@ -114,7 +110,7 @@ impl QueryEvaluator {
     /// ```
     /// # #![expect(deprecated)]
     /// use oxrdf::{Dataset, GraphName, NamedNode, Quad, Variable};
-    /// use spareval::{QueryEvaluator, QueryResults};
+    /// use s3graph::spareval::{QueryEvaluator, QueryResults};
     /// use spargebra::SparqlParser;
     ///
     /// let ex = NamedNode::new("http://example.com")?;
@@ -224,7 +220,7 @@ impl QueryEvaluator {
     /// Example with a function serializing terms to N-Triples:
     /// ```
     /// use oxrdf::{Dataset, Literal, NamedNode};
-    /// use spareval::{QueryEvaluator, QueryResults};
+    /// use s3graph::spareval::{QueryEvaluator, QueryResults};
     /// use spargebra::SparqlParser;
     ///
     /// let evaluator = QueryEvaluator::new().with_custom_function(
@@ -261,7 +257,7 @@ impl QueryEvaluator {
     /// Example with a function doing concatenation:
     /// ```
     /// use oxrdf::{Dataset, Literal, NamedNode, Term};
-    /// use spareval::{AggregateFunctionAccumulator, QueryEvaluator, QueryResults};
+    /// use s3graph::spareval::{AggregateFunctionAccumulator, QueryEvaluator, QueryResults};
     /// use spargebra::SparqlParser;
     /// use std::mem::take;
     ///
@@ -344,7 +340,7 @@ impl QueryEvaluator {
     ///
     /// ```
     /// use oxrdf::{Dataset, GraphName, NamedNode, Quad};
-    /// use spareval::{CancellationToken, QueryEvaluationError, QueryEvaluator, QueryResults};
+    /// use s3graph::spareval::{CancellationToken, QueryEvaluationError, QueryEvaluator, QueryResults};
     /// use spargebra::SparqlParser;
     ///
     /// let ex = NamedNode::new("http://example.com")?;
@@ -497,7 +493,7 @@ impl QueryEvaluator {
     ///
     /// ```
     /// use oxrdf::{Dataset, GraphName, Literal, NamedNode, Quad};
-    /// use spareval::{DeleteInsertQuad, QueryEvaluator};
+    /// use s3graph::spareval::{DeleteInsertQuad, QueryEvaluator};
     /// use spargebra::{GraphUpdateOperation, SparqlParser};
     ///
     /// let ex = NamedNode::new("http://example.com")?;
@@ -588,7 +584,7 @@ impl QueryEvaluator {
 /// Usage example:
 /// ```
 /// use oxrdf::{Dataset, Literal, Variable};
-/// use spareval::{QueryEvaluator, QueryResults};
+/// use s3graph::spareval::{QueryEvaluator, QueryResults};
 /// use spargebra::SparqlParser;
 ///
 /// let query = SparqlParser::new().parse_query("SELECT ?v WHERE {}")?;
@@ -622,7 +618,7 @@ impl PreparedQuery<'_> {
     /// Usage example:
     /// ```
     /// use oxrdf::{Dataset, Literal, Variable};
-    /// use spareval::{QueryEvaluator, QueryResults};
+    /// use s3graph::spareval::{QueryEvaluator, QueryResults};
     /// use spargebra::SparqlParser;
     ///
     /// let query = SparqlParser::new().parse_query("SELECT ?x ?v WHERE { BIND(?v+1 AS ?x) }")?;
@@ -824,7 +820,7 @@ impl PreparedQuery<'_> {
 /// Usage example:
 /// ```
 /// use oxrdf::{Dataset, GraphName, Literal, NamedNode, Quad};
-/// use spareval::{DeleteInsertQuad, QueryEvaluator};
+/// use s3graph::spareval::{DeleteInsertQuad, QueryEvaluator};
 /// use spargebra::{GraphUpdateOperation, SparqlParser};
 ///
 /// let ex = NamedNode::new("http://example.com")?;
@@ -962,7 +958,7 @@ impl QueryDatasetSpecification {
     ///
     /// ```
     /// use oxrdf::{Dataset, NamedNode, Quad};
-    /// use spareval::{QueryEvaluator, QueryResults};
+    /// use s3graph::spareval::{QueryEvaluator, QueryResults};
     /// use spargebra::SparqlParser;
     ///
     /// let dataset = Dataset::from_iter([Quad::new(
@@ -995,7 +991,7 @@ impl QueryDatasetSpecification {
     /// By default, only the store default graph is considered.
     /// ```
     /// use oxrdf::{Dataset, NamedNode, Quad};
-    /// use spareval::{QueryEvaluator, QueryResults};
+    /// use s3graph::spareval::{QueryEvaluator, QueryResults};
     /// use spargebra::SparqlParser;
     ///
     /// let dataset = Dataset::from_iter([Quad::new(
@@ -1032,7 +1028,7 @@ impl QueryDatasetSpecification {
     ///
     /// ```
     /// use oxrdf::{Dataset, NamedNode, Quad};
-    /// use spareval::{QueryEvaluator, QueryResults};
+    /// use s3graph::spareval::{QueryEvaluator, QueryResults};
     /// use spargebra::SparqlParser;
     ///
     /// let dataset = Dataset::from_iter([Quad::new(

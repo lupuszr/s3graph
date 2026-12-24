@@ -222,7 +222,7 @@ impl PreparedSnapshot {
     }
 
     /// Cancel subsequent evaluation and scans through this prepared reader.
-    pub fn set_cancellation_token(&mut self, token: spareval::CancellationToken) {
+    pub fn set_cancellation_token(&mut self, token: crate::spareval::CancellationToken) {
         self.reader.cancellation = Some(token);
     }
 

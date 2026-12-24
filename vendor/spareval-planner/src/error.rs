@@ -1,4 +1,4 @@
-use crate::expression::ExpressionEvaluationError;
+use crate::spareval::expression::ExpressionEvaluationError;
 use oxrdf::{NamedNode, Term, Variable};
 use spargebra::SparqlSyntaxError;
 use std::convert::Infallible;

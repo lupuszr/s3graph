@@ -108,7 +108,7 @@ fn build(input: &Path, dest: &Path, mode: &str) -> Result<()> {
 
 fn verify(input: &Path, dest: &Path, mode: &str) -> Result<()> {
     use oxrdf::{NamedNode, Term};
-    use spareval::QueryableDataset;
+    use s3graph::spareval::QueryableDataset;
     let db = Database::local_with_options(dest, options(mode))?;
     let mut snap = db.snapshot(None)?;
     ensure!(snap.reader.catalog.graph_count() == N && snap.reader.catalog.segment_count() == N);

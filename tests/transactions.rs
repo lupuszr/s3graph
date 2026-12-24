@@ -388,7 +388,7 @@ fn adaptive_and_general_joins_agree_after_delete_and_compaction() -> Result<()> 
 
 #[test]
 fn lazy_reader_survives_publication_between_two_rows() -> Result<()> {
-    use spareval::QueryableDataset;
+    use s3graph::spareval::QueryableDataset;
     let tmp = tempfile::tempdir()?;
     let db = Database::local(tmp.path())?;
     db.update("one", "INSERT DATA { <urn:a> <urn:p> 1 }")?;

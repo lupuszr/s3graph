@@ -236,7 +236,7 @@ pub struct Reader {
     pub(crate) routes: Option<crate::routing::GraphIndex>,
     pub source: Box<dyn Store>,
     pub policy: Policy,
-    pub(crate) cancellation: Option<spareval::CancellationToken>,
+    pub(crate) cancellation: Option<crate::spareval::CancellationToken>,
     pub stats: RefCell<Metrics>,
     pub(crate) terms: RefCell<crate::query::TermCache>,
     cache: RefCell<Cache>,

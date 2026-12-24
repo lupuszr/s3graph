@@ -1,14 +1,32 @@
 [workspace]
 
 [package]
-name = "s3graph"
+name = "s3graph-db"
 version = "0.1.0"
 edition = "2024"
-publish = false
+description = "Versioned RDF database with SPARQL queries and updates on S3-compatible storage or local disk"
+license = "MIT"
+repository = "https://github.com/lupuszr/s3graph"
+readme = "README.md"
+keywords = ["rdf", "sparql", "s3", "graph", "database"]
+categories = ["database-implementations", "command-line-utilities"]
+include = [
+    "/src/**", "/vendor/**", "/examples/**", "/tests/**",
+    "/benches/*.rs", "/benches/concurrency/*.rs", "/benches/support/*.rs",
+    "/benches/fixtures/query.rq", "/benches/fixtures/inputs.sha256",
+    "/README.md", "/LICENSE", "/Cargo.lock",
+]
+
+[lib]
+name = "s3graph"
+
+[[bin]]
+name = "s3graph"
+path = "src/main.rs"
 
 [features]
 default = ["lateral"]
-lateral = ["dep:hashbrown", "dep:xxhash-rust", "spareval/sep-0006", "dep:sparopt", "sparopt/sep-0006"]
+lateral = ["dep:hashbrown", "dep:xxhash-rust", "sparopt/sep-0006"]
 
 [dependencies]
 anyhow = "1"
@@ -30,10 +48,9 @@ chrono = {version="0.4", default-features=false, features=["clock"]}
 reqwest = {version="0.13", default-features=false,features=["blocking","native-tls-no-alpn"]}
 serde = {version="1",features=["derive"]}
 serde_json = "1"
-spareval = "=0.2.10"
 spargebra = "=0.4.9"
-sparopt = { version = "=0.3.10", optional = true }
-oxrdf = "=0.3.6"
+sparopt = "=0.3.10"
+oxrdf = { version = "=0.3.6", features = ["oxsdatatypes"] }
 oxrdfio = "0.2"
 zstd = "0.13"
 tempfile = "3"
@@ -45,6 +62,19 @@ flate2 = "1"
 rand = "0.9"
 quick-xml = {version="0.38",features=["serialize"]}
 sysinfo = { version = "0.37", default-features = false, features = ["system"] }
+
+# Dependencies of the embedded streaming grammar and query evaluator.
+json-event-parser = "0.2.3"
+md-5 = "0.11"
+oxilangtag = "0.1"
+oxiri = "0.2.11"
+oxsdatatypes = "=0.2.5"
+peg = "0.8"
+regex = "1.7"
+rustc-hash = "2.1"
+sha1 = "0.11"
+sha2-eval = { package = "sha2", version = "0.11" }
+thiserror = "2"
 
 [dev-dependencies]
 libc = "0.2"
@@ -79,7 +109,6 @@ harness = false
 name = "concurrency"
 harness = false
 
-# Keep one set of algebra types across spareval, sparopt and the update writer.
-[patch.crates-io]
-spargebra = { path = "vendor/spargebra-zero-copy-stream" }
-spareval = { path = "vendor/spareval-planner" }
+# Preserve upstream gates in vendored code without exposing unsupported features.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("standard-unicode-escaping", "sparql-12", "sep-0002", "calendar-ext"))'] }

@@ -1,9 +1,9 @@
 //! Stream triples into graph-local IDs. Drop all tentative state if the
 //! grammar needs the general update parser. No writes precede validation.
 use super::{batch::Batch, update::MAX_CHANGES};
+use crate::insert_parser::{InsertTerm, SparqlParser as InsertParser};
 use anyhow::{Result, ensure};
 use oxrdf::{BlankNode, Term};
-use spargebra::{InsertTerm, SparqlParser};
 use std::{
     borrow::Cow,
     collections::{BTreeMap, HashMap},
@@ -14,7 +14,7 @@ pub(super) type Graphs<'a> = BTreeMap<String, Batch<Cow<'a, str>>>;
 pub(super) fn parse(text: &str) -> Result<Option<Graphs<'_>>> {
     let mut blanks = HashMap::<BlankNode, BlankNode>::new();
     let mut count = 0;
-    SparqlParser::new().fold_insert_data(text, Graphs::new(), |graphs, graph, row| {
+    InsertParser::new().fold_insert_data(text, Graphs::new(), |graphs, graph, row| {
         count += 1;
         ensure!(count <= MAX_CHANGES, super::RequestError::TooManyChanges);
         let name = graph.map_or("", |node| node.as_str());
@@ -146,7 +146,7 @@ mod tests {
     fn sink_stops_on_error_and_peg_does_not_replay() {
         let mut calls = 0;
         let text = "INSERT DATA { <urn:s> <urn:p> <urn:o> . <urn:s> <urn:p> <urn:b> }";
-        let result = SparqlParser::new().fold_insert_data(text, (), |_, _, _| {
+        let result = InsertParser::new().fold_insert_data(text, (), |_, _, _| {
             calls += 1;
             Err("stop")
         });
@@ -154,7 +154,7 @@ mod tests {
         assert_eq!(calls, 1);
         let mut calls = 0;
         let result =
-            SparqlParser::new().fold_insert_data(&format!("{text} trailing"), (), |_, _, _| {
+            InsertParser::new().fold_insert_data(&format!("{text} trailing"), (), |_, _, _| {
                 calls += 1;
                 Ok::<_, ()>(())
             });

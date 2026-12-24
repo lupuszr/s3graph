@@ -1,21 +1,20 @@
-# Local spargebra patch for s3graph
+# Streaming INSERT DATA in s3graph
 
-This directory contains the source, README and normalized Cargo manifest
+This directory contains the adapted grammar and README
 from the [spargebra 0.4.9 crate](https://crates.io/crates/spargebra/0.4.9),
 upstream Oxigraph revision `7b54ff749c51baa729f7a733a2f02917823ff4a9`.
 The published crate archive has SHA-256
 `b33c4c9b6b90e291cf689f16f2a84a8208017eb5456d74a78cb554d201b1ecb7`.
 The upstream MIT and Apache 2.0 licenses are included.
 
-The s3graph workspace root applies a relative Cargo patch. Run Cargo from
-that workspace. A normal checkout contains this source and the root lockfile.
-There is no registry modification, network fork or Git submodule. Cargo
-patches are scoped to the root workspace. Embedding s3graph as a dependency
-of another workspace is outside this configuration.
+The application builds against published spargebra and sparopt crates.
+Only the INSERT fast paths use the bundled PEG grammar. It constructs
+patterns with the public fields of upstream spargebra types and uses the
+s3graph `lateral` feature for SEP-0006. The crate includes these files so
+consumers do not need a Cargo patch or a separate parser fork.
 
 ## Changes from upstream
 
-- [src/lib.rs](src/lib.rs) exports InsertTerm and InsertStream.
 - [src/parser/stream.rs](src/parser/stream.rs) adds
   SparqlParser::fold_insert_data. The upstream parse_update API is unchanged.
 - [src/parser.rs](src/parser.rs) adds a single-operation entry to the same
@@ -48,9 +47,9 @@ the entire source. The caller owns input size policy and retry storage.
 
 ## Updating
 
-Compare these three files to the pinned crate when upgrading. Reapply the
-streaming rules against any upstream grammar changes. Keep the workspace
-version requirements of spargebra, spareval and sparopt consistent. Check
-`cargo tree --locked -i spargebra` for a single path source. Run the
-transaction tests, parser differential tests and W3C suite before updating
-the measurements in [the benchmark report](../../benches/STREAMING_INSERT.md).
+Compare the grammar and streaming extension to the pinned crate when
+upgrading. Reapply the streaming rules against any upstream grammar changes.
+Keep the versions of spargebra, the embedded evaluator and sparopt consistent.
+Check `cargo tree --locked -i spargebra` for a single registry source. Run
+the transaction tests, parser differential tests and W3C suite before
+updating the measurements in [the benchmark report](../../benches/STREAMING_INSERT.md).

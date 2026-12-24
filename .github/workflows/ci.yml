@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+  RUST_TOOLCHAIN: 1.93.0
+
+jobs:
+  test:
+    name: Test (${{ matrix.config }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - config: default
+            flags: ''
+          - config: minimal
+            flags: --no-default-features
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rustfmt,clippy
+      - name: Check formatting
+        if: matrix.config == 'default'
+        run: cargo +"$RUST_TOOLCHAIN" fmt --all --check
+      - name: Lint all targets
+        run: cargo +"$RUST_TOOLCHAIN" clippy --locked --all-targets ${{ matrix.flags }} -- -D warnings
+      - name: Run unit, integration and documentation tests
+        run: cargo +"$RUST_TOOLCHAIN" test --locked ${{ matrix.flags }}
+      - name: Check out pinned W3C fixtures
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: w3c/rdf-tests
+          ref: 03a6561af4a7e4ef782b00a37716ec1f8d3b76b3
+          path: target/rdf-tests
+          sparse-checkout: sparql/sparql11
+          persist-credentials: false
+      - name: Run W3C query and update subset
+        env:
+          W3C_SUITE: ${{ github.workspace }}/target/rdf-tests
+        run: cargo +"$RUST_TOOLCHAIN" test --locked ${{ matrix.flags }} --test w3c -- --ignored
+      - name: Build and verify the crate archive
+        if: matrix.config == 'default'
+        run: cargo +"$RUST_TOOLCHAIN" package --locked

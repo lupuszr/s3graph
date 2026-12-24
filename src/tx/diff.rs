@@ -1,10 +1,10 @@
 //! Logical graph diff. A common immutable segment list and identical masks
 //! prove equality. Changed graphs use RDF set semantics, including duplicates.
 use super::{Database, Snapshot};
+use crate::spareval::QueryableDataset;
 use anyhow::{Result, ensure};
 use oxrdf::{NamedNode, Term};
 use serde::Serialize;
-use spareval::QueryableDataset;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Serialize)]

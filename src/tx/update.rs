@@ -2,13 +2,13 @@
 //! previous operation. Batches can stage changes while that reader stays frozen.
 //! Deletions target only parts visible at the start of the operation.
 use super::{Transaction, batch::Batch, manifest::Manifest};
+use crate::spareval::{DeleteInsertQuad, QueryEvaluator, QueryableDataset};
 use crate::{
     pack,
     reader::{Kind, Reader},
 };
 use anyhow::{Context, Result, bail, ensure};
 use oxrdf::{BlankNode, NamedNode, Term};
-use spareval::{DeleteInsertQuad, QueryEvaluator, QueryableDataset};
 use spargebra::{GraphUpdateOperation as Op, SparqlParser, algebra::GraphTarget};
 use std::collections::{BTreeMap, HashMap};
 

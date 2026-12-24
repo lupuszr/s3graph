@@ -1,18 +1,18 @@
 #![allow(clippy::ignored_unit_patterns)]
 
+#[path = "parser/stream.rs"]
 mod stream;
 pub use stream::{InsertStream, InsertTerm};
 
-use crate::algebra::*;
-use crate::query::*;
-use crate::term::*;
-use crate::update::*;
 use oxilangtag::LanguageTag;
 use oxiri::{Iri, IriParseError};
 use oxrdf::vocab::{rdf, xsd};
 use peg::parser;
 use peg::str::LineCol;
 use rand::random;
+use spargebra::algebra::*;
+use spargebra::term::*;
+use spargebra::{GraphUpdateOperation, Query, Update};
 #[cfg(feature = "standard-unicode-escaping")]
 use std::borrow::Cow;
 use std::char;
@@ -21,6 +21,32 @@ use std::mem::take;
 #[cfg(feature = "standard-unicode-escaping")]
 use std::str::Chars;
 use std::str::FromStr;
+
+// The upstream pattern constructors are crate-private.
+fn triple_pattern(
+    subject: impl Into<TermPattern>,
+    predicate: impl Into<NamedNodePattern>,
+    object: impl Into<TermPattern>,
+) -> TriplePattern {
+    TriplePattern {
+        subject: subject.into(),
+        predicate: predicate.into(),
+        object: object.into(),
+    }
+}
+fn quad_pattern(
+    subject: impl Into<TermPattern>,
+    predicate: impl Into<NamedNodePattern>,
+    object: impl Into<TermPattern>,
+    graph_name: impl Into<GraphNamePattern>,
+) -> QuadPattern {
+    QuadPattern {
+        subject: subject.into(),
+        predicate: predicate.into(),
+        object: object.into(),
+        graph_name: graph_name.into(),
+    }
+}
 
 /// A SPARQL parser
 ///
@@ -172,16 +198,8 @@ pub struct SparqlSyntaxError {
     kind: SparqlSyntaxErrorKind,
 }
 
-impl SparqlSyntaxError {
-    pub(crate) fn from_bad_base_iri(e: IriParseError) -> Self {
-        SparqlSyntaxErrorKind::InvalidBaseIri(e).into()
-    }
-}
-
 #[derive(Debug, thiserror::Error)]
 enum SparqlSyntaxErrorKind {
-    #[error("Invalid SPARQL base IRI provided: {0}")]
-    InvalidBaseIri(#[from] IriParseError),
     #[error(transparent)]
     Syntax(#[from] peg::error::ParseError<LineCol>),
     #[error("The blank node {0} cannot be shared by multiple blocks")]
@@ -348,7 +366,7 @@ fn add_to_triple_patterns(
     object: ReifiedTerm,
     patterns: &mut Vec<TriplePattern>,
 ) -> Result<(), &'static str> {
-    let triple = TriplePattern::new(subject, predicate, object.term);
+    let triple = triple_pattern(subject, predicate, object.term);
     #[cfg(feature = "sparql-12")]
     for reifier in object.reifiers {
         patterns.push(TriplePattern {
@@ -434,7 +452,7 @@ fn add_triple_to_triple_or_path_patterns(
     object: ReifiedTerm,
     patterns: &mut Vec<TripleOrPathPattern>,
 ) -> Result<(), &'static str> {
-    let triple = TriplePattern::new(subject, predicate, object.term);
+    let triple = triple_pattern(subject, predicate, object.term);
     #[cfg(feature = "sparql-12")]
     for reifier in object.reifiers {
         patterns.push(
@@ -536,7 +554,7 @@ impl<F, T: From<F>> From<FocusedTriplePattern<F>> for FocusedTripleOrPathPattern
 #[derive(Eq, PartialEq, Debug, Clone, Hash)]
 enum PartialGraphPattern {
     Optional(GraphPattern, Option<Expression>),
-    #[cfg(feature = "sep-0006")]
+    #[cfg(feature = "lateral")]
     Lateral(GraphPattern),
     Minus(GraphPattern),
     Bind(Expression, Variable),
@@ -793,7 +811,7 @@ fn are_variables_bound(expression: &Expression, variables: &HashSet<Variable>) -
 }
 
 /// Called on every variable defined using "AS" or "VALUES"
-#[cfg(feature = "sep-0006")]
+#[cfg(feature = "lateral")]
 fn add_defined_variables<'a>(pattern: &'a GraphPattern, set: &mut HashSet<&'a Variable>) {
     match pattern {
         GraphPattern::Bgp { .. } | GraphPattern::Path { .. } => {}
@@ -855,7 +873,7 @@ fn add_defined_variables<'a>(pattern: &'a GraphPattern, set: &mut HashSet<&'a Va
 
 fn copy_graph(from: impl Into<GraphName>, to: impl Into<GraphNamePattern>) -> GraphUpdateOperation {
     let bgp = GraphPattern::Bgp {
-        patterns: vec![TriplePattern::new(
+        patterns: vec![triple_pattern(
             Variable::new_unchecked("s"),
             Variable::new_unchecked("p"),
             Variable::new_unchecked("o"),
@@ -863,7 +881,7 @@ fn copy_graph(from: impl Into<GraphName>, to: impl Into<GraphNamePattern>) -> Gr
     };
     GraphUpdateOperation::DeleteInsert {
         delete: Vec::new(),
-        insert: vec![QuadPattern::new(
+        insert: vec![quad_pattern(
             Variable::new_unchecked("s"),
             Variable::new_unchecked("p"),
             Variable::new_unchecked("o"),
@@ -1405,7 +1423,7 @@ parser! {
             if from == to {
                 Vec::new() // identity case
             } else {
-                let bgp = GraphPattern::Bgp { patterns: vec![TriplePattern::new(Variable::new_unchecked("s"), Variable::new_unchecked("p"), Variable::new_unchecked("o"))] };
+                let bgp = GraphPattern::Bgp { patterns: vec![triple_pattern(Variable::new_unchecked("s"), Variable::new_unchecked("p"), Variable::new_unchecked("o"))] };
                 vec![copy_graph(from, to)]
             }
         }
@@ -1415,7 +1433,7 @@ parser! {
             if from == to {
                 Vec::new() // identity case
             } else {
-                let bgp = GraphPattern::Bgp { patterns: vec![TriplePattern::new(Variable::new_unchecked("s"), Variable::new_unchecked("p"), Variable::new_unchecked("o"))] };
+                let bgp = GraphPattern::Bgp { patterns: vec![triple_pattern(Variable::new_unchecked("s"), Variable::new_unchecked("p"), Variable::new_unchecked("o"))] };
                 vec![GraphUpdateOperation::Drop { silent: true, graph: to.clone().into() }, copy_graph(from.clone(), to), GraphUpdateOperation::Drop { silent, graph: from.into() }]
             }
         }
@@ -1425,7 +1443,7 @@ parser! {
             if from == to {
                 Vec::new() // identity case
             } else {
-                let bgp = GraphPattern::Bgp { patterns: vec![TriplePattern::new(Variable::new_unchecked("s"), Variable::new_unchecked("p"), Variable::new_unchecked("o"))] };
+                let bgp = GraphPattern::Bgp { patterns: vec![triple_pattern(Variable::new_unchecked("s"), Variable::new_unchecked("p"), Variable::new_unchecked("o"))] };
                 vec![GraphUpdateOperation::Drop { silent: true, graph: to.clone().into() }, copy_graph(from, to)]
             }
         }
@@ -1440,7 +1458,7 @@ parser! {
 
         rule DeleteWhere() -> Vec<GraphUpdateOperation> = i("DELETE") _ i("WHERE") _ d:QuadPattern() {?
             let pattern = d.iter().map(|q| {
-                let bgp = GraphPattern::Bgp { patterns: vec![TriplePattern::new(q.subject.clone(), q.predicate.clone(), q.object.clone())] };
+                let bgp = GraphPattern::Bgp { patterns: vec![triple_pattern(q.subject.clone(), q.predicate.clone(), q.object.clone())] };
                 match &q.graph_name {
                     GraphNamePattern::NamedNode(graph_name) => GraphPattern::Graph { name: graph_name.clone().into(), inner: Box::new(bgp) },
                     GraphNamePattern::DefaultGraph => bgp,
@@ -1563,12 +1581,12 @@ parser! {
             q.into_iter().flatten().collect()
         }
         rule Quads_TriplesTemplate() -> Vec<QuadPattern> = t:TriplesTemplate() {
-            t.into_iter().map(|t| QuadPattern::new(t.subject, t.predicate, t.object, GraphNamePattern::DefaultGraph)).collect()
+            t.into_iter().map(|t| quad_pattern(t.subject, t.predicate, t.object, GraphNamePattern::DefaultGraph)).collect()
         } //TODO: return iter?
         rule Quads_QuadsNotTriples() -> Vec<QuadPattern> = q:QuadsNotTriples() _ "."? { q }
 
         rule QuadsNotTriples() -> Vec<QuadPattern> = i("GRAPH") _ g:VarOrIri() _ "{" _ t:TriplesTemplate()? _ "}" {
-            t.unwrap_or_default().into_iter().map(|t| QuadPattern::new(t.subject, t.predicate, t.object, g.clone())).collect()
+            t.unwrap_or_default().into_iter().map(|t| quad_pattern(t.subject, t.predicate, t.object, g.clone())).collect()
         }
 
         rule TriplesTemplate() -> Vec<TriplePattern> = ts:TriplesTemplate_inner() ++ (".") ("." _)? {
@@ -1602,7 +1620,7 @@ parser! {
                     PartialGraphPattern::Optional(p, f) => {
                         g = GraphPattern::LeftJoin { left: Box::new(g), right: Box::new(p), expression: f }
                     }
-                    #[cfg(feature = "sep-0006")]
+                    #[cfg(feature = "lateral")]
                     PartialGraphPattern::Lateral(p) => {
                         let mut defined_variables = HashSet::new();
                         add_defined_variables(&p, &mut defined_variables);
@@ -1685,8 +1703,8 @@ parser! {
         }
 
         rule LateralGraphPattern() -> PartialGraphPattern = i("LATERAL") _ p:GroupGraphPattern() {?
-                #[cfg(feature = "sep-0006")]{Ok(PartialGraphPattern::Lateral(p))}
-                #[cfg(not(feature = "sep-0006"))]{Err("The LATERAL modifier is not supported")}
+                #[cfg(feature = "lateral")]{Ok(PartialGraphPattern::Lateral(p))}
+                #[cfg(not(feature = "lateral"))]{Err("The LATERAL modifier is not supported")}
         }
 
         rule GraphGraphPattern() -> PartialGraphPattern = i("GRAPH") _ name:VarOrIri() _ p:GroupGraphPattern() {
@@ -2041,8 +2059,8 @@ parser! {
             let mut current_list_node = TermPattern::from(rdf::NIL.into_owned());
             for objWithPatterns in o.into_iter().rev() {
                 let new_blank_node = TermPattern::from(BlankNode::default());
-                patterns.push(TriplePattern::new(new_blank_node.clone(), rdf::FIRST.into_owned(), objWithPatterns.focus.clone()));
-                patterns.push(TriplePattern::new(new_blank_node.clone(), rdf::REST.into_owned(), current_list_node));
+                patterns.push(triple_pattern(new_blank_node.clone(), rdf::FIRST.into_owned(), objWithPatterns.focus.clone()));
+                patterns.push(triple_pattern(new_blank_node.clone(), rdf::REST.into_owned(), current_list_node));
                 current_list_node = new_blank_node;
                 patterns.extend_from_slice(&objWithPatterns.patterns);
             }
@@ -2058,8 +2076,8 @@ parser! {
             let mut current_list_node = TermPattern::from(rdf::NIL.into_owned());
             for objWithPatterns in o.into_iter().rev() {
                 let new_blank_node = TermPattern::from(BlankNode::default());
-                patterns.push(TriplePattern::new(new_blank_node.clone(), rdf::FIRST.into_owned(), objWithPatterns.focus.clone()).into());
-                patterns.push(TriplePattern::new(new_blank_node.clone(), rdf::REST.into_owned(), current_list_node).into());
+                patterns.push(triple_pattern(new_blank_node.clone(), rdf::FIRST.into_owned(), objWithPatterns.focus.clone()).into());
+                patterns.push(triple_pattern(new_blank_node.clone(), rdf::REST.into_owned(), current_list_node).into());
                 current_list_node = new_blank_node;
                 patterns.extend(objWithPatterns.patterns);
             }

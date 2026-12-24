@@ -1,7 +1,7 @@
 #![cfg(feature = "lateral")]
 use anyhow::Result;
 use oxrdf::{Dataset, GraphName, NamedNode, Quad, Variable};
-use spareval::{QueryEvaluator, QueryResults};
+use s3graph::spareval::{QueryEvaluator, QueryResults};
 use spargebra::SparqlParser;
 use sparopt::algebra::{GraphPattern as G, JoinAlgorithm};
 
@@ -204,7 +204,7 @@ impl std::hash::Hash for Collision {
     }
 }
 struct Packed<'a>(&'a Dataset);
-impl<'a> spareval::QueryableDataset<'a> for Packed<'a> {
+impl<'a> s3graph::spareval::QueryableDataset<'a> for Packed<'a> {
     const PACKED_HASH_JOIN: bool = true;
     type InternalTerm = Collision;
     type Error = std::convert::Infallible;
@@ -223,7 +223,7 @@ impl<'a> spareval::QueryableDataset<'a> for Packed<'a> {
         p: Option<&Collision>,
         o: Option<&Collision>,
         g: Option<Option<&Collision>>,
-    ) -> impl Iterator<Item = Result<spareval::InternalQuad<Collision>, Self::Error>> + use<'a>
+    ) -> impl Iterator<Item = Result<s3graph::spareval::InternalQuad<Collision>, Self::Error>> + use<'a>
     {
         assert!(matches!(g, Some(None)));
         let bindings = [s, p, o].map(|v| v.cloned());
@@ -241,7 +241,7 @@ impl<'a> spareval::QueryableDataset<'a> for Packed<'a> {
                 return None;
             }
             let [subject, predicate, object] = terms;
-            Some(Ok(spareval::InternalQuad {
+            Some(Ok(s3graph::spareval::InternalQuad {
                 subject,
                 predicate,
                 object,

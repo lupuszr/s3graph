@@ -10,7 +10,7 @@ publish = false
 anyhow = "1"
 bytes = "1"
 oxigraph = { version = "=0.5.14", features = ["rocksdb-pkg-config"], optional = true }
-s3graph = { path = "../..", optional = true, default-features = false }
+s3graph = { package = "s3graph-db", path = "../..", optional = true, default-features = false }
 serde_json = "1"
 
 [[bin]]
@@ -31,23 +31,14 @@ optional = true
 version = "=0.4.9"
 optional = true
 
-[dependencies.spareval]
-version = "=0.2.10"
-optional = true
-
 [features]
 default = ["s3graph?/lateral"]
-trace = ["s3graph", "oxrdf", "spargebra", "spareval", "sparopt"]
+trace = ["s3graph", "oxrdf", "spargebra", "sparopt"]
 
 [[bin]]
 name = "trace-lubm"
 path = "src/trace.rs"
 required-features = ["trace"]
-
-# Cargo only applies patches from the root of this benchmark workspace.
-[patch.crates-io]
-spargebra = { path = "../../vendor/spargebra-zero-copy-stream" }
-spareval = { path = "../../vendor/spareval-planner" }
 
 [dependencies.sparopt]
 version = "=0.3.10"

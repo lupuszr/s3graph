@@ -1,6 +1,6 @@
 #[cfg(feature = "sparql-12")]
-use crate::ExpressionTriple;
-use crate::dataset::ExpressionTerm;
+use crate::spareval::ExpressionTriple;
+use crate::spareval::dataset::ExpressionTerm;
 use md5::{Digest, Md5};
 use oxiri::Iri;
 use oxrdf::vocab::{rdf, xsd};
@@ -13,7 +13,7 @@ use oxsdatatypes::{DateTime, Decimal, Double, Float, Integer};
 use rand::random;
 use regex::{Regex, RegexBuilder};
 use sha1::Sha1;
-use sha2::{Sha256, Sha384, Sha512};
+use sha2_eval::{Sha256, Sha384, Sha512};
 use spargebra::algebra::Function;
 use sparopt::algebra::{Expression, GraphPattern};
 use std::borrow::Cow;

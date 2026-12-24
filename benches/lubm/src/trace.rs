@@ -1,12 +1,12 @@
 //! Observe the actual default-graph dataset calls separately from all timings.
 use anyhow::{Result, bail, ensure};
 use oxrdf::Term;
+use s3graph::spareval::{InternalQuad, QueryEvaluator, QueryResults, QueryableDataset};
 use s3graph::{
     reader::Reader,
     store::{Local, Store},
 };
 use serde_json::json;
-use spareval::{InternalQuad, QueryEvaluator, QueryResults, QueryableDataset};
 use spargebra::SparqlParser;
 use std::{
     cell::RefCell,

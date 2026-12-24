@@ -20,8 +20,16 @@ connect an existing SPARQL client, or embed s3graph in a Rust application.
 
 ## Quick start
 
-Launch the [SPARQL server](HTTP.md#start) from the repository root with
-Rust and Cargo installed. No S3 credentials are needed.
+Install the CLI from [crates.io](https://crates.io/crates/s3graph-db) and
+start the [SPARQL server](HTTP.md#start) on local disk. No S3 credentials
+are needed.
+
+```sh
+cargo install s3graph-db --locked
+s3graph serve work/graphs
+```
+
+To run from a checkout, use the repository root instead.
 
 ```sh
 cargo run --release --locked -- serve work/graphs
@@ -32,8 +40,9 @@ The server listens on loopback without authentication.
 
 ### See how an answer changes
 
-In a second terminal, use the bundled data to trace a missing result back
-to the update that caused it. The example was tested on Rust 1.93.
+In a second terminal, open the [repository](https://github.com/lupuszr/s3graph)
+checkout and use its bundled data to trace a missing result back to the
+update that caused it. The example was tested on Rust 1.93.
 
 ```sh
 cargo build --release --locked
@@ -150,6 +159,15 @@ object can contain segments from several graphs. [S3 permissions and retention](
 
 ## Rust API
 
+Add the package to your application. The library and CLI both use the
+name `s3graph`.
+
+```toml
+[dependencies]
+anyhow = "1" # Used by the streaming example below
+s3graph = { package = "s3graph-db", version = "0.1" }
+```
+
 ### Streaming results
 
 Reuse a `Database` handle to share storage connections and verified metadata.
@@ -167,8 +185,11 @@ fn export(db: &Database, sparql: &str, out: impl Write) -> anyhow::Result<()> {
 ```
 
 The stream borrows the pinned query. Sorting, joins and aggregation can still
-require work before the first row. Build within this workspace to apply the
-[local parser extension](vendor/spargebra-zero-copy-stream/STREAMING.md). [Rust transactions](TRANSACTIONS.md#rust-api) · [Selective snapshots](TRANSACTIONS.md#selective-snapshots-and-shared-metadata)
+require work before the first row. The crate includes the
+[streaming parser](vendor/spargebra-zero-copy-stream/STREAMING.md) and
+[query planner extensions](vendor/spareval-planner/PLANNER.md).
+
+[Rust transactions](TRANSACTIONS.md#rust-api) · [Selective snapshots](TRANSACTIONS.md#selective-snapshots-and-shared-metadata)
 
 ## How it works
 
@@ -233,3 +254,8 @@ Reduce the GETs needed to open and query the latest version. Extend the
 compaction, garbage collection and recovery after interrupted commits.
 
 [Storage experiments](RESULTS.md) · [Join benchmarks](LUBM10.md) · [Tests and W3C fixtures](benches/README.md#optional-original-files-and-w3c-tests)
+
+## License
+
+s3graph is available under the [MIT license](LICENSE). The bundled Oxigraph
+sources retain their original license notices in [vendor](https://github.com/lupuszr/s3graph/tree/main/vendor).

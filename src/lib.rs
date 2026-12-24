@@ -23,5 +23,23 @@ pub mod store;
 pub mod tx;
 pub mod writer;
 
+// Ship the extensions in this crate. A dependency's [patch] table is ignored
+// by Cargo when the parent application builds its own dependency graph.
+#[doc(hidden)]
+#[allow(
+    clippy::collapsible_if,
+    clippy::type_complexity,
+    clippy::too_many_arguments
+)]
+#[path = "../vendor/spargebra-zero-copy-stream/src/parser.rs"]
+pub mod insert_parser;
+#[allow(
+    clippy::collapsible_if,
+    clippy::type_complexity,
+    clippy::too_many_arguments
+)]
+#[path = "../vendor/spareval-planner/src/lib.rs"]
+pub mod spareval;
+
 #[cfg(test)]
 extern crate self as s3graph;

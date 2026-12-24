@@ -1,6 +1,7 @@
 //! Exact query-local IDs shared by the sections of one graph.
 //! Fingerprints locate candidates. Only a byte comparison can merge two IDs.
 use super::{Id, IndexRange, Item};
+use crate::spareval::InternalQuad;
 use crate::{
     catalog::SectionRef,
     dict::Dict,
@@ -14,7 +15,6 @@ use genawaiter::rc::Co;
 use hashbrown::HashTable;
 use lru::LruCache;
 use oxrdf::Term;
-use spareval::InternalQuad;
 use std::{borrow::Cow, cell::RefCell, num::NonZeroU32};
 use xxhash_rust::xxh3::xxh3_64;
 

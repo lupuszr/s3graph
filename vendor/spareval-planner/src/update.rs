@@ -1,4 +1,4 @@
-use crate::{QueryEvaluationError, QuerySolutionIter};
+use crate::spareval::{QueryEvaluationError, QuerySolutionIter};
 #[cfg(feature = "sparql-12")]
 use oxrdf::Triple;
 use oxrdf::{BlankNode, GraphName, NamedNode, Quad, Term};
