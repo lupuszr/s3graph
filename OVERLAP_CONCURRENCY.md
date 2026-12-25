@@ -1,7 +1,7 @@
 # Concurrent writes to one graph over HTTP
 
 [Single writer through the Rust API](MEMBERSHIP.md) ·
-[Replay](benches/overlap_concurrency.py) ·
+[Replay](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/overlap_concurrency.py) ·
 [Raw trials](evidence/overlap-concurrency/rustfs.jsonl.gz) ·
 [Summary](evidence/overlap-concurrency/summary.json)
 
@@ -151,21 +151,19 @@ prefix and verifies that it is empty before tearing down the private bucket.
 ## Reproduction
 
 Use the private `inputs/` directory from the [capture procedure](OVERLAP.md#reproduction)
-and the [pinned RustFS executable](MEMBERSHIP.md#reproduction). Python needs
-psutil and boto3, and OpenSSL must be on PATH. The driver launches only its
+and the [pinned RustFS executable](MEMBERSHIP.md#reproduction). OpenSSL must be on PATH. The driver launches only its
 own loopback services. The storage helper discards ambient AWS settings.
 
 ```sh
 set -eu
 umask 077
-cargo build --release --locked --bin s3graph --example overlap
+sh benches/native/build.sh
 out=$(mktemp -d work/concurrent.XXXXXXXX)
-python3 benches/overlap_concurrency.py work/inputs "$out/rustfs.jsonl" \
-    --rustfs "$RUSTFS_BIN" --rounds 3
-gzip -n "$out/rustfs.jsonl"
-python3 benches/summarize_concurrency.py "$out/rustfs.jsonl.gz" > "$out/summary.json"
+target/release/bench-run run writes "$out/rustfs.jsonl" --inputs work/inputs \
+  --engines rustfs --rustfs "$RUSTFS_BIN" --rounds 3 --clients 1,2,4,8 \
+  --profiles tree,segment,ram --groups 0
+target/release/bench-run report "$out/rustfs.jsonl" --html "$out/summary.html"
 ```
 
-The last command also works directly on the archived evidence without
-credentials, servers or the private inputs. Omit `--rustfs` for a separate
-filesystem diagnostic. The archived runs here use RustFS only.
+Use `--engines disk` without `--rustfs` for a filesystem diagnostic.
+See the [runner guide](benches/native/README.md) for archived reports.

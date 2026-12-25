@@ -8,11 +8,16 @@ use oxigraph::{
 use std::{env, fs, io, path::Path, time::Instant};
 
 fn main() -> Result<()> {
-    if env::args().nth(1).as_deref() == Some("load") {
+    if let Some(action @ ("load" | "load-nq")) = env::args().nth(1).as_deref() {
         ensure!(!Path::new("rocks").exists());
         let store = Store::open("rocks")?;
         let mut loader = store.bulk_loader();
-        loader.load_from_reader(RdfFormat::NTriples, fs::File::open("common.nt")?)?;
+        let (format, path) = if action == "load-nq" {
+            (RdfFormat::NQuads, "graphs.nq")
+        } else {
+            (RdfFormat::NTriples, "common.nt")
+        };
+        loader.load_from_reader(format, fs::File::open(path)?)?;
         loader.commit()?;
         store.flush()?;
         store.optimize()?;

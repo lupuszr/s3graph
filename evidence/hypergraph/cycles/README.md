@@ -1,5 +1,7 @@
 # Cyclic joins on LUBM
 
+> Historical reproduction commands below use the [archived benchmark checkout](https://github.com/lupuszr/s3graph/tree/a2afee0c694e697ceb9a9a7bcfc60bcef9291028). For new runs use the [Rust runner](../../../benches/native/README.md).
+
 This study compares the previous Hypergraph build including bound-value
 statistics and runtime feedback with the new cycle-aware build. Both are
 opt-in. The control executable matches the SHA-256 in the

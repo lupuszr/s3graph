@@ -1,0 +1,17 @@
+[workspace]
+
+[package]
+name = "oxi-http"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+async-stream = "0.3"
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+bytes = "1"
+http-body-util = "0.1"
+oxigraph = { version = "=0.5.14", features = ["rocksdb-pkg-config"] }
+sparesults = "0.3"
+tokio = { version = "1", features = ["net", "rt-multi-thread", "macros", "sync"] }

@@ -1,5 +1,7 @@
 # Dictionary-local hash joins
 
+> Historical reproduction commands below use the [archived benchmark checkout](https://github.com/lupuszr/s3graph/tree/a2afee0c694e697ceb9a9a7bcfc60bcef9291028). For new runs use the [Rust runner](../../../benches/native/README.md).
+
 On the ten-university LUBM triangle, the s3graph client used **63% less
 peak RSS on MinIO and 67% less on RustFS**. The chosen plan and the 29
 query GETs stayed identical. Moving term reconstruction to projection

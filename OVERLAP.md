@@ -228,10 +228,11 @@ mkdir -p work
 test ! -e work/orig
 cp -R "$SNAPSHOT_COPY" work/orig
 cargo test --locked --release --lib tx::overlap_trials::extract -- --ignored --nocapture
-cargo build --locked --release --bin s3graph --example overlap
-python3 benches/run_overlap.py work work/runs.jsonl.gz --rounds 4
-python3 benches/run_overlap.py work work/paired.jsonl.gz --rounds 4 --paired
-python3 benches/summarize_overlap.py work
+sh benches/native/build.sh
+runner="$PWD/target/release/bench-run"
+"$runner" embedded overlap work work/runs.jsonl --arms segment,exact --trials 4
+"$runner" embedded overlap work work/paired.jsonl --arms segment,exact --paired --trials 4
+"$runner" report work/runs.jsonl work/paired.jsonl
 ```
 
 The [extractor](benches/support/overlap.rs) reads retained versions and
@@ -241,8 +242,8 @@ or mask. The [Rust harness](examples/overlap.rs) starts its update timer
 before `begin` with SPARQL in memory and stops after the commit receipt.
 It excludes input file reads, status, verification and collection. Per-run
 totals sum the elapsed times of individual updates. I/O counters include
-publication and read-back verification. The [orchestrator](benches/run_overlap.py)
-uses Python's standard library and POSIX wait4 for peak process RSS and CPU.
+publication and read-back verification. The [Rust orchestrator](benches/native/src/embedded.rs)
+uses POSIX wait4 for peak process RSS and CPU.
 Runs are single-writer on the local filesystem, with no OS page cache flush.
 The separate-process matrix alternates the order each round. The paired
 matrix uses a shared process and reverses execution order after every

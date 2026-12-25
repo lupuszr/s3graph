@@ -1,33 +1,10 @@
-# Reproduce the local LUBM experiment
+# LUBM in Rust
 
-For the new paired planner controls see [HYPERGRAPH.md](../../HYPERGRAPH.md).
-An unqualified `sg-lubm` run now uses the same planner as the CLI.
-In `planner_matrix.py`, use `--engines default hypergraph` to compare
-that choice with explicit Hypergraph. The historical `s3graph` arm
-explicitly requests the legacy Adaptive policy to preserve the controls
-and open accounting of the earlier planner studies.
-The [cycle comparison](../../evidence/hypergraph/cycles/README.md) includes
-all 14 queries on two local S3 stores and disk. Its [audit](cycle_report.py)
-checks paired runs against the independent reference. Use `--oxigraph`
-and `--blazegraph` in `planner_matrix.py` for local embedded controls.
-The diagnostic `sg-lubm --planner hypergraph --s3-cost --stream` uses
-local files with the remote cost model. Only `--s3` uses a real server.
-The [five-arm study](../../evidence/hypergraph/feedback/README.md) includes
-the reproduction commands and [audit](feedback_report.py) for the base,
-value estimates, runtime switching, both and Adaptive. Rebuild snapshots
-to collect the optional bound-value hints.
-The [earlier default planner comparison](../../evidence/hypergraph/defaults/README.md)
-includes verification and replay commands for [default_report.py](default_report.py).
-Use [sections.py](sections.py) with a generated LUBM workspace to reproduce
-the [multi-dictionary study](../../evidence/hypergraph/translation/README.md).
-
-This is a separate Cargo workspace. It uses the s3graph
-library and the native Oxigraph API in separate release binaries.
-Building each binary separately prevents Cargo feature unification
-from enabling lateral joins in the hash control via Oxigraph.
-The Java driver embeds Blazegraph. Python generates the shared input,
-computes reference answers and controls processes outside the query timers.
-The main crate has no dependency on this harness.
+The [Rust benchmark runner](../native/README.md) generates a fixed ground
+graph, validates the query files and checks a separate SQL oracle. Native
+s3graph and Oxigraph workers and the Java Blazegraph worker measure the
+same queries in their own processes. Keep published results with the
+[original harness](https://github.com/lupuszr/s3graph/tree/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/lubm).
 
 ## Prerequisites
 
@@ -36,13 +13,15 @@ and [SPARQL files](https://github.com/sparq-org/sparq/tree/672aa2790faf36c210160
 at the revisions below. Have Rust 1.93, OpenJDK 21, clang with libclang,
 pkg-config and RocksDB 10.9.1 available. Set LIBCLANG_PATH if needed.
 Run from the repository root on a quiet host. Use a fresh directory.
-The sample commands use a Python 3.9 environment. Keep Python assertions
-enabled because they check the inputs and outcomes.
+Install the sqlite3 command for the independent reference. Allow space for
+the input, scratch database and all indexes at the selected scale.
 
 ```sh
 set -eu
 export HARNESS="$PWD/benches/lubm"
 export CARGO_TARGET_DIR="$PWD/target"
+export BENCH_RUN="$CARGO_TARGET_DIR/release/bench-run"
+sh benches/native/build.sh --lubm --oxigraph
 mkdir -p work
 mkdir work/lubm-replay
 cd work/lubm-replay
@@ -53,85 +32,76 @@ git clone --filter=blob:none --sparse https://github.com/sparq-org/sparq.git "$S
 git -C "$SPARQ_SUITE" sparse-checkout set bench/lubm
 git -C "$SPARQ_SUITE" checkout --detach 672aa2790faf36c210160c90de8afb63de3f1b5b
 curl -fL https://github.com/blazegraph/database/releases/download/BLAZEGRAPH_2_1_6_RC/blazegraph.jar -o "$BLAZE_JAR"
-python3 -m venv env
-export PYTHON="$PWD/env/bin/python"
-"$PYTHON" -m pip install -r "$HARNESS/requirements.txt"
 sh "$HARNESS/generate.sh"
-"$PYTHON" -B "$HARNESS/reference.py"
-cmp input.json "$HARNESS/../../evidence/lubm/input.json"
-cmp answers.json "$HARNESS/../../evidence/lubm/answers.json"
 sh "$HARNESS/build.sh"
-sh "$HARNESS/plans.sh" --all
-"$PYTHON" -B "$HARNESS/choices.py"
+"$BENCH_RUN" embedded planner . results.jsonl --arms default,oxigraph,blazegraph --series session
+"$BENCH_RUN" report results.jsonl --html report.html
 ```
 
 ### Ten universities
 
-To reproduce LUBM(10) in a separate empty workspace, use the same
-prerequisites and exports above, then run the following commands after
-installing the requirements. Use a fresh process for each tool.
+Reuse the absolute paths exported above in a fresh directory.
 
 ```sh
+mkdir ten
+cd ten
 UNIVERSITIES=10 sh "$HARNESS/generate.sh"
-"$PYTHON" -B "$HARNESS/reference.py"
 sh "$HARNESS/build.sh"
-sh "$HARNESS/plans.sh" --all
-"$PYTHON" -B "$HARNESS/choices.py"
+"$BENCH_RUN" embedded planner . ten.jsonl --arms default,oxigraph,blazegraph --series session
 ```
-
-Ten universities share one globally materialized default graph, with
-index and seed zero. The pinned source supplies published counts only
-for one university. At scale ten, SQLite recomputes every reference from
-the generated graph. Q6 and Q14 now run with the default reader settings.
-The harness applies no SELECT row override. The comparison still collects
-the result in each worker before JSON serialization and retains the 256 MiB
-worker RSS check. The [streaming CLI checks](../../evidence/streaming-read.json)
-independently verify both answers.
 
 ### Inputs and validation
 
-By default the generator creates one university, index and seed zero. OWL RL
-materialization runs once outside the tests. The reader uses a single
-default graph. Each query is passed through as a file without rewriting.
-The reference checker supports this fixed set of basic graph patterns
-only. It generates SQL joins over a table with unique RDF triples and
-compares the projected column names and sorted binding rows, including
-duplicates, using SHA-256. Results stay in the local workspace. The
-[recorded evidence](../../evidence/lubm/) contains counts and digests.
+The Java generator uses seed and index zero. The Rust materializer is
+specialized to the pinned UBA generator at scales 1 and 10. [schema.nt](schema.nt)
+contains the 780 invariant ground schema triples from the pinned single
+university closure computed with rdflib 7.6.0 and owlrl 7.1.4. They are the
+lines of [this input](../../evidence/lubm/input.json) whose subjects do not
+match `^<http://www\.(Department|University)`. The Rust code parses UBA
+RDF/XML, applies the required class, property and restriction consequences
+and verifies the entire sorted N-Triples output against the original hash
+before accepting it. This specialization only supports those fixed inputs.
 
-Each individual worker has a 256 MiB RSS budget and a 120 second deadline.
-If a worker fails, its record remains in the JSONL file, its output is
-saved for diagnosis and the matrix continues. The report rejects incomplete
-or incorrect matrices. Generation, loading, the supervisor and the
-independent SQLite check are outside these limits.
+The reference path creates a separate SQLite database with unique triples
+and translates the 14 pinned BGP files to SQL joins. It checks the projected
+columns and sorted binding multisets, including duplicates, against the
+[pinned oracle](../../evidence/lubm/answers.json) for the selected scale.
+Materialization and SQL run outside all benchmark timers.
+`fixture DIR --universities 10` checks existing files without overwriting them.
 
 ## Compare join plans
 
-`plans.sh --all` rotates five configurations across five trials. The
-s3graph Adaptive control and the static lateral control use the same binary.
-The benchmark-only `--static` argument sends eligible queries to spareval.
-A separate build without default features supplies the static hash control.
-All three share one snapshot. The other two configurations use Oxigraph
-and Blazegraph. Each trial includes isolated pairs and two full passes on
-a shared reader. `report.py --plans` checks the matrix and writes
-`summary.json` from `runs.jsonl`. The original three-engine and two-control
-procedures remain available via `run.py`, `plans.sh` and `report.py`
-without arguments. The normal reader now uses adaptive joins.
+```sh
+sh "$HARNESS/plans.sh" --all
+"$BENCH_RUN" embedded planner . controls.jsonl --series pair,session,without9 \
+  --arms s3graph,hg-base,hg-stats,hg-switch,hypergraph --trials 5
+"$BENCH_RUN" fixture . --split ../split-eight --sections 8
+"$BENCH_RUN" embedded planner ../split-eight remote.jsonl --series stream \
+  --rustfs "$RUSTFS_BIN" --arms default,hypergraph
+```
 
-The optional `choices.py` diagnostic uses a release test binary with a
-test-only join override. It checks all operator combinations for the
-reachable decisions in the same pattern order. The measured run uses
-one open reader per query, a warm-up for each combination, then five
-seeded shuffles. All rows must match the independent reference. The
-checker verifies the default plan against the main matrix and requires
-zero extra reads after warm-up at scale one. A large join can see
-multiple input batches. Each forced plan uses one fixed choice per
-step across those batches. The automatic planner can decide differently
-per batch, recorded as M for that step. The 256 MiB watchdog covers
-the test process with a deadline of 600 seconds per university for the
-entire enumeration. Compilation
-is outside both limits. It creates `choices.jsonl` and
-`choices-summary.json` in a fresh workspace.
+Use `--universities 10` on the split command for a ten-university source.
+Add `--by-predicate` to partition by the predicate digest. Each split
+retains the original graph and oracle. Use `--minio` instead of `--rustfs`
+for the [private local MinIO configuration](../README.md#local-minio-matrix).
+The runner stages a separate receipt-scoped prefix, checks the upload by
+reading it back, and removes it on exit. `--simulate` applies the remote
+cost model to disk reads without contacting a server.
+
+`pair` executes each query twice in its own process. `stream` does the
+same through s3graph's streaming interface and records time to first row.
+The worker collects the rows for validation. `session` executes the full
+order twice in one process. `without9` skips Q9. `--queries q02,q08`
+restricts the selection. `--variant old=/absolute/sg-lubm` adds an alternate
+hypergraph build. The `hash` arm uses the separate hash-lubm binary built
+by plans.sh. For the manual Q9 shapes, build sg-lubm with the trace feature
+and use `--queries q09 --arms linear,bushy,reverse --series pair`.
+
+For the operator diagnostic, use the lib test executable printed by
+`cargo test --locked --release --lib --no-run` in the repository root.
+Run `"$BENCH_RUN" embedded choices . choices-run.jsonl --worker "$LIB_TEST" --timeout 600`.
+This writes verified operator trials followed by warm medians.
+The [runner guide](../native/README.md) describes process budgets and reports.
 
 ## Call tracing
 

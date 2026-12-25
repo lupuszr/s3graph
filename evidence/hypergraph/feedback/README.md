@@ -1,5 +1,7 @@
 # Bound-value estimates and runtime join choices
 
+> Historical reproduction commands below use the [archived benchmark checkout](https://github.com/lupuszr/s3graph/tree/a2afee0c694e697ceb9a9a7bcfc60bcef9291028). For new runs use the [Rust runner](../../../benches/native/README.md).
+
 **Both changes reduce the previous Hypergraph transfer on every S3 layout.**
 On the 2,160,529-triple graph spread across eight dictionaries the first
 pass went from 4.39 to 3.76 s on MinIO and from 3.32 to 2.72 s on RustFS.

@@ -256,15 +256,14 @@ The numbers are specific to these stores and retention policies.
 Use the local fixture and the lazy template from the [earlier
 guide](DKG_GET.md#reproduction). Build from the project root. Keep the
 source files private. The commands assume a fresh working directory,
-a JDK 21 toolchain, RocksDB pkg-config, Python with psutil and pyoxigraph
-0.5.14, and the Blazegraph jar pinned by the comparison runner.
+JDK 21, RocksDB through pkg-config, and the pinned Blazegraph jar.
+The [Rust runner](benches/native/README.md) supersedes the original harness.
 
 ```sh
 export ROOT="$PWD" DKG_INPUT="$PWD/work/side-testnet"
 export CARGO_TARGET_DIR="$ROOT/target"
-cargo build --locked --release --bin s3graph
-cargo build --locked --release --manifest-path benches/lubm/Cargo.toml --features oxigraph --bin oxi-lubm
-cargo bench --locked --bench dkg_get --no-run
+sh benches/native/build.sh --dkg --oxigraph
+export BENCH_RUN="$ROOT/target/release/bench-run"
 # Export DKG_BIN as the absolute path of the reported bench executable.
 export OXI_BIN="$ROOT/target/release/oxi-lubm"
 mkdir work/dkg-repro
@@ -276,23 +275,26 @@ cp -R loose packed
 cp -R "$DKG_INPUT/db" rocks
 cp "$DKG_INPUT/quads.jnl" blaze.jnl
 javac -proc:none -cp "$BLAZE_JAR" -d . "$ROOT/benches/lubm/BlazeLubm.java"
-python3 "$ROOT/benches/dkg_compare.py" >pairs.jsonl
-python3 "$ROOT/benches/dkg_insert.py" disk >insert-disk.jsonl
+"$BENCH_RUN" embedded dkg . pairs.jsonl --worker "$DKG_BIN" --dkg "$DKG_INPUT" \
+  --arms loose-text,packed-text,loose-prepared,packed-prepared,packed-split,oxigraph,blazegraph --trials 7
+"$BENCH_RUN" embedded insert . insert-disk.jsonl --worker "$DKG_BIN" \
+  --dkg "$DKG_INPUT" --arms disk,oxigraph,blazegraph --trials 5
+cp -R packed gc-proof
+"$ROOT/target/release/s3graph" tx gc-proof gc --keep 1
 for mode in packed default all packed-rdf packed-256k packed-64k packed-1m; do
   "$DKG_BIN" disk "$mode" "$DKG_INPUT" "$ROOT/work/dkg-get" >"disk-$mode.jsonl"
 done
 ```
 
 If the reference stores are absent, prepare a fresh `rocks` directory
-via PyOxigraph Store.bulk_load on graphs.nq with RdfFormat.N_QUADS,
-flush, optimize and flush again. To build a fresh journal, put graphs.nq
-in the working directory and run
+with `"$OXI_BIN" load-nq` in the directory containing graphs.nq.
+For a fresh journal in that same directory run
 `java -Xmx2g -Dbenchmark.quads=true -cp ".:$BLAZE_JAR" BlazeLubm load`.
 These are separate fixture-build steps outside query worker budgets.
 
 For S3 use only the [private local MinIO configuration](benches/README.md#local-minio-matrix).
 Repeat the disk loop with backend and output prefix `minio`. Run
-`python3 "$ROOT/benches/dkg_insert.py" minio` separately. Each remote
+`"$BENCH_RUN" embedded insert . remote.jsonl --arms minio --worker "$DKG_BIN" --dkg "$DKG_INPUT"` separately. Each remote
 worker verifies the namespace is empty before staging and after cleanup.
 The file `dkg-pack.jsonl.gz` contains 804 operation records from 42
 trials, `dkg-pairs.jsonl.gz` contains 98 fresh processes and

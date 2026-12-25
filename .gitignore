@@ -1,3 +1,6 @@
 /target/
 /work/
 *.receipt
+/benches/lubm/target/
+/benches/native/target/
+/benches/native/oxigraph/target/

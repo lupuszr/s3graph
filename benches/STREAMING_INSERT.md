@@ -57,7 +57,7 @@ SHA-256 `f82f2b92be3ce30c5d8c3d01ac2366044c866bdf9ba25ab4dc8108b2c1575494`.
 ## Comparing processes and servers
 
 Three additional trials per server sampled the client and object server
-together with [dkg_memory.py](dkg_memory.py). Below, the S3 components are
+together with [dkg_memory.py](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/dkg_memory.py). Below, the S3 components are
 from the observation at the median combined peak, not independent maxima.
 The embedded controls used the same preloaded SPARQL request and verified
 the graph and terms on a separate read. Their RSS covers the write process
@@ -135,7 +135,7 @@ The apparent 111% slowdown for 100 distinct groups came from comparing
 five writes on one server process with five on a different one. To
 separate the writer change from run-to-run variation, we reused the two
 actual scale binaries on **one** fresh loopback RustFS 1.1.0 instance.
-The [paired runner](dkg_paired.py) rotates case order, alternates which
+The [paired runner](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/dkg_paired.py) rotates case order, alternates which
 binary runs first for each case, and stages a fresh copy of v545 for every
 commit. Each comparison uses the same input and checks every graph after
 reopening. The Rust timer covers only the preloaded db.update call.
@@ -226,42 +226,22 @@ cargo build --release --locked --bin s3graph
 cargo bench --locked --bench dkg_get --no-run
 ```
 
-Set DKG_BIN to the absolute benchmark executable. Run from the prepared
-fixture directory once per server with SERVER set to minio or rustfs.
-The standard runner produces three preloaded trials per invocation.
-The main comparison here alternated two binaries over four trials each.
-The audit command only reads a local file. The memory command requires
-the matching local server PID on macOS.
+Set DKG_BIN to the absolute benchmark executable. Use the [native build](native/README.md)
+and run from the prepared fixture directory. Each worker receives the pinned request.
 
 ```sh
-export PYTHONPATH="$ROOT/benches"
-python3 - <<'PY'
-from pathlib import Path
-from dkg_scale import groups
-from dkg_insert import GRAPH
-data = b"".join(groups(unrestricted=True))
-Path("large.nt").write_bytes(data)
-Path("large.ru").write_bytes(f"INSERT DATA {{ GRAPH {GRAPH} {{\n".encode() + data + b"} }")
-PY
-"$DKG_BIN" insert-audit large.nt
-"$DKG_BIN" preloaded "$SERVER" large.nt gc-proof
-python3 "$ROOT/benches/dkg_scale.py" "$SERVER" --preloaded --server-pid "$SERVER_PID"
-python3 "$ROOT/benches/dkg_scale.py" "$SERVER" --trials 5
-python3 "$ROOT/benches/dkg_scale.py" oxigraph --gib --preloaded
-python3 "$ROOT/benches/dkg_scale.py" blazegraph --gib --preloaded
-python3 "$ROOT/benches/dkg_scale.py" oxigraph --gib --trials 5
-python3 "$ROOT/benches/dkg_scale.py" blazegraph --gib --trials 5
+"$BENCH_RUN" request "$DKG_INPUT" audit-input
+"$DKG_BIN" insert-audit audit-input/large.nt
+"$BENCH_RUN" embedded chunks . staging.jsonl --trials 3 --arms rustfs \
+  --rustfs "$RUSTFS_BIN" --worker "$DKG_BIN" --dkg "$DKG_INPUT"
+"$BENCH_RUN" embedded scale . embedded.jsonl --trials 5 --arms oxigraph,blazegraph \
+  --rss-mib 1024 --dkg "$DKG_INPUT"
 ```
 
-For the paired control, set OLD and NEW to absolute paths to the archived
-and current dkg_get benchmark executables. Use one fresh RustFS process for
-the entire first command. Run the disk control after shutting down that
-temporary server. Both commands use the same gc-proof directory as above.
-
-```sh
-python3 "$ROOT/benches/dkg_paired.py" rustfs "$OLD" "$NEW" --pairs 8 --server-pid "$SERVER_PID" >rustfs-pairs.jsonl
-python3 "$ROOT/benches/dkg_paired.py" disk "$OLD" "$NEW" --pairs 4 >disk-pairs.jsonl
-```
+Use [paired controls](INSERT_PACKING.md#method-and-reproduction) for two
+worker builds. The staging command includes preloaded trials with
+simultaneous sampling of client and RustFS memory. The MinIO equivalent
+uses `--arms minio --server-pid "$SERVER_PID"` without `--rustfs`.
 
 For each CLI trial use a new empty database directory. Measure the worker
 with the platform's process accounting, then check its content and segment
