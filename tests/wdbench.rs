@@ -72,7 +72,7 @@ fn wdbench_sample() -> Result<()> {
     let data = input::sample()?;
     let tmp = tempfile::tempdir()?;
     let start = Instant::now();
-    let sizes = input::build(&data[..], tmp.path(), 50_000, 100_000)?;
+    let sizes = input::build(&data[..], tmp.path(), input::Dataset::Sample)?;
     let build_ms = start.elapsed().as_millis();
     ensure!(sizes.triples == 99_690);
     drop(data);
@@ -143,10 +143,13 @@ fn count(rd: &Reader, query: &str) -> Result<usize> {
 fn wdbench_full() -> Result<()> {
     let queries = input::queries()?;
     let mut counts = input::full_counts()?;
+    ensure!(counts.len() == 2_082 && queries.len() == 2_658);
+    println!("Verifying the 9,153,289,264-byte Wikidata archive");
     let dump = input::full_dump()?;
+    println!("Archive verified. Indexing Wikidata");
     let tmp = tempfile::tempdir()?;
     let start = Instant::now();
-    let sizes = input::build(dump, tmp.path(), 2_000_000, 1_257_169_959)?;
+    let sizes = input::build(dump, tmp.path(), input::Dataset::Full)?;
     println!(
         "{}",
         json!({"mode":"full","build_ms":start.elapsed().as_millis(),
@@ -155,7 +158,9 @@ fn wdbench_full() -> Result<()> {
     );
     let mut rd = open(tmp.path())?;
     let (mut matched, mut unchecked, mut failures) = (0, 0, 0);
-    for (id, query) in queries {
+    let total = queries.len();
+    for (i, (id, query)) in queries.into_iter().enumerate() {
+        println!("Query {}/{total} {id}", i + 1);
         let reference = counts.remove(&id);
         rd.replay();
         let start = Instant::now();

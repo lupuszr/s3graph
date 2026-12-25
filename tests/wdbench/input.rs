@@ -121,16 +121,55 @@ pub fn full_dump() -> Result<impl Read> {
     Ok(MultiBzDecoder::new(BufReader::new(file)))
 }
 
+pub enum Dataset {
+    Sample,
+    Full,
+}
+
+impl Dataset {
+    fn parser(&self) -> RdfParser {
+        let parser = RdfParser::from_format(RdfFormat::NTriples);
+        match self {
+            Self::Sample => parser,
+            // The checksum-pinned archive contains IRIs with multiple '#' characters
+            // (e.g. row 28,068,467). Keep their spelling and count every input row.
+            Self::Full => parser.lenient(),
+        }
+    }
+}
+
+#[test]
+fn full_parser_preserves_multiple_fragment_separators() -> Result<()> {
+    let row = b"<urn:s> <urn:p> <https://example.org/a#b#c> .\n";
+    ensure!(
+        Dataset::Sample
+            .parser()
+            .for_slice(row)
+            .next()
+            .unwrap()
+            .is_err()
+    );
+    let mut triples = Dataset::Full.parser().for_slice(row);
+    let triple = triples.next().context("missing triple")??;
+    ensure!(triple.object.to_string() == "<https://example.org/a#b#c>");
+    ensure!(triples.next().is_none());
+    Ok(())
+}
+
 // One parser preserves blank node identity across all segments. Avoid a giant
 // decompressed file and the single-document limits of the external sorter.
-pub fn build(source: impl Read, out: &Path, batch: usize, expected_rows: usize) -> Result<Sizes> {
+pub fn build(source: impl Read, out: &Path, dataset: Dataset) -> Result<Sizes> {
+    let (batch, expected_rows): (usize, usize) = match dataset {
+        Dataset::Sample => (50_000, 100_000),
+        Dataset::Full => (2_000_000, 1_257_169_959),
+    };
     let opts = Options::default();
     let mut catalog = Catalog::new(opts.codec, opts.aligned);
     let mut predicates = PredicateBuilder::new(Default::default());
     let mut sizes = Sizes::default();
-    let mut triples =
-        RdfParser::from_format(RdfFormat::NTriples).for_reader(BufReader::new(source));
+    let mut triples = dataset.parser().for_reader(BufReader::new(source));
     let mut count = 0;
+    let start = std::time::Instant::now();
     loop {
         let mut ids = HashMap::new();
         let mut rows = Vec::new();
@@ -179,6 +218,15 @@ pub fn build(source: impl Read, out: &Path, batch: usize, expected_rows: usize) 
             bytes: segment.objects_bytes,
             sections: vec![section],
         });
+        if matches!(dataset, Dataset::Full) {
+            println!(
+                "{}",
+                serde_json::json!({"stage":"index", "segment":catalog.segments.len(),
+                    "segments":expected_rows.div_ceil(batch), "rows":count, "total":expected_rows,
+                    "elapsed_s":start.elapsed().as_secs(), "object_bytes":sizes.objects_bytes,
+                    "peak_rss_bytes":super::peak_rss()})
+            );
+        }
     }
     ensure!(
         count == expected_rows,

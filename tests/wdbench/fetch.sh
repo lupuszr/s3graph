@@ -15,6 +15,9 @@ for name in single_bgps multiple_bgps paths opts c2rpqs; do
     fetch "$base/Queries/$name.txt" -o "$tmp/$name.txt"
     mv "$tmp/$name.txt" Queries/
 done
+if [[ ${1:-} == --queries-only ]]; then
+    exit 0
+fi
 code=$(fetch --range 0-1048575 https://ndownloader.figshare.com/files/34816081 \
     -o "$tmp/prefix.bz2" --write-out '%{http_code}')
 [[ $code == 206 ]] || { echo "Expected a partial response, got HTTP $code" >&2; exit 1; }

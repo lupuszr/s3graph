@@ -1,0 +1,71 @@
+name: WDBench full
+
+on:
+  push:
+    branches: [test/wdbench-ci]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wdbench-full
+  cancel-in-progress: false
+
+jobs:
+  full:
+    name: Wikidata full (1,257,169,959 triples, 2,658 queries)
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'lupuszr/s3graph' &&
+      github.ref == 'refs/heads/test/wdbench-ci' &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
+      contains(github.event.head_commit.message, '[wdbench-full]')
+    runs-on: wdbench-${{ github.sha }}
+    timeout-minutes: 7190
+    env:
+      WDBENCH_DUMP: /mnt/wdbench/data/wikidata.nt.bz2
+      TMPDIR: /mnt/wdbench/actions/tmp
+      CARGO_HOME: /mnt/wdbench/actions/cargo
+      CARGO_TARGET_DIR: /mnt/wdbench/actions/target
+      CARGO_INCREMENTAL: 0
+      RAYON_NUM_THREADS: 2
+      MALLOC_ARENA_MAX: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check pre-staged archive and scratch disk
+        run: |
+          mountpoint -q /mnt/wdbench
+          test -r "$WDBENCH_DUMP"
+          test "$(stat -c %s "$WDBENCH_DUMP")" = 9153289264
+          mkdir -p "$TMPDIR"
+          test "$(stat -c %d "$TMPDIR")" = "$(stat -c %d "$WDBENCH_DUMP")"
+          test -x /usr/bin/time
+          nproc
+          df -h "$TMPDIR"
+          free -h
+      - name: Fetch pinned queries and derive independent counts
+        run: |
+          bash tests/wdbench/fetch.sh --queries-only
+          python3 tests/wdbench/reference.py full-counts > target/wdbench/full-counts.json
+          echo '31ac5a302271974572472127c63f129441cf2a03299d65e6261b66b6757c0e8a  target/wdbench/full-counts.json' | sha256sum -c -
+      - name: Build release test and check full dump parser
+        run: cargo +1.93.0 test --locked --release --test wdbench
+      - name: Index Wikidata and run all 2,658 queries
+        shell: bash
+        run: |
+          log="/mnt/wdbench/actions/run-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 "$log"
+          /usr/bin/time -o "$log/time.txt" -f 'Wall time %e s, peak RSS %M KiB, filesystem inputs %I, outputs %O' \
+            cargo +1.93.0 test --locked --release --test wdbench wdbench_full -- --ignored --exact --nocapture \
+            2>&1 | tee "$log/full.log" | python3 -u tests/wdbench/progress.py
+      - name: Report resource usage
+        if: always()
+        run: |
+          file="/mnt/wdbench/actions/run-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/time.txt"
+          if test -f "$file"; then
+            tee -a "$GITHUB_STEP_SUMMARY" < "$file"
+          fi
+          df -h /mnt/wdbench

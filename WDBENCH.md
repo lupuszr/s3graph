@@ -69,7 +69,34 @@ runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runne
 advertises 16 GB RAM and 14 GB SSD. Full index, spill and memory requirements
 for s3graph have not been measured. Provision ample scratch separately from
 the archive and check available disk and RAM before starting. There is no
-automatic full download. The optional VM job also runs only the sample.
+automatic full download.
+
+### Follow a full run in GitHub Actions
+
+The separate [WDBench full workflow](.github/workflows/wdbench-full.yml)
+starts the release test directly on an isolated Linux runner. Only an owner
+push to `lupuszr/s3graph` on `test/wdbench-ci` with `[wdbench-full]` in
+the head commit message requests this job. Use the same single-use runner
+and SHA approval procedure as above. Authorize only the `full` job of
+`wdbench-full.yml` for that commit. Never authorize a pull request.
+
+Mount a dedicated filesystem at `/mnt/wdbench`. Give the worker read-only
+access to the archive at `data/wikidata.nt.bz2` and a private writable
+`actions/` directory on that filesystem for Cargo, temporary files and logs.
+The runner needs Rust 1.93.0, Python 3, GNU time, Bash and curl. Do not run
+another benchmark on the same VM. The job checks the input size, derives
+and verifies the counts, builds the test, then verifies the archive MD5
+before indexing. Cancelling the job interrupts the test. A retry starts over.
+
+Open **WDBench full** in Actions, select **Wikidata full**, then expand
+**Index Wikidata and run all 2,658 queries**. Each completed segment reports
+input rows, elapsed time, stored bytes and peak RSS. Query IDs appear as
+they start, followed by timings, logical I/O and count checks. The job fails
+on a nonzero test exit or incomplete totals. The summary distinguishes
+matched counts from unchecked queries. The raw log remains in
+`actions/run-<run ID>-<attempt>/full.log` on the runner.
+
+### Run directly on a large machine
 
 On the large machine only, download [Figshare file 34816081](https://ndownloader.figshare.com/files/34816081)
 to a new path. Set `WDBENCH_DUMP` to its absolute path and `TMPDIR` to
@@ -87,8 +114,12 @@ cargo test --locked --release --test wdbench wdbench_full -- --ignored --exact -
     | tee target/wdbench/full.log
 ```
 
-The full test checks the archive length and published MD5, parses one
-continuous bzip2 stream into segments of up to two million input rows, then
+The full test checks the archive length and published MD5. Row 28,068,467
+contains an object IRI with two fragment separators. Only the verified full
+archive uses the parser's lenient mode, which skips some RDF validation and
+preserves the original IRI spelling. The sample remains strict. Parse errors
+still fail the run and all 1,257,169,959 input rows are required.
+The test parses one continuous bzip2 stream into 629 segments of up to two million input rows, then
 runs all 280 single BGPs, 681 multiple BGPs, 660 paths, 498 OPTIONALs and
 539 C2RPQs. The temporary index is removed when the test returns. As in
 [the upstream runner](https://github.com/MillenniumDB/WDBench/blob/6767ee2612ad0cde510c3e2791f4ad7acf7794ab/Execution/benchmark.py),
