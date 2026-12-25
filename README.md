@@ -1,57 +1,65 @@
 # ![s3graph — Knowledge graphs on S3. SPARQL with time travel. Three versions of a graph, with HEAD pointing to v3.](assets/s3graph-hero.png)
 
-s3graph is an RDF database that keeps your data, indexes, and version history
-in your own S3-compatible bucket. Point a new server at the database and
-start answering SPARQL queries without downloading the entire graph or
-rebuilding its indexes.
+[![CI](https://github.com/lupuszr/s3graph/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lupuszr/s3graph/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/s3graph-db.svg?label=crates.io)](https://crates.io/crates/s3graph-db)
 
-**Publish updates while your app stays online.** Change several graphs in
-one commit. A report already in progress sees one consistent version from
-start to finish.
-
-**Find out why an answer changed.** If a result disappears after last night’s
-import, rerun the query against yesterday’s graph, inspect the exact changes,
-and restore a retained version in one commit.
-
-Start on local disk with a single binary. Use the built-in dashboard,
-connect an existing SPARQL client, or embed s3graph in a Rust application.
-
-[Try it locally](#quick-start) · [Explore version history](#transactions) · [Connect to S3](#using-s3) · [HTTP API](#http-server) · [Rust API](#rust-api) · [Benchmarks](#benchmarks)
+**s3graph** is a versioned RDF database for S3 and local disk. Run SPARQL
+queries against your bucket, publish changes across graphs in one commit,
+and rerun a query against an earlier version.
 
 ## Quick start
 
-Install the CLI from [crates.io](https://crates.io/crates/s3graph-db) and
-start the [SPARQL server](HTTP.md#start) on local disk. No S3 credentials
-are needed.
+Install the CLI and start a local SPARQL server. No S3 credentials are needed.
 
 ```sh
 cargo install s3graph-db --locked
 s3graph serve work/graphs
 ```
 
-To run from a checkout, use the repository root instead.
+Open the [dashboard](http://127.0.0.1:7878/) to explore graphs, run queries,
+and monitor writes, CPU and memory. The server listens on loopback by
+default and has no authentication or TLS. Keep it on loopback unless you
+protect access separately.
+
+For S3, [configure your bucket](#using-s3) and run
+`s3graph serve graphs/live/ --bucket "$BUCKET"` with a dedicated prefix.
+
+[HTTP API](#http-server) · [Version history](#see-how-an-answer-changes) · [Rust API](#rust-api) · [Benchmarks](#benchmarks)
+
+### HTTP server
+
+In another terminal, add a quantity to a part and read it back.
 
 ```sh
-cargo run --release --locked -- serve work/graphs
+url=http://127.0.0.1:7878
+curl -fsSi "$url/update" -H 'Content-Type: application/n-quads' \
+  -H 'Idempotency-Key: part-42' \
+  --data-binary '<urn:part:42> <urn:property:quantity> "12" <urn:factory> .'
+
+curl -fsS "$url/query" -H 'Content-Type: application/sparql-query' \
+  -H 'Accept: text/csv' \
+  --data-binary 'SELECT ?qty WHERE { GRAPH <urn:factory> { <urn:part:42> <urn:property:quantity> ?qty } }'
 ```
 
-Open [the dashboard](http://127.0.0.1:7878/) to explore graphs and run queries.
-The server listens on loopback without authentication.
+Expect HTTP 204 with a version header, then a CSV column named `qty` with one
+value, `12`. Use `/update` for SPARQL Update and `/query` for SELECT, ASK, CONSTRUCT and DESCRIBE.
+[HTTP protocol](HTTP.md#send-a-request) · [Streaming uploads](HTTP.md#streaming-uploads) · [Cancellation](HTTP.md#streaming-and-cancellation)
 
 ### See how an answer changes
 
-In a second terminal, open the [repository](https://github.com/lupuszr/s3graph)
-checkout and use its bundled data to trace a missing result back to the
-update that caused it. The example was tested on Rust 1.93.
+A query sees one consistent version even while other clients publish updates.
+If a result disappears after an import, rerun the query against the previous
+version and inspect the changes.
+
+This example uses the files in the [repository](https://github.com/lupuszr/s3graph).
+From the repository root, use the CLI you installed above.
 
 ```sh
-cargo build --release --locked
-sg=./target/release/s3graph
 demo=$(mktemp -d)
 
-"$sg" build "$demo/snapshot" \
+s3graph build "$demo/snapshot" \
   urn:factory=examples/domain.nt urn:factory=examples/range.nt
-"$sg" query "$demo/snapshot" examples/join.rq
+s3graph query "$demo/snapshot" examples/join.rq
 ```
 
 Both files belong to `urn:factory`. One supplies the [domain](examples/domain.nt)
@@ -82,11 +90,11 @@ with a version history. In the same shell, move the domain statement from
 `urn:factory` to `urn:archive` in one [SPARQL Update](examples/transfer.ru).
 
 ```sh
-"$sg" tx "$demo/db" import --id seed "$demo/snapshot"
-"$sg" tx "$demo/db" update --id move-domain examples/transfer.ru
-"$sg" tx "$demo/db" query --version 1 examples/join.rq
-"$sg" tx "$demo/db" query examples/join.rq
-"$sg" tx "$demo/db" diff 1 2
+s3graph tx "$demo/db" import --id seed "$demo/snapshot"
+s3graph tx "$demo/db" update --id move-domain examples/transfer.ru
+s3graph tx "$demo/db" query --version 1 examples/join.rq
+s3graph tx "$demo/db" query examples/join.rq
+s3graph tx "$demo/db" diff 1 2
 ```
 
 Version 1 returns the row above. Version 2 returns no rows because the two
@@ -97,39 +105,18 @@ a change, [restore a retained version](TRANSACTIONS.md#time-travel) as a new com
 Give each write a unique ID. If you lose the acknowledgement, retry with
 the same ID and identical contents. [Commit and recovery guarantees](TRANSACTIONS.md#visibility-and-conflicts)
 
-## HTTP server
-
-Stop the quick-start server with Ctrl-C. In the terminal where you ran the
-example, serve the database you just updated.
-
-```sh
-"$sg" serve "$demo/db"
-```
-
-Open the [dashboard](http://127.0.0.1:7878/) to choose a graph, run SPARQL,
-inspect writes, and watch CPU and memory. **The server has no authentication
-or TLS.** Keep it on loopback unless you protect access separately.
-
-In another terminal, add a quantity to a part and read it back.
+To explore the updated database in the dashboard, stop the quick-start
+server with Ctrl-C and run the following command in the shell where you
+set `demo`.
 
 ```sh
-url=http://127.0.0.1:7878
-curl -fsSi "$url/update" -H 'Content-Type: application/n-quads' \
-  -H 'Idempotency-Key: part-42' \
-  --data-binary '<urn:part:42> <urn:property:quantity> "12" <urn:factory> .'
-
-curl -fsS "$url/query" -H 'Content-Type: application/sparql-query' \
-  -H 'Accept: text/csv' \
-  --data-binary 'SELECT ?qty WHERE { GRAPH <urn:factory> { <urn:part:42> <urn:property:quantity> ?qty } }'
+s3graph serve "$demo/db"
 ```
-
-Expect HTTP 204 with a version header, then a CSV column named `qty` with one
-value, `12`. Use `/update` for SPARQL Update and `/query` for SELECT, ASK, CONSTRUCT and DESCRIBE.
-[HTTP protocol](HTTP.md#send-a-request) · [Streaming uploads](HTTP.md#streaming-uploads) · [Cancellation](HTTP.md#streaming-and-cancellation)
 
 ## Using S3
 
-The server can use a dedicated bucket prefix as its database. The object store
+Point a new server at a dedicated bucket prefix to query the data without
+downloading the entire graph or rebuilding its indexes. The object store
 must support consistent reads and conditional PUTs. Use an HTTPS endpoint
 with path-style SigV4. Supply `AWS_ENDPOINT_URL_S3`, `AWS_DEFAULT_REGION`,
 `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` through the environment.
@@ -139,8 +126,8 @@ Set `BUCKET` to your bucket name. Stop the local server first, then use a fresh
 prefix ending in `/`. This example imports the original snapshot at version 1.
 
 ```sh
-"$sg" tx graphs/factory/ --bucket "$BUCKET" import --id seed "$demo/snapshot"
-"$sg" serve graphs/factory/ --bucket "$BUCKET"
+s3graph tx graphs/factory/ --bucket "$BUCKET" import --id seed "$demo/snapshot"
+s3graph serve graphs/factory/ --bucket "$BUCKET"
 ```
 
 ### S3 reads
@@ -151,7 +138,7 @@ garbage collection. For **read-only credentials**, upload the snapshot's
 `pin.json` locally. Set `SNAPSHOT_PREFIX` to that prefix, including its trailing slash.
 
 ```sh
-"$sg" query "$demo/snapshot" examples/join.rq --bucket "$BUCKET" --prefix "$SNAPSHOT_PREFIX"
+s3graph query "$demo/snapshot" examples/join.rq --bucket "$BUCKET" --prefix "$SNAPSHOT_PREFIX"
 ```
 
 Keep all graphs in one database within the same access boundary. A single
@@ -191,6 +178,18 @@ require work before the first row. The crate includes the
 
 [Rust transactions](TRANSACTIONS.md#rust-api) · [Selective snapshots](TRANSACTIONS.md#selective-snapshots-and-shared-metadata)
 
+## Build from source
+
+From the repository root, build and start the server with Cargo. The examples
+were tested on Rust 1.93.
+
+```sh
+cargo run --release --locked -- serve work/graphs
+```
+
+To use the local build in the [version history example](#see-how-an-answer-changes),
+run `export PATH="$PWD/target/release:$PATH"` in the example shell.
+
 ## How it works
 
 - **Write.** Each segment belongs to one graph. Local term IDs encode three
@@ -210,8 +209,8 @@ require work before the first row. The crate includes the
 Pack the two segments into one object without rewriting the RDF indexes.
 
 ```sh
-"$sg" compact "$demo/snapshot" "$demo/packed"
-"$sg" inspect "$demo/packed" --segment 1
+s3graph compact "$demo/snapshot" "$demo/packed"
+s3graph inspect "$demo/packed" --segment 1
 ```
 
 For a versioned database, use [incremental maintenance](TRANSACTIONS.md#incremental-maintenance)
