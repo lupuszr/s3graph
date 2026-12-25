@@ -50,7 +50,7 @@ fn lines(s: &Snapshot, g: &str, budget: &mut usize) -> Result<BTreeSet<String>> 
     for q in (&s.reader).internal_quads_for_pattern(None, None, None, Some(graph.as_ref())) {
         let q = q?;
         let line = format!("{} {} {}{suffix} .", q.subject, q.predicate, q.object);
-        ensure!(line.len() <= *budget, "diff exceeds 32 MiB scan budget");
+        ensure!(line.len() <= *budget, super::HistoryError::DiffTooLarge);
         *budget -= line.len();
         out.insert(line);
     }
@@ -59,8 +59,16 @@ fn lines(s: &Snapshot, g: &str, budget: &mut usize) -> Result<BTreeSet<String>> 
 impl Database {
     /// Both versions stay pinned while computing the difference.
     pub fn diff(&self, from: u64, to: u64) -> Result<Diff> {
+        self.compare(from, Some(to))
+    }
+    /// Resolve the comparison target and both snapshots from the same HEAD.
+    pub fn diff_to_latest(&self, from: u64) -> Result<Diff> {
+        self.compare(from, None)
+    }
+    fn compare(&self, from: u64, to: Option<u64>) -> Result<Diff> {
         let lease = self.0.lease()?;
         let (head, _) = super::Head::read(&self.0)?;
+        let to = to.unwrap_or(head.version);
         let a = self.read_snapshot(lease.clone(), &head, super::history::Target::Version(from))?;
         let b = self.read_snapshot(lease, &head, super::history::Target::Version(to))?;
         let (left, right) = (groups(&a), groups(&b));

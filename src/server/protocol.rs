@@ -16,10 +16,16 @@ pub(super) enum Kind {
 
 const N_QUADS: [&str; 3] = ["application/n-quads", "text/n-quads", "text/x-nquads"];
 
+pub(super) enum Snapshot {
+    Version(u64),
+    Time(u64),
+}
+
 pub(super) struct Request {
     pub kind: Kind,
     pub text: Bytes,
     pub upload: Option<s3graph::tx::PreparedUpload>,
+    pub snapshot: Option<Snapshot>,
 }
 
 pub(super) fn header_value<'a>(
@@ -54,23 +60,54 @@ fn decode(s: &str) -> Result<String, Error> {
         .map_err(|_| Error::bad("invalid UTF-8"))
 }
 
-fn form(data: &str) -> Result<Request, Error> {
-    let mut items = data.split('&').filter(|s| !s.is_empty());
-    let (key, value) = items
-        .next()
-        .and_then(|s| s.split_once('='))
-        .ok_or(Error::bad("expected query or update"))?;
-    if items.next().is_some() {
-        return Err(Error::bad(
-            "expected one operation without dataset parameters",
-        ));
+pub(super) fn fields(data: &str) -> impl Iterator<Item = Result<(String, String), Error>> {
+    data.split('&').filter(|s| !s.is_empty()).map(|s| {
+        let (key, value) = s.split_once('=').ok_or(Error::bad("expected name=value"))?;
+        Ok((decode(key)?, decode(value)?))
+    })
+}
+
+pub(super) fn version(value: &str) -> Result<u64, Error> {
+    if !value.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(Error::bad("expected an unsigned version number"));
     }
-    let kind = match decode(key)?.as_str() {
-        "query" => Kind::Query,
-        "update" => Kind::Update,
-        _ => return Err(Error::bad("expected query or update")),
-    };
-    Ok(Request::bytes(kind, decode(value)?.into()))
+    value
+        .parse()
+        .map_err(|_| Error::bad("expected an unsigned version number"))
+}
+
+// Share the selector between the URL and form body so parameters cannot
+// override each other. A direct POST always carries the operation in its body.
+fn parameters(
+    data: &str,
+    snapshot: &mut Option<Snapshot>,
+    url_only: bool,
+) -> Result<Option<Request>, Error> {
+    let mut operation = None;
+    for pair in fields(data) {
+        let (key, value) = pair?;
+        match key.as_str() {
+            "version" | "at" if snapshot.is_some() => {
+                return Err(Error::bad("specify version or at only once"));
+            }
+            "version" => *snapshot = Some(Snapshot::Version(version(&value)?)),
+            "at" => {
+                *snapshot = Some(Snapshot::Time(crate::parse_timestamp(&value).map_err(
+                    |_| Error::bad("expected an RFC 3339 timestamp since 1970 with a time zone"),
+                )?))
+            }
+            "query" | "update" if !url_only && operation.is_none() => {
+                let kind = if key == "query" {
+                    Kind::Query
+                } else {
+                    Kind::Update
+                };
+                operation = Some(Request::bytes(kind, value.into()));
+            }
+            _ => return Err(Error::bad("unexpected or duplicate parameter")),
+        }
+    }
+    Ok(operation)
 }
 
 impl Request {
@@ -79,6 +116,7 @@ impl Request {
             kind,
             text,
             upload: None,
+            snapshot: None,
         }
     }
     pub(super) fn update<'a>(&'a self, id: &'a str) -> Result<s3graph::tx::GroupUpdate<'a>, Error> {
@@ -100,9 +138,12 @@ impl Request {
 
     pub async fn parse(parts: &Parts, body: Body, limit: usize) -> Result<Self, Error> {
         let qs = parts.uri.query().unwrap_or("");
-        let request = if parts.method == Method::GET {
-            form(qs)?
+        let mut snapshot = None;
+        let missing = Error::bad("expected query or update");
+        let mut request = if parts.method == Method::GET {
+            parameters(qs, &mut snapshot, false)?.ok_or(missing)?
         } else if parts.method == Method::POST {
+            parameters(qs, &mut snapshot, true)?;
             let media = header_value(&parts.headers, "content-type")?
                 .unwrap_or("")
                 .split(';')
@@ -110,11 +151,6 @@ impl Request {
                 .unwrap_or("")
                 .trim()
                 .to_ascii_lowercase();
-            if !qs.is_empty() {
-                return Err(Error::bad(
-                    "POST expects one body and no dataset parameters",
-                ));
-            }
             if parts.headers.contains_key(header::CONTENT_ENCODING) {
                 return Err(Error(
                     StatusCode::UNSUPPORTED_MEDIA_TYPE,
@@ -143,6 +179,9 @@ impl Request {
                 return Err(Error(StatusCode::PAYLOAD_TOO_LARGE, "request too large"));
             }
             if let Some(kind @ (Kind::NQuads | Kind::Update)) = kind {
+                if snapshot.is_some() {
+                    return Err(Error::bad("snapshot selection is for queries only"));
+                }
                 super::upload::receive(kind, body, length, limit).await?
             } else {
                 let raw = to_bytes(body, limit).await.map_err(|_| {
@@ -153,9 +192,12 @@ impl Request {
                 })?;
                 match kind {
                     Some(kind) => Request::bytes(kind, raw),
-                    None => {
-                        form(std::str::from_utf8(&raw).map_err(|_| Error::bad("invalid UTF-8"))?)?
-                    }
+                    None => parameters(
+                        std::str::from_utf8(&raw).map_err(|_| Error::bad("invalid UTF-8"))?,
+                        &mut snapshot,
+                        false,
+                    )?
+                    .ok_or(missing)?,
                 }
             }
         } else {
@@ -185,6 +227,10 @@ impl Request {
         ) {
             return Err(Error::bad("operation does not match endpoint"));
         }
+        if snapshot.is_some() && request.kind != Kind::Query {
+            return Err(Error::bad("snapshot selection is for queries only"));
+        }
+        request.snapshot = snapshot;
         Ok(request)
     }
     pub fn sparql(&self) -> Result<&str, Error> {

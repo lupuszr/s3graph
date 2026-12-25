@@ -44,6 +44,7 @@ pub struct Activity {
     pub start_ms: i64,
     pub end_ms: i64,
     pub oldest_ms: Option<i64>,
+    pub oldest_version: u64,
     pub from_version: u64,
     pub version: u64,
     /// Whether HEAD has a durable graph membership index.
@@ -419,6 +420,7 @@ impl Database {
             start_ms,
             end_ms,
             oldest_ms: oldest.map(|t| (t / 1000) as i64),
+            oldest_version: head.oldest,
             from_version: prev.snapshot.version,
             indexed: false,
             version: head.version,

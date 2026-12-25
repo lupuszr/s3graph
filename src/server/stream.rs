@@ -2,7 +2,7 @@
 //! The database lease and both non-Send evaluation paths stay on the worker.
 use super::{
     Error, Shared,
-    protocol::{Request, negotiate},
+    protocol::{Request, Snapshot, negotiate},
 };
 use axum::{
     body::Body,
@@ -104,11 +104,13 @@ struct Chunk {
     bytes: Bytes,
     mime: &'static str,
     version: u64,
+    timestamp_micros: Option<u64>,
 }
 struct Output<'a> {
     active: &'a Active,
     mime: &'static str,
     version: u64,
+    timestamp_micros: Option<u64>,
     buf: RefCell<Vec<u8>>,
     rows: std::cell::Cell<u64>,
     tx: mpsc::Sender<Chunk>,
@@ -132,6 +134,7 @@ impl Output<'_> {
             bytes,
             mime: self.mime,
             version: self.version,
+            timestamp_micros: self.timestamp_micros,
         };
         match self.tx.try_send(chunk) {
             Ok(()) => {}
@@ -235,11 +238,15 @@ fn serialize(
 
 impl Active {
     fn produce(&self, req: Request, accept: &str, tx: mpsc::Sender<Chunk>) -> Result<(), Error> {
-        let mut snap = self
-            .state
-            .db
-            .prepare_query(None, req.sparql()?, self.state.union)
-            .map_err(Error::database)?;
+        let db = &self.state.db;
+        let text = req.sparql()?;
+        let union = self.state.union;
+        let mut snap = match req.snapshot {
+            None => db.prepare_query(None, text, union),
+            Some(Snapshot::Version(v)) => db.prepare_query(Some(v), text, union),
+            Some(Snapshot::Time(t)) => db.prepare_query_at(t, text, union),
+        }
+        .map_err(Error::database)?;
         snap.set_cancellation_token(self.control.token.clone());
         let stream = snap.execute_rdf_stream().map_err(Error::database)?;
         let (mime, format) = negotiate(accept, matches!(stream, QueryStream::Graph(_)))?;
@@ -247,6 +254,7 @@ impl Active {
             active: self,
             mime,
             version: snap.version,
+            timestamp_micros: snap.timestamp_micros,
             buf: RefCell::default(),
             rows: Default::default(),
             tx,
@@ -325,6 +333,7 @@ pub(super) async fn query(
         worker,
     };
     let first = transfer.next().await?.ok_or(Error::INTERNAL)?;
+    let timestamp = crate::timestamp(first.timestamp_micros);
     let headers = [
         ("x-query-id", id),
         ("x-s3graph-version", first.version.to_string()),
@@ -339,7 +348,7 @@ pub(super) async fn query(
             }
         }
     });
-    Ok((
+    let mut response = (
         headers,
         [
             (header::CONTENT_TYPE, first.mime),
@@ -348,5 +357,12 @@ pub(super) async fn query(
         ],
         body,
     )
-        .into_response())
+        .into_response();
+    if let Some(timestamp) = timestamp {
+        response.headers_mut().insert(
+            "x-s3graph-timestamp",
+            timestamp.parse().map_err(|_| Error::INTERNAL)?,
+        );
+    }
+    Ok(response)
 }

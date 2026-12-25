@@ -365,14 +365,20 @@ fn slow(s: &Server) -> Result<Response> {
         "a".repeat(8192)
     );
     s.update(&input).send()?.error_for_status()?;
+    large_result(s, "/sparql")
+}
+
+fn large_result(s: &Server, path: &str) -> Result<Response> {
     let values = (0..4096)
         .map(|i| i.to_string())
         .collect::<Vec<_>>()
         .join(" ");
     let r = s
-        .query(&format!(
-            "SELECT ?o ?i WHERE {{ ?s <urn:p> ?o VALUES ?i {{ {values} }} }}"
-        ))
+        .post(
+            path,
+            "application/sparql-query",
+            &format!("SELECT ?o ?i WHERE {{ ?s <urn:p> ?o VALUES ?i {{ {values} }} }}"),
+        )
         .header("accept", "text/tab-separated-values")
         .header("x-query-id", "slow-1")
         .send()?
@@ -389,6 +395,7 @@ fn stalled_stream_keeps_one_snapshot_across_an_http_commit() -> Result<()> {
     let mut line = String::new();
     body.read_line(&mut line)?;
     assert_eq!(line, "?o\t?i\n");
+    let header_bytes = line.len();
     let r = s
         .update("DELETE WHERE { ?s <urn:p> ?o }")
         .send()?
@@ -410,7 +417,19 @@ fn stalled_stream_keeps_one_snapshot_across_an_http_commit() -> Result<()> {
     assert_eq!(rows, 4096);
     assert!(bytes > 32 << 20);
     s.await_idle()?;
+    // Reopen the same data as an explicitly historical read after the delete.
+    let mut historical = large_result(&s, "/query?version=1")?;
+    assert!(db.gc(1).is_err());
+    assert_eq!(
+        std::io::copy(&mut historical, &mut std::io::sink())?,
+        (header_bytes + bytes) as u64
+    );
+    s.await_idle()?;
     db.gc(1)?;
+    assert_eq!(
+        s.get("/query?version=1&query=ASK%7B%7D").send()?.status(),
+        410
+    );
     Ok(())
 }
 
@@ -603,6 +622,9 @@ fn dashboard_reports_inventory_duplicate_savings_and_process_samples() -> Result
             "Resident RAM",
             "CPU usage",
             "Run query",
+            "Time travel",
+            "Compare with latest",
+            "Restore database",
             "/dashboard.js",
         ] {
             assert!(html.contains(label));
@@ -628,6 +650,7 @@ fn dashboard_reports_inventory_duplicate_savings_and_process_samples() -> Result
         let path = format!("/api/activity/{minutes}");
         let report = read(&path)?;
         assert_eq!(report["version"], 2);
+        assert_eq!(report["oldest_version"], 0);
         assert_eq!(report["storage"], "Local");
         assert_eq!(report["total_objects"], 4);
         assert_eq!(report["indexed"], true);
@@ -1020,5 +1043,230 @@ fn utf8_split_at_parser_chunk_boundary_keeps_all_graphs() -> Result<()> {
         )?["boolean"],
         true
     );
+    Ok(())
+}
+
+#[test]
+fn historical_get_post_and_forms_resolve_the_same_pinned_commit() -> Result<()> {
+    let s = Server::start(&["--rdf-cache-mib", "4"])?;
+    let ask = "ASK { GRAPH <urn:g> { ?s ?p ?o } }";
+    let empty = s.query(ask).send()?.error_for_status()?;
+    assert_eq!(empty.headers()["x-s3graph-version"], "0");
+    assert!(!empty.headers().contains_key("x-s3graph-timestamp"));
+    s.update("INSERT DATA { GRAPH <urn:g> { <urn:s> <urn:p> 1 } }")
+        .send()?
+        .error_for_status()?;
+    let first = s.query(ask).send()?.error_for_status()?;
+    let stamp = first.headers()["x-s3graph-timestamp"].to_str()?.to_owned();
+    let time = chrono::DateTime::parse_from_rfc3339(&stamp)?;
+    assert_eq!(
+        stamp,
+        time.to_rfc3339_opts(chrono::SecondsFormat::Micros, true)
+    );
+    s.update("DROP GRAPH <urn:g>").send()?.error_for_status()?;
+    assert_eq!(s.json(ask)?["boolean"], false);
+
+    let form = "application/x-www-form-urlencoded";
+    let sparql = "application/sparql-query";
+    let encoded = "query=ASK+%7B+GRAPH+%3Curn%3Ag%3E+%7B+%3Fs+%3Fp+%3Fo+%7D+%7D";
+    for request in [
+        s.get(&format!("/query?version=1&{encoded}")),
+        s.get(&format!("/sparql?{encoded}&at={stamp}")),
+        s.post("/query?version=1", sparql, ask),
+        s.post(
+            &format!("/sparql?at={}", stamp.replace('Z', "%2B00%3A00")),
+            sparql,
+            ask,
+        ),
+        s.post("/sparql?version=1", form, encoded),
+        s.post("/query", form, &format!("{encoded}&at={stamp}")),
+    ] {
+        let r = request.send()?.error_for_status()?;
+        assert_eq!(r.headers()["x-s3graph-version"], "1");
+        assert_eq!(r.headers()["x-s3graph-timestamp"], stamp);
+        assert_eq!(r.headers()["cache-control"], "no-store");
+        assert_eq!(
+            serde_json::from_slice::<Value>(&r.bytes()?)?["boolean"],
+            true
+        );
+    }
+    let before = (time - chrono::Duration::microseconds(1))
+        .to_rfc3339_opts(chrono::SecondsFormat::Micros, true);
+    for selector in ["version=0".to_owned(), format!("at={before}")] {
+        let r = s
+            .post(&format!("/query?{selector}"), sparql, ask)
+            .send()?
+            .error_for_status()?;
+        assert_eq!(r.headers()["x-s3graph-version"], "0");
+        assert!(!r.headers().contains_key("x-s3graph-timestamp"));
+    }
+    let count = "SELECT (COUNT(*) AS ?n) WHERE { GRAPH <urn:g> { ?s ?p ?o } }";
+    for (version, n) in [(1, "1"), (2, "0")] {
+        let r = s
+            .post(&format!("/query?version={version}"), sparql, count)
+            .send()?
+            .error_for_status()?;
+        assert_eq!(
+            serde_json::from_slice::<Value>(&r.bytes()?)?["results"]["bindings"][0]["n"]["value"],
+            n
+        );
+    }
+    let graph = "CONSTRUCT { ?s ?p ?o } WHERE { GRAPH <urn:g> { ?s ?p ?o } }";
+    let r = s
+        .post("/query?version=1", sparql, graph)
+        .send()?
+        .error_for_status()?;
+    assert!(r.text()?.contains("<urn:s> <urn:p>"));
+    assert_eq!(s.query(graph).send()?.error_for_status()?.text()?, "");
+    assert_eq!(
+        s.post("/query?version=3", sparql, ask).send()?.status(),
+        404
+    );
+    s.await_idle()?;
+    s3graph::tx::Database::local(s.dir.path())?.gc(1)?;
+    for sel in [
+        "version=0".to_owned(),
+        "version=1".to_owned(),
+        format!("at={stamp}"),
+    ] {
+        assert_eq!(
+            s.post(&format!("/query?{sel}"), sparql, ask)
+                .send()?
+                .status(),
+            410
+        );
+    }
+    assert_eq!(s.get("/api/diff?from=1").send()?.status(), 410);
+    assert_eq!(s.json(ask)?["boolean"], false);
+    Ok(())
+}
+
+#[test]
+fn selectors_reject_ambiguous_reads_and_all_writes() -> Result<()> {
+    let s = Server::start(&[])?;
+    for selector in [
+        "version=",
+        "version=-1",
+        "version=1.0",
+        "version=18446744073709551616",
+        "at=not-a-date",
+        "at=1969-12-31T12:00:00Z",
+        "at=2026-01-01T10:00:00",
+        "version=1&version=1",
+        "version=0&at=2026-01-01T10:00:00Z",
+        "at=2026-01-01T10:00:00Z&at=2026-01-01T10:00:01Z",
+        "typo=1",
+    ] {
+        assert_eq!(
+            s.get(&format!("/query?query=ASK%7B%7D&{selector}"))
+                .send()?
+                .status(),
+            400,
+            "{selector}"
+        );
+    }
+    let form = "application/x-www-form-urlencoded";
+    for request in [
+        s.post("/sparql?version=0", form, "query=ASK%7B%7D&version=0"),
+        s.post("/sparql?query=ASK%7B%7D", form, "query=ASK%7B%7D"),
+        s.post("/sparql?version=0", "application/sparql-update", "DROP ALL"),
+        s.post(
+            "/update?at=2026-01-01T10:00:00Z",
+            "application/n-quads",
+            "<urn:s> <urn:p> <urn:o> .",
+        ),
+        s.post("/sparql", form, "version=0&update=CLEAR+ALL"),
+    ] {
+        assert_eq!(request.send()?.status(), 400);
+    }
+    assert_eq!(s.metric("updates_total")?, 0);
+    assert_eq!(
+        s.query("ASK {}").send()?.headers()["x-s3graph-version"],
+        "0"
+    );
+    Ok(())
+}
+
+#[test]
+fn http_diff_and_guarded_restore_check_head_and_replay_receipts() -> Result<()> {
+    let s = Server::start(&[])?;
+    let restore = |args: &str| s.http.post(format!("{}/api/restore?{args}", s.base));
+    let args = "version=1&expected=2";
+    let attempt = || restore(args).header("idempotency-key", "restore-v1");
+    s.update("INSERT DATA { <urn:a> <urn:p> 1 }")
+        .send()?
+        .error_for_status()?;
+    s.update("CREATE GRAPH <urn:empty>; INSERT DATA { <urn:b> <urn:p> 2 }")
+        .send()?
+        .error_for_status()?;
+    let diff = |path: &str| -> Result<Value> {
+        Ok(serde_json::from_slice(
+            &s.get(path).send()?.error_for_status()?.bytes()?,
+        )?)
+    };
+    let delta = diff("/api/diff?from=1")?;
+    assert_eq!(delta, diff("/api/diff?to=2&from=1")?);
+    assert_eq!(delta["to"], 2);
+    assert_eq!(delta["created_graphs"][0], "urn:empty");
+    assert!(delta["added"][0].as_str().unwrap().starts_with("<urn:b>"));
+    assert_eq!(s.get("/api/diff?from=1&from=2").send()?.status(), 400);
+    assert_eq!(
+        s.get("/api/restore?version=1&expected=2").send()?.status(),
+        405
+    );
+    assert_eq!(restore(args).send()?.status(), 400);
+    assert_eq!(attempt().body("unexpected").send()?.status(), 400);
+    assert_eq!(
+        attempt()
+            .header("origin", "https://example.org")
+            .send()?
+            .status(),
+        403
+    );
+    assert_eq!(
+        restore("version=1")
+            .header("idempotency-key", "missing")
+            .send()?
+            .status(),
+        400
+    );
+    s.update("INSERT DATA { <urn:c> <urn:p> 3 }")
+        .send()?
+        .error_for_status()?;
+    assert_eq!(attempt().send()?.status(), 409);
+    assert_eq!(s.json("ASK { <urn:c> ?p ?o }")?["boolean"], true);
+    let reviewed = || restore("version=1&expected=3").header("idempotency-key", "reviewed");
+    let ok = reviewed().send()?.error_for_status()?;
+    assert_eq!(ok.status(), 204);
+    assert_eq!(ok.headers()["x-s3graph-version"], "4");
+    assert_eq!(ok.headers()["x-s3graph-replayed"], "false");
+    assert_eq!(s.json("ASK { <urn:c> ?p ?o }")?["boolean"], false);
+    let same = diff("/api/diff?from=1&to=4")?;
+    for key in ["added", "removed", "created_graphs", "dropped_graphs"] {
+        assert!(same[key].as_array().unwrap().is_empty());
+    }
+    s.update("INSERT DATA { <urn:d> <urn:p> 4 }")
+        .send()?
+        .error_for_status()?;
+    s.await_idle()?;
+    s3graph::tx::Database::local(s.dir.path())?.gc(1)?;
+    let replay = reviewed().send()?.error_for_status()?;
+    assert_eq!(replay.headers()["x-s3graph-replayed"], "true");
+    assert_eq!(replay.headers()["x-s3graph-version"], "4");
+    assert_eq!(
+        restore("version=1&expected=5")
+            .header("idempotency-key", "reviewed")
+            .send()?
+            .status(),
+        409
+    );
+    assert_eq!(
+        restore("version=1&expected=5")
+            .header("idempotency-key", "expired")
+            .send()?
+            .status(),
+        410
+    );
+    assert_eq!(s.json("ASK { <urn:d> ?p ?o }")?["boolean"], true);
     Ok(())
 }

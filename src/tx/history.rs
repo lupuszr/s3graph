@@ -1,6 +1,7 @@
 //! Catalog leaves use stable sequence numbers. Each carries one independent
 //! R226CAT1 with a local graph table, local postings and original RDF pins.
 use super::{
+    HistoryError,
     backend::{Backend, DATA, Lease},
     manifest::{Blob, Head, Manifest, Part, Receipt},
     packing::{self, Extent},
@@ -341,10 +342,8 @@ pub(super) fn select(
 ) -> Result<(u64, Option<u64>, Selected)> {
     let empty = || Ok((0, None, Selected::Old(Loaded::Owned(Manifest::default()))));
     if let Target::Version(v) = target {
-        ensure!(
-            (head.oldest..=head.version).contains(&v),
-            "version not retained"
-        );
+        ensure!(v <= head.version, HistoryError::NotFound);
+        ensure!(v >= head.oldest, HistoryError::Expired);
         if v == 0 {
             return empty();
         }
@@ -357,7 +356,7 @@ pub(super) fn select(
         let v = match target {
             Target::Version(v) => v,
             Target::Activity(_) => head.version,
-            Target::Time(_) => anyhow::bail!("old snapshots have no commit timestamps"),
+            Target::Time(_) => anyhow::bail!(HistoryError::Undated),
         };
         let mut m = Loaded::decode(b, head.version)?;
         for n in (v..head.version).rev() {
@@ -380,13 +379,13 @@ pub(super) fn select(
             else {
                 ensure!(
                     head.oldest == 0 && (head.version == 1 || history.is_some()),
-                    "timestamp not retained"
+                    HistoryError::Expired
                 );
                 return empty();
             };
             ensure!(
                 number(&entry.0[8..]) != 0 || matches!(target, Target::Activity(_)),
-                "old snapshots have no commit timestamps"
+                HistoryError::Undated
             );
             Some(entry)
         }
@@ -401,9 +400,10 @@ pub(super) fn select(
     };
     let version = number(&key);
     let time = number(&key[8..]);
+    ensure!(version >= head.oldest, HistoryError::Expired);
     ensure!(
-        version >= head.oldest && version > 0 && version < head.version && time < latest.time,
-        "version not retained"
+        version > 0 && version < head.version && time < latest.time,
+        "inconsistent history entry"
     );
     let blob = wire::read_ref(&mut reference.as_ref())?;
     let b = cache.load(db, &blob)?;

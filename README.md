@@ -2,69 +2,151 @@
 
 [![CI](https://github.com/lupuszr/s3graph/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lupuszr/s3graph/actions/workflows/ci.yml)
 [![crates.io](https://img.shields.io/crates/v/s3graph-db.svg?label=crates.io)](https://crates.io/crates/s3graph-db)
+[![docs.rs](https://docs.rs/s3graph-db/badge.svg)](https://docs.rs/s3graph-db/latest/s3graph/)
+[![MIT license](https://img.shields.io/badge/license-MIT-5de7bd)](LICENSE)
 
-**s3graph** is a versioned RDF database for S3 and local disk. Run SPARQL
-queries against your bucket, publish changes across graphs in one commit,
-and rerun a query against an earlier version.
+**s3graph is a versioned RDF database for S3 and local disk.** Query a
+knowledge graph directly from object storage, update several graphs in one
+transaction, and rerun yesterday's query against the exact version it saw.
+
+[Quick start](#quick-start) · [Time travel](#time-travel-over-http) · [Architecture](#architecture) · [Transactions](#transactions) · [S3](#using-s3) · [Rust API](#rust-api) · [Benchmarks](#benchmarks)
 
 ## Quick start
 
-Install the CLI and start a local SPARQL server. No S3 credentials are needed.
+Install the CLI and start a local SPARQL server. This creates a database
+on disk without requiring S3 credentials.
 
 ```sh
 cargo install s3graph-db --locked
 s3graph serve work/graphs
 ```
 
-Open the [dashboard](http://127.0.0.1:7878/) to explore graphs, run queries,
-and monitor writes, CPU and memory. The server listens on loopback by
-default and has no authentication or TLS. Keep it on loopback unless you
-protect access separately.
+Open the **[dashboard](http://127.0.0.1:7878/)** to browse named graphs,
+run SPARQL and track writes, CPU and memory. To run the same server on
+[S3](#using-s3), use `s3graph serve graphs/live/ --bucket "$BUCKET"`.
 
-For S3, [configure your bucket](#using-s3) and run
-`s3graph serve graphs/live/ --bucket "$BUCKET"` with a dedicated prefix.
-
-[HTTP API](#http-server) · [Version history](#see-how-an-answer-changes) · [Rust API](#rust-api) · [Benchmarks](#benchmarks)
+> The server has no authentication or TLS. Keep the default loopback address
+> unless you protect access separately.
 
 ### HTTP server
 
-In another terminal, add a quantity to a part and read it back.
+In another terminal, write one N-Quad to the `urn:factory` graph and ask
+for the quantity of part 42.
 
 ```sh
 url=http://127.0.0.1:7878
-curl -fsSi "$url/update" -H 'Content-Type: application/n-quads' \
+curl -fsSi "$url/update" \
+  -H 'Content-Type: application/n-quads' \
   -H 'Idempotency-Key: part-42' \
   --data-binary '<urn:part:42> <urn:property:quantity> "12" <urn:factory> .'
 
-curl -fsS "$url/query" -H 'Content-Type: application/sparql-query' \
+curl -fsS "$url/query" \
+  -H 'Content-Type: application/sparql-query' \
   -H 'Accept: text/csv' \
-  --data-binary 'SELECT ?qty WHERE { GRAPH <urn:factory> { <urn:part:42> <urn:property:quantity> ?qty } }'
+  --data-binary 'SELECT ?qty WHERE {
+    GRAPH <urn:factory> { <urn:part:42> <urn:property:quantity> ?qty }
+  }'
 ```
 
-Expect HTTP 204 with a version header, then a CSV column named `qty` with one
-value, `12`. Use `/update` for SPARQL Update and `/query` for SELECT, ASK, CONSTRUCT and DESCRIBE.
-[HTTP protocol](HTTP.md#send-a-request) · [Streaming uploads](HTTP.md#streaming-uploads) · [Cancellation](HTTP.md#streaming-and-cancellation)
+The write returns `204 No Content` and an `X-S3graph-Version` header.
+The query returns a CSV column named `qty` with one value, `12`.
+If the connection drops before a write is acknowledged, retry the same
+request with the same key. Give each new write a fresh key.
+
+| Endpoint | Use |
+| --- | --- |
+| `/sparql` | Connect a SPARQL client for queries and updates |
+| `/query` | Stream results from `SELECT`, `ASK`, `CONSTRUCT` or `DESCRIBE` |
+| `/update` | POST a SPARQL Update or an N-Quads file |
+| `/metrics` · `/health` | Collect Prometheus metrics or check server liveness |
+
+[HTTP reference](HTTP.md#send-a-request) · [Streaming uploads](HTTP.md#streaming-uploads) · [Cancellation](HTTP.md#streaming-and-cancellation) · [Build from source](#build-from-source)
+
+### Time travel over HTTP
+
+**Available in the [source build](#build-from-source).** The published
+`0.1.0` package supports time travel through the CLI and Rust API.
+
+In the dashboard's SPARQL editor, switch **Latest** to **Version** or
+**Time** and run the same query again. The result shows the exact commit
+it read. **Copy curl** includes your selection.
+
+On a fresh quick-start database, version 1 contains the quantity you just
+wrote. Read it back and check what changed since then.
+
+```sh
+curl -fsSiG "$url/query" --data-urlencode 'version=1' \
+  --data-urlencode 'query=SELECT ?qty WHERE {
+    GRAPH <urn:factory> { <urn:part:42> <urn:property:quantity> ?qty }
+  }'
+curl -fsS "$url/api/diff?from=1"
+```
+
+For a point in time, replace `version=1` with `at=2026-12-24T12:00:00Z`.
+The server selects the last retained commit at or before that instant.
+Use the returned `X-S3graph-Version` to reproduce the exact result.
+
+**Compare with latest** shows changes across the entire database, including
+other graphs. [Restore](HTTP.md#compare-and-restore) creates a new commit
+after confirmation. If another writer commits after the comparison,
+the server rejects the restore so you can review the new changes.
+
+## Architecture
+
+Every query pins one version. When a writer replaces segment A with C,
+the running query finishes on version 2. New queries see version 3.
+The unchanged segment B stays in place and both versions share it.
+
+![An earlier query pins the v2 catalog and reads segments A and B. After the commit, HEAD points to v3 and new queries read B and C.](assets/architecture.svg)
+
+### How a query reaches S3
+
+1. **Choose the data.** The reader follows `HEAD` into a [persistent B+ tree](TRANSACTIONS.md#persistent-catalog-pack).
+   Graph and predicate summaries let it skip unrelated parts of the catalog
+   for [selective queries](TRANSACTIONS.md#selective-snapshots-and-shared-metadata).
+2. **Plan the joins.** [Hypergraph](HYPERGRAPH.md) chooses a join order for
+   eligible `SELECT` patterns. Other queries use the [adaptive planner](ADAPTIVE.md)
+   or the general SPARQL evaluator.
+3. **Fetch the ranges.** Each segment belongs to one graph. Several segments
+   can share an object. The reader chooses a [sorted index](FORMAT.md#triple-pages)
+   (SPO, POS or OSP), combines nearby byte ranges and verifies bounds and digests.
+   Concurrent queries can [share immutable buffers](HTTP.md#sharing-immutable-reads).
+4. **Resolve RDF terms.** A segment contains one or more sections, each
+   with its own dictionary. The reader decodes [individual Zstd frames](FORMAT.md#independent-dictionary-frames)
+   as needed and compares RDF terms across dictionaries.
+
+### How a commit becomes visible
+
+Writers stage immutable objects and copy the changed paths in the catalog.
+One conditional PUT of `HEAD` publishes the new roots on S3. A writer that
+loses the race must retry against the new state or report a conflict.
+[Group commit](HTTP.md#group-commit) lets up to eight ready updates share a
+publication. Each successful write gets its own version and receipt.
+
+[Binary format](FORMAT.md) · [Isolation and recovery](TRANSACTIONS.md#visibility-and-conflicts) · [Retention and garbage collection](TRANSACTIONS.md#compaction-and-gc)
+
+## Transactions
+
+Use the CLI to query any **retained version**. Choose
+`--version N` for an exact commit or `--at` with an RFC 3339 timestamp for
+the last commit at or before that instant. Omit both for the latest version.
 
 ### See how an answer changes
 
-A query sees one consistent version even while other clients publish updates.
-If a result disappears after an import, rerun the query against the previous
-version and inspect the changes.
-
-This example uses the files in the [repository](https://github.com/lupuszr/s3graph).
-From the repository root, use the CLI you installed above.
+A standalone **snapshot** is a read-only export. Import it into a **database**
+to track changes over time. Run the following commands from the
+[repository](https://github.com/lupuszr/s3graph) root in one shell.
 
 ```sh
 demo=$(mktemp -d)
-
 s3graph build "$demo/snapshot" \
   urn:factory=examples/domain.nt urn:factory=examples/range.nt
-s3graph query "$demo/snapshot" examples/join.rq
+s3graph tx "$demo/db" import --id seed "$demo/snapshot"
 ```
 
-Both files belong to `urn:factory`. One supplies the [domain](examples/domain.nt)
-and the other the [range](examples/range.nt). The [query](examples/join.rq)
-needs both files to answer.
+The two files describe the [domain](examples/domain.nt) and [range](examples/range.nt)
+of the same property. [This query](examples/join.rq) requires both statements
+to appear in the same graph.
 
 ```sparql
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -76,161 +158,183 @@ SELECT ?graph ?property ?range WHERE {
 }
 ```
 
-| graph | property | range |
-| --- | --- | --- |
-| `urn:factory` | `urn:property:quantity` | `http://www.w3.org/2001/XMLSchema#integer` |
-
-The CLI streams JSON to stdout and reports storage I/O on stderr. Check the
-exit status before accepting streamed output.
-
-## Transactions
-
-A **snapshot** is a read-only export. Import it once to create a **database**
-with a version history. In the same shell, move the domain statement from
-`urn:factory` to `urn:archive` in one [SPARQL Update](examples/transfer.ru).
+[Move the domain](examples/transfer.ru) to `urn:archive` in one transaction.
+Compare the original answer with the latest one, then restore version 1.
 
 ```sh
-s3graph tx "$demo/db" import --id seed "$demo/snapshot"
 s3graph tx "$demo/db" update --id move-domain examples/transfer.ru
 s3graph tx "$demo/db" query --version 1 examples/join.rq
 s3graph tx "$demo/db" query examples/join.rq
 s3graph tx "$demo/db" diff 1 2
+
+s3graph tx "$demo/db" restore --id restore-1 1
+s3graph tx "$demo/db" diff 1 3
+s3graph tx "$demo/db" query examples/join.rq
 ```
 
-Version 1 returns the row above. Version 2 returns no rows because the two
-statements now live in different graphs. The diff shows one removal and one
-addition. To read by timestamp, use `--at` with an RFC 3339 timestamp. To undo
-a change, [restore a retained version](TRANSACTIONS.md#time-travel) as a new commit.
+| Version | What changed | Query result |
+| --- | --- | --- |
+| **1** · Import | Both statements belong to `urn:factory` | One row with `urn:property:quantity` and `xsd:integer` |
+| **2** · Move | Only the range remains in `urn:factory` | No rows |
+| **3** · Restore | Both statements are back in `urn:factory` | The original row |
 
-Give each write a unique ID. If you lose the acknowledgement, retry with
-the same ID and identical contents. [Commit and recovery guarantees](TRANSACTIONS.md#visibility-and-conflicts)
+The first diff shows one removal and one addition. The second is empty.
+[Restore](TRANSACTIONS.md#time-travel) creates a new commit, so you can
+still inspect version 2 until garbage collection retires it.
 
-To explore the updated database in the dashboard, stop the quick-start
-server with Ctrl-C and run the following command in the shell where you
-set `demo`.
+<details>
+<summary>Read by timestamp, inspect a snapshot or open the dashboard</summary>
+
+Use `jq` to get the timestamp of the first commit.
 
 ```sh
-s3graph serve "$demo/db"
+stamp=$(s3graph tx "$demo/db" status --version 1 | jq -r .timestamp)
+s3graph tx "$demo/db" query --at "$stamp" examples/join.rq
 ```
+
+The CLI streams JSON to stdout and storage counters to stderr. Check the
+exit status before accepting a streamed response.
+
+### Compact a local snapshot
+
+Pack the two original segments into one object without rewriting their RDF indexes.
+
+```sh
+s3graph query "$demo/snapshot" examples/join.rq
+s3graph compact "$demo/snapshot" "$demo/packed"
+s3graph inspect "$demo/packed" --segment 1
+```
+
+For versioned data, see [incremental maintenance](TRANSACTIONS.md#incremental-maintenance).
+Stop the quick-start server before running `s3graph serve "$demo/db"` on the same port.
+
+</details>
 
 ## Using S3
 
-Point a new server at a dedicated bucket prefix to query the data without
-downloading the entire graph or rebuilding its indexes. The object store
-must support consistent reads and conditional PUTs. Use an HTTPS endpoint
-with path-style SigV4. Supply `AWS_ENDPOINT_URL_S3`, `AWS_DEFAULT_REGION`,
-`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` through the environment.
-Set `AWS_CA_BUNDLE` for a private CA.
-
-Set `BUCKET` to your bucket name. Stop the local server first, then use a fresh
-prefix ending in `/`. This example imports the original snapshot at version 1.
-
-```sh
-s3graph tx graphs/factory/ --bucket "$BUCKET" import --id seed "$demo/snapshot"
-s3graph serve graphs/factory/ --bucket "$BUCKET"
-```
+Use an S3-compatible store with consistent reads and conditional PUTs.
+Set `BUCKET` to the bucket name and give each database a dedicated prefix
+ending in `/`. Graphs in one database can share objects, so keep them
+under the same access policy.
 
 ### S3 reads
 
-Transactional readers create and delete pins to protect active versions from
-garbage collection. For **read-only credentials**, upload the snapshot's
-`.bin` files and `catalog.z` to a separate immutable prefix. Keep the trusted
-`pin.json` locally. Set `SNAPSHOT_PREFIX` to that prefix, including its trailing slash.
+Configure `AWS_ENDPOINT_URL_S3` (HTTPS, path-style SigV4), `AWS_DEFAULT_REGION`,
+`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in the environment. Set
+`AWS_CA_BUNDLE` if the endpoint uses a private CA.
+
+The server can open an existing database directly from the bucket.
+To seed a fresh prefix with the [example snapshot](#transactions), uncomment
+the import command. Stop the local server first to free port 7878.
 
 ```sh
-s3graph query "$demo/snapshot" examples/join.rq --bucket "$BUCKET" --prefix "$SNAPSHOT_PREFIX"
+# s3graph tx graphs/live/ --bucket "$BUCKET" import --id seed "$demo/snapshot"
+s3graph serve graphs/live/ --bucket "$BUCKET"
 ```
 
-Keep all graphs in one database within the same access boundary. A single
-object can contain segments from several graphs. [S3 permissions and retention](TRANSACTIONS.md#cli)
+Transactional readers create and delete pins to protect active versions
+from garbage collection. Keep pins and immutable objects out of automatic
+expiry rules. [S3 permissions](TRANSACTIONS.md#cli)
+
+<details>
+<summary>Query a standalone snapshot with read-only credentials</summary>
+
+Upload the snapshot's `.bin` files and `catalog.z` to a separate immutable
+prefix. Keep the trusted `pin.json` locally. Set `SNAPSHOT_PREFIX` to the
+remote prefix including its trailing slash.
+
+```sh
+s3graph query "$demo/snapshot" examples/join.rq \
+  --bucket "$BUCKET" --prefix "$SNAPSHOT_PREFIX"
+```
+
+</details>
 
 ## Rust API
 
-Add the package to your application. The library and CLI both use the
-name `s3graph`.
+The package is `s3graph-db`. Import it as `s3graph` in your application.
 
 ```toml
 [dependencies]
-anyhow = "1" # Used by the streaming example below
+anyhow = "1"
 s3graph = { package = "s3graph-db", version = "0.1" }
 ```
 
 ### Streaming results
 
-Reuse a `Database` handle to share storage connections and verified metadata.
-Prepare a query against the latest version with `None`, or pass `Some(version)`
-to read a retained snapshot. The last argument controls the union default graph.
+Write a named graph, then stream a query against the exact version returned
+by the commit. Later writes can proceed while the stream is open.
 
 ```rust
 use s3graph::tx::Database;
-use std::io::Write;
 
-fn export(db: &Database, sparql: &str, out: impl Write) -> anyhow::Result<()> {
-    let query = db.prepare_query(None, sparql, false)?;
-    query.execute_stream()?.write_json(out)
+fn main() -> anyhow::Result<()> {
+    let db = Database::local("work/rust-example")?;
+    let commit = db.update(
+        "part-42",
+        r#"INSERT DATA { GRAPH <urn:factory> {
+            <urn:part:42> <urn:property:quantity> "12"
+        } }"#,
+    )?;
+    let query = db.prepare_query(
+        Some(commit.version),
+        "SELECT ?qty WHERE {
+            GRAPH <urn:factory> { <urn:part:42> <urn:property:quantity> ?qty }
+        }",
+        false,
+    )?;
+    query.execute_stream()?.write_json(std::io::stdout().lock())
 }
 ```
 
-The stream borrows the pinned query. Sorting, joins and aggregation can still
-require work before the first row. The crate includes the
-[streaming parser](vendor/spargebra-zero-copy-stream/STREAMING.md) and
-[query planner extensions](vendor/spareval-planner/PLANNER.md).
+Pass `None` for the latest version. The final `false` keeps the default
+graph separate. Reuse the `Database` handle to share verified metadata and
+storage connections. Joins, sorting and aggregation can require work before
+the first row arrives.
 
-[Rust transactions](TRANSACTIONS.md#rust-api) · [Selective snapshots](TRANSACTIONS.md#selective-snapshots-and-shared-metadata)
-
-## Build from source
-
-From the repository root, build and start the server with Cargo. The examples
-were tested on Rust 1.93.
-
-```sh
-cargo run --release --locked -- serve work/graphs
-```
-
-To use the local build in the [version history example](#see-how-an-answer-changes),
-run `export PATH="$PWD/target/release:$PATH"` in the example shell.
-
-## How it works
-
-- **Write.** Each segment belongs to one graph. Local term IDs encode three
-  sorted indexes (SPO, POS and OSP). Independent Zstd frames let the reader
-  decode part of a dictionary page. [Binary format](FORMAT.md)
-- **Publish.** Writers prepare immutable objects and update a persistent B+ tree.
-  One conditional replacement of `HEAD` publishes the new roots on S3.
-  The server can publish up to eight ready updates together, preserving a
-  version and receipt for each successful write. [Group commit](HTTP.md#group-commit)
-- **Read.** Graph and predicate summaries narrow the search before I/O.
-  The reader merges nearby ranges and checks page bounds and digests.
-  [Hypergraph](HYPERGRAPH.md) plans eligible SELECT joins. Other queries
-  use the [adaptive planner](ADAPTIVE.md) or the general SPARQL evaluator.
-
-### Compact a local snapshot
-
-Pack the two segments into one object without rewriting the RDF indexes.
-
-```sh
-s3graph compact "$demo/snapshot" "$demo/packed"
-s3graph inspect "$demo/packed" --segment 1
-```
-
-For a versioned database, use [incremental maintenance](TRANSACTIONS.md#incremental-maintenance)
-and [retention and garbage collection](TRANSACTIONS.md#compaction-and-gc).
+[API reference](https://docs.rs/s3graph-db/latest/s3graph/) · [Rust transactions](TRANSACTIONS.md#rust-api) · [Streaming parser](vendor/spargebra-zero-copy-stream/STREAMING.md) · [Planner extensions](vendor/spareval-planner/PLANNER.md)
 
 ## Benchmarks
 
-Eight concurrent 50.58 MB inserts used **312 MiB peak RSS including RustFS**
-and took **2.38 s** to the last acknowledgement. Streaming cut combined
-peak RSS by 64% versus buffered uploads, at the cost of 33% more CPU time.
-One large insert took 11% longer. These are two-run means on a single Mac
-with a local HTTPS object store. Network latency and data layout matter.
+### HTTP uploads on RustFS
 
-[All 50 HTTP workloads and the parallel test](evidence/http-stream/README.md) · [Oxigraph and Blazegraph](evidence/http-full/README.md) · [Reproduce the benchmarks](benches/full/README.md)
+Eight clients each sent a 50.58 MB `INSERT DATA` request to a different
+graph. Streaming reduced combined peak RSS by **64%** and finished the batch
+**13% sooner**, using **33% more CPU time**. A single upload of the same
+size took 11% longer.
+
+| Eight concurrent writes | Buffered | Streaming |
+| --- | ---: | ---: |
+| Peak RSS, s3graph | 752.6 MiB | **192.0 MiB** |
+| Peak RSS, s3graph + RustFS | 875.1 MiB | **311.7 MiB** |
+| Time to last response | 2.73 s | **2.38 s** |
+| CPU time, s3graph + RustFS | **3.19 s** | 4.26 s |
+| Retained object payload | **16.23 MB** | 19.15 MB |
+
+These are two-run means on a 16 GiB Apple M3 with local HTTPS RustFS.
+Combined RSS measures the simultaneous peak across both processes.
+The test checked all 80,400 triples in each graph after the timed writes.
+
+[50 HTTP workloads and parallel uploads](evidence/http-stream/README.md) · [Raw metrics](evidence/http-stream/summary.json) · [Reproduce](benches/full/README.md#http-upload-memory)
 
 ### One predicate across 544 named graphs
 
-A lookup of `https://schema.org/name` across 2,523,009 quads returned
-1,645 rows. See how [predicate routing](PREDICATES.md), [dictionary frames](FRAMES.md)
-and [packing graphs together](DKG_PACK.md) affect GET counts and transferred bytes.
+How much does the object layout matter? A `GRAPH ?g` query for
+`https://schema.org/name` over 2,523,009 quads returned the same **1,645 rows**
+in every layout.
+
+| Local MinIO layout | RDF objects | Total GETs | Open + first query |
+| --- | ---: | ---: | ---: |
+| One object per graph | 544 | 356 | 65.8 ms |
+| 64 KiB packing target | 259 | 185 | **55.6 ms** |
+| 8 MiB packing target | 4 | **164** | 88.6 ms |
+
+The 64 KiB layout was fastest here. The 8 MiB layout made fewer requests.
+These are medians of three runs with a fresh reader and an existing
+connection pool. GETs include both metadata and RDF. Repeating the query
+on the same reader required zero GETs in all three layouts.
+
+[Packing and range requests](DKG_PACK.md#packing-and-range-requests) · [Predicate routing](PREDICATES.md) · [Dictionary frames](FRAMES.md) · [Join benchmarks](HYPERGRAPH.md)
 
 ## Limits
 
@@ -246,11 +350,51 @@ and [packing graphs together](DKG_PACK.md) affect GET counts and transferred byt
   128 MiB transferred and 512 MiB decoded. The server defaults to a 30-second
   query deadline. [Memory controls](HTTP.md#reducing-read-memory)
 
+## Build from source
+
+From the repository root, build and start the server with Cargo. The examples
+were tested on Rust 1.93.
+
+```sh
+cargo run --release --locked -- serve work/graphs
+```
+
+To use the local build in the [version history example](#see-how-an-answer-changes),
+run `export PATH="$PWD/target/release:$PATH"` in the example shell.
+
 ## Next tasks
 
 Reduce the GETs needed to open and query the latest version. Extend the
 [concurrency tests](benches/CONCURRENCY.md) with 16 readers and four writers,
 compaction, garbage collection and recovery after interrupted commits.
+
+<details>
+<summary>Workload recording, replay and agent-assisted query planner improvements</summary>
+
+- [ ] **Record a workload.** Add opt-in `s3graph workload record --duration 24h`.
+  Capture query text and parameters locally, snapshot versions, request timing,
+  concurrency, plans and outcomes. Measure recording overhead and exclude credentials.
+- [ ] **Attribute costs.** Trace estimated and actual rows per join. Separate
+  logical reads, cache hits and physical S3 requests. Count shared GETs once.
+- [ ] **Find bottlenecks.** Add `workload analyze` to group queries by shape,
+  identify skew across parameter values and rank patterns by cumulative cost
+  and tail latency.
+- [ ] **Replay against history.** Add `workload replay` to compare baseline and
+  candidate builds on the same retained snapshots. Preserve the request schedule,
+  separate cold and warm runs and flag missing versions or nondeterministic queries.
+- [ ] **Check correctness and cost.** Compare RDF answers including multiplicity
+  and specified ordering. Report p50/p95/p99 latency, peak RSS, CPU, GETs, PUTs,
+  bytes and estimated storage costs per query family and across the workload.
+- [ ] **Calibrate the planner.** Measure backend latency and throughput, then
+  test changes to cost estimates and join thresholds independently.
+- [ ] **Prototype planner extensions.** Have an agent propose reusable rules,
+  operators or indexes for costly patterns. Include a reproducer and a comparison
+  against the unchanged planner for each proposal.
+- [ ] **Build a regression suite.** Validate changes on a separate, unseen
+  workload before review. Keep repeatable cases and support opt-in sharing
+  of anonymized profiles without query text or RDF values.
+
+</details>
 
 [Storage experiments](RESULTS.md) · [Join benchmarks](LUBM10.md) · [Tests and W3C fixtures](benches/README.md#optional-original-files-and-w3c-tests)
 

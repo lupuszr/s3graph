@@ -342,6 +342,7 @@ function showEditor() {
 
 function showReport(data) {
   report = data;
+  snapshotHint();
   const { bins, total_bytes, total_objects, version, from_version, start_ms, end_ms, oldest_ms } = data;
   const written = total(bins, (b) => b.data + b.catalog),
     count = total(bins, (b) => b.objects);
@@ -411,7 +412,142 @@ function setQuery() {
   resetResult();
 }
 
+// Keep the query snapshot independent of the activity window. A version is
+// a decimal string, and a commit timestamp can be more precise than JS Date.
+let snapshotMode = "latest", lastSnapshot, resolved, restoring = false;
+
+function snapshotHint() {
+  const bounds = report ? "Retained v" + report.oldest_version + "–v" + report.version : "";
+  put("snapshotHint", snapshotMode === "at" ? "At or before · RFC 3339 with time zone" : bounds);
+}
+
+function queryPath() {
+  if (snapshotMode === "latest") return "/query";
+  const input = $(snapshotMode === "version" ? "version" : "asOf");
+  const value = input.value.trim();
+  const invalid = snapshotMode === "version" ? !/^\d+$/.test(value) : !value;
+  if (invalid) {
+    input.focus();
+    $("status").classList.add("error");
+    put("status", snapshotMode === "version" ? "Enter a version number." : "Enter a timestamp with a time zone.");
+    return null;
+  }
+  return "/query?" + snapshotMode + "=" + encodeURIComponent(value);
+}
+
+function selectSnapshot(mode) {
+  if (snapshotMode === mode) return;
+  snapshotMode = mode;
+  $("versionControls").hidden = mode !== "version";
+  $("asOf").hidden = mode !== "at";
+  if (mode === "version" && !$("version").value)
+    $("version").value = lastSnapshot?.version ?? report?.version ?? "";
+  if (mode === "at" && !$("asOf").value)
+    $("asOf").value = lastSnapshot?.time || new Date().toISOString();
+  resetResult();
+  snapshotHint();
+}
+
+function stepVersion(step) {
+  const value = $("version").value.trim();
+  if (!/^\d+$/.test(value)) return $("version").focus();
+  const next = BigInt(value) + step;
+  if (next < 0n || next > 18446744073709551615n) return;
+  $("version").value = String(next);
+  resetResult();
+}
+
+function showSnapshot(response) {
+  const version = response.headers.get("x-s3graph-version");
+  const time = response.headers.get("x-s3graph-timestamp");
+  if (!version) return;
+  resolved = lastSnapshot = { version, time };
+  put("resolvedVersion", "v" + version);
+  put("resolvedTime", time || (version === "0" ? "Empty database" : "Undated commit"));
+  $("snapshotInfo").hidden = false;
+}
+
+function showChanges(diff) {
+  const { from, to, added, removed, created_graphs: created, dropped_graphs: dropped } = diff;
+  put("comparisonTitle", "Entire database · v" + from + " → v" + to);
+  put("changeCount", "Quads  +" + num(added.length) + "  −" + num(removed.length) +
+    "  ·  Graphs  +" + num(created.length) + "  −" + num(dropped.length));
+  const preview = [];
+  for (const [sign, lines] of [["CREATE GRAPH ", created], ["DROP GRAPH ", dropped], ["+ ", added], ["− ", removed]]) {
+    for (const line of lines) {
+      if (preview.length === 100) break;
+      preview.push(sign + (line.length > 512 ? line.slice(0, 512) + "…" : line));
+    }
+  }
+  const count = added.length + removed.length + created.length + dropped.length;
+  if (count > preview.length) preview.push("… " + num(count - preview.length) + " more changes");
+  put("changes", preview.join("\n"));
+  $("changes").hidden = !count;
+  $("restoreVersion").hidden = !count;
+  put("restoreVersion", "Restore database to v" + from + "…");
+}
+
+async function compare() {
+  const view = resolved;
+  if (!view || restoring) return;
+  $("comparison").hidden = false;
+  $("compare").disabled = true;
+  $("restoreVersion").hidden = $("changes").hidden = true;
+  put("comparisonTitle", "Comparing database versions…");
+  put("changeCount", "");
+  try {
+    const response = await fetch("/api/diff?from=" + encodeURIComponent(view.version));
+    const text = await previewBody(response);
+    if (resolved !== view) return;
+    if (!response.ok) throw new Error(text || "HTTP " + response.status);
+    const diff = JSON.parse(text);
+    if (String(diff.from) !== view.version || !Number.isSafeInteger(diff.to))
+      throw new Error("Use the CLI to compare these version numbers.");
+    view.expected = diff.to;
+    view.key = "restore-" + crypto.getRandomValues(new Uint32Array(4)).join("-");
+    showChanges(diff);
+  } catch (error) {
+    if (resolved === view) put("comparisonTitle", error.message);
+  } finally {
+    if (resolved === view) $("compare").disabled = false;
+  }
+}
+
+async function restoreVersion() {
+  const view = resolved;
+  if (!view?.key || restoring) return;
+  if (!window.confirm("Restore the entire database to v" + view.version + "?\n\n" +
+    "This affects all graphs. It creates a new commit only if v" + view.expected +
+    " is still current. Existing history is preserved.")) return;
+  restoring = true;
+  $("restoreVersion").disabled = true;
+  $("restoreNotice").hidden = false;
+  put("restoreNotice", "Restoring database…");
+  try {
+    const response = await fetch("/api/restore?version=" + view.version + "&expected=" + view.expected, {
+      method: "POST",
+      headers: { "Idempotency-Key": view.key },
+    });
+    if (response.status === 409) throw new Error("Restore conflict. Compare with latest again.");
+    if (!response.ok) throw new Error((await response.text()) || "HTTP " + response.status);
+    put("restoreNotice", "Restored v" + view.version + " as v" +
+        response.headers.get("x-s3graph-version") + ". Select Latest and run the query to read current data.");
+    if (resolved === view) $("comparison").hidden = true;
+    refresh();
+  } catch (error) {
+    // Keep the reviewed pair and idempotency key for a lost acknowledgement.
+    put("restoreNotice", "Restore not confirmed. " + error.message);
+  } finally {
+    restoring = false;
+    $("restoreVersion").disabled = false;
+  }
+}
+
 function resetResult() {
+  resolved = undefined;
+  $("snapshotInfo").hidden = $("comparison").hidden = true;
+  $("compare").disabled = false;
+  put("changes", "");
   $("fallback").hidden = true;
   $("result").replaceChildren();
   $("resultNav").replaceChildren();
@@ -515,6 +651,8 @@ function cancel() {
 async function run() {
   if (request) return cancel();
   resetResult();
+  const path = queryPath();
+  if (!path) return;
   const controller = new AbortController();
   const id = "ui-" + crypto.getRandomValues(new Uint32Array(4)).join("-");
   const start = performance.now();
@@ -522,7 +660,7 @@ async function run() {
   put("run", "Cancel");
   put("status", "Running…");
   try {
-    const response = await fetch("/query", {
+    const response = await fetch(path, {
       method: "POST",
       signal: controller.signal,
       headers: {
@@ -537,6 +675,7 @@ async function run() {
     if (!response.ok) throw new Error(text || "HTTP " + response.status);
     const elapsed = Math.round(performance.now() - start);
     put("status", results(response, text) + " · " + num(elapsed) + " ms");
+    showSnapshot(response);
   } catch (error) {
     if (request?.id !== id) return;
     $("status").classList.add("error");
@@ -551,11 +690,13 @@ async function run() {
 async function copy(curl) {
   const quote = (text) => "'" + text.replaceAll("'", "'\\''") + "'";
   const query = $("query").value;
+  const path = curl ? queryPath() : null;
+  if (curl && !path) return;
   const value = curl
     ? "curl -sS -H 'Content-Type: application/sparql-query' --data-binary " +
       quote(query) +
       " " +
-      quote(location.origin + "/query")
+      quote(location.origin + path)
     : query;
   try {
     await navigator.clipboard.writeText(value);
@@ -652,6 +793,12 @@ $("restore").onclick = () => {
   table();
   showEditor();
 };
+switches("snapshotMode", selectSnapshot);
+$("version").oninput = $("asOf").oninput = resetResult;
+$("older").onclick = () => stepVersion(-1n);
+$("newer").onclick = () => stepVersion(1n);
+$("compare").onclick = compare;
+$("restoreVersion").onclick = restoreVersion;
 $("run").onclick = run;
 $("copy").onclick = () => copy(false);
 $("curl").onclick = () => copy(true);

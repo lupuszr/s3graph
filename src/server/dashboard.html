@@ -269,7 +269,8 @@
         text-align: left;
         padding-left: 13px;
       }
-      #filter {
+      #filter,
+      #snapshotControls input {
         min-width: 0;
         width: min(290px, 100%);
         background: var(--paper);
@@ -336,6 +337,46 @@
       #editor {
         border-top: 1px solid var(--edge);
         padding-top: 20px;
+      }
+      #snapshotControls {
+        margin-top: 16px;
+        padding-top: 12px;
+        border-top: 1px solid var(--edge);
+      }
+      #snapshotControls input {
+        font: 13px/1.6 var(--mono);
+      }
+      #snapshotControls #version {
+        width: 12ch;
+      }
+      #snapshotControls #asOf {
+        width: min(34ch, 100%);
+      }
+      #snapshotInfo,
+      #comparison,
+      #restoreNotice {
+        margin-top: 12px;
+        overflow-wrap: anywhere;
+      }
+      #snapshotInfo strong {
+        color: var(--teal);
+        font: 600 14px var(--mono);
+      }
+      #comparison {
+        background: var(--wash);
+        border: 1px solid var(--edge);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+      #changes {
+        margin-bottom: 0;
+        max-height: 240px;
+        overflow: auto;
+        background: var(--paper);
+      }
+      #restoreVersion {
+        color: light-dark(#ac393f, #ff9c99);
+        background: var(--paper);
       }
       textarea,
       pre {
@@ -661,6 +702,24 @@
           ><button data-value="predicates">Predicates</button><button data-value="count">Count</button>
         </div>
       </div>
+      <div class="row" id="snapshotControls">
+        <div class="tools">
+          <strong>Time travel</strong>
+          <div class="switch" id="snapshotMode" role="group" aria-label="Query snapshot">
+            <button data-value="latest" aria-pressed="true">Latest</button>
+            <button data-value="version" aria-pressed="false">Version</button>
+            <button data-value="at" aria-pressed="false">Time</button>
+          </div>
+          <div class="tools" id="versionControls" hidden>
+            <button class="button" id="older" aria-label="Previous version">−</button>
+            <input id="version" inputmode="numeric" aria-label="Version number" placeholder="e.g. 42" />
+            <button class="button" id="newer" aria-label="Next version">+</button>
+          </div>
+          <input id="asOf" aria-label="Commit time in RFC 3339" placeholder="2026-12-24T12:00:00Z"
+            spellcheck="false" hidden />
+        </div>
+        <small id="snapshotHint"></small>
+      </div>
       <textarea id="query" rows="7" spellcheck="false" aria-label="SPARQL query">
 SELECT ?g ?s ?p ?o
 WHERE { GRAPH ?g { ?s ?p ?o } }
@@ -678,6 +737,22 @@ LIMIT 25</textarea
         </div>
       </div>
       <textarea id="fallback" aria-label="Copy manually" rows="3" readonly hidden></textarea>
+      <div class="row" id="snapshotInfo" hidden>
+        <div class="tools">
+          <strong id="resolvedVersion"></strong>
+          <small id="resolvedTime"></small>
+        </div>
+        <button class="button" id="compare">Compare with latest</button>
+      </div>
+      <div id="comparison" hidden>
+        <div class="row">
+          <strong id="comparisonTitle" role="status"></strong>
+          <button class="button" id="restoreVersion" hidden>Restore database…</button>
+        </div>
+        <small id="changeCount"></small>
+        <pre id="changes" hidden></pre>
+      </div>
+      <div id="restoreNotice" role="status" hidden></div>
       <nav id="resultNav" class="tools" aria-label="Query result pages"></nav>
       <div class="scroll" id="result"></div>
     </section>
@@ -691,7 +766,8 @@ LIMIT 25</textarea
         </p>
         <p>
           Each point compares two retained snapshots. A change reversed inside one interval is invisible.
-          Repeated triples count once per graph. Graph queries run against the latest committed version.
+          Repeated triples count once per graph. Time travel applies only to the SPARQL editor.
+          The activity window and resource charts stay independent of your query snapshot.
         </p>
         <p>
           New objects include RDF and catalog files still present in storage. The inventory can include

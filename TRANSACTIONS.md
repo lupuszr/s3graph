@@ -130,6 +130,9 @@ No client should overwrite immutable keys or expire pins via lifecycle rules.
 
 ## Time travel
 
+[HTTP queries, comparison and restore](HTTP.md#time-travel) use the same
+history index and retention rules as the CLI and Rust API.
+
 Both `status` and `query` accept either `--version N` or `--at RFC3339`.
 With neither option they use the current HEAD. Read the timestamp of
 version 1 before running GC in the example above. The following example uses jq.
@@ -163,6 +166,11 @@ selected catalog pages, retains the current receipt and history indexes
 and never rewinds the segment ID counter. Existing RDF objects stay in
 place. A concurrent publication causes a conflict. A repeated ID with the
 same target returns the original receipt even after the target expires.
+
+`Database::diff_to_latest(from)` resolves both versions under one pin.
+Use its `to` as the expected version in
+`Database::restore_if_current(id, from, expected)` to reject an intervening
+commit. This check and publication use the same transaction base.
 
 ## Rust API
 
@@ -471,7 +479,9 @@ digest. The intent hashes each operation kind followed by the little-endian
 u64 payload length and the payload bytes. Updates use the exact UTF-8 text
 per `apply` call, N-Quads the raw document bytes with a distinct `nquads`
 operation tag, imports the original pin bytes, restore a u64 target version
-and compaction an empty payload. A retry with a committed ID skips mutation and validates the digest
+and compaction an empty payload. A conditional restore adds the
+`expected-version` tag with the expected HEAD version as a little-endian u64.
+A retry with a committed ID skips mutation and validates the digest
 at commit. A mismatched request fails. Retried interactive transactions
 must resubmit their original writes without repeating intermediate queries.
 A lost HEAD response triggers a receipt lookup. If the outcome remains

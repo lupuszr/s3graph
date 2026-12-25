@@ -2,7 +2,7 @@
 
 `s3graph serve` opens one transactional database. Its clients share the
 database handle, immutable catalog page cache and S3 transport. Each query
-pins its own snapshot. The server refreshes HEAD for the next request.
+pins its own snapshot. The server checks HEAD and retention for each request.
 A slow reader can keep an old version alive while writers commit.
 
 The standard server uses [Hypergraph](HYPERGRAPH.md) for eligible SELECT
@@ -35,7 +35,8 @@ create and delete pins. The object store must support conditional writes
 and consistent reads. See [transaction guarantees](TRANSACTIONS.md#visibility-and-conflicts).
 
 **No authentication or HTTP TLS is provided.** Every reachable client can
-read, change or drop all data and cancel active queries. Keep the listener
+read retained history (including deleted data), restore the database, change
+or drop all data and cancel active queries. Keep the listener
 on a trusted network. Protect access before exposing it outside loopback.
 Updates with a browser Origin header must match the request host. S3
 credentials stay with the server.
@@ -70,12 +71,20 @@ window. The latter works on an idle database. A URL ending in
   graph clause. For a custom query, **Restore query** recovers the draft
   after choosing a new template. Refreshing the table never submits or
   replaces an edited query. **Run query** (Ctrl/Command+Enter) sends a read
-  against the latest snapshot. The editor accepts responses up to 64 MiB
+  against the selected snapshot. The editor accepts responses up to 64 MiB
   (TSV for SELECT and ASK, N-Triples for graph results). Browse up to 200
   rows per page with **Previous** and **Next**. Large rows can shorten a
   page. Switching pages reuses the same response without rerunning the query.
   Use **Copy curl** to stream larger responses. The preview limit applies
   only to the dashboard.
+- **Time travel** controls the SPARQL editor independently of the charts
+  and graph list. Choose **Latest**, enter a **Version** number, or enter a
+  **Time** with a UTC offset. The result shows the resolved version and
+  commit timestamp when available. **Copy curl** keeps the selector.
+  **Compare with latest** compares the entire database from that version
+  to the current one. The preview shows up to 100 changes, shortening long
+  lines. **Restore database** requires a separate confirmation and publishes
+  a new version. **Restore query** only recovers text in the editor.
 - **Server resources** samples the s3graph process every two seconds and
   retains up to 301 samples in memory. RSS uses MiB. CPU is the percentage
   of one logical core and may exceed 100%. The first reading has no CPU
@@ -122,10 +131,12 @@ query and update operations supported by s3graph.
 | `/query` | Query-only alias for GET and POST |
 | `/update` | Update-only alias for POST |
 | `/queries/{id}` | DELETE to cancel an active query |
+| `/api/diff` | GET changes between retained versions |
+| `/api/restore` | POST a conditional restore of the entire database |
 | `/health` | GET for HTTP liveness |
 | `/metrics` | GET for Prometheus text metrics |
 
-POST accepts UTF-8 `application/sparql-query`, `application/sparql-update`, `application/n-quads`
+SPARQL POST accepts UTF-8 `application/sparql-query`, `application/sparql-update`, `application/n-quads`
 or `application/x-www-form-urlencoded` with one `query` or `update` field.
 Use `--data-binary` for direct bodies. The server rejects extra dataset
 parameters. Use GRAPH to select named graphs. The query default graph is
@@ -160,6 +171,68 @@ Use `SELECT ?g ?s ?p ?o WHERE { GRAPH ?g { ?s ?p ?o } }` to retrieve source
 graph IRIs. CONSTRUCT retains graph deduplication. The protocol serializer receives
 typed RDF terms on both query plans. A query returns `X-Query-Id` and
 `X-S3graph-Version` in its response headers.
+
+## Time travel
+
+Use one optional selector on `/query` or `/sparql`. Omit both for the
+latest commit. The selector goes in the URL for GET and direct POST. A
+URL-encoded POST can also put it in the form body.
+
+| Selector | Snapshot |
+| --- | --- |
+| `version=1` | Exact retained version. Version 0 is the initial empty database. |
+| `at=2026-12-24T12:00:00Z` | Last commit at or before this RFC 3339 instant, with microsecond resolution. |
+
+```sh
+curl -i "$url/query?version=1" -H 'Content-Type: application/sparql-query' \
+  --data-binary 'ASK { ?s <urn:label> ?o }'
+
+curl -iG "$url/sparql" --data-urlencode 'at=2026-12-24T13:00:00+01:00' \
+  --data-urlencode 'query=SELECT ?s WHERE { ?s <urn:label> ?o }'
+```
+
+Use `--data-urlencode` to preserve the plus sign in an offset.
+Timestamps start at the Unix epoch. Before the first dated commit, a
+database with complete dated history can return version 0. After the
+latest commit, the query selects that commit. The server returns the
+actual commit in `X-S3graph-Version` and its UTC time in
+`X-S3graph-Timestamp` for dated versions. Reuse the version number for
+exact replay. [Timestamp semantics](TRANSACTIONS.md#time-travel)
+
+Malformed, repeated or combined selectors and selectors on SPARQL
+Update or N-Quads writes return 400. A version newer than HEAD returns
+404. An expired snapshot returns 410. A timestamp lookup that requires
+undated history returns 409. Select such a version by number.
+
+## Compare and restore
+
+Compare version 1 with version 2, or omit `to` to resolve the current
+HEAD in the same pinned read. The response includes `from`, `to`,
+`created_graphs`, `dropped_graphs` and arrays of N-Quads lines in
+`added` and `removed`. These changes cover **all graphs**, including
+empty graph creation and removal. A diff exceeding the [32 MiB scan
+budget](TRANSACTIONS.md#time-travel) returns 422.
+
+```sh
+curl -fsS "$url/api/diff?from=1&to=2"
+curl -fsS "$url/api/diff?from=1"
+```
+
+To restore version 1 after reviewing changes through version 2, use an
+empty POST with the reviewed HEAD in `expected` and a fresh idempotency key.
+
+```sh
+curl -i -X POST "$url/api/restore?version=1&expected=2" \
+  -H 'Idempotency-Key: restore-v1-from-v2'
+```
+
+This publishes the entire database as a new commit. The response is
+204 with the same receipt headers as an update. A changed HEAD returns
+409. Review the diff again before retrying with a new expected version
+and key. After a lost response, retry the **identical** request with the
+original key. A successful replay returns the original receipt, even
+after the target version expires. Restore bypasses group commit and
+never automatically rebases over another write.
 
 ## N-Quads input
 

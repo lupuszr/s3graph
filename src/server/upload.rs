@@ -114,9 +114,8 @@ pub(super) async fn receive(
         .map_err(Error::database)?;
     Ok(match result {
         ParsedUpload::Insert(data) => Request {
-            kind,
-            text: Bytes::new(),
             upload: Some(data),
+            ..Request::bytes(kind, Bytes::new())
         },
         ParsedUpload::General(bytes) => Request::bytes(kind, bytes.into()),
     })

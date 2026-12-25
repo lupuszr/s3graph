@@ -101,7 +101,7 @@ completeness of the input, summaries and predicate associations.
 
 ### Example bytes
 
-The [quick start](README.md#quick-start) produces a 493-byte `catalog.z`.
+The [two-file snapshot](README.md#see-how-an-answer-changes) produces a 493-byte `catalog.z`.
 Its first twelve bytes are `52 32 32 36 43 41 54 31 00 02 01 04`.
 
 | Bytes (inclusive) | Length | Contents |

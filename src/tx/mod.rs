@@ -109,6 +109,20 @@ impl std::fmt::Display for Conflict {
 }
 impl std::error::Error for Conflict {}
 
+/// History lookup and comparison failures safe to report to a client.
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum HistoryError {
+    #[error("version does not exist")]
+    NotFound,
+    #[error("snapshot no longer retained")]
+    Expired,
+    #[error("old snapshots have no commit timestamps")]
+    Undated,
+    #[error("diff exceeds 32 MiB scan budget")]
+    DiffTooLarge,
+}
+
 /// Stable client errors distinguish invalid requests from storage failures.
 /// Callers can downcast an anyhow error without inspecting its message.
 #[derive(Clone, Copy, Debug)]
@@ -225,10 +239,22 @@ impl Database {
     }
     /// Publish the RDF view of a retained version under a new version number.
     pub fn restore(&self, id: &str, version: u64) -> Result<Commit> {
+        self.restore_inner(id, version, None)
+    }
+    /// Restore only if the database still matches the version the caller reviewed.
+    /// Replaying an acknowledged request returns its original receipt.
+    pub fn restore_if_current(&self, id: &str, version: u64, expected: u64) -> Result<Commit> {
+        self.restore_inner(id, version, Some(expected))
+    }
+    fn restore_inner(&self, id: &str, version: u64, expected: Option<u64>) -> Result<Commit> {
         let mut tx = self.begin(id)?;
         tx.record(b"restore", &version.to_le_bytes());
+        if let Some(v) = expected {
+            tx.record(b"expected-version", &v.to_le_bytes());
+        }
         tx.append_only = false;
         if !tx.replay() {
+            ensure!(expected.is_none_or(|v| v == tx.base_version()), Conflict);
             tx.state.restore(&self.0, &tx.head, version, &mut tx.work)?;
             if tx.state.needs_baseline() {
                 let rd = self.read_snapshot(

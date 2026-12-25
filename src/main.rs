@@ -179,22 +179,23 @@ fn open_database(database: String, bucket: Option<String>) -> Result<s3graph::tx
         Database::local(&database)
     }
 }
+fn parse_timestamp(text: &str) -> Result<u64> {
+    Ok(chrono::DateTime::parse_from_rfc3339(text)?
+        .timestamp_micros()
+        .try_into()?)
+}
+fn timestamp(t: Option<u64>) -> Option<String> {
+    t.and_then(|n| chrono::DateTime::from_timestamp_micros(n.try_into().ok()?))
+        .map(|t| t.to_rfc3339_opts(chrono::SecondsFormat::Micros, true))
+}
 fn transact(database: String, bucket: Option<String>, op: TransactionCommand) -> Result<()> {
     use serde_json::json;
     let db = open_database(database, bucket)?;
     let open = |version, at: Option<String>| -> Result<s3graph::tx::Snapshot> {
         if let Some(time) = at {
-            return db.snapshot_at(
-                chrono::DateTime::parse_from_rfc3339(&time)?
-                    .timestamp_micros()
-                    .try_into()?,
-            );
+            return db.snapshot_at(parse_timestamp(&time)?);
         }
         db.snapshot(version)
-    };
-    let timestamp = |t: Option<u64>| {
-        t.and_then(|n| chrono::DateTime::from_timestamp_micros(n as i64))
-            .map(|t| t.to_rfc3339_opts(chrono::SecondsFormat::Micros, true))
     };
     let result = match op {
         TransactionCommand::Diff { from, to } => json!(db.diff(from, to)?),
@@ -222,13 +223,7 @@ fn transact(database: String, bucket: Option<String>, op: TransactionCommand) ->
         } => {
             let text = std::fs::read_to_string(file)?;
             let mut prepared = if let Some(t) = at {
-                db.prepare_query_at(
-                    chrono::DateTime::parse_from_rfc3339(&t)?
-                        .timestamp_micros()
-                        .try_into()?,
-                    &text,
-                    union,
-                )?
+                db.prepare_query_at(parse_timestamp(&t)?, &text, union)?
             } else {
                 db.prepare_query(version, &text, union)?
             };

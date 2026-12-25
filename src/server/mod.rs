@@ -2,6 +2,7 @@
 //! and evaluation, including S3 pin release, off the async I/O threads.
 mod dashboard;
 mod group;
+mod history;
 mod protocol;
 mod stream;
 mod update;
@@ -144,6 +145,22 @@ impl Error {
             return Self(StatusCode::CONFLICT, "transaction conflict");
         }
         // Expose only known client errors. Storage errors can contain paths.
+        if let Some(err) = e.downcast_ref::<s3graph::tx::HistoryError>() {
+            use s3graph::tx::HistoryError::*;
+            return match err {
+                NotFound => Self(StatusCode::NOT_FOUND, "version does not exist"),
+                Expired => Self(StatusCode::GONE, "snapshot no longer retained"),
+                Undated => Self(
+                    StatusCode::CONFLICT,
+                    "snapshot has no timestamp, select a version number",
+                ),
+                DiffTooLarge => Self(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "diff exceeds 32 MiB scan budget",
+                ),
+                _ => Self::INTERNAL,
+            };
+        }
         use s3graph::tx::RequestError::*;
         match e.downcast_ref::<s3graph::tx::RequestError>() {
             Some(RequestIdMismatch) => Self(
@@ -247,6 +264,8 @@ pub fn run(options: Options) -> anyhow::Result<()> {
             .route("/dashboard.js", get(dashboard::script))
             .route("/api/activity/{minutes}", get(dashboard::activity))
             .route("/api/resources", get(dashboard::resources))
+            .route("/api/diff", get(history::diff))
+            .route("/api/restore", post(history::restore))
             .route("/sparql", get(operation).post(operation))
             .route("/query", get(operation).post(operation))
             .route("/update", post(operation))
@@ -298,14 +317,72 @@ fn identifier(value: Option<&str>) -> Result<String, Error> {
     Ok(id.to_owned())
 }
 
-async fn operation(State(state): State<Shared>, req: Request<Body>) -> Result<Response, Error> {
-    let permit = state.slots.clone().try_acquire_owned().map_err(|_| {
+fn check_origin(headers: &axum::http::HeaderMap) -> Result<(), Error> {
+    // Reject cross-site HTML form submissions to a local writable service.
+    if let Some(origin) = header_value(headers, "origin")? {
+        let host = header_value(headers, "host")?.unwrap_or("");
+        if origin != format!("http://{host}") && origin != format!("https://{host}") {
+            return Err(Error(
+                StatusCode::FORBIDDEN,
+                "cross-origin updates are disabled",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn write_response(
+    state: &Server,
+    id: &str,
+    result: Result<(s3graph::tx::Commit, u32), Error>,
+) -> Result<Response, Error> {
+    let m = &state.metrics;
+    match &result {
+        Ok((commit, _)) => {
+            m.replays.fetch_add(u64::from(commit.replayed), Relaxed);
+        }
+        Err(Error(StatusCode::CONFLICT, _)) => {
+            m.conflicts.fetch_add(1, Relaxed);
+        }
+        Err(_) => {
+            m.errors.fetch_add(1, Relaxed);
+        }
+    }
+    let mut result = result
+        .map(|(c, retries)| {
+            (
+                StatusCode::NO_CONTENT,
+                [
+                    ("x-s3graph-version", c.version.to_string()),
+                    ("x-s3graph-replayed", c.replayed.to_string()),
+                    (
+                        "x-s3graph-conflicts",
+                        (u64::from(c.conflicts) + u64::from(retries)).to_string(),
+                    ),
+                    ("x-s3graph-retries", retries.to_string()),
+                ],
+            )
+                .into_response()
+        })
+        .unwrap_or_else(IntoResponse::into_response);
+    result
+        .headers_mut()
+        .insert("idempotency-key", id.parse().map_err(|_| Error::INTERNAL)?);
+    Ok(result)
+}
+
+fn slot(state: &Server) -> Result<tokio::sync::OwnedSemaphorePermit, Error> {
+    state.slots.clone().try_acquire_owned().map_err(|_| {
         state.metrics.rejected.fetch_add(1, Relaxed);
         Error(
             StatusCode::SERVICE_UNAVAILABLE,
             "all operation slots are busy",
         )
-    })?;
+    })
+}
+
+async fn operation(State(state): State<Shared>, req: Request<Body>) -> Result<Response, Error> {
+    let permit = slot(&state)?;
     let (parts, body) = req.into_parts();
     let request = tokio::time::timeout(
         state.upload_timeout,
@@ -320,16 +397,7 @@ async fn operation(State(state): State<Shared>, req: Request<Body>) -> Result<Re
             stream::query(state, request, id, accept, permit).await
         }
         Kind::Update | Kind::NQuads => {
-            // Reject cross-site HTML form submissions to a local writable service.
-            if let Some(origin) = header_value(&parts.headers, "origin")? {
-                let host = header_value(&parts.headers, "host")?.unwrap_or("");
-                if origin != format!("http://{host}") && origin != format!("https://{host}") {
-                    return Err(Error(
-                        StatusCode::FORBIDDEN,
-                        "cross-origin updates are disabled",
-                    ));
-                }
-            }
+            check_origin(&parts.headers)?;
             let id = identifier(header_value(&parts.headers, "idempotency-key")?)?;
             state.metrics.updates.fetch_add(1, Relaxed);
             let result = if let Some(sender) = &state.group_sender {
@@ -379,39 +447,7 @@ async fn operation(State(state): State<Shared>, req: Request<Body>) -> Result<Re
                 .await
                 .map_err(|_| Error::INTERNAL)?
             };
-            let m = &state.metrics;
-            match &result {
-                Ok((commit, _)) => {
-                    m.replays.fetch_add(u64::from(commit.replayed), Relaxed);
-                }
-                Err(Error(StatusCode::CONFLICT, _)) => {
-                    m.conflicts.fetch_add(1, Relaxed);
-                }
-                Err(_) => {
-                    m.errors.fetch_add(1, Relaxed);
-                }
-            }
-            let mut result = result
-                .map(|(c, retries)| {
-                    (
-                        StatusCode::NO_CONTENT,
-                        [
-                            ("x-s3graph-version", c.version.to_string()),
-                            ("x-s3graph-replayed", c.replayed.to_string()),
-                            (
-                                "x-s3graph-conflicts",
-                                (u64::from(c.conflicts) + u64::from(retries)).to_string(),
-                            ),
-                            ("x-s3graph-retries", retries.to_string()),
-                        ],
-                    )
-                        .into_response()
-                })
-                .unwrap_or_else(IntoResponse::into_response);
-            result
-                .headers_mut()
-                .insert("idempotency-key", id.parse().map_err(|_| Error::INTERNAL)?);
-            Ok(result)
+            write_response(&state, &id, result)
         }
     }
 }
