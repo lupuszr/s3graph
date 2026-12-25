@@ -49,6 +49,17 @@ RDFLib may warn about ancient dates outside its Python date range. Literal
 normalization is disabled and those dates are not projected here. Neither
 Python nor a live query service is needed to run the sample.
 
+## Optional isolated runner
+
+Only an owner push to `lupuszr/s3graph` on `test/wdbench-ci` with
+`[wdbench-vm]` in the head commit message requests a third sample job.
+Review that commit and queue the job before registering a disposable Linux
+runner with Rust 1.93.0 and the single label `wdbench-<full commit SHA>`.
+Use `--ephemeral --no-default-labels`. A label routes jobs but does not
+control access. Isolate the VM from private networks and credentials, check
+the event and SHA independently on the runner, and restore a clean image
+after every job. Pull requests use GitHub-hosted workers only.
+
 ## Full dataset and all query families
 
 Use a dedicated machine with large local scratch space. The published dump
@@ -58,7 +69,7 @@ runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runne
 advertises 16 GB RAM and 14 GB SSD. Full index, spill and memory requirements
 for s3graph have not been measured. Provision ample scratch separately from
 the archive and check available disk and RAM before starting. There is no
-automatic full download or self-hosted job.
+automatic full download. The optional VM job also runs only the sample.
 
 On the large machine only, download [Figshare file 34816081](https://ndownloader.figshare.com/files/34816081)
 to a new path. Set `WDBENCH_DUMP` to its absolute path and `TMPDIR` to

@@ -46,3 +46,30 @@ jobs:
         run: |
           cargo +"$RUST_TOOLCHAIN" test --locked ${{ matrix.flags }} --test wdbench \
             wdbench_sample -- --ignored --exact --nocapture
+
+  isolated-sample:
+    name: Wikidata sample (isolated Linux VM)
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'lupuszr/s3graph' &&
+      github.ref == 'refs/heads/test/wdbench-ci' &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
+      contains(github.event.head_commit.message, '[wdbench-vm]')
+    runs-on: wdbench-${{ github.sha }}
+    timeout-minutes: 30
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check resources and verify the bounded sample
+        run: |
+          nproc
+          grep -E '^(MemTotal|MemAvailable):' /proc/meminfo
+          df -B1 .
+          bash tests/wdbench/fetch.sh
+          cargo +1.93.0 test --locked --test wdbench \
+            wdbench_sample -- --ignored --exact --nocapture
