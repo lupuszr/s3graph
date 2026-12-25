@@ -19,4 +19,4 @@ javac -nowarn -d generated "$UBA"/src/main/java/edu/lehigh/swat/bench/uba/*.java
   java -cp . edu.lehigh.swat.bench.uba.Generator -univ "$UNIVERSITIES" -seed 0 -index 0 \
     -onto http://swat.cse.lehigh.edu/onto/univ-bench.owl > generator.log
 )
-"$PYTHON" -B "$HARNESS/materialize.py"
+"${BENCH_RUN:-$CARGO_TARGET_DIR/release/bench-run}" fixture . --universities "$UNIVERSITIES" --materialize --oracle

@@ -1,5 +1,7 @@
 # Transaction membership and HTTP process memory
 
+> Historical reproduction commands below use the [archived benchmark checkout](https://github.com/lupuszr/s3graph/tree/a2afee0c694e697ceb9a9a7bcfc60bcef9291028). For new runs use the [Rust runner](../../benches/native/README.md).
+
 [All 50 cases and three restarts](results.md) · [Samples and inventories](summary.json) · [Original HTTP comparison](../compare50/README.md) · [Implementation](../../ACTIVITY.md)
 
 The largest change was in imports that used to spill expanded membership
@@ -85,7 +87,7 @@ Both local release executables used the default server options on the
 same Mac and isolated RustFS 1.1.0 instances over loopback HTTPS. Two
 full runs of the original executable preceded two full runs of the new
 one. A development run between them was excluded. Test numbers and the
-order within each fixture match the [lifecycle driver](../../benches/full/lifecycle.py).
+order within each fixture match the [lifecycle driver](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/full/lifecycle.py).
 The second trial of each build waits 30 seconds after DKG reads before
 restarting the application. Each server process is sampled at the request
 boundaries and about every 10 ms. Spikes between samples can be missed.

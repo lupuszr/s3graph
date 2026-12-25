@@ -120,23 +120,23 @@ scans in a single-segment store use the original leaf-local map.
 
 Use the [streaming setup](STREAMING_READ.md#reproduction), including the
 pinned data, Java and Oxigraph builds, loopback-only HTTPS servers and the
-newly built `dkg_get` benchmark executable. Leave `LOOSE_CLI` unset. Use
-a new local directory for preparation. Run the two S3 commands separately
-with the matching local configuration.
+newly built `dkg_get` benchmark executable. New fixtures use the default CLI.
 
 ```sh
-python3 benches/dkg_read.py prepare work/reuse-data
-python3 benches/dkg_read.py embedded work/reuse-data >work/reuse-embedded.jsonl
-python3 benches/dkg_read.py minio work/reuse-data --compare-reuse >work/reuse-minio.jsonl
-python3 benches/dkg_read.py rustfs work/reuse-data --compare-reuse >work/reuse-rustfs.jsonl
+for engine in minio rustfs; do
+  set --
+  if [ "$engine" = rustfs ]; then set -- --rustfs "$RUSTFS_BIN"; fi
+  "$BENCH_RUN" embedded read "$COPIES" "work/$engine-reuse.jsonl" --worker "$DKG_BIN" \
+    --arms "$engine" --dkg "$DKG_INPUT" --reuse baseline,dedup,terms,both --trials 5 "$@"
+done
 ```
 
-The [driver](dkg_read.py) rotates variants on each trial. The
+The [driver](native/src/dkg.rs) rotates variants on each trial. The
 [worker](support/read_pair.rs) sets `Policy::graph_dedup` and
 `Policy::share_terms` for baseline (neither), dedup, terms, or both
 (the default). Only the benchmark reads `DKG_READ_VARIANT`. For a single
-graph with one section, neither optimization activates, so the driver runs
-just baseline and both. Those controls illustrate run-to-run variation.
+graph with one section, neither optimization activates, so the original driver ran
+just baseline and both. Use `--reuse baseline,both` to select that pair. Those controls illustrate run-to-run variation.
 
 The archive contains one JSON line per query pair. Group by engine, case,
 query and variant. Embedded engines have no variant. Take the median of

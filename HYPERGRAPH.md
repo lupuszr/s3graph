@@ -362,71 +362,49 @@ input hashes, oracle and snapshot pins. The original local and S3 builds
 are distinguished by hash. EXPLAIN and optional diagnostics were collected
 separately. The comparison does not use historical timings from other engines.
 
-Use the [LUBM generation instructions](benches/lubm/README.md) through
-`reference.py`, with separate directories for 1 and 10. Only the generator,
-Python prerequisites and the s3graph worker are needed. From the repository
-root, with `RUN` set to an absolute generated directory containing `common.nt`,
-`queries`, `input.json` and `answers.json`, run the following per scale.
+Use the [LUBM guide](benches/lubm/README.md) to generate the graph and
+answers at each scale. Set RUN to the absolute path of a generated workspace.
+The [archive](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/HYPERGRAPH.md#reproduction)
+pins the exact old report and worker configurations.
 
 ```sh
 set -eu
 export CARGO_TARGET_DIR="$PWD/target"
 H="$PWD/benches/lubm"
-cargo build --release --locked
+sh benches/native/build.sh --lubm
 cargo build --locked --release --manifest-path "$H/Cargo.toml" \
   --no-default-features --features s3graph --bin sg-lubm
-cp target/release/sg-lubm "$RUN/hash"
+cp target/release/sg-lubm "$RUN/hash-lubm"
 cargo build --locked --release --manifest-path "$H/Cargo.toml" \
   --features trace --bin sg-lubm --bin trace-lubm
-cp target/release/sg-lubm "$RUN/runner"
 cd "$RUN"
-"$CARGO_TARGET_DIR/release/s3graph" build snapshot common.nt
-python3 "$H/planner_matrix.py" ./runner proof --hash ./hash \
-  --engines s3graph lateral hash linear reverse bushy --queries q09 --series pair
-python3 "$H/planner_matrix.py" ./runner controls --series session \
-  --engines s3graph stock fixed greedy left-dp hypergraph adaptive-reordered
-python3 "$H/planner_matrix.py" ./runner paired --trials 20 --series session pair
-python3 "$H/planner_matrix.py" ./runner exclude --series without9
-python3 "$H/compare_lubm.py" paired/runs.jsonl answers.json --require-custom > paired/paired.json
-./runner --manual-q9 linear --explain queries/q09.rq > answers-q9.jsonl 2> manual-linear.json
-"$CARGO_TARGET_DIR/release/trace-lubm" --hypergraph queries/q09.rq > disk.jsonl
-"$CARGO_TARGET_DIR/release/trace-lubm" --hypergraph --s3-cost queries/q09.rq > ranges.jsonl
+B="$CARGO_TARGET_DIR/release"
+test -d snapshot || "$B/s3graph" build snapshot common.nt
+"$B/bench-run" embedded planner . proof.jsonl --arms s3graph,lateral,hash,linear,reverse,bushy --queries q09 --series pair
+"$B/bench-run" embedded planner . controls.jsonl --series session \
+  --arms s3graph,stock,fixed,greedy,left-dp,hypergraph,adaptive-reordered
+"$B/bench-run" embedded planner . paired.jsonl --trials 20 --series session,pair --arms s3graph,hypergraph
+"$B/bench-run" embedded planner . exclude.jsonl --series without9 --arms s3graph,hypergraph
+"$B/bench-run" report paired.jsonl --html paired.html
+"$B/sg-lubm" --manual-q9 linear --explain queries/q09.rq > answers-q9.jsonl 2> manual-linear.json
+"$B/trace-lubm" --hypergraph queries/q09.rq > disk.jsonl
+"$B/trace-lubm" --hypergraph --s3-cost queries/q09.rq > ranges.jsonl
 ```
 
-For the historical unpatched check, include `initial` in the proof engine
-list and pass `--initial /path/to/original/sg-lubm` built on c331530.
-The script requires fresh output directories, enabled Python assertions,
-psutil, one process at a time, a 120 s timeout per worker and a monitored
-256 MiB peak RSS threshold. Each s3graph reader has 16 I/O threads and a
-64 MiB page cache. A new reader leaves the OS and server caches intact.
-The worker times query through final materialization. Serialization,
-reference checks and process startup are outside the timer. In a local
-legacy worker only, subtract `open_io` from the initial raw I/O counters.
-The comparison script does this automatically. Repeated sessions rotate
-the query order by three positions each round and alternate the modes.
-
-For S3 install boto3 and configure a disposable unversioned bucket on
-loopback via AWS_ENDPOINT_URL_S3, RFC226_BUCKET, AWS_CA_BUNDLE and local
-AWS credentials. We used MinIO on HTTPS 127.0.0.1 port 9000 and temporary
-RustFS 1.1.0 on a separate loopback port. Each invocation checks uploads
-byte for byte under a unique prefix, deletes only staged keys and checks
-that the prefix is empty. Run once per scale per server.
+The worker times execution through materialization. Serialization, verification
+and process startup stay outside that timer. The reader leaves OS caches intact.
+The native matrix rotates queries and workers. Use the [local S3 setup](benches/lubm/README.md#compare-join-plans)
+for isolated HTTPS RustFS or the explicit MinIO control.
 
 ```sh
-python3 "$H/remote_planner.py" ./runner ranges \
-  --engines s3graph pos-estimate hypergraph --trials 5 \
-  --queries q01 q02 q04 q08 q09 q11 q12
-python3 "$H/compare_lubm.py" ranges/runs.jsonl answers.json \
-  --require-custom --trials 5 > ranges/comparison.json
+"$B/bench-run" embedded planner . remote.jsonl --rustfs "$RUSTFS_BIN" --series stream \
+  --arms s3graph,pos-estimate,hypergraph --trials 5 --queries q01,q02,q04,q08,q09,q11,q12
+"$B/bench-run" report remote.jsonl --html remote.html
 ```
 
-From the repository root the compressed logs can be audited without Rust
-or the original input data. Use `--trials 5` for diagnostic runs.
+For regressions run from the repository root.
 
 ```sh
-python3 benches/lubm/compare_lubm.py \
-  evidence/hypergraph/c331530/disk/10/paired/runs.jsonl.gz \
-  evidence/lubm/ten/answers.json --require-custom
 cargo test --release --locked
 cargo test --release --locked --no-default-features
 cargo test --release --locked --test planner_cost generated_scope_and_latency -- --ignored --nocapture

@@ -1,7 +1,7 @@
 # Group commit over local RustFS
 
 [HTTP scheduling](HTTP.md#group-commit) · [Rust API](TRANSACTIONS.md#group-commit) ·
-[Runner](benches/overlap_concurrency.py) · [Summary](evidence/group-commit/summary.json)
+[Runner](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/overlap_concurrency.py) · [Summary](evidence/group-commit/summary.json)
 
 ## Paired B+ tree results
 
@@ -86,7 +86,7 @@ Across all filters the grouped runs published 136, 70, 37 and 21 times for
 
 ### Two independent publishers
 
-[Race driver](benches/group_race.py) · [Raw counters and version receipts](evidence/group-commit/race.json)
+[Race driver](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/group_race.py) · [Raw counters and version receipts](evidence/group-commit/race.json)
 
 A separate correctness test ran two s3graph HTTP processes sharing one
 private RustFS prefix, each with four clients and a group limit of four.
@@ -151,28 +151,28 @@ a WAN, durability across nodes or a production arrival rate.
 ## Reproduction
 
 Use the [private capture and RustFS archive](MEMBERSHIP.md#reproduction).
-The driver requires Python with psutil and boto3, plus OpenSSL on PATH.
+The [Rust driver](benches/native/README.md) requires OpenSSL on PATH.
 It generates a private CA, temporary credentials, a fresh bucket and a
 random prefix for each trial. No pre-existing service is used.
 
 ```sh
 set -eu
 umask 077
-cargo build --locked --release --bin s3graph --example overlap
+sh benches/native/build.sh
 out=$(mktemp -d work/group.XXXXXXXX)
+runner="$PWD/target/release/bench-run"
 measure() {
     file=$1
     shift
-    python3 benches/overlap_concurrency.py work/inputs "$out/$file.jsonl" \
-        --rustfs "$RUSTFS_BIN" --rounds 3 "$@"
-    gzip -n "$out/$file.jsonl"
+    "$runner" run writes "$out/$file.jsonl" --inputs work/inputs \
+        --engines rustfs --rustfs "$RUSTFS_BIN" --rounds 3 "$@"
 }
-measure tree --modes tree --clients 8 4 2 1 --groups 8 0
-measure serial --modes tree --clients 8 --groups 1
-measure filters --modes ram segment --groups 8
-python3 benches/group_race.py "$RUSTFS_BIN" > "$out/race.json"
-python3 benches/summarize_concurrency.py "$out"/*.jsonl.gz > "$out/summary.json"
+measure tree --profiles tree --clients 8,4,2,1 --groups 8,0
+measure serial --profiles tree --clients 8 --groups 1
+measure filters --profiles ram,segment --groups 8 --clients 1,2,4,8
+"$runner" run race "$out/race.jsonl" --engines rustfs --rustfs "$RUSTFS_BIN"
+"$runner" report "$out"/*.jsonl --html "$out/summary.html"
 ```
 
-The summary can also be reconstructed without the original capture or
-storage credentials using the three archived gzip files.
+Use the [original report code](https://github.com/lupuszr/s3graph/tree/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches)
+for the archived gzip files.

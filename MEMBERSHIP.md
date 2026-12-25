@@ -38,7 +38,7 @@ The segment control retained 89 segments with 1,065,513 physical rows.
 
 ## RustFS over HTTPS
 
-[Raw per-operation data](evidence/membership/rustfs.jsonl.gz) · [Runner](benches/overlap_rustfs.py)
+[Raw per-operation data](evidence/membership/rustfs.jsonl.gz) · [Runner](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/overlap_rustfs.py)
 
 Medians of three isolated single-writer runs per mode, rotating the starting
 mode each round. A disposable RustFS 1.1.0 process served a fresh local
@@ -128,8 +128,7 @@ copy through the extraction step. Keep `orig/` and `inputs/` private.
 Set `RUSTFS_BIN` to a local [RustFS 1.1.0](https://github.com/rustfs/rustfs/releases/tag/1.1.0) executable.
 The macOS aarch64 release archive used here had SHA-256
 `952482d9a68feab924efd9e42ca6c7eecca3235c53f424a1b97a12c63662efb4`.
-The RustFS runner requires
-Python with boto3 and OpenSSL on PATH. It generates temporary credentials,
+The RustFS runner requires OpenSSL on PATH. It generates temporary credentials,
 a private CA and a fresh bucket. All storage operations are restricted to
 the temporary loopback instance. Run the stages sequentially.
 
@@ -137,16 +136,17 @@ the temporary loopback instance. Run the stages sequentially.
 set -eu
 umask 077
 export GRAPH_IRI=did:dkg:context-graph:agents
-cargo build --locked --release --bin s3graph --example overlap
+sh benches/native/build.sh
 out=$(mktemp -d work/membership.XXXXXXXX)
-python3 benches/run_overlap.py work "$out/paired.jsonl.gz" --indexed --paired --rounds 4
-python3 benches/run_overlap.py work "$out/runs.jsonl.gz" --indexed --rounds 4
-python3 benches/overlap_rustfs.py work "$RUSTFS_BIN" "$out/rustfs.jsonl.gz" --rounds 3
-python3 benches/summarize_overlap.py "$out" > "$out/summary.json"
+runner="$PWD/target/release/bench-run"
+"$runner" embedded overlap work "$out/paired.jsonl" --paired --trials 4
+"$runner" embedded overlap work "$out/runs.jsonl" --trials 4
+"$runner" embedded overlap work "$out/rustfs.jsonl" --rustfs "$RUSTFS_BIN" --trials 3
+"$runner" report "$out"/*.jsonl --html "$out/summary.html"
 ```
 
 The raw data use `segment`, `exact` and `indexed` for the three columns.
 The RustFS archive contains request counts and byte totals per operation.
 Each sample has a fresh request ID within its database. Synthetic cold and
 warm probes are disk-only. The same private capture is required to repeat
-the replay. The summary can be regenerated from the published samples alone.
+the replay. The [migration notes](benches/native/README.md) link to the original summary code.

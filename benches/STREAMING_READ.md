@@ -4,7 +4,7 @@ These measurements precede the [graph-aware deduplication and term reuse
 experiment](GRAPH_REUSE.md). That report includes a fresh baseline and
 the current defaults.
 
-[Paired readings](../evidence/streaming-read.jsonl.gz) · [Query texts, input and answer pins, CLI checks](../evidence/streaming-read.json) · [Reproduction driver](dkg_read.py) · [Timed Rust worker](support/read_pair.rs)
+[Paired readings](../evidence/streaming-read.jsonl.gz) · [Query texts, input and answer pins, CLI checks](../evidence/streaming-read.json) · [Reproduction driver](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/dkg_read.py) · [Timed Rust worker](support/read_pair.rs)
 
 Five DKG batches use the exact request bytes from the [INSERT comparison](INSERT_PACKING.md).
 Every database starts empty and holds one committed batch. The earlier S3
@@ -116,27 +116,25 @@ the worker only.
 ## Reproduction
 
 Use the [DKG source, Java and S3 setup](README.md#transaction-benchmark).
-Set DKG_INPUT to the directory containing the 544 nt files, OXI_BIN to
-the oxi-lubm executable, BLAZE_JAR to the pinned jar and BLAZE_CLASSES to
-the directory containing BlazeLubm.class. Use absolute paths. Build the
-CLI and set DKG_BIN to the dkg_get executable printed by the second command.
-The optional LOOSE_CLI is the archived pre-packing writer. Omit it for
-the four main columns, which all use the default physical layout.
+Set DKG_INPUT to the directory containing the 544 nt files, BLAZE_JAR to
+the pinned jar and COPIES to the directory containing BlazeLubm.class.
+Use absolute paths. Set DKG_BIN to the executable printed by Cargo.
+The optional `--writer "$LOOSE_CLI"` selects an archived pre-packing CLI
+in a separate run. Use the same fixture and query pins.
 
 ```sh
-cargo build --release --locked
-cargo bench --locked --bench dkg_get --no-run
-export S3GRAPH_BIN="$PWD/target/release/s3graph"
-python3 benches/dkg_read.py prepare work/read-replay
-python3 benches/dkg_read.py minio work/read-replay >work/minio-read.jsonl
-# Switch to a dedicated temporary HTTPS loopback RustFS instance first.
-python3 benches/dkg_read.py rustfs work/read-replay >work/rustfs-read.jsonl
-python3 benches/dkg_read.py embedded work/read-replay >work/embedded-read.jsonl
+sh benches/native/build.sh --oxigraph --dkg
+export BENCH_RUN="$PWD/target/release/bench-run"
+for engine in disk,oxigraph,blazegraph minio rustfs; do
+  set --
+  if [ "$engine" = rustfs ]; then set -- --rustfs "$RUSTFS_BIN"; fi
+  "$BENCH_RUN" embedded read "$COPIES" "work/$engine-read.jsonl" \
+    --arms "$engine" --worker "$DKG_BIN" --dkg "$DKG_INPUT" --trials 5 "$@"
+done
 ```
 
-The driver runs one server at a time. The worker enforces the loopback
-backend before staging, uses a random prefix and checks cleanup. Each line
-is one pair. Filter the archived records by series (collected or streamed),
+The [driver](native/README.md) runs one server at a time. The worker enforces the loopback
+backend before staging, uses a random prefix and checks cleanup. Current JSONL groups the query pairs by case and trial. Filter the archived records by series (collected or streamed),
 engine, query, case and layout (new for packed or old for loose). Times are
 in nanoseconds and peak_bytes is in bytes. For open-plus-first latency take
 the median of each pair's open_ns plus runs[0].ns. The streamed S3 worker

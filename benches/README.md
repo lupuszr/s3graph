@@ -1,11 +1,17 @@
 # Reproduce the trials
 
-For the [three-engine LUBM comparison](lubm/README.md), use its separate
-Rust, Java and Python harness. The s3graph-only benchmarks below implement
-data processing, page codecs, query execution, result checks, S3 operations
-and statistics in Rust. POSIX shell scripts select the matrix
-and launch fresh processes. No Python or external C++ sorter is required.
-Criterion and the benchmark dependencies live under dev-dependencies.
+Start with the [native runner](native/README.md), the [HTTP workloads](full/README.md)
+or the [three-engine LUBM comparison](lubm/README.md). The benchmark path
+uses Rust with Criterion, separate Rust process drivers and a Java adapter
+for Blazegraph. The benchmark-only workspaces are outside the runtime package.
+
+```sh
+cargo bench --locked --bench engine
+```
+
+This target covers dictionary hit, miss and ID lookup, hypergraph planning,
+a warm JOIN and three durable transaction operations. Use `-- --test` to
+verify the cases without a timing sweep.
 
 ## Build and input verification
 
@@ -216,34 +222,33 @@ containing `packed` and `gc-proof`.
 "$TX_BIN" "$SERVER" >"$SERVER-tx.jsonl"
 "$TX_BIN" probe "$SERVER" >"$SERVER-probe.jsonl"
 "$TX_BIN" sizes "$SERVER" >"$SERVER-sizes.jsonl"
-python3 "$ROOT/benches/dkg_insert.py" "$SERVER" >"$SERVER-insert.jsonl"
 "$DKG_BIN" mutate "$SERVER" "$DKG_INPUT" gc-proof >"$SERVER-mutate.jsonl"
-python3 "$ROOT/benches/dkg_scale.py" "$SERVER" >"$SERVER-scale.jsonl"
-python3 "$ROOT/benches/dkg_scale.py" "$SERVER" --preloaded >"$SERVER-preloaded.jsonl"
-# macOS only. Supply the PID of the local server listening on the configured endpoint.
-python3 "$ROOT/benches/dkg_scale.py" "$SERVER" --preloaded --server-pid "$SERVER_PID" >"$SERVER-memory.jsonl"
-python3 "$ROOT/benches/dkg_scale.py" "$SERVER" --chunks >"$SERVER-chunks.jsonl"
-```
-
-For the embedded controls, run the following separately with the pinned
-Blazegraph jar, compiled Java class and Oxigraph binary from the
-[packing guide](../DKG_PACK.md#reproduction). Each run clones the stores.
-The 256 MiB and 1 GiB trials use separate result files. A memory failure
-produces a record without a latency. Only completed inserts are verified.
-
-```sh
-for engine in oxigraph blazegraph; do
-  python3 "$ROOT/benches/dkg_scale.py" "$engine" >"$engine-scale.jsonl"
-  python3 "$ROOT/benches/dkg_scale.py" "$engine" --gib >"$engine-gib.jsonl"
-  python3 "$ROOT/benches/dkg_scale.py" "$engine" --gib --preloaded >"$engine-large.jsonl"
+# Build BENCH_RUN using the native runner instructions before changing directory.
+set --
+if [ "$SERVER" = rustfs ]; then set -- --rustfs "$RUSTFS_BIN"; fi
+for mode in insert scale chunks; do
+  "$BENCH_RUN" embedded "$mode" . "$SERVER-$mode.jsonl" --worker "$DKG_BIN" \
+    --arms "$SERVER" --dkg "$DKG_INPUT" --trials 3 "$@"
 done
 ```
 
-The insert worker uses copies of all retained objects in `packed`. In the
-mutation check the same active graph data is staged from the much smaller
-retained file set in `gc-proof`. The source copies are never modified.
-Only the benchmark programs need the Python orchestration environment.
-The S3-only insert path needs neither a Java jar nor an Oxigraph server.
+For the embedded controls, use the pinned Blazegraph jar, compiled Java
+class and Oxigraph binary from the [packing guide](../DKG_PACK.md#reproduction).
+Use separate output files for the two RSS budgets. Failed workers stop
+the command. Keep stderr and the completed samples for diagnostics.
+
+```sh
+for engine in oxigraph blazegraph; do
+  "$BENCH_RUN" embedded scale . "$engine-scale.jsonl" --arms "$engine" \
+    --dkg "$DKG_INPUT" --cases base,single,split,replicas --trials 5
+  "$BENCH_RUN" embedded scale . "$engine-gib.jsonl" --arms "$engine" \
+    --dkg "$DKG_INPUT" --rss-mib 1024 --trials 5
+done
+```
+
+The insert worker uses copies of all retained objects in `packed`.
+The scale and staging workers use `gc-proof`. The [native guide](native/README.md)
+covers preloaded, paired, and streaming variants and the historical archive.
 
 ### GET cost comparison
 
@@ -260,9 +265,9 @@ disk and loopback MinIO.
 
 The [cross-graph packing comparison](../DKG_PACK.md#reproduction)
 adds four object targets, packing followed by graph maintenance, and a
-[process runner](dkg_compare.py) for embedded Rust Oxigraph, Blazegraph
+[process runner](native/src/dkg.rs) for embedded Rust Oxigraph, Blazegraph
 and s3graph. It checks typed, multiplicity-preserving bindings.
-The [INSERT runner](dkg_insert.py) uses fresh copies for each trial and
+The [INSERT runner](native/src/dkg.rs) uses fresh copies for each trial and
 compares all inserted RDF terms after reopening. Run it from the same
 scratch directory with the same worker paths as the SELECT runner.
 

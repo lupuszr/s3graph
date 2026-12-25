@@ -109,6 +109,10 @@ harness = false
 name = "concurrency"
 harness = false
 
+[[bench]]
+name = "engine"
+harness = false
+
 # Preserve upstream gates in vendored code without exposing unsupported features.
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("standard-unicode-escaping", "sparql-12", "sep-0002", "calendar-ext"))'] }

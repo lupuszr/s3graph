@@ -42,7 +42,7 @@ through writer shutdown for the embedded engines.
 ### Paired server and client memory
 
 Three additional trials per backend sampled both processes on macOS
-using [proc_pid_rusage](dkg_memory.py) with a 2 ms sleep. There were
+using [proc_pid_rusage](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/dkg_memory.py) with a 2 ms sleep. There were
 312 to 507 paired observations per API call. The sampler kept pairs
 fully inside the write interval. Both processes are sampled in sequence
 a few microseconds apart. Each row shows one trial in MiB. The server
@@ -125,7 +125,7 @@ through the inventory and takes the first 804 unseen triples in each
 qualifying document. It accepts the first 100 such groups no larger than
 0294 (105,916 bytes per group). The combined input has 6,920,110 bytes.
 The one-large-request experiment above omits that group size filter.
-The [runner](dkg_scale.py) pins both inputs by SHA-256. The two experiments
+The [runner](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/dkg_scale.py) pins both inputs by SHA-256. The two experiments
 have different data, despite identical row counts.
 
 ### 256 MiB reference

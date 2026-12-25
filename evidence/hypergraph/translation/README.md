@@ -1,5 +1,7 @@
 # Joining across section dictionaries
 
+> Historical reproduction commands below use the [archived benchmark checkout](https://github.com/lupuszr/s3graph/tree/a2afee0c694e697ceb9a9a7bcfc60bcef9291028). For new runs use the [Rust runner](../../../benches/native/README.md).
+
 With eight dictionaries on LUBM(10), Q9 took **602 → 272 ms** on loopback
 MinIO and **526 → 227 ms** on RustFS when both builds ran the same plan.
 Both issued 99 query GETs. The larger change below comes from admitting a
@@ -157,7 +159,7 @@ loopback port. Both used dedicated prefixes, read-back verification and checked
 cleanup. Each folder above contains the worker, query and input hashes,
 catalog pin, object digests and gzipped raw JSON lines.
 
-From the project root, audit the archived pairs with the [reporter](../../../benches/lubm/compare_lubm.py).
+From the project root, audit the archived pairs with the [reporter](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/lubm/compare_lubm.py).
 
 ```sh
 H="$PWD/benches/lubm"
@@ -209,7 +211,7 @@ python3 "$H/planner_matrix.py" "$AFTER" disk --series stream --trials 5 \
 
 Repeat the remote invocation with a fresh output directory and the RustFS
 environment. For each other layout use its trial count and query list above.
-The [partitioner](../../../benches/lubm/sections.py) assigns each input line
+The [partitioner](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/lubm/sections.py) assigns each input line
 to its zero-based row number modulo the section count. With `--by-predicate`
 it instead takes the first eight bytes of the SHA-256 of the N-Triples
 predicate as a little-endian integer modulo eight and uses the complete

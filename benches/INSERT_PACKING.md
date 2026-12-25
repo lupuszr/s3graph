@@ -1,6 +1,6 @@
 # Packing RDF segments during INSERT DATA
 
-[Raw pairs](../evidence/insert-packing.jsonl.gz) · [Runner](dkg_paired.py) · [Storage format](../TRANSACTIONS.md#packing-rdf-across-graphs) · [Previous streaming writer](STREAMING_INSERT.md)
+[Raw pairs](../evidence/insert-packing.jsonl.gz) · [Runner](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/dkg_paired.py) · [Storage format](../TRANSACTIONS.md#packing-rdf-across-graphs) · [Previous streaming writer](STREAMING_INSERT.md)
 
 One update wrote **80,400 triples to 100 named graphs**. The previous
 streaming writer uploaded each segment separately. The new writer encoded
@@ -130,7 +130,7 @@ can leave unused bytes in a shared object until its last reference expires.
 ## Method and reproduction
 
 Each worker used a fresh copy of the same retained v545 base with 544
-graphs and 2,523,009 quads. The [scale harness](dkg_scale.py) verifies
+graphs and 2,523,009 quads. The [scale harness](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/dkg_scale.py) verifies
 the input sample and compares every returned triple in every affected
 graph after reopening v546. The request, answer and triple multiset
 hashes match the [earlier scale series](../evidence/paired-insert.jsonl.gz).
@@ -153,16 +153,16 @@ af407dfeac7c6ccb82c290d550e24f2e3900c19a9af7d58ecdcb77f2043d06e9  after
 Use the [DKG fixture and server setup](README.md#transaction-benchmark).
 Save the dkg_get executable printed by `cargo bench --locked --bench dkg_get --no-run`
 for each build. Set OLD and NEW to their absolute paths. From the fixture
-directory run the first command once per local HTTPS server with the
-matching PID and environment. Run the disk command separately.
+directory, use the [new runner](native/README.md) in a separate process
+per engine. Each pair shares a fresh local RustFS process for that case.
 
 ```sh
-python3 "$ROOT/benches/dkg_paired.py" "$SERVER" "$OLD" "$NEW" --pairs 8 --server-pid "$SERVER_PID" >"$SERVER.jsonl"
-python3 "$ROOT/benches/dkg_paired.py" disk "$OLD" "$NEW" --pairs 4 >disk.jsonl
-# Separate single-graph control for each server
-python3 "$ROOT/benches/dkg_paired.py" "$SERVER" "$OLD" "$NEW" --pairs 12 --cases base single --server-pid "$SERVER_PID" >"$SERVER-control.jsonl"
+"$BENCH_RUN" embedded scale . rustfs.jsonl --arms rustfs --rustfs "$RUSTFS_BIN" \
+  --worker "$NEW" --variant old="$OLD" --dkg "$DKG_INPUT" --trials 8 --cases split,base,replicas,single
+"$BENCH_RUN" embedded scale . disk.jsonl --arms disk --worker "$NEW" \
+  --variant old="$OLD" --dkg "$DKG_INPUT" --trials 4 --cases split,base,replicas,single
 ```
 
-Exclude rows marked `warmup`. Pair rows by `engine`, `case` and `trial`.
-The `old` and `new` labels refer to the two builds within this experiment.
-Use `commit_ns` for wall time and `worker_peak` for RSS in bytes.
+For a separate single-graph control use `--cases base,single --trials 12`.
+The archive uses `old` and `new` with a separate warmup. The new JSONL
+uses `old` and `current` and retains the commit samples for each worker.

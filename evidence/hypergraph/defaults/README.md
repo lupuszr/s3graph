@@ -1,5 +1,7 @@
 # Should Hypergraph be the default?
 
+> Historical reproduction commands below use the [archived benchmark checkout](https://github.com/lupuszr/s3graph/tree/a2afee0c694e697ceb9a9a7bcfc60bcef9291028). For new runs use the [Rust runner](../../../benches/native/README.md).
+
 **Keep Adaptive as the default for now.** The current Hypergraph implementation
 cut total time and peak client RSS on both local S3 stores. It also read more
 bytes in every full 14-query S3 layout. On the eight-section LUBM(10) graph,
@@ -155,7 +157,7 @@ are separate from the shared-reader results.
 
 - All **5,412** measured executions matched the SQLite answer columns,
   row counts and SHA-256 of the sorted binding bag including multiplicities.
-  The [audit](../../../benches/lubm/default_report.py) additionally checks the
+  The [audit](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/lubm/default_report.py) additionally checks the
   selected planner, fallback reason, bindings, per-worker exit code and budget.
   Every requested Hypergraph join used compact bindings. No query was rewritten.
 - The planner-only regression performed 100 searches for each of the 12

@@ -1,6 +1,6 @@
 # HTTP comparison on one host
 
-[Resource use and GETs](RESOURCES.md) · [Method and reproduction](../../benches/full/README.md) · [Summary](summary.json) · [Audit script](../../benches/full/report.py)
+[Resource use and GETs](RESOURCES.md) · [Method and reproduction](../../benches/full/README.md) · [Summary](summary.json) · [Audit script](https://github.com/lupuszr/s3graph/blob/a2afee0c694e697ceb9a9a7bcfc60bcef9291028/benches/full/report.py)
 
 Measured on Apple M3, 16 GiB, macOS 15.5 with s3graph
 `bc7599d9afa7ee3b61389a7415b315ce9e663671` in release mode. The s3graph
