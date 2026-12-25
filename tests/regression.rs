@@ -43,6 +43,60 @@ fn rows(r: &Reader, q: &str) -> Result<Vec<Vec<Option<String>>>> {
     Ok(rows)
 }
 #[test]
+fn alternative_paths_preserve_union_multiplicity() -> Result<()> {
+    let data = "<urn:a> <urn:p> <urn:b> .\n<urn:a> <urn:q> <urn:b> .";
+    let tmp = dataset(
+        &[("", data), ("urn:g", data), ("urn:h", data)],
+        Options::default(),
+    )?;
+    let r = open(&tmp, Policy::default())?;
+    for (start, end) in [
+        ("?s", "?o"),
+        ("<urn:a>", "?o"),
+        ("?s", "<urn:b>"),
+        ("<urn:a>", "<urn:b>"),
+    ] {
+        for (graph, n) in [("", 2), ("GRAPH <urn:g>", 2), ("GRAPH ?g", 4)] {
+            let query = |pattern: &str| format!("SELECT * WHERE {{ {graph} {{ {pattern} }} }}");
+            let alt = query(&format!("{start} (<urn:p>|<urn:q>) {end}"));
+            let union = query(&format!(
+                "{{ {start} <urn:p> {end} }} UNION {{ {start} <urn:q> {end} }}"
+            ));
+            let expected = rows(&r, &union)?;
+            assert_eq!(expected.len(), n, "{union}");
+            assert_eq!(rows(&r, &alt)?, expected, "{alt}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn alternative_paths_respect_sequences_and_reachability() -> Result<()> {
+    let data = "<urn:a> <urn:p> <urn:b> .\n<urn:a> <urn:q> <urn:b> .\n<urn:x> <urn:r> <urn:a> .";
+    let tmp = dataset(&[("", data), ("urn:g", data)], Options::default())?;
+    let r = open(&tmp, Policy::default())?;
+    for graph in ["", "GRAPH ?g"] {
+        for (pattern, n) in [
+            (
+                "<urn:x> ((<urn:r>/(<urn:p>|<urn:q>))|<urn:none>) <urn:b>",
+                2,
+            ),
+            ("<urn:a> (<urn:p>|<urn:q>)+ <urn:b>", 1),
+            ("<urn:a> (<urn:p>|<urn:q>)* <urn:b>", 1),
+            ("<urn:a> (<urn:p>|<urn:q>)? <urn:b>", 1),
+            ("<urn:a> (<urn:p>|<urn:q>)+ ?o", 1),
+            ("<urn:a> (<urn:p>|<urn:q>)* ?o", 2),
+            ("<urn:a> (<urn:p>|<urn:q>)? ?o", 2),
+            ("<urn:a> (<urn:p>|<urn:q>) <urn:x>", 0),
+        ] {
+            let q = format!("SELECT * WHERE {{ {graph} {{ {pattern} }} }}");
+            assert_eq!(rows(&r, &q)?.len(), n, "{q}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn optional_keeps_unmatched_rows_when_the_scan_is_exhausted() -> Result<()> {
     let data = "<urn:a> <urn:p> <urn:x> .\n<urn:b> <urn:p> <urn:x> .\n<urn:b> <urn:q> <urn:y> .";
     let tmp = dataset(&[("urn:g", data)], Options::default())?;

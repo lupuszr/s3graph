@@ -37,3 +37,10 @@ The adapter owns the queue per execution and disables subsequent switches
 if the planned operator does not match. The evaluator derives intersection
 keys from both algebra subtrees when admitting a new hash build. Other
 datasets keep the original execution path.
+
+The local property path evaluator follows [SPARQL 1.1 §18.4](https://www.w3.org/TR/sparql11-query/#defn_evalPP_alternative).
+Alternatives concatenate solution mappings, even when both endpoints are
+bound. A sequence preserves every matching intermediate binding. The
+`?`, `*` and `+` operators retain reachability semantics per graph.
+Run `cargo test --locked --test regression alternative_paths` offline or
+use the WDBench sample to check the Wikidata cases.
