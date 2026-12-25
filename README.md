@@ -296,6 +296,9 @@ the first row arrives.
 
 ## Benchmarks
 
+[WDBench integration tests](WDBENCH.md) check a pinned Wikidata sample
+against independent SPARQL results in CI. The full dump requires a separate run.
+
 ### HTTP uploads on RustFS
 
 Eight clients each sent a 50.58 MB `INSERT DATA` request to a different
