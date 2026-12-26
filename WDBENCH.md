@@ -103,7 +103,9 @@ separately and does not include the original build time.
 Open **WDBench full** in Actions, select **Wikidata full**, then expand
 **Verify or build the index and run all 2,658 queries**. Each completed segment build reports
 input rows, elapsed time, stored bytes and peak RSS. Query IDs appear as
-they start, followed by timings, logical I/O and count checks. The job fails
+they start, followed by timings, logical I/O and count checks. Each completed
+query also prints cumulative counts of matches, unchecked queries, mismatches
+and errors, including decode and I/O budget failures. The job fails
 on a nonzero test exit or incomplete totals. The summary distinguishes
 matched counts from unchecked queries. The raw log remains in
 `actions/run-<run ID>-<attempt>/full.log` on the runner.
@@ -148,9 +150,10 @@ Query errors and disagreements fail the test after the remaining queries run.
 
 Only the full test raises the [per-query reader limit](src/reader.rs) from
 128 MiB to 1,024 MiB of cumulative range reads. This does not allocate a
-1 GiB cache. The sample and other readers retain the default. The 32,768
-read limit, 512 MiB decoded byte limit and 180-second elapsed check on reads
-still apply. The elapsed check cannot interrupt computation between reads.
+1 GiB cache. The sample and other readers retain the default range limit.
+All readers allow 4 GiB of cumulative decoded bytes per budget interval.
+The 32,768 read limit and 180-second elapsed check on reads still apply.
+The elapsed check cannot interrupt computation between reads.
 Expensive queries can exhaust these budgets. The test does not implement the paper's
 60-second server restart protocol. Use an external job timeout.
 

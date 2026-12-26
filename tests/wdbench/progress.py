@@ -7,6 +7,7 @@ from collections import Counter
 
 def report(lines, summary):
     outcomes = Counter()
+    limits = Counter()
     queries = reads = read_bytes = 0
     index = result = None
     passed = False
@@ -38,10 +39,17 @@ def report(lines, summary):
             read_bytes += row["read_bytes"]
             error = row.get("error")
             reason = f'  {error}' if error in ("query I/O budget exhausted", "decoded byte budget exceeded") else ""
+            if reason and row["status"] == "error":
+                limits[error] += 1
             decoded = f'  {row["decoded_bytes"]:,} decoded bytes' if "decoded_bytes" in row else ""
             print(f'{row["full"]}  {row["status"]}{reason}  rows {row["rows"]}  '
                   f'expected {row["expected_count"]}  {row["query_us"] / 1000:.1f} ms  '
                   f'{row["reads"]} reads ({row["read_bytes"]:,} bytes){decoded}')
+            # A running job may only show the tail of the log in Actions.
+            print(f'Completed {queries}/2658  {outcomes["count matched"]} matched  '
+                  f'{outcomes["no consensus"]} unchecked  {outcomes["count mismatch"]} mismatches  '
+                  f'{outcomes["error"]} errors (decode limit {limits["decoded byte budget exceeded"]}, '
+                  f'I/O limit {limits["query I/O budget exhausted"]})')
         elif "count_matched" in row:
             result = row
 

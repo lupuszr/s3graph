@@ -8,7 +8,7 @@ mod memory;
 use anyhow::{Context, Result, bail, ensure};
 use s3graph::{
     query::{Answer, Binding, QueryStream},
-    reader::Reader,
+    reader::{QUERY_DECODED_LIMIT_BYTES, Reader},
     store::Local,
 };
 use serde_json::json;
@@ -174,8 +174,12 @@ fn wdbench_full() -> Result<()> {
         open(tmp.path())?
     };
     // Only this full-dump reader gets a higher per-query range byte limit.
-    rd.set_query_read_limit_mib(1024)?;
-    println!("Query read limit 1024 MiB per query");
+    let read_mib = 1024;
+    rd.set_query_read_limit_mib(read_mib)?;
+    println!(
+        "Query limits: {read_mib} MiB read, {} MiB decoded",
+        QUERY_DECODED_LIMIT_BYTES >> 20
+    );
     let (mut matched, mut unchecked, mut failures) = (0, 0, 0);
     let total = queries.len();
     for (i, (id, query)) in queries.into_iter().enumerate() {
