@@ -66,8 +66,9 @@ Use a dedicated machine with large local scratch space. The published dump
 is 9,153,289,264 compressed bytes. The [paper](https://iswc2022.semanticweb.org/wp-content/uploads/2022/11/978-3-031-19433-7_41.pdf)
 reports 1,257,169,959 triples and a 128 GB RAM host. A [standard public Linux
 runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for-public-repositories)
-advertises 16 GB RAM and 14 GB SSD. Full index, spill and memory requirements
-for s3graph have not been measured. Provision ample scratch separately from
+advertises 16 GB RAM and 14 GB SSD. The [first full index build](https://github.com/lupuszr/s3graph/actions/runs/51843952838/job/160280939571)
+produced 18.62 GiB of segment files in 16,015.5 seconds. Its query phase
+was interrupted after 1,250 results. Provision ample scratch separately from
 the archive and check available disk and RAM before starting. There is no
 automatic full download.
 
@@ -75,7 +76,7 @@ automatic full download.
 
 The separate [WDBench full workflow](.github/workflows/wdbench-full.yml)
 starts the release test directly on an isolated Linux runner. Only an owner
-push to `lupuszr/s3graph` on `test/wdbench-ci` with `[wdbench-full]` in
+push to `lupuszr/s3graph` on `test/wdbench-ci` with `[wdbench-full]` or `[wdbench-reuse]` in
 the head commit message requests this job. Use the same single-use runner
 and SHA approval procedure as above. Authorize only the `full` job of
 `wdbench-full.yml` for that commit. Never authorize a pull request.
@@ -86,10 +87,21 @@ access to the archive at `data/wikidata.nt.bz2` and a private writable
 The runner needs Rust 1.93.0, Python 3, GNU time, Bash and curl. Do not run
 another benchmark on the same VM. The job checks the input size, derives
 and verifies the counts, builds the test, then verifies the archive MD5
-before indexing. Cancelling the job interrupts the test. A retry starts over.
+before indexing in `[wdbench-full]` mode.
+
+Use `[wdbench-reuse]` for a query-only rerun on a runner with the saved
+index mounted read-only at `/mnt/wdbench/index-34816081-v1`. This mode takes
+precedence if both markers are present. It verifies the index and runs all
+queries from the beginning with an empty reader cache. It fails on a missing
+or changed file and never falls back to a rebuild. The test recomputes the
+SHA-256 of the ordered manifest from the [original build](https://github.com/lupuszr/s3graph/commit/9427d74dd0adf2ecb2b7423c830b80c5a18fda0f)
+using the equivalent of `sha256sum *.bin catalog.z pin.json sizes.json | sha256sum`
+for the 629 numbered segments and three metadata files. The saved index
+survives job cancellation. A rerun measures verification and query time
+separately and does not include the original build time.
 
 Open **WDBench full** in Actions, select **Wikidata full**, then expand
-**Index Wikidata and run all 2,658 queries**. Each completed segment reports
+**Verify or build the index and run all 2,658 queries**. Each completed segment build reports
 input rows, elapsed time, stored bytes and peak RSS. Query IDs appear as
 they start, followed by timings, logical I/O and count checks. The job fails
 on a nonzero test exit or incomplete totals. The summary distinguishes
@@ -114,7 +126,11 @@ cargo test --locked --release --test wdbench wdbench_full -- --ignored --exact -
     | tee target/wdbench/full.log
 ```
 
-The full test checks the archive length and published MD5. Row 28,068,467
+For the same query-only run locally, set `WDBENCH_INDEX` to the directory
+containing the pinned index before running Cargo. This overrides `WDBENCH_DUMP`.
+Unset `WDBENCH_INDEX` to build a fresh temporary index.
+
+The full build checks the archive length and published MD5. Row 28,068,467
 contains an object IRI with two fragment separators. Only the verified full
 archive uses the parser's lenient mode, which skips some RDF validation and
 preserves the original IRI spelling. The sample remains strict. Parse errors
@@ -130,9 +146,12 @@ reports the other 576 IDs as unchecked when execution succeeds. Count
 agreement at the limit cannot establish binding equality or total cardinality.
 Query errors and disagreements fail the test after the remaining queries run.
 
-This runner retains s3graph's [per-query reader limits](src/reader.rs)
-of 32,768 reads, 128 MiB and a 180-second elapsed check on reads. Expensive
-queries can exhaust those budgets. It does not implement the paper's
+Only the full test raises the [per-query reader limit](src/reader.rs) from
+128 MiB to 1,024 MiB of cumulative range reads. This does not allocate a
+1 GiB cache. The sample and other readers retain the default. The 32,768
+read limit, 512 MiB decoded byte limit and 180-second elapsed check on reads
+still apply. The elapsed check cannot interrupt computation between reads.
+Expensive queries can exhaust these budgets. The test does not implement the paper's
 60-second server restart protocol. Use an external job timeout.
 
 ## Reading the output

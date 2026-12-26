@@ -15,6 +15,9 @@ use std::{
 };
 
 const ROOT: &str = "target/wdbench";
+pub const FULL_ROWS: usize = 1_257_169_959;
+const FULL_BATCH: usize = 2_000_000;
+const FULL_SEGMENTS: usize = FULL_ROWS.div_ceil(FULL_BATCH);
 const FILES: [(&str, usize, &str); 5] = [
     (
         "single_bgps",
@@ -121,6 +124,70 @@ pub fn full_dump() -> Result<impl Read> {
     Ok(MultiBzDecoder::new(BufReader::new(file)))
 }
 
+// SHA-256 of the ordered sha256sum manifest from the verified full build.
+// Recompute from the actual files, never trust a manifest supplied by the runner.
+fn index_digest(dir: &Path, segments: usize) -> Result<String> {
+    let mut manifest = Sha256::new();
+    let mut buffer = vec![0; 1 << 20];
+    let files = (0..segments)
+        .map(object)
+        .chain(["catalog.z", "pin.json", "sizes.json"].map(String::from));
+    for (i, name) in files.enumerate() {
+        let mut file =
+            File::open(dir.join(&name)).with_context(|| format!("open index file {name}"))?;
+        let mut hash = Sha256::new();
+        loop {
+            let n = file.read(&mut buffer)?;
+            if n == 0 {
+                break;
+            }
+            hash.update(&buffer[..n]);
+        }
+        manifest.update(format!("{}  {name}\n", hex::encode(hash.finalize())));
+        if i < segments && (i + 1).is_multiple_of(64) {
+            println!("Checked {}/{segments} index segments", i + 1);
+        }
+    }
+    Ok(hex::encode(manifest.finalize()))
+}
+
+pub fn verify_full_index(dir: &Path) -> Result<()> {
+    ensure!(
+        index_digest(dir, FULL_SEGMENTS)?
+            == "fe024a846f4fb1638933cde141452c0f2ae41b0a890414dfe96e3b1496495220",
+        "wrong WDBench index digest"
+    );
+    Ok(())
+}
+
+#[test]
+fn index_digest_covers_segments_and_metadata() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let dir = tmp.path();
+    let files = [
+        "00000.bin",
+        "00001.bin",
+        "catalog.z",
+        "pin.json",
+        "sizes.json",
+    ];
+    for name in files {
+        fs::write(dir.join(name), name)?;
+    }
+    let expected = index_digest(dir, 2)?;
+    assert_eq!(
+        expected,
+        "dc09bcb6d1f993f5f49c90647d4d63418a5f15e01dd9fad5d5646ebe784373bf"
+    );
+    for name in files {
+        fs::write(dir.join(name), "changed")?;
+        assert_ne!(index_digest(dir, 2)?, expected);
+        fs::write(dir.join(name), name)?;
+    }
+    assert!(verify_full_index(dir).is_err());
+    Ok(())
+}
+
 pub enum Dataset {
     Sample,
     Full,
@@ -161,7 +228,7 @@ fn full_parser_preserves_multiple_fragment_separators() -> Result<()> {
 pub fn build(source: impl Read, out: &Path, dataset: Dataset) -> Result<Sizes> {
     let (batch, expected_rows): (usize, usize) = match dataset {
         Dataset::Sample => (50_000, 100_000),
-        Dataset::Full => (2_000_000, 1_257_169_959),
+        Dataset::Full => (FULL_BATCH, FULL_ROWS),
     };
     let opts = Options::default();
     let mut catalog = Catalog::new(opts.codec, opts.aligned);

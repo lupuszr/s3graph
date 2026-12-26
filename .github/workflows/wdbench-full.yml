@@ -20,11 +20,11 @@ jobs:
       github.ref == 'refs/heads/test/wdbench-ci' &&
       github.actor == github.repository_owner &&
       github.triggering_actor == github.repository_owner &&
-      contains(github.event.head_commit.message, '[wdbench-full]')
+      (contains(github.event.head_commit.message, '[wdbench-full]') ||
+       contains(github.event.head_commit.message, '[wdbench-reuse]'))
     runs-on: wdbench-${{ github.sha }}
     timeout-minutes: 7190
     env:
-      WDBENCH_DUMP: /mnt/wdbench/data/wikidata.nt.bz2
       TMPDIR: /mnt/wdbench/actions/tmp
       CARGO_HOME: /mnt/wdbench/actions/cargo
       CARGO_TARGET_DIR: /mnt/wdbench/actions/target
@@ -35,13 +35,25 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Check pre-staged archive and scratch disk
+      - name: Check benchmark input and scratch disk
+        env:
+          MODE: ${{ contains(github.event.head_commit.message, '[wdbench-reuse]') && 'reuse' || 'build' }}
         run: |
           mountpoint -q /mnt/wdbench
-          test -r "$WDBENCH_DUMP"
-          test "$(stat -c %s "$WDBENCH_DUMP")" = 9153289264
+          if [[ "$MODE" == reuse ]]; then
+            input=/mnt/wdbench/index-34816081-v1
+            test -r "$input/pin.json"
+            test ! -w "$input"
+            echo "WDBENCH_INDEX=$input" >> "$GITHUB_ENV"
+          else
+            test "$MODE" = build
+            input=/mnt/wdbench/data/wikidata.nt.bz2
+            test -r "$input"
+            test "$(stat -c %s "$input")" = 9153289264
+            echo "WDBENCH_DUMP=$input" >> "$GITHUB_ENV"
+          fi
           mkdir -p "$TMPDIR"
-          test "$(stat -c %d "$TMPDIR")" = "$(stat -c %d "$WDBENCH_DUMP")"
+          test "$(stat -c %d "$TMPDIR")" = "$(stat -c %d "$input")"
           test -x /usr/bin/time
           nproc
           df -h "$TMPDIR"
@@ -53,7 +65,7 @@ jobs:
           echo '31ac5a302271974572472127c63f129441cf2a03299d65e6261b66b6757c0e8a  target/wdbench/full-counts.json' | sha256sum -c -
       - name: Build release test and check full dump parser
         run: cargo +1.93.0 test --locked --release --test wdbench
-      - name: Index Wikidata and run all 2,658 queries
+      - name: Verify or build the index and run all 2,658 queries
         shell: bash
         run: |
           log="/mnt/wdbench/actions/run-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"

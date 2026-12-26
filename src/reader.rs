@@ -245,6 +245,7 @@ pub struct Reader {
     pool: PrefetchPool,
     pub(crate) shared_pool: Option<std::sync::Arc<PrefetchPool>>,
     pub(crate) diagnostics: bool,
+    query_read_limit_bytes: u64,
     start: Instant,
 }
 #[derive(Clone, Copy)]
@@ -306,6 +307,7 @@ impl Reader {
             pool: Default::default(),
             shared_pool: None,
             diagnostics: true,
+            query_read_limit_bytes: 128 << 20,
             start: Instant::now(),
         })
     }
@@ -328,6 +330,16 @@ impl Reader {
         let cache = self.cache.get_mut();
         cache.limit = limit;
         cache.trim();
+        Ok(())
+    }
+    /// Limit cumulative range bytes per query on this reader (default 128 MiB).
+    /// Replay resets usage but retains the limit. This does not resize the cache
+    /// or change the read count, elapsed time or decoded byte limits.
+    pub fn set_query_read_limit_mib(&mut self, mib: u64) -> Result<()> {
+        ensure!(mib > 0, "query read limit must be positive");
+        self.query_read_limit_bytes = mib
+            .checked_mul(1 << 20)
+            .context("query read limit overflow")?;
         Ok(())
     }
     pub fn replay(&mut self) {
@@ -359,7 +371,7 @@ impl Reader {
         let mut s = self.stats.borrow_mut();
         ensure!(
             s.reads < 32768
-                && s.bytes + n as u64 <= 128 << 20
+                && (n as u64) <= self.query_read_limit_bytes.saturating_sub(s.bytes)
                 && self.start.elapsed().as_secs() < 180,
             "query I/O budget exhausted"
         );

@@ -11,7 +11,8 @@ def report(lines, summary):
     index = result = None
     passed = False
     for line in lines:
-        if line.startswith(("Verifying the ", "Archive verified.", "Query ", "test result:",
+        if line.startswith(("Verifying the ", "Checked ", "Archive verified.", "Query ", "test result:",
+                            "Error: wrong WDBench index digest", "Error: open index file ",
                             "Error: N-Triples row ", "test wdbench_full ")):
             print(line.rstrip())
             passed |= line.startswith("test result: ok. 1 passed;")
@@ -24,6 +25,10 @@ def report(lines, summary):
                   f'{row["rows"]:,}/{row["total"]:,} rows ({100 * row["rows"] / row["total"]:.2f}%)  '
                   f'{row["elapsed_s"]} s  {row["object_bytes"] / 2**30:.2f} GiB written  '
                   f'peak RSS {row["peak_rss_bytes"] / 2**20:.0f} MiB')
+        elif row.get("stage") == "reuse":
+            index = row
+            print(f'Verified and reused {row["segments"]} segments in {row["verify_ms"] / 1000:.1f} s. '
+                  f'{row["rows"]:,} input rows. Rebuild skipped.')
         elif "build_ms" in row:
             print(f'Catalog ready after {row["build_ms"] / 1000:.1f} s')
         elif "full" in row:
@@ -31,16 +36,20 @@ def report(lines, summary):
             outcomes[row["status"]] += 1
             reads += row["reads"]
             read_bytes += row["read_bytes"]
-            print(f'{row["full"]}  {row["status"]}  rows {row["rows"]}  '
+            error = row.get("error")
+            reason = f'  {error}' if error in ("query I/O budget exhausted", "decoded byte budget exceeded") else ""
+            decoded = f'  {row["decoded_bytes"]:,} decoded bytes' if "decoded_bytes" in row else ""
+            print(f'{row["full"]}  {row["status"]}{reason}  rows {row["rows"]}  '
                   f'expected {row["expected_count"]}  {row["query_us"] / 1000:.1f} ms  '
-                  f'{row["reads"]} reads ({row["read_bytes"]:,} bytes)')
+                  f'{row["reads"]} reads ({row["read_bytes"]:,} bytes){decoded}')
         elif "count_matched" in row:
             result = row
 
     rows = index["rows"] if index else 0
     totals = (outcomes["count matched"], outcomes["no consensus"],
               outcomes["count mismatch"] + outcomes["error"])
-    text = (f'### Full WDBench\n\nIndexed {rows:,} input rows. Completed {queries:,}/2,658 queries.\n\n'
+    action = "Reused verified index for" if index and index["stage"] == "reuse" else "Indexed"
+    text = (f'### Full WDBench\n\n{action} {rows:,} input rows. Completed {queries:,}/2,658 queries.\n\n'
             f'- {totals[0]:,} counts matched independent results\n'
             f'- {totals[1]:,} queries without a consensus count\n'
             f'- {outcomes["count mismatch"]} mismatches and {outcomes["error"]} errors\n'

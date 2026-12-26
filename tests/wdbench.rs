@@ -139,24 +139,43 @@ fn count(rd: &Reader, query: &str) -> Result<usize> {
 }
 
 #[test]
-#[ignore = "requires the 9 GB Figshare archive, full reference counts and a large runner"]
+#[ignore = "requires the full dump or verified index, full reference counts and a large runner"]
 fn wdbench_full() -> Result<()> {
     let queries = input::queries()?;
     let mut counts = input::full_counts()?;
     ensure!(counts.len() == 2_082 && queries.len() == 2_658);
-    println!("Verifying the 9,153,289,264-byte Wikidata archive");
-    let dump = input::full_dump()?;
-    println!("Archive verified. Indexing Wikidata");
-    let tmp = tempfile::tempdir()?;
-    let start = Instant::now();
-    let sizes = input::build(dump, tmp.path(), input::Dataset::Full)?;
-    println!(
-        "{}",
-        json!({"mode":"full","build_ms":start.elapsed().as_millis(),
-        "object_bytes":sizes.objects_bytes,"catalog_bytes":sizes.catalog_bytes,"segment_triples":sizes.triples,
-        "peak_rss_bytes":peak_rss()})
-    );
-    let mut rd = open(tmp.path())?;
+    let tmp;
+    let mut rd = if let Some(path) = std::env::var_os("WDBENCH_INDEX") {
+        ensure!(!path.is_empty(), "empty WDBENCH_INDEX");
+        let dir = Path::new(&path);
+        println!("Verifying the saved Wikidata index");
+        let start = Instant::now();
+        input::verify_full_index(dir)?;
+        let reader = open(dir)?;
+        println!(
+            "{}",
+            json!({"stage":"reuse", "rows":input::FULL_ROWS,
+            "segments":reader.catalog.segment_count(), "verify_ms":start.elapsed().as_millis()})
+        );
+        reader
+    } else {
+        println!("Verifying the 9,153,289,264-byte Wikidata archive");
+        let dump = input::full_dump()?;
+        println!("Archive verified. Indexing Wikidata");
+        tmp = tempfile::tempdir()?;
+        let start = Instant::now();
+        let sizes = input::build(dump, tmp.path(), input::Dataset::Full)?;
+        println!(
+            "{}",
+            json!({"mode":"full","build_ms":start.elapsed().as_millis(),
+            "object_bytes":sizes.objects_bytes,"catalog_bytes":sizes.catalog_bytes,"segment_triples":sizes.triples,
+            "peak_rss_bytes":peak_rss()})
+        );
+        open(tmp.path())?
+    };
+    // Only this full-dump reader gets a higher per-query range byte limit.
+    rd.set_query_read_limit_mib(1024)?;
+    println!("Query read limit 1024 MiB per query");
     let (mut matched, mut unchecked, mut failures) = (0, 0, 0);
     let total = queries.len();
     for (i, (id, query)) in queries.into_iter().enumerate() {
@@ -188,7 +207,8 @@ fn wdbench_full() -> Result<()> {
         println!(
             "{}",
             json!({"full":id,"query_us":elapsed.as_micros(),"reads":stats.reads,
-            "read_bytes":stats.bytes,"peak_rss_bytes":peak_rss(),"rows":result.as_ref().ok(),
+            "read_bytes":stats.bytes,"decoded_bytes":stats.decoded,
+            "peak_rss_bytes":peak_rss(),"rows":result.as_ref().ok(),
             "expected_count":reference,"status":status,"error":result.err().map(|e|format!("{e:#}"))})
         );
     }

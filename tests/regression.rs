@@ -1077,6 +1077,34 @@ fn independent_frames_preserve_lookup_scope_and_page_integrity() -> Result<()> {
 }
 
 #[test]
+fn query_read_limit_is_per_reader_and_survives_replay() -> Result<()> {
+    let tmp = dataset(&[("", "<urn:s> <urn:p> <urn:o> .")], Options::default())?;
+    let mut larger = open(&tmp, Policy::default())?;
+    let mut default = open(&tmp, Policy::default())?;
+    larger.set_query_read_limit_mib(1024)?;
+    assert!(larger.set_query_read_limit_mib(0).is_err());
+    assert!(larger.set_query_read_limit_mib(u64::MAX).is_err());
+    let q = "SELECT * WHERE { ?s ?p ?o }";
+    // Simulate a nearly exhausted budget without allocating a GiB of data.
+    for (reader, limit) in [(&mut default, 128_u64), (&mut larger, 1024)] {
+        reader.replay();
+        reader.stats.get_mut().bytes = limit << 20;
+        assert!(
+            rows(reader, q)
+                .unwrap_err()
+                .to_string()
+                .contains("query I/O budget exhausted")
+        );
+        reader.replay();
+        assert_eq!(reader.metrics().bytes, 0);
+    }
+    larger.stats.get_mut().bytes = 128 << 20;
+    assert_eq!(rows(&larger, q)?.len(), 1);
+    assert!(larger.metrics().bytes > 128 << 20);
+    Ok(())
+}
+
+#[test]
 fn defaults_use_independent_frames_and_a_lazy_reader_cache() -> Result<()> {
     let tmp = dataset(
         &[("urn:g", "<urn:s> <urn:p> \"literal\" .")],
