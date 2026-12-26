@@ -1014,6 +1014,41 @@ fn large_section_ranges_use_the_segment_base_and_skip_missing_pages() -> Result<
 }
 
 #[test]
+fn decoded_budget_includes_whole_pages_and_independent_frames() -> Result<()> {
+    let docs = [("", "<urn:s> <urn:p> <urn:o> .")];
+    for width in [TERMS, 64] {
+        let tmp = dataset(&docs, Options::default().with_frame_terms(width)?)?;
+        let block = |rd: &Reader| {
+            let section = rd.section(0, &rd.catalog.segments[0].sections[0]);
+            let dict = section.dict()?;
+            assert_eq!(dict.frame_terms, width);
+            section.dictionary_block(&dict, 0)
+        };
+        // Measure one cold lookup, then simulate prior work without allocating GiBs.
+        let mut rd = open(&tmp, Policy::default())?;
+        rd.replay();
+        let expected = block(&rd)?;
+        let cost = rd.metrics().decoded;
+        assert!(cost > 0);
+        let limit = 4_u64 << 30;
+        let mut exact = open(&tmp, Policy::default())?;
+        exact.stats.get_mut().decoded = limit - cost;
+        assert_eq!(block(&exact)?, expected);
+        assert_eq!(exact.metrics().decoded, limit);
+        let mut over = open(&tmp, Policy::default())?;
+        over.stats.get_mut().decoded = limit - cost + 1;
+        assert_eq!(
+            block(&over).unwrap_err().to_string(),
+            "decoded byte budget exceeded"
+        );
+        over.replay();
+        assert_eq!(over.metrics().decoded, 0);
+        assert_eq!(block(&over)?, expected);
+    }
+    Ok(())
+}
+
+#[test]
 fn independent_frames_preserve_lookup_scope_and_page_integrity() -> Result<()> {
     use std::fmt::Write;
     let mut nt = String::new();
