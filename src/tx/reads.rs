@@ -434,8 +434,9 @@ mod tests {
         other.reader.stats.borrow_mut().reads = 32768;
         assert!(other.query(q).is_err());
         let other = db.snapshot(None)?;
-        other.reader.stats.borrow_mut().decoded = 512 << 20;
-        assert!(other.query(q).is_err());
+        other.reader.stats.borrow_mut().decoded = crate::reader::QUERY_DECODED_LIMIT_BYTES;
+        let error = other.query(q).unwrap_err();
+        assert!(format!("{error:#}").contains("decoded byte budget exceeded"));
         Ok(())
     }
 }
