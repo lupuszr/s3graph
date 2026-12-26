@@ -347,8 +347,10 @@ on the same reader required zero GETs in all three layouts.
   General updates still need the full body. [Transaction limits](TRANSACTIONS.md#limits)
 - **Reads.** Results have no default row or byte ceiling. The dashboard preview
   has a separate 64 MiB limit. A reader budget interval allows 32,768 reads,
-  128 MiB transferred and 512 MiB decoded. The server defaults to a 30-second
-  query deadline. [Memory controls](HTTP.md#reducing-read-memory)
+  128 MiB transferred and 4 GiB decoded. Decoded bytes accumulate across
+  pages and dictionary frames. This limit does not reserve memory or change
+  cache sizes. The server defaults to a 30-second query deadline.
+  [Memory controls](HTTP.md#reducing-read-memory)
 
 ## Build from source
 

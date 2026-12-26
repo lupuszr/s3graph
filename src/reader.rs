@@ -23,6 +23,8 @@ use std::{
 /// Byte budget for cached page buffers, excluding the root cache.
 pub const DEFAULT_CACHE_MIB: usize = 64;
 pub const CACHE: usize = DEFAULT_CACHE_MIB << 20;
+/// Cumulative bytes decoded between reader resets, independent of retained cache size.
+pub const QUERY_DECODED_LIMIT_BYTES: u64 = 4 << 30;
 pub(crate) const SMALL: u64 = 64 << 10;
 pub const BATCH: usize = 16;
 pub const DEFAULT_GAP: u64 = 4096;
@@ -597,7 +599,10 @@ impl View<'_> {
         if self.rd.diagnostics && matches!(kind, Kind::Dictionary(_)) {
             stats.dictionary_decoded += n as u64;
         }
-        ensure!(stats.decoded <= 512 << 20, "decoded byte budget exceeded");
+        ensure!(
+            stats.decoded <= QUERY_DECODED_LIMIT_BYTES,
+            "decoded byte budget exceeded"
+        );
         let out = match kind {
             Kind::Dictionary(true) => {
                 ensure!(crate::frames::decoded_len(&b)? == n);
@@ -816,7 +821,10 @@ impl View<'_> {
             stats.dictionary_decoded += n as u64;
         }
         stats.decoded += n as u64;
-        ensure!(stats.decoded <= 512 << 20, "decoded byte budget exceeded");
+        ensure!(
+            stats.decoded <= QUERY_DECODED_LIMIT_BYTES,
+            "decoded byte budget exceeded"
+        );
         let data = self.rd.memory.decoded(
             crate::memory::PageKey {
                 digest: p.3,
