@@ -114,14 +114,15 @@ pub(crate) fn write_body(out: &mut Vec<u8>, c: &Catalog) -> Result<()> {
         0
     };
     out.push(
-        flag | match c.predicate_index.as_ref().map(|idx| idx.mode) {
-            None => 0,
-            Some(PredicateMode::Presence) => 1,
-            Some(PredicateMode::Local) => 2,
-            Some(PredicateMode::Frequent) => 3,
-            Some(PredicateMode::BloomV1) => 4,
-            Some(PredicateMode::Off) => bail!("invalid index mode"),
-        },
+        flag | if c.ibf.is_empty() { 0 } else { 64 }
+            | match c.predicate_index.as_ref().map(|idx| idx.mode) {
+                None => 0,
+                Some(PredicateMode::Presence) => 1,
+                Some(PredicateMode::Local) => 2,
+                Some(PredicateMode::Frequent) => 3,
+                Some(PredicateMode::BloomV1) => 4,
+                Some(PredicateMode::Off) => bail!("invalid index mode"),
+            },
     );
     table::write(out, c.graphs.iter(), |out, g| {
         out.extend(g.as_bytes());
@@ -135,11 +136,15 @@ pub(crate) fn write_body(out: &mut Vec<u8>, c: &Catalog) -> Result<()> {
     if let Some(idx) = &c.predicate_index {
         index::write(out, idx)?;
     }
+    if !c.ibf.is_empty() {
+        table::put_block(out, &c.ibf)?;
+    }
     ensure!(out.len() < MAX_EXPANDED, "expanded catalog budget exceeded");
     Ok(())
 }
 
 struct Binary {
+    ibf: Bytes,
     packed: bool,
     codec: Codec,
     alignment: u8,
@@ -181,6 +186,7 @@ impl Binary {
         );
         let segments = Table::read(&b, &mut src)?;
         let mut cat = Self {
+            ibf: Bytes::new(),
             packed: layout == 1,
             codec,
             alignment,
@@ -216,9 +222,9 @@ impl Binary {
             }
         }
         ensure!(offset == 0 && id == count, "incomplete object coverage");
-        if mode != 0 {
+        if mode & !64 != 0 {
             let values = mode & 128 != 0;
-            let mode = match mode & 127 {
+            let mode = match mode & 63 {
                 1 => PredicateMode::Presence,
                 2 => PredicateMode::Local,
                 3 => PredicateMode::Frequent,
@@ -226,6 +232,10 @@ impl Binary {
                 _ => bail!("invalid predicate mode"),
             };
             cat.index = Some(Index::read(&b, &mut src, mode, total, values)?);
+        }
+        if mode & 64 != 0 {
+            cat.ibf = b.slice_ref(table::block(&mut src)?);
+            ensure!(!cat.ibf.is_empty(), "empty IBF directory");
         }
         ensure!(src.is_empty(), "trailing catalog bytes");
         Ok(cat)
@@ -238,6 +248,7 @@ impl Binary {
     }
     fn owned(&self) -> Catalog {
         let mut c = Catalog::new(self.codec, self.alignment == 8);
+        c.ibf = self.ibf.clone();
         if self.packed {
             c.format = format::PACKED_CATALOG.to_owned();
         }
@@ -464,6 +475,14 @@ impl CatalogView {
     }
     pub fn graph_names(&self) -> impl ExactSizeIterator<Item = &str> {
         (0..self.graph_count()).map(|i| self.graph_name(i))
+    }
+    pub(crate) fn ibf_directory(&self) -> &[u8] {
+        if self.shards.is_some() {
+            return &[];
+        }
+        self.binary
+            .as_ref()
+            .map_or_else(|| self.ibf.as_ref(), |b| b.ibf.as_ref())
     }
     pub fn segment_count(&self) -> usize {
         if let Some(s) = &self.shards {

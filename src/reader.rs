@@ -2,6 +2,7 @@
 pub(crate) mod adaptive;
 mod dictionary;
 mod interleaved;
+pub mod persistent;
 use crate::{
     catalog::{CatalogView, SectionRef},
     dict::Dict,
@@ -71,6 +72,9 @@ pub struct Metrics {
     pub ibf_builds: u64,
     pub ibf_bytes: usize,
     pub ibf_build_decoded: u64,
+    pub ibf_page_reads: u64,
+    pub ibf_page_bytes: u64,
+    pub ibf_page_hits: u64,
     pub ibf_probes: u64,
     pub ibf_candidates: u64,
     pub subject_hits: u64,
@@ -256,6 +260,7 @@ impl Default for ReadLimits {
 }
 pub struct Reader {
     auto_ibf: adaptive::Adaptive,
+    disk_ibf: std::cell::OnceCell<persistent::Routing>,
     filters: std::collections::HashMap<[u8; 32], std::sync::Arc<DictionaryFilter>>,
     pub(crate) interleaved: Option<std::sync::Arc<Interleaved>>,
 
@@ -313,6 +318,7 @@ impl Reader {
             filters: Default::default(),
             interleaved: None,
             auto_ibf: Default::default(),
+            disk_ibf: Default::default(),
             limits: Default::default(),
             count_lookup: None,
             // Standalone readers have no other snapshot to share decoded pages with.

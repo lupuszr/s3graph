@@ -84,6 +84,7 @@ pub struct Sizes {
     pub virtual_slot64_padding: u64,
     pub over64: u64,
     pub catalog_bytes: u64,
+    pub ibf_bytes: u64,
     pub objects_bytes: u64,
 }
 impl Sizes {
@@ -117,6 +118,8 @@ pub struct Writer<'a, W> {
     opts: Options,
     pub sizes: Sizes,
     predicates: Option<&'a mut PredicateBuilder>,
+    ibf: Option<&'a mut crate::reader::persistent::Builder>,
+    local_ibf: bool,
 }
 impl<'a, W: Write> Writer<'a, W> {
     pub fn new(out: W, opts: Options) -> Self {
@@ -125,7 +128,13 @@ impl<'a, W: Write> Writer<'a, W> {
             opts,
             sizes: Sizes::default(),
             predicates: None,
+            ibf: None,
+            local_ibf: false,
         }
+    }
+    pub(crate) fn with_local_ibf(mut self) -> Self {
+        self.local_ibf = true;
+        self
     }
     pub fn with_predicates(mut self, builder: &'a mut PredicateBuilder) -> Self {
         self.predicates = Some(builder);
@@ -168,6 +177,11 @@ impl<'a, W: Write> Writer<'a, W> {
                 "unsorted index"
             );
             prev = a.last().copied();
+            if order == 0
+                && let Some(builder) = &mut self.ibf
+            {
+                builder.rows(&a)?;
+            }
             if order == 1
                 && let Some(builder) = &mut self.predicates
             {
@@ -239,6 +253,11 @@ impl<'a, W: Write> Writer<'a, W> {
             if let Some(builder) = &mut self.predicates {
                 builder.words(total, &block);
             }
+            if let Some(builder) = &mut self.ibf {
+                for (i, w) in block.iter().enumerate() {
+                    builder.word(total + i, w.as_ref().as_bytes())?;
+                }
+            }
             total += block.len();
             self.sizes.unused_final_term_slots += (TERMS - block.len()) as u64;
             for w in &block {
@@ -268,6 +287,9 @@ impl<'a, W: Write> Writer<'a, W> {
     pub fn prepared(&mut self, dir: &Path, graph: &str) -> Result<Section> {
         let st: prepare::Stats = serde_json::from_slice(&fs::read(dir.join("stats.json"))?)?;
         let start = self.sizes.objects_bytes;
+        if let Some(builder) = &mut self.ibf {
+            builder.begin(st.terms as usize);
+        }
         let mut indexes = Vec::new();
         for (i, order) in prepare::ORDERS.into_iter().enumerate() {
             let mut r = BufReader::new(File::open(dir.join(order))?);
@@ -289,6 +311,7 @@ impl<'a, W: Write> Writer<'a, W> {
         )?;
         self.sizes.triples += st.triples;
         Ok(Section {
+            ibf: vec![],
             start,
             indexes: indexes.try_into().unwrap(),
             root,
@@ -314,6 +337,15 @@ impl<'a, W: Write> Writer<'a, W> {
         let triples = rows.len() as u64;
         let mut indexes = Vec::new();
         ensure!(rows.iter().flatten().all(|v| (*v as usize) < terms.len()));
+        let ibf = if self.local_ibf {
+            let (dir, prefix) = crate::reader::persistent::local(terms, rows)?;
+            self.out.write_all(&prefix)?;
+            self.sizes.objects_bytes += prefix.len() as u64;
+            self.sizes.ibf_bytes += prefix.len() as u64;
+            dir
+        } else {
+            vec![]
+        };
         for order in 0..3 {
             if order > 0 {
                 rows.sort_unstable();
@@ -337,7 +369,8 @@ impl<'a, W: Write> Writer<'a, W> {
             terms.iter().any(|w| w.as_ref().len() >= u16::MAX as usize),
         )?;
         self.sizes.triples += triples;
-        Ok(Section {
+        let mut section = Section {
+            ibf,
             start,
             indexes: indexes.try_into().unwrap(),
             root,
@@ -345,7 +378,11 @@ impl<'a, W: Write> Writer<'a, W> {
             predicates: vec![],
             subjects: None,
             objects: vec![],
-        })
+        };
+        if self.local_ibf {
+            crate::reader::persistent::seal(&mut section);
+        }
+        Ok(section)
     }
     pub fn finish(mut self) -> Result<Sizes> {
         self.out.flush()?;
@@ -466,6 +503,18 @@ pub fn from_prepared_with_index<'a>(
     let mut c = Catalog::new(opts.codec, opts.aligned);
     let mut predicates = PredicateBuilder::new(mode);
     let mut sizes = Sizes::default();
+    let inputs: Vec<_> = inputs.into_iter().collect();
+    let mut ibf = if inputs.len() >= 8 {
+        let mut rows = 0u64;
+        for (dir, _) in &inputs {
+            rows = rows
+                .checked_add(fs::metadata(dir.join("spo"))?.len() / 12)
+                .ok_or_else(|| anyhow::anyhow!("IBF size overflow"))?;
+        }
+        Some(crate::reader::persistent::Builder::new(out, rows)?)
+    } else {
+        None
+    };
     for (dir, g) in inputs {
         let graph_id = if g.is_empty() {
             None
@@ -484,8 +533,12 @@ pub fn from_prepared_with_index<'a>(
             opts,
         )
         .with_predicates(&mut predicates);
+        w.ibf = ibf.as_mut();
         let sec = w.prepared(dir, g)?;
         let s = w.finish()?;
+        if let Some(builder) = &mut ibf {
+            builder.end((&sec).into())?;
+        }
         sizes.add(&s);
         c.segments.push(Segment {
             placement: None,
@@ -495,5 +548,10 @@ pub fn from_prepared_with_index<'a>(
         });
     }
     predicates.finish(&mut c)?;
+    if let Some(ibf) = ibf
+        && c.segments.len() >= 8
+    {
+        sizes.ibf_bytes = ibf.finish(out, &mut c)?;
+    }
     save(out, &c, sizes)
 }

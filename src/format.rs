@@ -201,6 +201,9 @@ pub enum Codec {
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Section {
+    /// Section-local immutable routing metadata for versioned segments.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ibf: Vec<u8>,
     pub start: u64,
     pub root: Pin,
     pub indexes: [Pin; 3],
@@ -227,6 +230,9 @@ pub struct Segment {
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Catalog {
+    /// Optional directory for a standalone snapshot's interleaved index.
+    #[serde(skip)]
+    pub(crate) ibf: bytes::Bytes,
     pub format: String,
     pub layout: String,
     pub codec: Codec,
@@ -242,6 +248,7 @@ pub struct Catalog {
 impl Catalog {
     pub fn new(codec: Codec, aligned: bool) -> Self {
         Self {
+            ibf: Default::default(),
             format: CATALOG.into(),
             layout: "r226dic1-v1".into(),
             codec,

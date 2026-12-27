@@ -45,6 +45,19 @@ impl View<'_> {
             root: self.s.root().3,
             bits: vec![0; (d.n * 10).div_ceil(64)],
         };
+        self.visit_dictionary(|_, w| {
+            let code = DictionaryFilter::hash(w);
+            let (slot, mask) = filter.mask(code);
+            filter.bits[slot] |= mask;
+            visit(w, code)
+        })?;
+        Ok(filter)
+    }
+    pub(super) fn visit_dictionary(
+        &self,
+        mut visit: impl FnMut(usize, &[u8]) -> Result<()>,
+    ) -> Result<()> {
+        let d = self.dict()?;
         let mut id = 0;
         for pages in d.pages.chunks(32) {
             self.gather(&pages.iter().collect::<Vec<_>>(), Kind::dictionary(&d))?;
@@ -55,17 +68,14 @@ impl View<'_> {
                     let block = d.block(id / TERMS, id % TERMS / d.frame_terms, &bytes)?;
                     for j in 0..block.count {
                         let w = block.word(j)?;
-                        let code = DictionaryFilter::hash(&w);
-                        let (slot, mask) = filter.mask(code);
-                        filter.bits[slot] |= mask;
-                        visit(&w, code)?;
+                        visit(id + j, &w)?;
                     }
                     id += block.count;
                 }
             }
         }
         ensure!(id == d.n);
-        Ok(filter)
+        Ok(())
     }
 }
 

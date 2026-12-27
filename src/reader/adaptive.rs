@@ -72,17 +72,14 @@ impl Reader {
             && (pat[0].is_some() || pat[2].is_some())
     }
 
-    pub(crate) fn ibf_hits(
+    pub(super) fn routing_eligible(
         &self,
         pat: &[Option<String>; 3],
         graph: Scope,
         from: Option<&std::collections::BTreeSet<u32>>,
-    ) -> Option<Vec<(usize, usize, usize)>> {
-        if let Some(index) = &self.interleaved {
-            return index.candidates(pat);
-        }
+    ) -> bool {
         if !self.eligible(pat) {
-            return None;
+            return false;
         }
         // Narrow graph buckets are cheaper than probing the entire bank.
         if matches!(graph, Scope::One(_)) || from.is_some() {
@@ -100,9 +97,16 @@ impl Reader {
                 }
             }
             if width < MIN_SECTIONS {
-                return None;
+                return false;
             }
         }
+        true
+    }
+
+    pub(super) fn memory_hits(
+        &self,
+        pat: &[Option<String>; 3],
+    ) -> Option<Vec<(usize, usize, usize)>> {
         let state = &self.auto_ibf;
         if state.bank.get().is_none() && !state.attempted.get() {
             let (layout, _) = self.ibf_layout()?;
@@ -123,6 +127,7 @@ impl Reader {
         if count < MIN_SECTIONS
             || !self.eligible(pat)
             || self.interleaved.is_some()
+            || self.has_disk_ibf()
             || state.bank.get().is_some()
             || state.attempted.get()
         {

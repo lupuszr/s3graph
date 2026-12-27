@@ -1,0 +1,188 @@
+//! Immutable, hash-partitioned interleaved Bloom filters.
+//! The catalog authenticates the directory. Each independent range is checked
+//! before a negative probe can skip any RDF data.
+use super::{
+    Reader, SectionRef,
+    interleaved::{Planes, positions, words},
+};
+use crate::format::{Row, take};
+use anyhow::{Context, Result, ensure};
+
+use sha2::{Digest, Sha256};
+use std::io::Write;
+
+mod build;
+mod read;
+pub use build::reindex;
+pub(crate) use build::{Builder, local, seal};
+pub(super) use read::Routing;
+
+pub const OBJECT: &str = "ibf.bin";
+const MAGIC: &[u8; 8] = b"S3IBFP01";
+const HEADER: usize = 49;
+const ENTRY: usize = 40;
+const EXTERNAL: u8 = 0;
+const INLINE: u8 = 1;
+const PREFIX: u8 = 2;
+const MAX_BUCKETS: usize = 65536;
+
+// Hash independently of Rust's Hash/DefaultHasher implementation. The high
+// bits select the range. Mix before computing the seven in-range positions.
+fn hash(term: &[u8]) -> u64 {
+    xxhash_rust::xxh3::xxh3_64(term)
+}
+fn bucket(h: u64, n: usize) -> usize {
+    ((h as u128 * n as u128) >> 64) as usize
+}
+fn inner(h: u64) -> u64 {
+    h.wrapping_mul(0x9e3779b97f4a7c15).rotate_left(19)
+}
+
+fn bind(digest: &mut Sha256, section: SectionRef<'_>) {
+    digest.update(section.root().3);
+    digest.update(section.index(0).3);
+    digest.update(section.triples.to_le_bytes());
+}
+
+type Column = (usize, Vec<u64>);
+
+// Sort columns of similar cardinality together. A power-of-two tail stores
+// only the lanes in use. Empty buckets need no entry on the data object.
+fn encode(mut columns: Vec<Column>) -> Result<Vec<u8>> {
+    columns.sort_unstable_by_key(|(i, col)| (col.len(), *i));
+    let mut out = Vec::new();
+    for group in columns.chunk_by(|a, b| a.1.len() == b.1.len()) {
+        let mut rest = group;
+        while !rest.is_empty() {
+            let n = 1usize << rest.len().min(64).ilog2();
+            let (chunk, tail) = rest.split_at(n);
+            out.push(n as u8);
+            out.extend(u32::try_from(chunk[0].1.len())?.to_le_bytes());
+            for (ordinal, _) in chunk {
+                out.extend(u32::try_from(*ordinal)?.to_le_bytes());
+            }
+            for word in Planes::transpose(chunk).bits {
+                out.extend(word.to_le_bytes());
+            }
+            rest = tail;
+        }
+    }
+    Ok(out)
+}
+
+struct Directory<'a> {
+    count: usize,
+    buckets: usize,
+    mode: u8,
+    entries: &'a [u8],
+    inline: &'a [u8],
+}
+impl<'a> Directory<'a> {
+    fn open(data: &'a [u8], count: usize, layout: [u8; 32], external: bool) -> Result<Self> {
+        let mut src = data.strip_prefix(MAGIC).context("invalid IBF version")?;
+        let [mode] = take(&mut src)?;
+        ensure!(
+            if external {
+                mode == EXTERNAL
+            } else {
+                matches!(mode, INLINE | PREFIX)
+            },
+            "wrong IBF location"
+        );
+        let buckets = u32::from_le_bytes(take(&mut src)?) as usize;
+        ensure!(buckets.is_power_of_two() && buckets <= MAX_BUCKETS);
+        ensure!(
+            u32::from_le_bytes(take(&mut src)?) as usize == count
+                && take::<32>(&mut src)? == layout,
+            "IBF layout mismatch"
+        );
+        let entries = src
+            .split_off(..2 * buckets * ENTRY)
+            .context("short IBF directory")?;
+        Ok(Self {
+            count,
+            buckets,
+            mode,
+            entries,
+            inline: src,
+        })
+    }
+    fn parse(data: &'a [u8], count: usize, layout: [u8; 32], external: bool) -> Result<Self> {
+        let dir = Self::open(data, count, layout, external)?;
+        let Self {
+            buckets,
+            mode,
+            inline: src,
+            ..
+        } = dir;
+        let mut start = 0;
+        for i in 0..2 * buckets {
+            let end = dir.end(i);
+            ensure!(
+                end >= start && end - start <= crate::format::max_stored_bytes() as u64,
+                "invalid IBF bounds"
+            );
+            start = end;
+        }
+        ensure!(
+            if mode == INLINE {
+                start == src.len() as u64
+            } else {
+                src.is_empty()
+            },
+            "invalid IBF length"
+        );
+        Ok(dir)
+    }
+    fn end(&self, i: usize) -> u64 {
+        u64::from_le_bytes(self.entries[i * ENTRY..i * ENTRY + 8].try_into().unwrap())
+    }
+    fn len(&self) -> u64 {
+        self.end(2 * self.buckets - 1)
+    }
+    fn range(&self, role: usize, h: u64) -> (u64, usize, &[u8]) {
+        let i = role * self.buckets + bucket(h, self.buckets);
+        let start = if i == 0 { 0 } else { self.end(i - 1) };
+        (
+            start,
+            (self.end(i) - start) as usize,
+            &self.entries[i * ENTRY + 8..(i + 1) * ENTRY],
+        )
+    }
+}
+
+fn probe(mut src: &[u8], count: usize, h: u64, mut hit: impl FnMut(usize)) -> Result<()> {
+    // Each group is little-endian. Borrow the bit planes, read only selected
+    // words, and use no native pointer casts or alignment padding.
+    while !src.is_empty() {
+        let lanes = take::<1>(&mut src)?[0] as usize;
+        let width = u32::from_le_bytes(take(&mut src)?) as usize;
+        ensure!(
+            lanes.is_power_of_two() && lanes <= 64 && width > 0 && width <= src.len() / 8 / lanes,
+            "invalid IBF group"
+        );
+        let ids = src.split_off(..4 * lanes).context("short IBF lanes")?;
+        let bits = src
+            .split_off(..8 * width * lanes)
+            .context("short IBF planes")?;
+        let mut mask = u64::MAX >> (64 - lanes);
+        for pos in positions(inner(h), width * 64) {
+            let offset = pos * lanes;
+            let i = offset / 64 * 8;
+            mask &= u64::from_le_bytes(bits[i..i + 8].try_into().unwrap()) >> (offset % 64);
+            if mask == 0 {
+                break;
+            }
+        }
+        while mask != 0 {
+            let i = mask.trailing_zeros() as usize * 4;
+            let id = u32::from_le_bytes(ids[i..i + 4].try_into().unwrap()) as usize;
+            ensure!(id < count, "invalid IBF ordinal");
+            hit(id);
+            mask &= mask - 1;
+        }
+    }
+    Ok(())
+}
+
+type Hit = (usize, usize, usize);

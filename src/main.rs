@@ -33,6 +33,8 @@ enum Command {
         #[command(subcommand)]
         op: TransactionCommand,
     },
+    /// Build a paged interleaved Bloom index alongside a local snapshot.
+    ReindexIbf { source: PathBuf, out: PathBuf },
     /// Concatenate immutable segments into a fresh snapshot without re-encoding.
     Compact {
         source: PathBuf,
@@ -320,6 +322,11 @@ fn main() -> Result<()> {
             bucket,
             op,
         } => return transact(database, bucket, op),
+        Command::ReindexIbf { source, out } => {
+            let bytes = s3graph::reader::persistent::reindex(&source, &out)?;
+            println!("{}", serde_json::json!({"ibf_bytes":bytes}));
+            return Ok(());
+        }
         Command::Compact {
             source,
             out,

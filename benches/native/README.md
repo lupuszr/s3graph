@@ -122,7 +122,8 @@ uses a fresh process per method and verifies the final graph.
 
 ## Plain SPARQL with interleaved Bloom filters
 
-See the [paired RustFS results and fixture layouts](IBF.md).
+See the [paged IBF results and full-index recipe](PERSISTENT_IBF.md)
+and [earlier RustFS results and fixture layouts](IBF.md).
 
 Use a snapshot from `s3graph build` or `s3graph compact` and a directory of
 SELECT or ASK files ending in `.rq`. No embeddings, vector service, question
@@ -145,10 +146,13 @@ answer against the first success. Compare only queries that completed in
 both arms across all passes and report failures separately for each arm.
 
 The first JSONL record pins the catalog, server binary and query files.
-Add `--adaptive` to compare the reader default against disabled routing,
-including learning in query latency and I/O. This mode needs no scratch
-files or setup scan. The `builds`, `built_bytes` and `build_decoded` counters
-track filter construction separately from ordinary query decoding.
+Add `--adaptive` to compare the reader default against disabled routing.
+This mode needs no setup scan. It uses a persisted directory when available,
+and includes learning on older snapshots in query latency and I/O.
+The `ibf_reads` and `ibf_bytes` counters are part of total range reads and
+bytes. `ibf_hits` counts page cache hits. The `builds`, `built_bytes` and
+`build_decoded` counters track in-memory construction. Add `--progress`
+to log the current query to stderr outside each query timer.
 
 Without `--adaptive`, the second record measures one scan over S3 and
 local scratch creation for an explicitly attached filter. The trial

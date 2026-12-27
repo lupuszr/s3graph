@@ -69,12 +69,13 @@ The reader checks order, bounds and exact consumption of records.
 | 8 | 1 | Placement 0 for `rfc226-graphs-1`, 1 for `rfc226-graphs-2` |
 | 9 | 1 | Triple codec 0 raw, 1 packed-v1, 2 adaptive-v1 |
 | 10 | 1 | Segment page alignment 1 or 8. Catalog fields always use alignment 1 |
-| 11 | 1 | Low 7 bits select predicate mode (0 off, 1 presence, 2 local, 3 frequent, 4 bloom-v1). Bit 7 signals a value statistics block |
+| 11 | 1 | Low 6 bits select predicate mode (0 off, 1 presence, 2 local, 3 frequent, 4 bloom-v1). Bit 6 signals the IBF directory. Bit 7 signals a value statistics block |
 | 12 | variable | `T(graph)` of distinct UTF-8 IRIs without angle brackets, in graph ID order |
 | next | 4 + 8 × M | u32 physical object count M, then M u64 lengths in object ID order. M is zero in v1 |
 | next | variable | `T(segment)` in logical order |
 | next | variable | Only for nonzero mode, `T(posting)`, a Bloom block for mode 4 only, then `T(frequency)` |
 | next | variable | Only when bit 7 is set, one `block` of 16-byte value hints |
+| next | variable | Only when bit 6 is set, one `block` with the [IBF directory](#paged-interleaved-bloom-filters) |
 
 A segment starts with a u32 graph ID (0 for the first named graph,
 `0xffffffff` for default) and a u64 segment length. In v2 only, the next
@@ -87,17 +88,77 @@ segment. A reader compares each opened dictionary's graph IRI with it.
 | 0 | 8 | Start within the segment |
 | 8 | 8 | Triple count |
 | 16, 60, 104, 148 | 44 each | SPO, POS, OSP and dictionary root references in that order |
-| 192 | 1 | Summary flags, only bits 0–2 allowed |
-| 193 | variable | Optional summaries in bit order |
+| 192 | 1 | Summary flags, only bits 0–3 allowed |
+| 193 | variable | Optional IBF block (bit 3), then summaries in bit order (0–2) |
 
 A root reference is a u64 segment-relative offset, u32 stored length and
 32 raw SHA-256 bytes. Roots are uncompressed, so the decoded length is
 implicit. Page references **inside segments** still use 48 bytes.
 Bit 0 adds two blocks for the inclusive low and high subjects. Bits 1 and 2
-add a nonempty table of predicates and objects respectively. All summary
+add a nonempty table of predicates and objects respectively. All term summary
 values use serialized UTF-8 RDF spelling. Present lists cover all values.
 Absent summaries permit all candidates. The writer is trusted for
 completeness of the input, summaries and predicate associations.
+
+### Paged interleaved Bloom filters
+
+All integers below are unsigned little endian. There are no alignment
+bytes. A reader that understands the pre-IBF catalog only will reject the
+new flags. A current reader can still query a catalog without these fields.
+
+A standalone snapshot stores the directory in the catalog and the pages in
+a single immutable object named `ibf.bin`. That object is outside the numbered
+RDF object list. Its identity is bound to the snapshot through the catalog
+pin and the SHA-256 of every range. An ordinary query needs no extra directory
+GET. Bit 3 of a transactional section's summary flags instead adds a section
+directory as the first block in its summary. That directory covers one local
+ordinal and travels with the section in its versioned B+ tree leaf.
+
+| Directory offset | Bytes | Field |
+|---:|---:|---|
+| 0 | 8 | ASCII `S3IBFP01` |
+| 8 | 1 | 0 external object, 1 inline bytes, 2 segment prefix |
+| 9 | 4 | Buckets B per role, a power of two from 1 through 65,536 |
+| 13 | 4 | Section count |
+| 17 | 32 | SHA-256 of the sequence of section bindings in ordinal order |
+| 49 | 80 × B | B subject entries followed by B object entries |
+| 49 + 80 × B | variable | Only in mode 1, the concatenated pages |
+
+Each section binding is the dictionary root digest, the SPO root digest
+and the physical triple count as a u64. Neither placement nor a delete
+mask changes this binding. Each entry is an exclusive u64 byte end followed
+by a 32-byte SHA-256 of the page. The first start is zero. Empty ranges
+use the empty digest and need no GET. Positions are relative to the
+sidecar, the first inline byte, or the section start respectively.
+
+During a transactional write, pages totaling at most 2,048 bytes stay
+inline. The catalog already authenticates those bytes. Larger pages are
+written at the beginning of the same immutable object extent, before SPO.
+SPO, POS, OSP and the dictionary retain their existing encodings and
+segment-relative offsets. The directory and data become visible together
+through the regular commit. Repacking preserves the logical order. Rewriting
+a graph regenerates filters for the new sections. Old versions and GC
+follow the existing segment references.
+
+Hash the serialized RDF term bytes with unseeded XXH3-64. The high 64 bits
+of the 128-bit product of the hash and B select a page. For the seven
+Bloom positions use wrapping u64 math. Let `x = rotl(hash * 0x9e3779b97f4a7c15, 19)`
+and `step = rotl(x,32) | 1`. Position i is the high half of
+`(x + i * step) * (64 * W)`, with the left operand wrapped before the
+wide multiply. Each nonempty section bucket targets 10 bits per distinct
+term in that role. Round up to a whole number of u64 words, then round
+up to a multiple of max(1, next power of two of the word count divided
+by 32). W is the resulting word count.
+
+A page concatenates groups. Each group begins with a u8 lane count L
+(1, 2, 4, 8, 16, 32 or 64), a u32 W, L u32 section ordinals and W × L
+u64 words. Bit position p of lane j occupies bit p × L + j, least
+significant bit first. Equal widths share groups. The last group splits
+into powers of two without unused lanes. Missing lanes represent sections
+with no term in this bucket. The reader intersects seven masks and still
+checks candidate RDF pages and delete masks. Pages enter the normal
+byte-bounded reader LRU after verification. A digest or layout mismatch
+is an error, never an empty answer.
 
 ### Example bytes
 

@@ -99,6 +99,7 @@ impl S3 {
         ensure!(
             name.is_empty()
                 || name == "catalog.z"
+                || name == crate::reader::persistent::OBJECT
                 || crate::tx::valid_key(name)
                 || name
                     .strip_suffix(".bin")

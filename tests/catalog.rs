@@ -27,6 +27,7 @@ fn fixture() -> Catalog {
         graph_id: Some(0),
         bytes: 4,
         sections: vec![Section {
+            ibf: vec![],
             start: 0,
             triples: 1,
             root: Pin(3, 1, 1, [0xdd; 32]),

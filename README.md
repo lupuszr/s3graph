@@ -104,9 +104,8 @@ The unchanged segment B stays in place and both versions share it.
 1. **Choose the data.** The reader follows `HEAD` into a [persistent B+ tree](TRANSACTIONS.md#persistent-catalog-pack).
    Graph and predicate summaries let it skip unrelated parts of the catalog
    for [selective queries](TRANSACTIONS.md#selective-snapshots-and-shared-metadata).
-   Repeated broad scans with a bound subject or object can learn an
-   [interleaved Bloom filter](benches/native/IBF.md#adaptive-routing)
-   to rule out sections before requesting their bytes.
+   For a bound subject or object, a [paged interleaved Bloom filter](FORMAT.md#paged-interleaved-bloom-filters)
+   can rule out sections before the first RDF read.
 2. **Plan the joins.** [Hypergraph](HYPERGRAPH.md) chooses a join order for
    eligible `SELECT` patterns. Other queries use the [adaptive planner](ADAPTIVE.md)
    or the general SPARQL evaluator.
@@ -242,12 +241,23 @@ expiry rules. [S3 permissions](TRANSACTIONS.md#cli)
 <details>
 <summary>Query a standalone snapshot with read-only credentials</summary>
 
-Upload the snapshot's `.bin` files and `catalog.z` to a separate immutable
-prefix. Keep the trusted `pin.json` locally. Set `SNAPSHOT_PREFIX` to the
-remote prefix including its trailing slash.
+New builds with at least eight nonempty inputs include `ibf.bin`. To index an
+older local snapshot, create a new directory on the same filesystem. This
+shares the immutable RDF files through hard links, so keep both copies
+read-only.
 
 ```sh
-s3graph query "$demo/snapshot" examples/join.rq \
+s3graph reindex-ibf "$demo/snapshot" "$demo/indexed"
+```
+
+Upload the indexed snapshot's `.bin` files (including `ibf.bin`) and
+`catalog.z` to a new immutable prefix. Keep the matching `pin.json` locally.
+Set `SNAPSHOT_PREFIX` to the remote prefix including its trailing slash.
+The reader fetches individual [IBF pages](benches/native/PERSISTENT_IBF.md)
+on demand and caches them alongside RDF pages.
+
+```sh
+s3graph query "$demo/indexed" examples/join.rq \
   --bucket "$BUCKET" --prefix "$SNAPSHOT_PREFIX"
 ```
 

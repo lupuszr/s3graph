@@ -7,7 +7,16 @@ use local IDs and skip the filter entirely.
 
 ## Adaptive routing
 
-Ordinary SPARQL readers learn an in-memory IBF by default. The first broad
+New standalone builds with at least eight nonempty inputs persist a
+[paged IBF](PERSISTENT_IBF.md) in `ibf.bin`. Transactional writes use
+section-local IBFs. A bound subject or object can prune the very first
+scan. The size of the RDF input does not determine whether a persistent
+index is usable. `reader.set_adaptive_ibf(false)` disables both persistent
+and learned routing. Explicitly attaching an IBF takes precedence.
+
+### Learning on snapshots without a persistent index
+
+On a legacy snapshot the reader can learn an in-memory IBF. The first broad
 scan with a bound subject or object records demand. A second eligible scan
 can learn from the sections it visits. Both scans must have at least eight
 candidate sections covering at least half the catalog after ordinary routing.
@@ -32,7 +41,7 @@ can keep their own reference. A new process starts without learned filters.
 Use `reader.set_adaptive_ibf(false)` to opt out. Explicitly attaching a
 verified IBF takes precedence.
 
-### Default versus disabled on local RustFS
+### Earlier in-memory default versus disabled on local RustFS
 
 Two paired runs per suite in opposite order, with a fresh reader per arm.
 Times are medians in milliseconds for a complete pass, **including learning**

@@ -331,8 +331,9 @@ impl Manifest {
             let graph_id = self.graph(graph)?;
             let start = data.len();
             let mut builder = PredicateBuilder::new(PredicateMode::Local);
-            let mut writer =
-                Writer::new((&mut data).writer(), Default::default()).with_predicates(&mut builder);
+            let mut writer = Writer::new((&mut data).writer(), Default::default())
+                .with_local_ibf()
+                .with_predicates(&mut builder);
             let section = writer.write_sorted(graph, &terms, &mut rows)?;
             let bytes = writer.finish()?.objects_bytes;
             ensure!(bytes == (data.len() - start) as u64, "bad segment size");

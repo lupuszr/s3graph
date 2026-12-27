@@ -94,6 +94,11 @@ pub fn compact(source: &Path, out: &Path, target: u64) -> Result<Summary> {
     }
     catalog.format = PACKED_CATALOG.into();
     catalog.objects = sizes;
+    if !catalog.ibf.is_empty() {
+        // Packing changes physical placement but preserves logical order and roots.
+        let name = crate::reader::persistent::OBJECT;
+        fs::copy(source.join(name), out.join(name))?;
+    }
     let catalog_bytes = save_catalog(out, &catalog)?;
     Ok(Summary {
         segments: catalog.segments.len(),

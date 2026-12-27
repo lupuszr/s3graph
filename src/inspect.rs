@@ -64,6 +64,7 @@ pub fn original(file: &Path, pins: &Path, variant: &str) -> Result<Reader> {
         }
     }
     let s = Section {
+        ibf: vec![],
         start: 0,
         root: p.root,
         indexes: p.indexes,

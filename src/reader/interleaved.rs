@@ -5,7 +5,7 @@ use sha2::{Digest, Sha256};
 
 const HASHES: usize = 7;
 
-fn positions(hash: u64, width: usize) -> [usize; HASHES] {
+pub(super) fn positions(hash: u64, width: usize) -> [usize; HASHES] {
     let step = hash.rotate_left(32) | 1;
     std::array::from_fn(|i| {
         let h = hash.wrapping_add((i as u64).wrapping_mul(step));
@@ -14,7 +14,7 @@ fn positions(hash: u64, width: usize) -> [usize; HASHES] {
 }
 
 // Quantize widths so sections with similar cardinalities can share bit planes.
-fn words(count: usize) -> usize {
+pub(super) fn words(count: usize) -> usize {
     let n = (count * 10).div_ceil(64).max(1);
     n.next_multiple_of((n.next_power_of_two() / 32).max(1))
 }
@@ -28,14 +28,8 @@ pub struct SectionFilters {
 }
 
 impl View<'_> {
-    /// Build filters from all physical triples, including any deleted rows.
-    pub fn section_filters(&self) -> Result<SectionFilters> {
-        let mut hashes = Vec::new();
-        let dictionary = self.scan_hashed(|_, hash| {
-            hashes.push(hash);
-            Ok(())
-        })?;
-        let mut seen = vec![0u8; hashes.len()];
+    pub(super) fn role_flags(&self, terms: usize) -> Result<Vec<u8>> {
+        let mut seen = vec![0u8; terms];
         let mut previous = None;
         let mut count = 0;
         let leaves = self.leaves(0, [0; 3], [u32::MAX; 3])?;
@@ -60,6 +54,16 @@ impl View<'_> {
             }
         }
         ensure!(count == self.s.triples, "incomplete SPO scan");
+        Ok(seen)
+    }
+    /// Build filters from all physical triples, including any deleted rows.
+    pub fn section_filters(&self) -> Result<SectionFilters> {
+        let mut hashes = Vec::new();
+        let dictionary = self.scan_hashed(|_, hash| {
+            hashes.push(hash);
+            Ok(())
+        })?;
+        let seen = self.role_flags(hashes.len())?;
         let roles = std::array::from_fn(|role| {
             let mask = 1 << role;
             let n = seen.iter().filter(|&&v| v & mask != 0).count();
@@ -152,12 +156,12 @@ use std::{collections::BTreeMap, sync::Arc};
 
 // Pack 1, 2, 4, ..., 64 equal-width filters in a group. Every bit position
 // occupies exactly one lane per section, including the final partial group.
-struct Planes {
+pub(super) struct Planes {
     ordinals: Vec<usize>,
-    bits: Vec<u64>,
+    pub(super) bits: Vec<u64>,
 }
 impl Planes {
-    fn transpose(columns: &[(usize, Vec<u64>)]) -> Self {
+    pub(super) fn transpose(columns: &[(usize, Vec<u64>)]) -> Self {
         let lanes = columns.len();
         debug_assert!(lanes.is_power_of_two() && lanes <= 64);
         let mut bits = vec![0; columns[0].1.len() * lanes];

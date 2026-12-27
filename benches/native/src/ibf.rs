@@ -28,6 +28,9 @@ pub struct Comparison {
     /// Record errors separately and verify every successful answer.
     #[arg(long, conflicts_with = "oracle")]
     record_errors: bool,
+    /// Print worker progress to stderr outside the timed query.
+    #[arg(long)]
+    progress: bool,
     #[arg(long, default_value="4", value_parser=clap::value_parser!(u32).range(1..))]
     rounds: u32,
     #[arg(long, hide=true, value_parser=["prepare","off","on"])]
@@ -130,7 +133,10 @@ fn worker(opts: &Comparison, mode: &str) -> Result<Value> {
     );
     let mut samples = vec![];
     for pass in ["first", "repeat"] {
-        for (key, query) in &queries {
+        for (ordinal, (key, query)) in queries.iter().enumerate() {
+            if opts.progress {
+                eprintln!("{mode} {pass} {}/{} {key}", ordinal + 1, queries.len());
+            }
             rd.replay();
             let (result, timing) = measure::measure(&pids, false, || Ok(rd.query(query)))?;
             let answer = match result {
@@ -146,11 +152,18 @@ fn worker(opts: &Comparison, mode: &str) -> Result<Value> {
                 "query": key, "pass": pass, "timing": timing, "answer": answer,
                 "gets": m.gets, "bytes": m.bytes, "decoded": m.decoded,
                 "checks": m.segment_checks, "calls": m.calls,
+                "ibf_reads":m.ibf_page_reads,"ibf_bytes":m.ibf_page_bytes,
+                "ibf_hits":m.ibf_page_hits,
                 "builds": m.ibf_builds, "built_bytes": m.ibf_bytes,
                 "build_decoded": m.ibf_build_decoded,
                 "probes": m.ibf_probes, "candidates": m.ibf_candidates,
                 "cache_bytes": m.cache_bytes, "cache_limit_bytes": m.cache_limit_bytes
             }));
+            if opts.progress {
+                // Keep a restart diagnostic even if a multi-hour arm is interrupted.
+                // The paired JSONL remains authoritative after answer validation.
+                eprintln!("sample {mode} {}", samples.last().unwrap());
+            }
         }
     }
     trial["samples"] = Value::Array(samples);
@@ -206,6 +219,9 @@ pub fn run(opts: Comparison) -> Result<()> {
         let invoke = |mode: &str| -> Result<Value> {
             let mut cmd = Command::new(env::current_exe()?);
             db.env(&mut cmd);
+            if opts.progress {
+                cmd.stderr(Stdio::inherit());
+            }
             let child = cmd
                 .args(env::args_os().skip(1))
                 .args(["--worker", mode])

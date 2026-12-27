@@ -26,7 +26,7 @@ path = "src/main.rs"
 
 [features]
 default = ["lateral"]
-lateral = ["dep:hashbrown", "dep:xxhash-rust", "sparopt/sep-0006"]
+lateral = ["dep:hashbrown", "sparopt/sep-0006"]
 
 [dependencies]
 anyhow = "1"
@@ -42,7 +42,7 @@ clap = {version="4", features=["derive"]}
 hex = "0.4"
 sha2 = "0.10"
 hashbrown = { version = "0.16", default-features = false, optional = true }
-xxhash-rust = { version = "0.8", features = ["xxh3"], optional = true }
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
 hmac = "0.12"
 chrono = {version="0.4", default-features=false, features=["clock"]}
 reqwest = {version="0.13", default-features=false,features=["blocking","native-tls-no-alpn"]}

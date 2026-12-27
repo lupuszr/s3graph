@@ -356,21 +356,27 @@ pub fn bucket(action: &str) -> Result<()> {
                 || p.extension().is_some_and(|e| e == "bin")
             {
                 let key = p.file_name().unwrap().to_str().context("file name")?;
-                let data = fs::read(&p)?;
-                let digest = sha(&data);
+                // A shared IBF can be much larger than the reader's cache.
+                // Stream both directions, including the independent readback.
+                let file = File::open(&p)?;
+                let size = file.metadata()?.len();
+                let digest = checksum(&p)?;
                 client
                     .request(Method::PUT, key, "")?
-                    .body(data)
+                    .timeout(Duration::from_secs(1800))
+                    .body(reqwest::blocking::Body::sized(file, size))
                     .send()?
                     .error_for_status()?;
+                let mut response = client
+                    .request(Method::GET, key, "")?
+                    .timeout(Duration::from_secs(1800))
+                    .send()?
+                    .error_for_status()?;
+                let mut readback = Sha256::new();
                 ensure!(
-                    sha(client
-                        .request(Method::GET, key, "")?
-                        .send()?
-                        .error_for_status()?
-                        .bytes()?)
-                        == digest,
-                    "stage mismatch"
+                    std::io::copy(&mut response, &mut readback)? == size
+                        && hex::encode(readback.finalize()) == digest,
+                    "stage mismatch for {key}"
                 );
             }
         }

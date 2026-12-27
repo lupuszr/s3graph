@@ -24,8 +24,12 @@ pub(super) fn write(out: &mut Vec<u8>, seg: &Segment) -> Result<()> {
         out.push(
             u8::from(s.subjects.is_some())
                 | (u8::from(!s.predicates.is_empty()) << 1)
-                | (u8::from(!s.objects.is_empty()) << 2),
+                | (u8::from(!s.objects.is_empty()) << 2)
+                | (u8::from(!s.ibf.is_empty()) << 3),
         );
+        if !s.ibf.is_empty() {
+            table::put_block(out, &s.ibf)?;
+        }
         if let Some(pair) = &s.subjects {
             for value in pair {
                 table::put_block(out, value.as_bytes())?;
@@ -161,6 +165,7 @@ impl<'a> Words<'a> {
     }
 }
 struct Summary<'a> {
+    ibf: &'a [u8],
     subjects: Option<[&'a str; 2]>,
     predicates: Words<'a>,
     objects: Words<'a>,
@@ -205,14 +210,20 @@ impl<'a> SectionRef<'a> {
     fn summary(self) -> Result<Summary<'a>> {
         match self.body {
             Body::Owned(s) => Ok(Summary {
+                ibf: &s.ibf,
                 subjects: s.subjects.as_ref().map(|[a, b]| [a.as_str(), b.as_str()]),
                 predicates: Words::Owned(&s.predicates),
                 objects: Words::Owned(&s.objects),
             }),
             Body::Encoded(b) => {
                 let flags = b[REFERENCES];
-                ensure!(flags & !7 == 0, "invalid summary flags");
+                ensure!(flags & !15 == 0, "invalid summary flags");
                 let mut rest = &b[REFERENCES + 1..];
+                let ibf = if flags & 8 != 0 {
+                    table::block(&mut rest)?
+                } else {
+                    &[]
+                };
                 let subjects = if flags & 1 != 0 {
                     Some([
                         from_utf8(table::block(&mut rest)?)?,
@@ -225,6 +236,7 @@ impl<'a> SectionRef<'a> {
                 let objects = Words::read(&mut rest, flags & 4 != 0)?;
                 ensure!(rest.is_empty(), "trailing section bytes");
                 Ok(Summary {
+                    ibf,
                     subjects,
                     predicates,
                     objects,
@@ -253,10 +265,14 @@ impl<'a> SectionRef<'a> {
         }
         pat[2].is_none_or(|o| s.objects.contains(o) != Some(false))
     }
+    pub(crate) fn ibf(self) -> &'a [u8] {
+        self.summary().expect("validated section").ibf
+    }
     pub fn owned(self) -> Section {
         let summary = self.summary().unwrap();
         Section {
             start: self.start,
+            ibf: summary.ibf.to_vec(),
             triples: self.triples,
             root: self.root(),
             indexes: std::array::from_fn(|i| self.index(i)),

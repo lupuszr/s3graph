@@ -212,7 +212,7 @@ impl Reader {
                     .is_some_and(|id| ids.contains(&id))
             })
         };
-        if let Some(hits) = self.ibf_hits(pat, graph, from) {
+        if let Some(hits) = self.routed_hits(pat, graph, from)? {
             self.record(|m| {
                 m.ibf_probes += 1;
                 m.ibf_candidates += hits.len() as u64;

@@ -31,7 +31,7 @@ fn db(path: &Path) -> Result<Database> {
 }
 
 #[test]
-fn automatic_only_after_wide_reuse_and_preserves_old_snapshots() -> Result<()> {
+fn persistent_routing_on_first_wide_scan_preserves_old_snapshots() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let db = db(tmp.path())?;
     let mut old = db.snapshot(None)?;
@@ -48,8 +48,11 @@ fn automatic_only_after_wide_reuse_and_preserves_old_snapshots() -> Result<()> {
     let expected = results(reader, FIND)?;
     assert_eq!(expected.len(), 1);
     assert_eq!(reader.metrics().ibf_builds, 0);
+    assert_eq!(reader.metrics().ibf_probes, 1);
+    assert_eq!(reader.metrics().ibf_page_reads, 0);
     assert_eq!(results(reader, FIND)?, expected);
-    assert_eq!(reader.metrics().ibf_builds, 1);
+    assert_eq!(reader.metrics().ibf_builds, 0);
+    assert_eq!(reader.metrics().ibf_probes, 1);
     assert_eq!(reader.metrics().reads, 0);
     assert_eq!(results(reader, FIND)?, expected);
     assert_eq!(reader.metrics().ibf_probes, 1);
@@ -87,7 +90,7 @@ fn automatic_only_after_wide_reuse_and_preserves_old_snapshots() -> Result<()> {
 }
 
 #[test]
-fn partial_coverage_passes_unseen_sections_and_checks_limits() -> Result<()> {
+fn persistent_coverage_checks_from_and_limits() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let db = db(tmp.path())?;
     let mut snap = db.snapshot(None)?;
@@ -100,7 +103,8 @@ fn partial_coverage_passes_unseen_sections_and_checks_limits() -> Result<()> {
     for _ in 0..2 {
         assert_eq!(results(rd, &q)?.len(), 1)
     }
-    assert_eq!(rd.metrics().ibf_builds, 1);
+    assert_eq!(rd.metrics().ibf_builds, 0);
+    assert_eq!(rd.metrics().ibf_probes, 1);
     assert_eq!(
         results(rd, "SELECT * WHERE {GRAPH ?g {<urn:s10> ?p ?o}}")?.len(),
         1
@@ -159,7 +163,10 @@ fn explicit_budgets_keep_the_ordinary_scan() -> Result<()> {
         });
         for _ in 0..3 {
             assert_eq!(results(rd, FIND)?.len(), 1);
-            assert_eq!((rd.metrics().ibf_probes, rd.metrics().ibf_builds), (0, 0));
+            assert_eq!(
+                (rd.metrics().ibf_page_reads, rd.metrics().ibf_builds),
+                (0, 0)
+            );
         }
     }
     let limited = db.with_memory_options(MemoryOptions {
