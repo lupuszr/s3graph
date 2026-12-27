@@ -21,7 +21,7 @@ const DEPTH: u8 = 16;
 const FANOUT: usize = 64;
 const CACHE_BYTES: usize = 16 << 20;
 const PAGE_TARGET: usize = 64 << 10;
-const ROOTS: usize = 5;
+const ROOTS: usize = 6;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -33,12 +33,21 @@ pub(super) enum Kind {
     Activity,
     // Subtrees rooted in Activity leaves, never a top-level root.
     Members,
+    Projections,
 }
 impl Kind {
+    // Wire tags identify pages. Only top-level trees have root bitmap slots.
+    pub(super) fn slot(self) -> usize {
+        match self {
+            Self::Members => unreachable!("members are rooted in activity leaves"),
+            Self::Projections => 5,
+            _ => self as usize,
+        }
+    }
     fn width(self) -> Option<usize> {
         match self {
             Self::Parts => Some(8),
-            Self::Graphs | Self::Activity | Self::Members => None,
+            Self::Graphs | Self::Activity | Self::Members | Self::Projections => None,
             Self::Receipts => Some(32),
             Self::History => Some(16),
         }
@@ -51,7 +60,7 @@ impl Kind {
             Self::Parts => 24,
             Self::Graphs | Self::Activity => 128,
             Self::Members => 512,
-            Self::Receipts | Self::History => 24,
+            Self::Receipts | Self::History | Self::Projections => 24,
         }
     }
 }
@@ -160,7 +169,7 @@ impl Roots {
         })
     }
     pub fn get(&self, k: Kind) -> Option<Page> {
-        self.pages[k as usize]
+        self.pages[k.slot()]
     }
 }
 pub(super) type Changes = BTreeMap<Bytes, Option<Bytes>>;
@@ -486,6 +495,7 @@ impl Cache {
                         Kind::Activity => row.len() == 32 || row.len() == 32 + REF,
                         Kind::Receipts => row.len() == 40,
                         Kind::History => row.len() == 56,
+                        Kind::Projections => !row.is_empty(),
                     },
                     "wrong leaf length"
                 );
@@ -1069,8 +1079,7 @@ impl<'a> Builder<'a> {
         if changes.is_empty() && cut.is_none() {
             return Ok(());
         }
-        self.roots.pages[k as usize] =
-            self.edit_root(k, self.roots.get(k), changes, cut.as_ref())?;
+        self.roots.pages[k.slot()] = self.edit_root(k, self.roots.get(k), changes, cut.as_ref())?;
         Ok(())
     }
 

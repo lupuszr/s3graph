@@ -9,7 +9,7 @@
 knowledge graph directly from object storage, update several graphs in one
 transaction, and rerun yesterday's query against the exact version it saw.
 
-[Quick start](#quick-start) · [Time travel](#time-travel-over-http) · [Architecture](#architecture) · [Transactions](#transactions) · [S3](#using-s3) · [Rust API](#rust-api) · [Benchmarks](#benchmarks)
+[Quick start](#quick-start) · [Time travel](#time-travel-over-http) · [Vector search](#vector-search) · [Architecture](#architecture) · [Transactions](#transactions) · [S3](#using-s3) · [Rust API](#rust-api) · [Benchmarks](#benchmarks)
 
 ## Quick start
 
@@ -90,6 +90,39 @@ Use the returned `X-S3graph-Version` to reproduce the exact result.
 other graphs. [Restore](HTTP.md#compare-and-restore) creates a new commit
 after confirmation. If another writer commits after the comparison,
 the server rejects the restore so you can review the new changes.
+
+## Vector search
+
+Rank RDF triples by the meaning of their context, then use SPARQL to
+check the facts. A named projection binds one graph to a pinned ontology
+and an embedding model. Each hit identifies an asserted triple in the
+selected snapshot.
+
+[Create a projection](TRIPLE_PROJECTIONS.md#try-it) with a trusted local
+model or precomputed vectors. Run the same query via the CLI, HTTP or
+the dashboard. This example uses the `urn:trips` projection from the guide.
+
+```sparql
+PREFIX vec: <urn:s3graph:vector:>
+SELECT ?trip ?company ?score WHERE {
+  SERVICE vec:search {
+    ?hit vec:projection <urn:trips> ;
+         vec:query "Pera went to work" ;
+         vec:topK 10 ;
+         vec:subject ?trip ; vec:predicate ?predicate ; vec:object ?company ;
+         vec:graph ?g ; vec:score ?score .
+  }
+  FILTER(?predicate = <urn:R3>)
+  GRAPH ?g { ?trip <urn:R2> ?person . ?person <urn:R1> ?company }
+}
+ORDER BY DESC(?score)
+```
+
+Here the graph join checks that the destination is the traveller's
+employer. To rank only trips that pass this check, put a
+[correlated `FILTER EXISTS` inside the service](TRIPLE_PROJECTIONS.md#rank-within-an-rdf-set).
+The first search loads that projection into memory. Ordinary SPARQL reads
+require neither a model nor a vector index.
 
 ## Architecture
 

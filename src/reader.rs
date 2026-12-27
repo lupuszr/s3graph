@@ -48,6 +48,8 @@ pub struct JoinDecision {
 
 #[derive(Default, Clone, Debug, Serialize)]
 pub struct Metrics {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vector: Option<crate::planner::VectorMetrics>,
     #[serde(flatten)]
     pub planning: crate::planner::Planning,
     pub reads: u64,
@@ -259,6 +261,8 @@ impl Default for ReadLimits {
     }
 }
 pub struct Reader {
+    pub(crate) vector_planning: crate::planner::VectorPlanning,
+    pub(crate) projections: Option<crate::tx::projection::Registry>,
     auto_ibf: adaptive::Adaptive,
     disk_ibf: std::cell::OnceCell<persistent::Routing>,
     filters: std::collections::HashMap<[u8; 32], std::sync::Arc<DictionaryFilter>>,
@@ -318,6 +322,8 @@ impl Reader {
             filters: Default::default(),
             interleaved: None,
             auto_ibf: Default::default(),
+            vector_planning: Default::default(),
+            projections: None,
             disk_ibf: Default::default(),
             limits: Default::default(),
             count_lookup: None,
@@ -379,6 +385,9 @@ impl Reader {
     pub fn replay(&mut self) {
         self.start = Instant::now();
         self.stats.replace(Metrics::default());
+        if let Some(r) = &self.projections {
+            r.reset_metrics();
+        }
     }
     #[cfg(feature = "lateral")]
     pub(crate) fn cache_limit(&self) -> usize {
@@ -393,6 +402,7 @@ impl Reader {
     }
     pub fn metrics(&self) -> Metrics {
         let mut m = self.stats.borrow().clone();
+        m.vector = self.projections.as_ref().and_then(|r| r.metrics());
         m.touched = m.objects.len();
         m.segments_touched = m.segments.len();
         let cache = self.cache.borrow();

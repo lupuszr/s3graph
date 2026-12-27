@@ -1,0 +1,16 @@
+PREFIX vec: <urn:s3graph:vector:>
+SELECT ?trip ?predicate ?company ?score ?context WHERE {
+  SERVICE vec:search {
+    ?match vec:projection <urn:trips> ;
+           vec:query "Pera went to work" ;
+           vec:topK 10 ;
+           vec:subject ?trip ; vec:predicate ?predicate ; vec:object ?company ;
+           vec:graph ?g ; vec:score ?score ; vec:context ?context .
+  }
+  FILTER(?predicate = <urn:R3>)
+  GRAPH ?g {
+    ?trip <urn:R2> ?person .
+    ?person <urn:R1> ?company .
+  }
+}
+ORDER BY DESC(?score) ?trip

@@ -149,3 +149,6 @@ impl Reader {
 
 #[cfg(feature = "lateral")]
 pub(crate) use lower::prepare;
+
+pub(crate) mod vector;
+pub use vector::{VectorMetrics, VectorPlanning};

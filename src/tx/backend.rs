@@ -71,6 +71,7 @@ pub(super) enum Medium {
 }
 pub(super) struct Backend {
     pub storage: Medium,
+    pub models: std::collections::BTreeMap<String, Arc<dyn super::projection::Embedder>>,
     pub io: Mutex<Io>,
     pub cache: Mutex<super::cache::Shared>,
     pub options: super::Options,

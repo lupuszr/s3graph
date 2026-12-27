@@ -32,6 +32,8 @@ use tokio::{net::TcpListener, sync::Semaphore};
 
 #[derive(clap::Args)]
 pub struct Options {
+    #[command(flatten)]
+    models: super::Models,
     /// Local transaction directory, or dedicated S3 prefix with --bucket.
     database: String,
     #[arg(long)]
@@ -219,7 +221,10 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         decoded_bytes: mib(options.decoded_cache_mib)?,
         workspace_bytes: mib(options.workspace_mib)?,
     })?;
-    let db = db.with_query_pin_idle(Duration::from_millis(options.read_pin_idle_ms))?;
+    let db = options
+        .models
+        .configure(db)?
+        .with_query_pin_idle(Duration::from_millis(options.read_pin_idle_ms))?;
     let group_limit = options.group_commit.min(capacity);
     let (sender, receiver) = std::sync::mpsc::channel();
     // Keep the last blocking client reference outside the Tokio runtime.

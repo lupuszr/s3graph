@@ -1270,3 +1270,86 @@ fn http_diff_and_guarded_restore_check_head_and_replay_receipts() -> Result<()> 
     assert_eq!(s.json("ASK { <urn:d> ?p ?o }")?["boolean"], true);
     Ok(())
 }
+
+#[test]
+fn triple_projection_cli_and_http_share_the_pinned_graph() -> Result<()> {
+    let v = tempfile::NamedTempFile::new()?;
+    let data = include_str!("../examples/projection/people.ru");
+    let q = include_str!("../examples/projection/trips.rq");
+    let dir = tempfile::tempdir()?;
+    let db = s3graph::tx::Database::local(dir.path())?;
+    db.update("seed", data)?;
+    let snapshot = db.snapshot(None)?;
+    let mut vectors =
+        serde_json::json!({"model":"http-r1","dimensions":2,"vectors":{"Pera went to work":[1,0]}});
+    for entry in snapshot.triple_contexts("urn:people", &snapshot, "urn:movement")? {
+        let value = if entry.statement.predicate.as_str() == "urn:R3" {
+            [1, 0]
+        } else {
+            [0, 1]
+        };
+        vectors["vectors"][entry.text] = serde_json::json!(value);
+    }
+    serde_json::to_writer(v.as_file(), &vectors)?;
+    let args = ["--vectors", v.path().to_str().unwrap()];
+    let server = Server::start(&args)?;
+    server.update(data).send()?.error_for_status()?;
+    let out = Command::new(env!("CARGO_BIN_EXE_s3graph"))
+        .arg("tx")
+        .arg(server.dir.path())
+        .args(args)
+        .args([
+            "projection",
+            "create",
+            "urn:trips",
+            "--graph",
+            "urn:people",
+            "--ontology",
+            "urn:movement",
+            "--ontology-version",
+            "1",
+            "--model",
+            "http-r1",
+            "--id",
+            "build",
+        ])
+        .output()?;
+    ensure!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let result = server.json(q)?;
+    let bindings = result["results"]["bindings"].as_array().unwrap();
+    assert_eq!(bindings.len(), 1);
+    assert_eq!(bindings[0]["trip"]["value"], "urn:e1");
+    assert_eq!(
+        bindings[0]["context"]["value"],
+        "Pera went to Acme. Pera's employer is Acme."
+    );
+    let scoped = include_str!("../examples/projection/scoped.rq");
+    assert_eq!(server.json(scoped)?, result);
+    server
+        .update("CLEAR GRAPH <urn:people>")
+        .send()?
+        .error_for_status()?;
+    assert_eq!(
+        server.json(q)?["results"]["bindings"],
+        serde_json::json!([])
+    );
+    assert_eq!(
+        server.json(scoped)?["results"]["bindings"],
+        serde_json::json!([])
+    );
+    let old = server
+        .post("/query?version=2", "application/sparql-query", scoped)
+        .send()?
+        .error_for_status()?;
+    assert_eq!(serde_json::from_slice::<Value>(&old.bytes()?)?, result);
+    let r = server
+        .post("/query?version=2", "application/sparql-query", q)
+        .send()?
+        .error_for_status()?;
+    assert_eq!(serde_json::from_slice::<Value>(&r.bytes()?)?, result);
+    Ok(())
+}

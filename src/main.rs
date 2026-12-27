@@ -30,6 +30,8 @@ enum Command {
         database: String,
         #[arg(long)]
         bucket: Option<String>,
+        #[command(flatten)]
+        models: Models,
         #[command(subcommand)]
         op: TransactionCommand,
     },
@@ -85,6 +87,11 @@ enum Command {
 }
 #[derive(Subcommand)]
 enum TransactionCommand {
+    /// Build and search RDF triple projections.
+    Projection {
+        #[command(subcommand)]
+        action: ProjectionAction,
+    },
     /// Commit a SPARQL Update file. Reuse the same ID for an uncertain retry.
     Update {
         #[arg(long)]
@@ -173,6 +180,140 @@ enum TransactionCommand {
         owner_stopped: bool,
     },
 }
+#[derive(clap::Args)]
+struct Models {
+    /// Trusted local embedding executable. Repeat for multiple revisions.
+    #[arg(long)]
+    embedder: Vec<PathBuf>,
+    /// JSON file of precomputed vectors. Repeat for multiple revisions.
+    #[arg(long)]
+    vectors: Vec<PathBuf>,
+}
+impl Models {
+    fn configure(self, mut db: s3graph::tx::Database) -> Result<s3graph::tx::Database> {
+        use s3graph::tx::projection::{LocalModel, Vectors};
+        for path in self.embedder {
+            db = db.with_embedder(LocalModel::open(path)?)?;
+        }
+        for path in self.vectors {
+            db = db.with_embedder(Vectors::load(path)?)?;
+        }
+        Ok(db)
+    }
+}
+#[derive(Subcommand)]
+enum ProjectionAction {
+    /// Preview deterministic input text and evidence without running a model.
+    Contexts {
+        #[arg(long)]
+        graph: String,
+        #[arg(long)]
+        ontology: String,
+        #[arg(long)]
+        ontology_version: u64,
+        #[arg(long)]
+        version: Option<u64>,
+    },
+    /// Create or replace a named projection in one transaction.
+    Create {
+        name: String,
+        #[arg(long)]
+        id: String,
+        #[arg(long)]
+        graph: String,
+        #[arg(long)]
+        ontology: String,
+        #[arg(long)]
+        ontology_version: u64,
+        #[arg(long)]
+        model: String,
+        #[arg(long, value_enum, default_value = "f32")]
+        encoding: s3graph::tx::projection::VectorEncoding,
+    },
+    /// Convert a current f32 projection without re-embedding.
+    Quantize {
+        name: String,
+        #[arg(long)]
+        id: String,
+    },
+    List {
+        #[arg(long)]
+        version: Option<u64>,
+    },
+    Search {
+        name: String,
+        question: String,
+        #[arg(long)]
+        version: Option<u64>,
+        #[arg(long, default_value_t = 5)]
+        top_k: usize,
+        #[arg(long, value_enum, default_value = "all")]
+        candidates: s3graph::tx::projection::Candidates,
+        /// Transform the question before embedding.
+        #[arg(long, value_enum, default_value_t = s3graph::tx::projection::QueryNormalization::None)]
+        normalization: s3graph::tx::projection::QueryNormalization,
+    },
+    Drop {
+        name: String,
+        #[arg(long)]
+        id: String,
+    },
+}
+impl ProjectionAction {
+    fn execute(self, db: &s3graph::tx::Database) -> Result<serde_json::Value> {
+        use serde_json::json;
+        Ok(match self {
+            Self::Contexts {
+                graph,
+                ontology,
+                ontology_version,
+                version,
+            } => json!(db.snapshot(version)?.triple_contexts(
+                &graph,
+                &db.snapshot(Some(ontology_version))?,
+                &ontology
+            )?),
+            Self::Create {
+                name,
+                id,
+                graph,
+                ontology,
+                ontology_version,
+                model,
+                encoding,
+            } => {
+                json!(db.put_projection_with_encoding(
+                    &id,
+                    s3graph::tx::projection::ProjectionSpec {
+                        name: &name,
+                        graph: &graph,
+                        ontology: &ontology,
+                        ontology_version,
+                        model: &model
+                    },
+                    encoding
+                )?)
+            }
+            Self::Quantize { name, id } => json!(db.quantize_projection(&id, &name)?),
+            Self::List { version } => json!(db.snapshot(version)?.projections()?),
+            Self::Search {
+                name,
+                question,
+                version,
+                top_k,
+                candidates,
+                normalization,
+            } => json!(db.snapshot(version)?.search_with_normalization(
+                &name,
+                &question,
+                top_k,
+                candidates,
+                normalization
+            )?),
+            Self::Drop { name, id } => json!(db.drop_projection(&id, &name)?),
+        })
+    }
+}
 fn open_database(database: String, bucket: Option<String>) -> Result<s3graph::tx::Database> {
     use s3graph::{s3::S3, tx::Database};
     if let Some(bucket) = bucket {
@@ -190,9 +331,14 @@ fn timestamp(t: Option<u64>) -> Option<String> {
     t.and_then(|n| chrono::DateTime::from_timestamp_micros(n.try_into().ok()?))
         .map(|t| t.to_rfc3339_opts(chrono::SecondsFormat::Micros, true))
 }
-fn transact(database: String, bucket: Option<String>, op: TransactionCommand) -> Result<()> {
+fn transact(
+    database: String,
+    bucket: Option<String>,
+    models: Models,
+    op: TransactionCommand,
+) -> Result<()> {
     use serde_json::json;
-    let db = open_database(database, bucket)?;
+    let db = models.configure(open_database(database, bucket)?)?;
     let open = |version, at: Option<String>| -> Result<s3graph::tx::Snapshot> {
         if let Some(time) = at {
             return db.snapshot_at(parse_timestamp(&time)?);
@@ -200,6 +346,7 @@ fn transact(database: String, bucket: Option<String>, op: TransactionCommand) ->
         db.snapshot(version)
     };
     let result = match op {
+        TransactionCommand::Projection { action } => action.execute(&db)?,
         TransactionCommand::Diff { from, to } => json!(db.diff(from, to)?),
         TransactionCommand::Restore { id, version } => json!(db.restore(&id, version)?),
         TransactionCommand::Update {
@@ -320,8 +467,9 @@ fn main() -> Result<()> {
         Command::Tx {
             database,
             bucket,
+            models,
             op,
-        } => return transact(database, bucket, op),
+        } => return transact(database, bucket, models, op),
         Command::ReindexIbf { source, out } => {
             let bytes = s3graph::reader::persistent::reindex(&source, &out)?;
             println!("{}", serde_json::json!({"ibf_bytes":bytes}));

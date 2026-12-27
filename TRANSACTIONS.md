@@ -344,8 +344,8 @@ padding between fields, pages or objects.
 | 24 | 8 | Last allocated segment ID |
 | 32 | 8 | Logical size of all active graph and segment leaf rows, including keys, excluding page directories |
 | 40 | variable | New pages written children before parents |
-| end − 1 − 61N | 61 × N | Present root references in ascending tree number |
-| end − 1 | 1 | Presence bitmap, N set bits. Bit 2 is required, bits 5–7 are zero |
+| end − 1 − 61N | 61 × N | Present root references in ascending bitmap order |
+| end − 1 | 1 | Presence bitmap, N set bits. Bit 2 is required, bits 6–7 are zero |
 
 A page reference contains the 16-byte pack key suffix, u32 pack size, u32
 absolute offset, u32 stored length, SHA-256 of the stored page and u8 level.
@@ -387,6 +387,13 @@ keep their original layout. Previous binaries cannot decode tag 128.
 | 2 Receipts | SHA-256 of request ID | u64 original version and SHA-256 of intent | 24 |
 | 3 History | u64 version then u64 timestamp | 56-byte version reference | 24 |
 | 4 Activity | u32 LE length and UTF-8 IRI or a single zero byte for default | Four u64 values and optional membership page reference | 128 |
+| 5 Projections | u32 LE length and UTF-8 projection IRI | [Model and source binding, object reference and digest](TRIPLE_PROJECTIONS.md#binary-layout) | 24 |
+
+The optional projection root uses **bitmap bit 5** and **page kind 6**.
+Kind 5 is already used by membership subtrees. A snapshot with no
+projections has no projection root or extra reference. Readers built
+before projection support reject packs with bit 5 set. Upgrade all
+readers and writers before publishing the first projection.
 
 The optional [activity index](ACTIVITY.md) stores live count, change version,
 added and removed, in that order. A nonzero count carries a 61-byte

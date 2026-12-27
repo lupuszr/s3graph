@@ -292,7 +292,19 @@ pub(super) enum Selected {
 }
 fn pinned_reader(parts: Parts, lease: Arc<Lease>, roots: &Roots) -> Result<Reader> {
     let db = lease.backend.clone();
+    let projection_lease = lease.clone();
     let mut rd = parts.reader(lease)?;
+    rd.projections =
+        super::projection::Registry::open(&db, roots.get(Kind::Projections)).map(|registry| {
+            let roots = roots.clone();
+            registry.with_source(move |graphs| {
+                let db = &projection_lease.backend;
+                let names: BTreeSet<_> = graphs.iter().map(|&g| g.to_owned()).collect();
+                let filter = super::selective::Selection::graphs(&names);
+                Parts::select(db, &mut Cache::reader(db), &roots, filter.as_ref())?
+                    .reader(projection_lease.clone())
+            })
+        });
     if rd.memory.options.indexed_counts
         && let Some(root) = roots.get(Kind::Activity)
     {
@@ -457,8 +469,26 @@ pub(super) struct State {
     #[cfg(test)]
     pub full_control: bool,
     restore: Option<Roots>,
+    pub(super) projections: Changes,
 }
 impl State {
+    pub(super) fn attach_projections(
+        &self,
+        reader: &mut Reader,
+        lease: &Arc<Lease>,
+        work: &Manifest,
+    ) {
+        reader.projections =
+            super::projection::Registry::open(&lease.backend, self.roots.get(Kind::Projections))
+                .map(|registry| {
+                    let lease = lease.clone();
+                    let work = work.clone();
+                    registry.with_source(move |_| work.reader(lease.clone()))
+                });
+    }
+    pub(super) fn projection_root(&self) -> Option<Page> {
+        self.roots.get(Kind::Projections)
+    }
     pub fn begin(db: &Backend, head: &Head, id: &str) -> Result<(Self, Manifest)> {
         Self::begin_with_cache(db, head, id, Cache::default())
     }
@@ -579,10 +609,12 @@ impl State {
             Selected::Tree(r) => {
                 // Check every referenced page before reusing this root.
                 Parts::read(db, &mut self.cache, &r)?;
+                super::projection::verify(db, r.get(Kind::Projections))?;
                 self.restore = Some(*r);
             }
             Selected::Old(old) => {
                 self.expand(db, m)?;
+                self.roots.pages[Kind::Projections.slot()] = None;
                 let src = old.into_manifest()?;
                 m.parts = src.parts;
                 m.graphs = src.graphs;
@@ -641,8 +673,8 @@ impl State {
         let mut parts = Changes::new();
         if let Some(r) = &self.restore {
             roots.charge = r.charge;
-            for kind in [Kind::Parts, Kind::Graphs, Kind::Activity] {
-                roots.pages[kind as usize] = r.get(kind)
+            for kind in [Kind::Parts, Kind::Graphs, Kind::Activity, Kind::Projections] {
+                roots.pages[kind.slot()] = r.get(kind)
             }
         } else {
             if self.repack {
@@ -690,6 +722,11 @@ impl State {
         }
         let mut writer = Builder::new(db, &mut self.cache, roots);
         pending.write(&mut writer)?;
+        writer.apply(
+            Kind::Projections,
+            std::mem::take(&mut self.projections),
+            None,
+        )?;
         writer.apply(Kind::Parts, parts, None)?;
         writer.apply(Kind::Graphs, graphs, None)?;
         writer.apply(Kind::Receipts, receipts, None)?;
@@ -757,6 +794,16 @@ pub(super) fn mark(db: &Backend, head: &Head, candidates: &mut HashSet<String>) 
     let mut mark_catalog =
         |cache: &mut Cache, r: &Roots, candidates: &mut HashSet<String>| -> Result<()> {
             super::membership::mark(db, cache, r.get(Kind::Activity), &mut seen)?;
+            cache.visit(
+                db,
+                Kind::Projections,
+                r.get(Kind::Projections),
+                &mut seen,
+                &mut |k, v| {
+                    candidates.remove(&super::projection::object_name(&k, &v)?);
+                    Ok(())
+                },
+            )?;
             cache.visit(
                 db,
                 Kind::Graphs,

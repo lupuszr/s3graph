@@ -29,6 +29,7 @@ mod history;
 pub use diff::Diff;
 mod manifest;
 mod membership;
+pub mod projection;
 mod tree;
 mod update;
 mod upload;
@@ -180,6 +181,7 @@ impl Database {
         }
         Ok(Self(
             Arc::new(Backend {
+                models: Default::default(),
                 storage: Medium::Disk(dir),
                 io: Default::default(),
                 cache: std::sync::Mutex::new(cache::Shared::new(options.cache_bytes)),
@@ -196,6 +198,7 @@ impl Database {
         ensure!(!client.prefix.is_empty(), "dedicated S3 prefix required");
         Ok(Self(
             Arc::new(Backend {
+                models: Default::default(),
                 storage: Medium::S3(client),
                 io: Default::default(),
                 cache: std::sync::Mutex::new(cache::Shared::new(options.cache_bytes)),
@@ -459,7 +462,10 @@ impl Transaction {
     }
     fn reader(&mut self) -> Result<Reader> {
         self.expand()?;
-        self.work.reader(self.lease.clone())
+        let mut reader = self.work.reader(self.lease.clone())?;
+        self.state
+            .attach_projections(&mut reader, &self.lease, &self.work);
+        Ok(reader)
     }
     fn replay(&self) -> bool {
         self.work.receipts.contains_key(&self.id)

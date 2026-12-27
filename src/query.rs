@@ -531,6 +531,24 @@ impl Reader {
             m.executor_used = "spareval";
         }
         let mut eval = QueryEvaluator::new();
+        if let Some(registry) = &self.projections {
+            let options = if requested == crate::planner::Planner::Stock {
+                crate::planner::VectorPlanning {
+                    prefilter: false,
+                    probe: false,
+                }
+            } else {
+                self.vector_planning
+            };
+            eval = registry.register(eval, self, &q, options.prefilter);
+            #[cfg(feature = "lateral")]
+            if !explicit && options.probe && crate::planner::vector::probe(&mut q) {
+                registry.record_probe();
+                let m = &mut self.stats.borrow_mut().planning;
+                m.planner_used = "vector";
+                m.fallback_reason = None;
+            }
+        }
         if let Some(token) = &self.cancellation {
             eval = eval.with_cancellation_token(token.clone());
         }
