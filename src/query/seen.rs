@@ -73,7 +73,7 @@ impl Disk {
     }
 }
 
-fn payload(t: &Term) -> usize {
+pub(super) fn payload(t: &Term) -> usize {
     match t {
         Term::NamedNode(t) => t.as_str().len(),
         Term::BlankNode(t) => t.as_str().len(),

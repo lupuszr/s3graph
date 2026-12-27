@@ -1,0 +1,140 @@
+{
+  "catalog": "40f669e9e4e5c5b476a7267406ebc688ac018f31ca8b6846eda69a48af994b89",
+  "repeated": true,
+  "groups": {
+    "all": {
+      "n": 150,
+      "rules": {
+        "exact": 25,
+        "macroF1": 21.03466236015256
+      },
+      "ablated": {
+        "exact": 20,
+        "macroF1": 17.363057421880953
+      },
+      "names": {
+        "exact": 20,
+        "macroF1": 17.929724088547623
+      },
+      "wins": [
+        "22",
+        "122",
+        "164",
+        "108",
+        "45",
+        "9",
+        "174"
+      ],
+      "losses": [
+        "38",
+        "8"
+      ],
+      "improved": [
+        "44",
+        "22",
+        "122",
+        "198",
+        "141",
+        "164",
+        "27",
+        "108",
+        "45",
+        "9",
+        "174"
+      ],
+      "worsened": [
+        "38",
+        "8"
+      ],
+      "exactPairedP": 0.1796875
+    },
+    "values": {
+      "n": 134,
+      "rules": {
+        "exact": 24,
+        "macroF1": 22.799995179275253
+      },
+      "ablated": {
+        "exact": 20,
+        "macroF1": 19.436258308075693
+      },
+      "names": {
+        "exact": 20,
+        "macroF1": 20.07058666628465
+      },
+      "wins": [
+        "122",
+        "164",
+        "108",
+        "45",
+        "9",
+        "174"
+      ],
+      "losses": [
+        "38",
+        "8"
+      ],
+      "improved": [
+        "44",
+        "122",
+        "198",
+        "141",
+        "164",
+        "27",
+        "108",
+        "45",
+        "9",
+        "174"
+      ],
+      "worsened": [
+        "38",
+        "8"
+      ],
+      "exactPairedP": 0.2890625
+    },
+    "countInQuery": {
+      "n": 12,
+      "rules": {
+        "exact": 1,
+        "macroF1": 8.333333333333334
+      },
+      "ablated": {
+        "exact": 0,
+        "macroF1": 0
+      },
+      "names": {
+        "exact": 0,
+        "macroF1": 0
+      },
+      "wins": [
+        "22"
+      ],
+      "losses": [],
+      "improved": [
+        "22"
+      ],
+      "worsened": [],
+      "exactPairedP": 1
+    },
+    "boolean": {
+      "n": 4,
+      "rules": {
+        "exact": 0,
+        "macroF1": 0
+      },
+      "ablated": {
+        "exact": 0,
+        "macroF1": 0
+      },
+      "names": {
+        "exact": 0,
+        "macroF1": 0
+      },
+      "wins": [],
+      "losses": [],
+      "improved": [],
+      "worsened": [],
+      "exactPairedP": 1
+    }
+  }
+}

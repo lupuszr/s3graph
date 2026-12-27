@@ -1,0 +1,2258 @@
+{
+  "catalog": "3e303c263a8e327c7996580ab6694609d4c056ea5056c2b790f3f0443fbbc111",
+  "frontier": "6c88885f6eeb49b27e205c3ab9eeac6f4d654992f04920f7e71d4b12d228a365",
+  "gold": "ee61ebacfe14f2a9e70df2d6b1bdd5338d8616b715b628353b3934b26b7d9d78",
+  "rows": [
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 1,
+      "id": "99",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": false,
+        "focus": false
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": false,
+        "focus": false
+      },
+      "expected_iris": 9,
+      "id": "98",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "86",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 3,
+      "id": "84",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "81",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "73",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 3,
+      "id": "66",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "64",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "6",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "56",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "49",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 4,
+      "id": "44",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 26,
+      "id": "42",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 208,
+      "id": "4",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "37",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "32",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "31",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 45,
+      "id": "29",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 2,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 2,
+      "id": "23",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "68",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "22",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 2,
+      "id": "214",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "210",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 243,
+      "id": "199",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "203",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "197",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "196",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 1,
+      "id": "188",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": 1,
+      "id": "187",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": 1,
+      "id": "176",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "62",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "173",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": 10,
+      "id": "168",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "166",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 1,
+      "id": "160",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 3,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 21,
+      "id": "158",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 2,
+      "id": "157",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "155",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "150",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "149",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "25",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "143",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "140",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 2,
+      "id": "139",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 11,
+      "id": "137",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "136",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "134",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 6,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 6,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 6,
+      "id": "132",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 1,
+      "id": "128",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 1,
+      "id": "126",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "125",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "124",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 915,
+      "id": "123",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": 1,
+      "id": "122",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "111",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "117",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 19,
+      "id": "59",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 26,
+      "id": "113",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "104",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "10",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "1",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "178",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 1,
+      "id": "129",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 1,
+      "id": "183",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 2,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 2,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 2,
+      "id": "181",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 482,
+      "id": "7",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "135",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "50",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "39",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 22,
+      "id": "83",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 15,
+      "id": "71",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 49,
+      "id": "213",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 7,
+      "id": "209",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 13,
+      "id": "105",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 2,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 26,
+      "id": "52",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "102",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 2,
+        "directed": false,
+        "focus": false
+      },
+      "candidates": {
+        "answers": 2,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": 2,
+      "id": "21",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": false,
+        "focus": false
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": false,
+        "focus": false
+      },
+      "expected_iris": 1,
+      "id": "34",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 2,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 2,
+      "id": "145",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 5,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 47,
+      "id": "154",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 7,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 21,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 22,
+      "id": "198",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "162",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 2,
+      "id": "212",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "96",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 2,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 2,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 2,
+      "id": "40",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "79",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 2,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 2,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": 8,
+      "id": "141",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 198,
+      "id": "80",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 5,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 6,
+      "id": "159",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "107",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 119,
+      "id": "163",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 3,
+      "id": "211",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "51",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "144",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "167",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 2,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 4,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 16,
+      "id": "131",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "120",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 3,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 3,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 3,
+      "id": "164",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "88",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "151",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 2,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 2,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 2,
+      "id": "63",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 2,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 3,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 17,
+      "id": "27",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "156",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 13,
+      "id": "207",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "24",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "133",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": 1,
+      "id": "103",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 2,
+      "id": "165",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "108",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "15",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 2,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 2,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 2,
+      "id": "45",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "82",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "9",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "201",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "171",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1503,
+      "id": "182",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 11,
+      "id": "13",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "114",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "92",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "194",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "175",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 6,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 6,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 7,
+      "id": "26",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "60",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 32,
+      "id": "110",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "206",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 2,
+      "id": "97",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": null,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": null,
+      "id": "20",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 12,
+      "id": "169",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "38",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": 1,
+      "id": "192",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "78",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "19",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 2,
+      "id": "190",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": false,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": false,
+        "focus": true
+      },
+      "expected_iris": 1,
+      "id": "174",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "189",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 4,
+      "id": "152",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "94",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 2,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 2,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 2,
+      "id": "8",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "95",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 9,
+        "directed": true,
+        "focus": true
+      },
+      "candidates": {
+        "answers": 10,
+        "directed": true,
+        "focus": true
+      },
+      "expected_iris": 10,
+      "id": "119",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "115",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "116",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 59,
+      "id": "138",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 1,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 160,
+      "id": "177",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": null,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": null,
+      "id": "101",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "14",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "87",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 1,
+      "id": "148",
+      "repaired": false
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 43,
+      "id": "43",
+      "repaired": true
+    },
+    {
+      "anchors": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "candidates": {
+        "answers": 0,
+        "directed": null,
+        "focus": null
+      },
+      "expected_iris": 3,
+      "id": "179",
+      "repaired": false
+    }
+  ],
+  "seeds": "c02d512eef2f1e1b41befb935b8438ea5ade6f8469c9211d70c1774c3e568f29"
+}

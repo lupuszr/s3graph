@@ -1,0 +1,978 @@
+{
+  "tev-inspect": {
+    "all": {
+      "questions": 150,
+      "answers_changed": 10,
+      "better": [
+        "73",
+        "143",
+        "136"
+      ],
+      "worse": [
+        "45"
+      ],
+      "exact_gained": [
+        "73",
+        "143",
+        "136"
+      ],
+      "exact_lost": [
+        "45"
+      ]
+    },
+    "back": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "discard": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "review": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "promoted": {
+      "questions": 67,
+      "answers_changed": 6,
+      "better": [
+        "73",
+        "143",
+        "136"
+      ],
+      "worse": [
+        "45"
+      ],
+      "exact_gained": [
+        "73",
+        "143",
+        "136"
+      ],
+      "exact_lost": [
+        "45"
+      ]
+    }
+  },
+  "tev-narrow": {
+    "all": {
+      "questions": 150,
+      "answers_changed": 19,
+      "better": [
+        "73",
+        "143",
+        "136",
+        "134",
+        "141"
+      ],
+      "worse": [
+        "40",
+        "159",
+        "45",
+        "26",
+        "119"
+      ],
+      "exact_gained": [
+        "73",
+        "143",
+        "136",
+        "134"
+      ],
+      "exact_lost": [
+        "40",
+        "45"
+      ]
+    },
+    "back": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "discard": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "review": {
+      "questions": 59,
+      "answers_changed": 15,
+      "better": [
+        "73",
+        "143",
+        "136",
+        "134",
+        "141"
+      ],
+      "worse": [
+        "40",
+        "159",
+        "45",
+        "26",
+        "119"
+      ],
+      "exact_gained": [
+        "73",
+        "143",
+        "136",
+        "134"
+      ],
+      "exact_lost": [
+        "40",
+        "45"
+      ]
+    },
+    "promoted": {
+      "questions": 67,
+      "answers_changed": 11,
+      "better": [
+        "73",
+        "143",
+        "136",
+        "134",
+        "141"
+      ],
+      "worse": [
+        "159",
+        "45",
+        "26",
+        "119"
+      ],
+      "exact_gained": [
+        "73",
+        "143",
+        "136",
+        "134"
+      ],
+      "exact_lost": [
+        "45"
+      ]
+    }
+  },
+  "tev-contextual": {
+    "all": {
+      "questions": 150,
+      "answers_changed": 15,
+      "better": [
+        "73",
+        "143",
+        "136",
+        "101"
+      ],
+      "worse": [
+        "40",
+        "159",
+        "45"
+      ],
+      "exact_gained": [
+        "73",
+        "143",
+        "136",
+        "101"
+      ],
+      "exact_lost": [
+        "40",
+        "45"
+      ]
+    },
+    "back": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "discard": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "review": {
+      "questions": 70,
+      "answers_changed": 12,
+      "better": [
+        "73",
+        "143",
+        "136",
+        "101"
+      ],
+      "worse": [
+        "40",
+        "159",
+        "45"
+      ],
+      "exact_gained": [
+        "73",
+        "143",
+        "136",
+        "101"
+      ],
+      "exact_lost": [
+        "40",
+        "45"
+      ]
+    },
+    "promoted": {
+      "questions": 67,
+      "answers_changed": 9,
+      "better": [
+        "73",
+        "143",
+        "136",
+        "101"
+      ],
+      "worse": [
+        "159",
+        "45"
+      ],
+      "exact_gained": [
+        "73",
+        "143",
+        "136",
+        "101"
+      ],
+      "exact_lost": [
+        "45"
+      ]
+    }
+  },
+  "tev-plain": {
+    "all": {
+      "questions": 150,
+      "answers_changed": 15,
+      "better": [
+        "73",
+        "143",
+        "136",
+        "141"
+      ],
+      "worse": [
+        "135",
+        "198",
+        "159",
+        "45",
+        "26"
+      ],
+      "exact_gained": [
+        "73",
+        "143",
+        "136"
+      ],
+      "exact_lost": [
+        "135",
+        "45"
+      ]
+    },
+    "back": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "discard": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "review": {
+      "questions": 28,
+      "answers_changed": 11,
+      "better": [
+        "73",
+        "143",
+        "136",
+        "141"
+      ],
+      "worse": [
+        "135",
+        "198",
+        "159",
+        "45",
+        "26"
+      ],
+      "exact_gained": [
+        "73",
+        "143",
+        "136"
+      ],
+      "exact_lost": [
+        "135",
+        "45"
+      ]
+    },
+    "promoted": {
+      "questions": 42,
+      "answers_changed": 11,
+      "better": [
+        "73",
+        "143",
+        "136",
+        "141"
+      ],
+      "worse": [
+        "135",
+        "198",
+        "159",
+        "45",
+        "26"
+      ],
+      "exact_gained": [
+        "73",
+        "143",
+        "136"
+      ],
+      "exact_lost": [
+        "135",
+        "45"
+      ]
+    }
+  },
+  "tev-context": {
+    "all": {
+      "questions": 150,
+      "answers_changed": 17,
+      "better": [
+        "73",
+        "143",
+        "136"
+      ],
+      "worse": [
+        "181",
+        "135",
+        "198",
+        "45"
+      ],
+      "exact_gained": [
+        "73",
+        "143",
+        "136"
+      ],
+      "exact_lost": [
+        "181",
+        "135",
+        "45"
+      ]
+    },
+    "back": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "discard": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "review": {
+      "questions": 36,
+      "answers_changed": 13,
+      "better": [
+        "73",
+        "143",
+        "136"
+      ],
+      "worse": [
+        "181",
+        "135",
+        "198",
+        "45"
+      ],
+      "exact_gained": [
+        "73",
+        "143",
+        "136"
+      ],
+      "exact_lost": [
+        "181",
+        "135",
+        "45"
+      ]
+    },
+    "promoted": {
+      "questions": 55,
+      "answers_changed": 14,
+      "better": [
+        "73",
+        "143",
+        "136"
+      ],
+      "worse": [
+        "181",
+        "135",
+        "198",
+        "45"
+      ],
+      "exact_gained": [
+        "73",
+        "143",
+        "136"
+      ],
+      "exact_lost": [
+        "181",
+        "135",
+        "45"
+      ]
+    }
+  },
+  "17-inspect": {
+    "all": {
+      "questions": 150,
+      "answers_changed": 9,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "back": {
+      "questions": 52,
+      "answers_changed": 3,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "discard": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "review": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "promoted": {
+      "questions": 65,
+      "answers_changed": 7,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    }
+  },
+  "68-inspect": {
+    "all": {
+      "questions": 150,
+      "answers_changed": 9,
+      "better": [],
+      "worse": [
+        "44"
+      ],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "back": {
+      "questions": 17,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "discard": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "review": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "promoted": {
+      "questions": 109,
+      "answers_changed": 9,
+      "better": [],
+      "worse": [
+        "44"
+      ],
+      "exact_gained": [],
+      "exact_lost": []
+    }
+  },
+  "17-narrow": {
+    "all": {
+      "questions": 150,
+      "answers_changed": 12,
+      "better": [
+        "134"
+      ],
+      "worse": [
+        "181"
+      ],
+      "exact_gained": [
+        "134"
+      ],
+      "exact_lost": [
+        "181"
+      ]
+    },
+    "back": {
+      "questions": 52,
+      "answers_changed": 4,
+      "better": [],
+      "worse": [
+        "181"
+      ],
+      "exact_gained": [],
+      "exact_lost": [
+        "181"
+      ]
+    },
+    "discard": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "review": {
+      "questions": 36,
+      "answers_changed": 6,
+      "better": [
+        "134"
+      ],
+      "worse": [
+        "181"
+      ],
+      "exact_gained": [
+        "134"
+      ],
+      "exact_lost": [
+        "181"
+      ]
+    },
+    "promoted": {
+      "questions": 65,
+      "answers_changed": 8,
+      "better": [],
+      "worse": [
+        "181"
+      ],
+      "exact_gained": [],
+      "exact_lost": [
+        "181"
+      ]
+    }
+  },
+  "68-narrow": {
+    "all": {
+      "questions": 150,
+      "answers_changed": 18,
+      "better": [
+        "9"
+      ],
+      "worse": [
+        "44",
+        "159",
+        "164",
+        "26",
+        "119"
+      ],
+      "exact_gained": [],
+      "exact_lost": [
+        "164"
+      ]
+    },
+    "back": {
+      "questions": 17,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "discard": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "review": {
+      "questions": 38,
+      "answers_changed": 10,
+      "better": [
+        "9"
+      ],
+      "worse": [
+        "159",
+        "164",
+        "26",
+        "119"
+      ],
+      "exact_gained": [],
+      "exact_lost": [
+        "164"
+      ]
+    },
+    "promoted": {
+      "questions": 109,
+      "answers_changed": 17,
+      "better": [
+        "9"
+      ],
+      "worse": [
+        "44",
+        "159",
+        "164",
+        "26",
+        "119"
+      ],
+      "exact_gained": [],
+      "exact_lost": [
+        "164"
+      ]
+    }
+  },
+  "17-contextual": {
+    "all": {
+      "questions": 150,
+      "answers_changed": 11,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "back": {
+      "questions": 52,
+      "answers_changed": 3,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "discard": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "review": {
+      "questions": 92,
+      "answers_changed": 10,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "promoted": {
+      "questions": 65,
+      "answers_changed": 9,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    }
+  },
+  "68-contextual": {
+    "all": {
+      "questions": 150,
+      "answers_changed": 16,
+      "better": [
+        "198",
+        "156"
+      ],
+      "worse": [
+        "44",
+        "164",
+        "119"
+      ],
+      "exact_gained": [
+        "156"
+      ],
+      "exact_lost": [
+        "164"
+      ]
+    },
+    "back": {
+      "questions": 17,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "discard": {
+      "questions": 0,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "review": {
+      "questions": 34,
+      "answers_changed": 9,
+      "better": [
+        "198",
+        "156"
+      ],
+      "worse": [
+        "164",
+        "119"
+      ],
+      "exact_gained": [
+        "156"
+      ],
+      "exact_lost": [
+        "164"
+      ]
+    },
+    "promoted": {
+      "questions": 109,
+      "answers_changed": 14,
+      "better": [
+        "198"
+      ],
+      "worse": [
+        "44",
+        "164",
+        "119"
+      ],
+      "exact_gained": [],
+      "exact_lost": [
+        "164"
+      ]
+    }
+  },
+  "17-plain": {
+    "all": {
+      "questions": 150,
+      "answers_changed": 7,
+      "better": [
+        "143",
+        "9"
+      ],
+      "worse": [],
+      "exact_gained": [
+        "143",
+        "9"
+      ],
+      "exact_lost": []
+    },
+    "back": {
+      "questions": 6,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "discard": {
+      "questions": 15,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "review": {
+      "questions": 13,
+      "answers_changed": 3,
+      "better": [
+        "143",
+        "9"
+      ],
+      "worse": [],
+      "exact_gained": [
+        "143",
+        "9"
+      ],
+      "exact_lost": []
+    },
+    "promoted": {
+      "questions": 20,
+      "answers_changed": 4,
+      "better": [
+        "143",
+        "9"
+      ],
+      "worse": [],
+      "exact_gained": [
+        "143",
+        "9"
+      ],
+      "exact_lost": []
+    }
+  },
+  "68-plain": {
+    "all": {
+      "questions": 150,
+      "answers_changed": 7,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "back": {
+      "questions": 13,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "discard": {
+      "questions": 29,
+      "answers_changed": 1,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "review": {
+      "questions": 6,
+      "answers_changed": 2,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "promoted": {
+      "questions": 10,
+      "answers_changed": 2,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    }
+  },
+  "17-context": {
+    "all": {
+      "questions": 150,
+      "answers_changed": 7,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "back": {
+      "questions": 6,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "discard": {
+      "questions": 9,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "review": {
+      "questions": 13,
+      "answers_changed": 3,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "promoted": {
+      "questions": 37,
+      "answers_changed": 4,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    }
+  },
+  "68-context": {
+    "all": {
+      "questions": 150,
+      "answers_changed": 8,
+      "better": [],
+      "worse": [
+        "156"
+      ],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "back": {
+      "questions": 13,
+      "answers_changed": 0,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "discard": {
+      "questions": 29,
+      "answers_changed": 1,
+      "better": [],
+      "worse": [],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "review": {
+      "questions": 5,
+      "answers_changed": 3,
+      "better": [],
+      "worse": [
+        "156"
+      ],
+      "exact_gained": [],
+      "exact_lost": []
+    },
+    "promoted": {
+      "questions": 10,
+      "answers_changed": 3,
+      "better": [],
+      "worse": [
+        "156"
+      ],
+      "exact_gained": [],
+      "exact_lost": []
+    }
+  }
+}

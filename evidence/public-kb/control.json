@@ -1,0 +1,167 @@
+{
+  "control": "pyoxigraph 0.5.5 in-memory bulk_load",
+  "triple_count": 355458,
+  "unmodified_build_equal": 137,
+  "sep_0002_build_equal": 146,
+  "differences": {
+    "149": {
+      "default": {
+        "error": null,
+        "id": "149",
+        "values": [
+          "<http://dbpedia.org/resource/Rhode_Island>"
+        ]
+      },
+      "experiment": [
+        "<http://dbpedia.org/resource/Rhode_Island>"
+      ],
+      "oxigraph": [
+        "<http://dbpedia.org/resource/New_Jersey>"
+      ]
+    },
+    "125": {
+      "default": {
+        "error": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "id": "125",
+        "values": []
+      },
+      "experiment": [],
+      "oxigraph": []
+    },
+    "124": {
+      "default": {
+        "error": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "id": "124",
+        "values": []
+      },
+      "experiment": [],
+      "oxigraph": []
+    },
+    "50": {
+      "default": {
+        "error": null,
+        "id": "50",
+        "values": [
+          "<http://dbpedia.org/resource/Mount_Kilimanjaro>"
+        ]
+      },
+      "experiment": [
+        "<http://dbpedia.org/resource/Mount_Kilimanjaro>"
+      ],
+      "oxigraph": [
+        "<http://dbpedia.org/resource/Mount_Kilimanjaro_climbing_routes>"
+      ]
+    },
+    "102": {
+      "default": {
+        "error": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "id": "102",
+        "values": []
+      },
+      "experiment": [
+        "literal:1912-04-20"
+      ],
+      "oxigraph": [
+        "literal:1912-04-20"
+      ]
+    },
+    "211": {
+      "default": {
+        "error": null,
+        "id": "211",
+        "values": []
+      },
+      "experiment": [
+        "<http://dbpedia.org/resource/Barack_Obama>",
+        "<http://dbpedia.org/resource/George_W._Bush>"
+      ],
+      "oxigraph": [
+        "<http://dbpedia.org/resource/Barack_Obama>",
+        "<http://dbpedia.org/resource/George_W._Bush>"
+      ]
+    },
+    "88": {
+      "default": {
+        "error": null,
+        "id": "88",
+        "values": [
+          "literal:4.5E-7"
+        ]
+      },
+      "experiment": [
+        "literal:4.5E-7"
+      ],
+      "oxigraph": [
+        "literal:0.00000045"
+      ]
+    },
+    "82": {
+      "default": {
+        "error": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "id": "82",
+        "values": []
+      },
+      "experiment": [],
+      "oxigraph": []
+    },
+    "201": {
+      "default": {
+        "error": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "id": "201",
+        "values": []
+      },
+      "experiment": [],
+      "oxigraph": []
+    },
+    "175": {
+      "default": {
+        "error": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "id": "175",
+        "values": []
+      },
+      "experiment": [
+        "literal:0632-06-08"
+      ],
+      "oxigraph": [
+        "literal:0632-06-08"
+      ]
+    },
+    "78": {
+      "default": {
+        "error": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "id": "78",
+        "values": []
+      },
+      "experiment": [],
+      "oxigraph": []
+    },
+    "189": {
+      "default": {
+        "error": null,
+        "id": "189",
+        "values": [
+          "<http://dbpedia.org/resource/Abbey_Road_Studios>"
+        ]
+      },
+      "experiment": [
+        "<http://dbpedia.org/resource/Abbey_Road_Studios>"
+      ],
+      "oxigraph": [
+        "<http://dbpedia.org/resource/London>"
+      ]
+    },
+    "94": {
+      "default": {
+        "error": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "id": "94",
+        "values": []
+      },
+      "experiment": [
+        "literal:1997-08-31"
+      ],
+      "oxigraph": [
+        "literal:1997-08-31"
+      ]
+    }
+  }
+}

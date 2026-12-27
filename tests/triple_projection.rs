@@ -710,21 +710,21 @@ fn filtering_before_top_k_and_service_cache_isolation() -> Result<()> {
     db.update("seed", DATA)?;
     db.put_projection_with_encoding("build", spec(), VectorEncoding::Int8)?;
     let s = db.snapshot(None)?;
-    let labels = s.search_with_candidates(P, "Kako se zove kompanija?", 100, Labels)?;
+    let labels = s.search_with_candidates(P, "Kako se zove kompanija?", 100, Auto)?;
     assert_eq!(labels.len(), 4);
     assert!(
         labels
             .iter()
             .all(|h| h.context.statement.predicate == rdfs::LABEL)
     );
-    let rel = s.search_with_candidates(P, "Where did Pera go?", 100, Relations)?;
+    let rel = s.search_with_candidates(P, "Where did Pera go?", 100, Auto)?;
     assert_eq!(rel.len(), 15);
     assert!(
         rel.iter()
             .all(|h| h.context.statement.predicate != rdfs::LABEL)
     );
     assert_eq!(
-        s.search_with_candidates(P, Q, 99, All)?,
+        s.search_with_candidates(P, Q, 99, Auto)?,
         s.search(P, Q, 99)?
     );
     let first_label = s.search_with_candidates(P, Q, 1, Labels)?;
@@ -734,7 +734,7 @@ fn filtering_before_top_k_and_service_cache_isolation() -> Result<()> {
     model.0.lock().unwrap().clear();
     let q = r#"PREFIX vec: <urn:s3graph:vector:>
       SELECT ?a ?b WHERE {
-        SERVICE vec:search { ?x vec:projection <urn:trips>; vec:query "Where did Pera go?"; vec:candidates vec:relations; vec:topK 1; vec:predicate ?a }
+        SERVICE vec:search { ?x vec:projection <urn:trips>; vec:query "Where did Pera go?"; vec:candidates vec:auto; vec:topK 1; vec:predicate ?a }
         SERVICE vec:search { ?y vec:projection <urn:trips>; vec:query "Where did Pera go?"; vec:candidates vec:labels; vec:topK 1; vec:predicate ?b }
       }"#;
     let result = rows(s.query(q)?);
@@ -743,7 +743,7 @@ fn filtering_before_top_k_and_service_cache_isolation() -> Result<()> {
     assert_ne!(result[0][0].as_ref(), Some(&label));
     assert_eq!(result[0][1].as_ref(), Some(&label));
     assert_eq!(model.0.lock().unwrap().len(), 1);
-    assert!(s.query(&q.replace("vec:relations", "vec:other")).is_err());
+    assert!(s.query(&q.replace("vec:auto", "vec:other")).is_err());
     db.update(
         "remove-labels",
         "DELETE WHERE {GRAPH <urn:people> {?s <http://www.w3.org/2000/01/rdf-schema#label> ?o}}",
@@ -752,7 +752,7 @@ fn filtering_before_top_k_and_service_cache_isolation() -> Result<()> {
     assert!(fresh.search_with_candidates(P, Q, 1, Labels)?.is_empty());
     assert_eq!(
         fresh
-            .search_with_candidates(P, "What is the label for this?", 99, All)?
+            .search_with_candidates(P, "What is the label for this?", 99, Auto)?
             .len(),
         15
     );
@@ -988,5 +988,821 @@ fn query_local_scope_memo_and_snapshot_reader_reuse() -> Result<()> {
     s.reader.replay();
     assert_eq!(rows(s.query(&q)?).len(), 5);
     assert_eq!(s.reader.metrics().vector.unwrap().probes, 0);
+    Ok(())
+}
+
+#[derive(Clone)]
+struct Paths;
+impl Embedder for Paths {
+    fn model(&self) -> &str {
+        MODEL
+    }
+    fn dimensions(&self) -> usize {
+        2
+    }
+    fn embed(&self, texts: &[&str]) -> Result<Vec<Vec<f32>>> {
+        Ok(texts
+            .iter()
+            .map(|s| {
+                if *s == Q || *s == "Traveller employer" {
+                    vec![1., 0.]
+                } else if s.starts_with("Pera went to") {
+                    vec![0.8, 0.6]
+                } else {
+                    vec![0., 1.]
+                }
+            })
+            .collect())
+    }
+}
+
+#[test]
+fn automatic_linking_and_closed_paths_follow_the_snapshot() -> Result<()> {
+    use s3graph::tx::projection::Candidates;
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?.with_embedder(Paths)?;
+    db.update("seed", DATA)?;
+    db.put_projection("create", spec())?;
+    let plain = db.snapshot(None)?;
+    assert_eq!(plain.projection_concepts(P)?.len(), 7);
+    assert!(
+        plain
+            .search_with_candidates(P, Q, 5, Candidates::Grounded)
+            .is_err()
+    );
+    let r = db.ground_projection("ground", P)?;
+    assert_eq!((r.embedded, r.reused), (Some(7), Some(19)));
+    assert!(db.ground_projection("ground", P)?.commit.replayed);
+    let first = db.snapshot(None)?;
+    let before = first.search(P, Q, 19)?;
+    let winner = &before[0];
+    assert_eq!(winner.context.statement.subject.to_string(), "<urn:e1>");
+    assert_eq!(winner.context.statement.predicate.as_str(), "urn:R3");
+    assert!(winner.score > winner.cosine);
+    assert!(before.len() < 19);
+    assert!(
+        before
+            .iter()
+            .all(|h| h.context.statement.predicate.as_str() != "urn:R4")
+    );
+    assert_eq!(
+        plain.search(P, Q, 19)?,
+        first.search_with_candidates(P, Q, 19, Candidates::All)?
+    );
+    assert!(
+        winner
+            .context
+            .dependencies
+            .iter()
+            .any(|t| t.predicate.as_str() == "urn:R1")
+    );
+    let query =
+        include_str!("../examples/projection/grounded.rq").replace("Pera je otišao na posao", Q);
+    assert_eq!(
+        rows(first.query(&query)?)[0][0].as_deref(),
+        Some("<urn:e1>")
+    );
+    let m = first.reader.metrics().vector.unwrap();
+    assert_eq!(
+        (m.linked_entities, m.verified_paths, m.entity_fallbacks),
+        (1, 1, 0)
+    );
+    assert!(m.ontology_cosines > 0 && m.cosines < 19);
+    let mut tx = db.begin("change")?;
+    tx.apply(CHANGE)?;
+    assert_eq!(rows(tx.query(&query)?)[0][0].as_deref(), Some("<urn:e0>"));
+    tx.commit()?;
+    assert!(db.ground_projection("stale", P).is_err());
+    assert_eq!(
+        db.snapshot(None)?.search(P, Q, 1)?[0]
+            .context
+            .statement
+            .subject
+            .to_string(),
+        "<urn:e0>"
+    );
+    assert_eq!(first.search(P, Q, 19)?, before);
+    let r = db.put_projection("refresh", spec())?;
+    assert!(r.embedded.unwrap() < 19);
+    assert_eq!(db.snapshot(None)?.projections()?[0].concepts, 7);
+    drop((first, plain));
+    db.restore("restore", 3)?;
+    db.gc(1)?;
+    let reopened = Database::local(dir.path())?.with_embedder(Paths)?;
+    assert_eq!(reopened.snapshot(None)?.search(P, Q, 19)?, before);
+    Ok(())
+}
+
+#[test]
+fn linked_aliases_are_token_bound_and_ambiguous_or_empty_sets_widen() -> Result<()> {
+    use s3graph::tx::projection::Candidates::{Auto, Entities};
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?.with_embedder(Recording::default())?;
+    db.update(
+        "seed",
+        r#"PREFIX rdfs:<http://www.w3.org/2000/01/rdf-schema#>
+        PREFIX skos:<http://www.w3.org/2004/02/skos/core#>
+        INSERT DATA {
+            GRAPH <urn:movement> { <urn:p> rdfs:label "Knows" }
+            GRAPH <urn:people> {
+                <urn:a> rdfs:label "Jordan" ; skos:altLabel "Јован" ; <urn:p> <urn:b> .
+                <urn:b> rdfs:label "Blue Lake" ; <urn:p> "Hi"@en .
+                <urn:c> rdfs:label "Jordan" ; <urn:p> "Hi"@en .
+                <urn:d> rdfs:label "Lake" ; <urn:p> "Different" .
+            }
+        }"#,
+    )?;
+    db.put_projection("create", spec())?;
+    db.ground_projection("g", P)?;
+    let s = db.snapshot(None)?;
+    for q in [
+        "Jordan",
+        "NotJordan",
+        "unmatched",
+        "Јован Lake",
+        "Who is Lakeview?",
+    ] {
+        assert_eq!(
+            s.search_with_candidates(P, q, 50, Entities)?,
+            s.search_with_candidates(P, q, 50, Auto)?,
+            "{q}"
+        );
+    }
+    let linked = s.search_with_candidates(P, "ЈОВАН, Blue_Lake!", 20, Entities)?;
+    assert_eq!(linked.len(), 1);
+    assert_eq!(linked[0].context.statement.subject.to_string(), "<urn:a>");
+    let scoped = r#"PREFIX vec:<urn:s3graph:vector:>
+    SELECT ?s WHERE {SERVICE vec:search {
+        ?h vec:projection <urn:trips>; vec:subject ?s; vec:query "Јован"; vec:topK 10 .
+        FILTER EXISTS { GRAPH <urn:people> { ?s <urn:p> "Different" } }
+    }}"#;
+    let answer = rows(s.query(scoped)?);
+    assert!(!answer.is_empty() && answer.iter().all(|r| r[0].as_deref() == Some("<urn:d>")));
+    assert_eq!(s.reader.metrics().vector.unwrap().entity_fallbacks, 1);
+    Ok(())
+}
+
+#[test]
+fn grounding_reuses_quantized_rows_and_validates_ontology_pages() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?.with_embedder(Paths)?;
+    db.update("seed", DATA)?;
+    db.put_projection("build", spec())?;
+    db.ground_projection("g", P)?;
+    let old = db.snapshot(None)?.projections()?[0].clone();
+    assert_eq!(&fs::read(dir.path().join(&old.object))?[..8], b"R226TGP1");
+    let bare = Database::local(dir.path())?;
+    assert_eq!(bare.quantize_projection("q", P)?.embedded, Some(0));
+    let s = bare.snapshot(None)?;
+    let p = s.projections()?[0].clone();
+    let read = || {
+        Database::local(dir.path())?
+            .snapshot(None)?
+            .search_vector_with_candidates(
+                P,
+                MODEL,
+                Q,
+                &[1., 0.],
+                1,
+                s3graph::tx::projection::Candidates::Grounded,
+            )
+    };
+    assert_eq!(read()?[0].context.statement.subject.to_string(), "<urn:e1>");
+    let path = dir.path().join(&p.object);
+    let mut bytes = fs::read(&path)?;
+    assert_eq!(&bytes[..8], b"R226TGQ1");
+    let end = bytes.len() - 32;
+    bytes[end - 2..end].swap(0, 1);
+    fs::write(path, bytes)?;
+    assert!(
+        read()
+            .unwrap_err()
+            .to_string()
+            .contains("ontology page digest")
+    );
+    Ok(())
+}
+
+#[test]
+fn grounded_empty_refresh_retains_policy_and_new_terms_follow_their_snapshot() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?.with_embedder(Recording::default())?;
+    db.update(
+        "seed",
+        r#"INSERT DATA {
+        GRAPH <urn:movement>{<urn:role> <http://www.w3.org/2000/01/rdf-schema#label> "role"}
+        GRAPH <urn:people>{<urn:someone> <urn:role> <urn:old>}
+    }"#,
+    )?;
+    db.put_projection("create", spec())?;
+    db.ground_projection("ground", P)?;
+    let first = db.snapshot(None)?;
+    db.update("clear", "CLEAR GRAPH <urn:people>")?;
+    db.put_projection("empty", spec())?;
+    let empty = db.snapshot(None)?;
+    let p = &empty.projections()?[0];
+    assert!(p.grounded);
+    assert_eq!(p.concepts, 0);
+    assert!(empty.search(P, "someone", 5)?.is_empty());
+    db.update("new","INSERT DATA {GRAPH <urn:people> {<urn:someone> <urn:other> <urn:new> . <urn:else> <urn:other> <urn:random>}}")?;
+    let now = db.snapshot(None)?;
+    let hits = now.search(P, "someone", 5)?;
+    // Only the IRI suggests "someone". Both unlabeled subjects remain eligible.
+    assert_eq!(hits.len(), 2);
+    assert_eq!(hits[0].context.statement.object.to_string(), "<urn:new>");
+    assert_eq!(hits[1].context.statement.object.to_string(), "<urn:random>");
+    assert_eq!(hits[0].cosine, hits[1].cosine);
+    assert!(hits[0].score > hits[1].score);
+    db.put_projection("again", spec())?;
+    assert_eq!(db.snapshot(None)?.projections()?[0].concepts, 1);
+    assert_eq!(
+        first.search(P, "someone", 1)?[0]
+            .context
+            .statement
+            .object
+            .to_string(),
+        "<urn:old>"
+    );
+    Ok(())
+}
+
+#[derive(Clone, Default)]
+struct Batches(Arc<Mutex<Vec<Vec<String>>>>);
+impl Embedder for Batches {
+    fn model(&self) -> &str {
+        MODEL
+    }
+    fn dimensions(&self) -> usize {
+        2
+    }
+    fn embed(&self, texts: &[&str]) -> Result<Vec<Vec<f32>>> {
+        self.0
+            .lock()
+            .unwrap()
+            .push(texts.iter().map(|s| s.to_string()).collect());
+        Ok(texts
+            .iter()
+            .map(|&text| {
+                if text == "where does person work" || text.starts_with("Employer.") {
+                    vec![1., 0.]
+                } else {
+                    vec![0., 1.]
+                }
+            })
+            .collect())
+    }
+}
+
+#[test]
+fn masked_search_batches_once_and_preserves_statement_vectors() -> Result<()> {
+    use s3graph::tx::projection::{Candidates::*, QuestionVectors};
+    let dir = tempfile::tempdir()?;
+    let model = Batches::default();
+    let db = Database::local(dir.path())?.with_embedder(model.clone())?;
+    db.update("seed", DATA)?;
+    db.put_projection("create", spec())?;
+    let text = "Where does Pera work?";
+    assert!(db.snapshot(None)?.masked_question(P, text).is_err());
+    db.ground_projection("g", P)?;
+    let s = db.snapshot(None)?;
+    model.0.lock().unwrap().clear();
+    let mask = s.masked_question(P, text)?.unwrap();
+    assert_eq!(mask, "where does person work");
+    assert_eq!(
+        s.masked_question(P, "Mira works for Red Oak")?.as_deref(),
+        Some("person works for company")
+    );
+    for q in ["Pera", "Who employs Mirin?", "What is the name of Pera?"] {
+        assert_eq!(s.masked_question(P, q)?, None);
+    }
+    assert!(model.0.lock().unwrap().is_empty());
+    let hits = s.search_with_candidates(P, text, 50, Masked)?;
+    assert_eq!(*model.0.lock().unwrap(), [vec![text, &mask]]);
+    assert_eq!(hits[0].context.statement.predicate.as_str(), "urn:R1");
+    let original = [0., 1.];
+    let rescore = |label, vector: &[f32]| {
+        s.search_vectors_with_candidates(
+            P,
+            MODEL,
+            text,
+            QuestionVectors {
+                original: &original,
+                masked: Some((label, vector)),
+            },
+            50,
+            Masked,
+        )
+    };
+    assert_eq!(rescore(&mask, &[1., 0.])?, hits);
+    assert!(rescore("different", &[1., 0.]).is_err());
+    assert!(rescore(&mask, &[0., 0.]).is_err());
+    assert!(rescore(&mask, &[f32::NAN, 1.]).is_err());
+    assert!(rescore(&mask, &[1.]).is_err());
+    assert!(
+        s.search_vector_with_candidates(P, MODEL, text, &original, 50, Masked)
+            .is_err()
+    );
+    let baseline = s.search_vector_with_candidates(P, MODEL, text, &original, 50, Grounded)?;
+    assert_eq!(baseline.len(), hits.len());
+    for h in &baseline {
+        assert!(hits.iter().any(|x| x.iri == h.iri && x.cosine == h.cosine));
+    }
+    model.0.lock().unwrap().clear();
+    let service = |q: &str, k: usize| {
+        format!(
+            r#"SERVICE vec:search {{
+        ?h vec:projection <urn:trips>; vec:candidates vec:masked; vec:query "{q}"; vec:topK {k}; vec:predicate ?p .
+    }}"#
+        )
+    };
+    let query = format!(
+        "PREFIX vec:<urn:s3graph:vector:> SELECT ?p WHERE {{{{ {} }} UNION {{ {} }} UNION {{ {} }} }}",
+        service(text, 1),
+        service(text, 2),
+        service("Where does Mira work?", 1)
+    );
+    assert_eq!(rows(s.query(&query)?).len(), 4);
+    let log = model.0.lock().unwrap();
+    assert_eq!(log.len(), 2);
+    assert_eq!(log[0].len(), 2);
+    let mut seen: Vec<_> = log.iter().flatten().map(String::as_str).collect();
+    seen.sort_unstable();
+    assert_eq!(seen, ["Where does Mira work?", text, &mask]);
+    drop(log);
+    let m = s.reader.metrics().vector.unwrap();
+    assert_eq!(m.masked_questions, 3);
+    assert!(m.predicate_matches > 0);
+    assert_eq!(s.reader.metrics().vector.unwrap().searches, 3);
+    Ok(())
+}
+
+#[test]
+fn normalized_search_shares_embedding_inputs_but_keeps_different_requests() -> Result<()> {
+    use s3graph::tx::projection::{Candidates, QueryNormalization};
+    let dir = tempfile::tempdir()?;
+    let model = Batches::default();
+    let db = Database::local(dir.path())?.with_embedder(model.clone())?;
+    db.update("seed", DATA)?;
+    db.put_projection("create", spec())?;
+    db.ground_projection("ground", P)?;
+    let s = db.snapshot(None)?;
+    let text = "Where does Pera work?";
+    let mask = "where does person work";
+    model.0.lock().unwrap().clear();
+    s.search_with_normalization(
+        P,
+        text,
+        1,
+        Candidates::Masked,
+        QueryNormalization::StripQuestionMark,
+    )?;
+    assert_eq!(
+        *model.0.lock().unwrap(),
+        [vec!["Where does Pera work", mask]]
+    );
+    model.0.lock().unwrap().clear();
+    let service = |q: &str, mode: &str| {
+        format!(
+            r#"{{ SERVICE vec:search {{
+            ?h vec:projection <urn:trips>; vec:candidates vec:masked; vec:query "{q}";
+               vec:normalization vec:{mode}; vec:topK 1; vec:predicate ?p .
+        }} }}"#
+        )
+    };
+    let select = "PREFIX vec:<urn:s3graph:vector:> SELECT ?p WHERE";
+    let branches = [
+        service(text, "none"),
+        service(text, "both"),
+        service("where does pera work", "none"),
+        service(text, "lowercase"),
+    ];
+    let query = format!("{select} {{ {} }}", branches.join(" UNION "));
+    assert_eq!(rows(s.query(&query)?).len(), 4);
+    let mut inputs = model
+        .0
+        .lock()
+        .unwrap()
+        .iter()
+        .flatten()
+        .cloned()
+        .collect::<Vec<_>>();
+    inputs.sort_unstable();
+    assert_eq!(
+        inputs,
+        [text, "where does pera work", "where does pera work?", mask]
+    );
+    for invalid in [
+        service(text, "unknown"),
+        service("?", "stripQuestionMark"),
+        service(text, "both; vec:normalization vec:none"),
+    ] {
+        assert!(s.query(&format!("{select} {invalid}")).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn masking_uses_unique_types_and_honors_scope_and_pinned_names() -> Result<()> {
+    use s3graph::tx::projection::Candidates::*;
+    let dir = tempfile::tempdir()?;
+    let model = Batches::default();
+    let db = Database::local(dir.path())?.with_embedder(model.clone())?;
+    db.update(
+        "seed",
+        r#"PREFIX rdfs:<http://www.w3.org/2000/01/rdf-schema#>
+      INSERT DATA {
+        GRAPH <urn:movement> {
+          <urn:r> rdfs:domain <urn:c>; rdfs:range <urn:d>; rdfs:label "found" .
+          <urn:c> rdfs:label "Surveyor" . <urn:d> rdfs:label "Place" .
+        }
+        GRAPH <urn:people> {
+          <urn:a> rdfs:label "Zoë" ; <urn:r> <urn:b> .
+          <urn:b> rdfs:label "Црно Море" .
+          <urn:z> rdfs:label "Elsewhere" .
+        }
+      }"#,
+    )?;
+    db.put_projection("create", spec())?;
+    db.ground_projection("ground", P)?;
+    let pinned = db.snapshot(None)?;
+    assert_eq!(
+        pinned.masked_question(P, "Find ZOË")?.as_deref(),
+        Some("find surveyor")
+    );
+    assert_eq!(
+        pinned.masked_question(P, "Find црно_море")?.as_deref(),
+        Some("find place")
+    );
+    let query = r#"PREFIX vec:<urn:s3graph:vector:> SELECT ?s WHERE {
+        SERVICE vec:search {
+          ?h vec:projection <urn:trips>; vec:candidates vec:masked; vec:query "Zoë story"; vec:subject ?s; vec:topK 10 .
+          FILTER EXISTS { GRAPH <urn:people> { ?s <http://www.w3.org/2000/01/rdf-schema#label> "Elsewhere" } }
+        }
+    }"#;
+    model.0.lock().unwrap().clear();
+    assert_eq!(rows(pinned.query(query)?)[0][0].as_deref(), Some("<urn:z>"));
+    assert_eq!(pinned.reader.metrics().vector.unwrap().masked_questions, 0);
+    assert!(rows(pinned.query(&query.replace("Elsewhere", "Absent"))?).is_empty());
+    assert_eq!(*model.0.lock().unwrap(), [vec!["Zoë story"]]);
+    db.update("alias",r#"INSERT DATA {GRAPH <urn:people> {<urn:z> <http://www.w3.org/2000/01/rdf-schema#label> "Zoë"}}"#)?;
+    let now = db.snapshot(None)?;
+    assert_eq!(now.masked_question(P, "Find Zoë")?, None);
+    assert_eq!(
+        now.search_with_candidates(P, "Find Zoë", 20, Masked)?,
+        now.search(P, "Find Zoë", 20)?
+    );
+    assert_eq!(
+        pinned.masked_question(P, "Find Zoë")?.as_deref(),
+        Some("find surveyor")
+    );
+    Ok(())
+}
+
+#[test]
+fn labels_override_iri_collisions_and_weak_links_respect_scope() -> Result<()> {
+    use s3graph::tx::projection::Candidates::{Auto, Entities};
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?.with_embedder(Recording::default())?;
+    db.update("seed",r#"PREFIX rdfs:<http://www.w3.org/2000/01/rdf-schema#>
+    INSERT DATA {
+        GRAPH <urn:movement> { <urn:r> rdfs:label "Relation" }
+        GRAPH <urn:people> {
+            <urn:a> rdfs:label "Elm" ; <urn:r> <urn:unknown> .
+            <http://example.org/Elm> <urn:r> <urn:x> .
+            <http://example.org/Birch> <urn:r> <urn:b> .
+            <urn:z> <urn:r> <urn:Ash> ; rdfs:label "Ash" .
+            <http://example.org/Chapterhouse:_Dune> rdfs:label "Chapterhouse: Dune" ; <urn:r> <urn:x> .
+        }
+    }"#)?;
+    db.put_projection("create", spec())?;
+    db.ground_projection("ground", P)?;
+    let snap = db.snapshot(None)?;
+    let find = |q| snap.search_with_candidates(P, q, 100, Entities);
+    for (query, subject) in [
+        ("Who knows Elm?", "<urn:a>"),
+        ("Who knows Ash?", "<urn:z>"),
+        (
+            "Who knows Chapterhouse: Dune?",
+            "<http://example.org/Chapterhouse:_Dune>",
+        ),
+    ] {
+        let hits = find(query)?;
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].context.statement.subject.to_string(), subject);
+    }
+    assert_eq!(
+        find("Who knows Dune?")?,
+        snap.search_with_candidates(P, "Who knows Dune?", 100, Auto)?
+    );
+    let weak = find("Who knows Birch?")?;
+    assert_eq!(weak.len(), 5);
+    assert_eq!(
+        weak[0].context.statement.subject.to_string(),
+        "<http://example.org/Birch>"
+    );
+    assert!(weak[0].score > weak[1].score);
+    assert_eq!(weak, find("Who knows Birch Birch?")?);
+    assert_eq!(find("Who knows Elm Birch?")?, find("Who knows Elm?")?);
+    assert_eq!(snap.masked_question(P, "Who knows Birch?")?, None);
+    let scoped = r#"PREFIX vec:<urn:s3graph:vector:> SELECT ?s WHERE {
+       SERVICE vec:search {
+          ?h vec:projection <urn:trips>; vec:candidates vec:masked; vec:query "Who knows Birch?"; vec:topK 10; vec:subject ?s .
+          FILTER EXISTS { GRAPH <urn:people> { ?s <urn:r> <urn:unknown> } }
+       }
+    }"#;
+    let result = rows(snap.query(scoped)?);
+    assert_eq!(result.len(), 1);
+    assert_eq!(result[0][0].as_deref(), Some("<urn:a>"));
+    let metrics = snap.reader.metrics().vector.unwrap();
+    assert_eq!((metrics.weak_entities, metrics.boosted), (1, 0));
+    db.update(
+        "other",
+        r#"INSERT DATA { GRAPH <urn:people> {
+         <urn:z> <http://www.w3.org/2000/01/rdf-schema#label> "Elm"
+    }}"#,
+    )?;
+    let now = db.snapshot(None)?;
+    assert_eq!(
+        now.search_with_candidates(P, "Who knows Elm?", 100, Entities)?,
+        now.search_with_candidates(P, "Who knows Elm?", 100, Auto)?
+    );
+    assert_eq!(find("Who knows Elm?")?.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn follow_same_value_matches_rdf_terms_and_keeps_snapshot_provenance() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let model = Recording::default();
+    let db = Database::local(dir.path())?.with_embedder(model.clone())?;
+    db.update(
+        "seed",
+        r#"
+    PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+    INSERT DATA {
+      GRAPH <urn:movement> { <urn:launchDate> a <urn:Property> }
+      GRAPH <urn:people> {
+        <urn:Atlas> <urn:launchDate> "2000-01-01"^^xsd:date ; <urn:location> <urn:Depot> .
+      }
+      GRAPH <urn:peers> {
+        <urn:Atlas> <urn:launchDate> "2000-01-01"^^xsd:date .
+        <urn:Text> <urn:launchDate> "2000-01-01" ; a <urn:Ship> .
+        <urn:Car> <urn:launchDate> "2000-01-01"^^xsd:date ; a <urn:Car> .
+        <urn:Hera> <urn:launchDate> "2000-01-01"^^xsd:date ; a <urn:Ship> .
+        <urn:Other> <urn:location> <urn:Depot> ; a <urn:Ship> .
+      }
+      GRAPH <urn:unrelated> { <urn:Wrong> <urn:launchDate> "2000-01-01"^^xsd:date ; a <urn:Ship> }
+    }"#,
+    )?;
+    db.put_projection("build", spec())?;
+    let old = db.snapshot(None)?;
+    let query = r#"PREFIX v: <urn:s3graph:vector:>
+    SELECT ?next ?s ?via ?hit ?g WHERE {
+      SERVICE v:search { ?hit v:projection <urn:trips> ; v:candidates v:all ;
+        v:query "Which ships have the same date as Atlas?" ; v:topK 10 ;
+        v:follow v:auto ; v:followGraph <urn:peers> ; v:next ?next ; v:via ?via ;
+        v:graph ?g ; v:subject ?s ; v:predicate ?p ; v:object ?o . }
+      GRAPH ?g { ?s ?p ?o }
+    }"#;
+    model.0.lock().unwrap().clear();
+    let found = rows(old.query(query)?);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0][0].as_deref(), Some("<urn:Hera>"));
+    assert_eq!(found[0][1], found[0][0]);
+    assert!(
+        found[0][2]
+            .as_deref()
+            .unwrap()
+            .starts_with("<urn:s3graph:quad:")
+    );
+    assert_ne!(found[0][2], found[0][3]);
+    assert_eq!(found[0][4].as_deref(), Some("<urn:peers>"));
+    assert_eq!(model.0.lock().unwrap().len(), 1);
+    let m = old.reader.metrics().vector.unwrap();
+    assert_eq!(m.follow_hits, 1);
+    assert!(m.follow_probes > 0 && m.follow_rows > 0);
+    db.update("drop", "DROP GRAPH <urn:peers>")?;
+    let explicit = query.replace("v:follow v:auto", "v:follow v:sameValue");
+    assert!(rows(db.snapshot(None)?.query(&explicit)?).is_empty());
+    assert_eq!(rows(old.query(&explicit)?), found);
+    assert_eq!(rows(db.snapshot(Some(old.version))?.query(query)?), found);
+    assert!(old.query(&query.replace("v:follow v:auto ;", "")).is_err());
+    assert!(
+        old.query(&query.replace("v:follow v:auto", "v:follow v:unknown"))
+            .is_err()
+    );
+    Ok(())
+}
+
+#[test]
+fn follow_preserves_direct_hits_and_finds_forward_and_reverse_edges() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?.with_embedder(Recording::default())?;
+    db.update("seed",r#"INSERT DATA{
+      GRAPH <urn:movement> { <urn:site> a <urn:Property> }
+      GRAPH <urn:people> { <urn:Alpha> <urn:site> <urn:Station> }
+      GRAPH <urn:details> { <urn:Station> <urn:region> <urn:North> . <urn:Engineer> <urn:maintains> <urn:Station> }
+    }"#)?;
+    db.put_projection("build", spec())?;
+    let snap = db.snapshot(None)?;
+    let query = r#"PREFIX v:<urn:s3graph:vector:>
+    SELECT ?answer ?via ?g WHERE {
+        SERVICE v:search { ?h v:projection <urn:trips> ; v:candidates v:all ;
+            v:query "Which region contains the site of Alpha?" ; v:topK 2 ;
+            v:follow v:auto ; v:followGraph <urn:details> ; v:next ?answer ; v:via ?via ;
+            v:graph ?g ; v:score ?score . }
+    } ORDER BY DESC(?score)"#;
+    let result = rows(snap.query(query)?);
+    assert_eq!(result.len(), 2);
+    assert_eq!(result[0][0].as_deref(), Some("<urn:North>"));
+    assert_eq!(result[1], vec![None, None, Some("<urn:people>".into())]);
+    let reverse = query.replace(
+        "Which region contains the site of Alpha?",
+        "Who maintains the site of Alpha?",
+    );
+    assert!(
+        rows(snap.query(&reverse)?)
+            .iter()
+            .any(|r| r[0].as_deref() == Some("<urn:Engineer>"))
+    );
+    let local = query.replace("v:followGraph <urn:details> ;", "");
+    assert_eq!(rows(snap.query(&local)?), vec![result[1].clone()]);
+    assert!(
+        snap.query(&query.replace(
+            "v:score ?score .",
+            "v:score ?score ; v:subject ?s . FILTER EXISTS {GRAPH ?g {?s ?p ?o}}"
+        ))
+        .is_err()
+    );
+    Ok(())
+}
+
+#[test]
+fn shared_peers_in_the_index_are_not_lost_or_duplicated() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?.with_embedder(Recording::default())?;
+    db.update(
+        "seed",
+        r#"INSERT DATA {
+        GRAPH <urn:movement> { <urn:color> a <urn:Property> }
+        GRAPH <urn:people> {
+            <urn:Zulu> <urn:color> "red"@en .
+            <urn:Bravo> <urn:color> "red"@en .
+            <urn:Wrong> <urn:color> "red"@fr .
+        }
+    }"#,
+    )?;
+    db.update(
+        "more",
+        r#"INSERT DATA {GRAPH <urn:people>{
+        <urn:Bravo> <urn:color> "red"@en .
+        <urn:Alpha> <urn:color> "red"@en .
+    }}"#,
+    )?;
+    db.put_projection("build", spec())?;
+    let snap = db.snapshot(None)?;
+    let query = r#"PREFIX v:<urn:s3graph:vector:>
+    SELECT ?s ?answer WHERE {
+      SERVICE v:search { ?h v:projection <urn:trips> ; v:candidates v:all ;
+        v:query "Which items have the same color as Zulu?" ; v:topK 10 ;
+        v:follow v:auto ; v:subject ?s ; v:next ?answer . }
+    } ORDER BY ?s"#;
+    let result = rows(snap.query(query)?);
+    assert_eq!(
+        result,
+        ["<urn:Alpha>", "<urn:Bravo>"].map(|v| vec![Some(v.to_string()); 2])
+    );
+    Ok(())
+}
+
+#[test]
+fn answer_plans_ground_relations_and_replay_on_the_pinned_graphs() -> Result<()> {
+    use s3graph::planner::AnswerStrategy::{Auto, Direct};
+    let dir = tempfile::tempdir()?;
+    let model = Recording::default();
+    let db = Database::local(dir.path())?.with_embedder(model.clone())?;
+    db.update("seed", r#"INSERT DATA {
+        GRAPH <urn:movement> { <urn:R7> <http://www.w3.org/2000/01/rdf-schema#label> "birth place"@en }
+        GRAPH <urn:people> {
+          <urn:Mira> <urn:R7> <urn:Town> ; <urn:spouse> <urn:Jules> .
+          <urn:A> <urn:orbit> <urn:Jupiter> .
+          <urn:B> <urn:orbit> <urn:Jupiter> .
+          <urn:Notebook> <urn:author> <urn:Mira> .
+          <urn:Atlas> <urn:launchDate> "1998" .
+        }
+        GRAPH <urn:details> {
+          <urn:Town> <urn:country> <urn:CountryOne>, <urn:CountryTwo> .
+          <urn:AnotherBook> <urn:author> <urn:Mira> .
+          <urn:Atlas> <urn:launchDate> "1998" ; a <urn:Ship> .
+          <urn:Echo> <urn:launchDate> "1998" ; a <urn:Ship> .
+          <urn:Other> <urn:launchDate> "1998" ; a <urn:Car> .
+        }
+        GRAPH <urn:unrelated> { <urn:Town> <urn:country> <urn:Unrelated> }
+    }"#)?;
+    db.put_projection("project", spec())?;
+    let old = db.snapshot(None)?;
+    let ask = r#"PREFIX v:<urn:s3graph:vector:> SELECT ?a ?plan ?rank ?score WHERE {
+        SERVICE v:answer { ?a v:projection <urn:trips> ; v:query "Which country was Mira born in?" ;
+            v:followGraph <urn:details> ; v:plan ?plan ; v:rank ?rank ; v:score ?score . }
+        } ORDER BY ?a"#;
+    model.0.lock().unwrap().clear();
+    let found = rows(old.query(ask)?);
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert_eq!(found[0][0].as_deref(), Some("<urn:CountryOne>"));
+    assert_eq!(found[1][0].as_deref(), Some("<urn:CountryTwo>"));
+    assert_eq!(found[0][1..], found[1][1..]);
+    assert!(found[0][1].as_ref().unwrap().contains("?via"));
+    assert_eq!(model.0.lock().unwrap().len(), 1);
+    let stats = old.reader.metrics().vector.unwrap();
+    assert!(stats.plans_generated >= 2 && stats.plans_executed == 1 && stats.plan_probes > 0);
+    let first = |text: &str, strategy| -> Result<_> {
+        Ok(old
+            .answer_plans(P, text, Some("urn:details"), strategy, 1)?
+            .remove(0))
+    };
+    let direct = first("Which country was Mira born in?", Direct)?;
+    assert_eq!(direct.answers[0].to_string(), "<urn:Town>");
+    let books = first("Who wrote Notebook?", Auto)?;
+    assert_eq!(books.answers[0].to_string(), "<urn:Mira>");
+    assert!(!books.sparql.contains("?via"));
+    let same = first("Which ships have the same launch date as Atlas?", Auto)?;
+    assert_eq!(same.answers.len(), 1);
+    assert_eq!(same.answers[0].to_string(), "<urn:Echo>");
+    let count = first("How many satellites orbit Jupiter?", Auto)?;
+    assert!(count.sparql.contains("COUNT(DISTINCT"));
+    assert_eq!(
+        count.answers,
+        [oxrdf::Term::from(oxrdf::Literal::from(2_i64))]
+    );
+    let yes = first("Is Mira married to Jules?", Auto)?;
+    assert!(matches!(old.query(&yes.sparql)?, Answer::Ask(true)));
+    let no = first("Is Mira married to Jupiter?", Auto)?;
+    assert!(matches!(old.query(&no.sparql)?, Answer::Ask(false)));
+    assert!(
+        old.answer_plans(P, "Is Mira famous?", None, Auto, 1)?
+            .is_empty()
+    );
+    let injected = first("Who wrote Notebook? } SERVICE <urn:injected> {", Auto)?;
+    assert!(!injected.sparql.contains("urn:injected"));
+    assert!(rows(old.query(&ask.replace("v:rank", "v:plans 2 ; v:rank"))?).len() > 2);
+    for arg in [
+        "v:plans 0",
+        "v:plans 6",
+        "v:plans 2",
+        "v:strategy v:bogus",
+        "v:plan ?a",
+        "v:score ?plan",
+    ] {
+        assert!(
+            old.query(&ask.replace("v:rank ?rank", arg)).is_err(),
+            "{arg}"
+        );
+    }
+    db.update("drop", "DROP GRAPH <urn:details>")?;
+    let current = rows(db.snapshot(None)?.query(ask)?);
+    assert!(current.iter().all(|r| !found.contains(r)));
+    assert_eq!(rows(old.query(ask)?), found);
+    assert_eq!(rows(db.snapshot(Some(old.version))?.query(ask)?), found);
+    Ok(())
+}
+
+#[test]
+fn query_time_ranking_agrees_with_grounded_snapshot_on_identical_facts() -> Result<()> {
+    use s3graph::tx::projection::{
+        Candidates, QueryNormalization, Reranker, Statement, VectorEncoding,
+    };
+    let dir = tempfile::tempdir()?;
+    let provider = Recording::default();
+    let db = Database::local(dir.path())?.with_embedder(provider.clone())?;
+    db.update("seed", DATA)?;
+    db.put_projection_with_encoding("index", spec(), VectorEncoding::Int8)?;
+    db.ground_projection("ground", P)?;
+    let snap = db.snapshot(None)?;
+    let contexts = snap.triple_contexts(G, &snap, O)?;
+    let schema = rows(snap.query(&format!(
+        "SELECT ?s ?p ?o WHERE {{ GRAPH <{O}> {{ ?s ?p ?o }} }}"
+    ))?)
+    .into_iter()
+    .map(|r| {
+        Ok(Statement {
+            subject: r[0].as_deref().unwrap().parse()?,
+            predicate: r[1].as_deref().unwrap().parse()?,
+            object: r[2].as_deref().unwrap().parse()?,
+        })
+    })
+    .collect::<Result<_>>()?;
+    let reranker = Reranker::new(schema, &provider, &provider, VectorEncoding::Int8)?;
+    let mut facts: Vec<_> = contexts.into_iter().rev().map(|c| c.statement).collect();
+    facts.push(facts[0].clone());
+    let text = "Where did Pera go?";
+    let expected = snap.search_with_normalization(
+        P,
+        text,
+        10,
+        Candidates::Masked,
+        QueryNormalization::StripQuestionMark,
+    )?;
+    assert!(!expected.is_empty());
+    assert_eq!(reranker.rerank(G, text, facts, 10)?, expected);
     Ok(())
 }

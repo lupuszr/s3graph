@@ -1,5 +1,7 @@
 //! A correlated EXISTS inside the vector service is a semijoin before top K.
 //! An outer graph pattern is a bag join after top K. Never commute these.
+pub(crate) mod answer;
+pub(crate) mod follow;
 use crate::{
     reader::Reader,
     spareval::{QueryEvaluator, QueryResults},
@@ -48,6 +50,36 @@ pub struct VectorMetrics {
     pub cosines: u64,
     pub eligible: u64,
     pub probes: u64,
+    pub linked_entities: u64,
+    /// Unique generated aliases used only as ranking evidence.
+    pub weak_entities: u64,
+    /// Eligible anchors that received a soft entity bonus.
+    pub boosted: u64,
+    pub entity_fallbacks: u64,
+    pub ontology_cosines: u64,
+    pub verified_paths: u64,
+    pub masked_questions: u64,
+    pub predicate_matches: u64,
+    pub follow_probes: u64,
+    pub follow_rows: u64,
+    pub follow_hits: u64,
+    pub policy_scored: u64,
+    pub policy_reordered: u64,
+    pub plans_generated: u64,
+    pub plans_executed: u64,
+    pub plans_too_broad: u64,
+    pub plan_probes: u64,
+    pub plan_rows: u64,
+    pub direct_attempts: u64,
+    pub direct_exits: u64,
+    pub expansion_stops: u64,
+    pub expansion_reads: u64,
+    pub expansion_gets: u64,
+    pub expansion_bytes: u64,
+    pub verification_reads: u64,
+    pub verification_gets: u64,
+    pub verification_bytes: u64,
+    pub verification_us: u64,
 }
 
 /// Fields are in canonical SPO order irrespective of parameter order.

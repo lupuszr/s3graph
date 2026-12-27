@@ -1,0 +1,258 @@
+{
+  "actions": {
+    "base": {
+      "questions_with_action": 146,
+      "first_choices": {
+        "Inspect": 65,
+        "defer": 4,
+        "Follow": 35,
+        "Explore": 42
+      },
+      "finish_offers": 60,
+      "finish_chosen": 25,
+      "reviews_applied": 13,
+      "planner_lookaheads": 4,
+      "full_budget": 131
+    },
+    "best": {
+      "questions_with_action": 146,
+      "first_choices": {
+        "Follow": 12,
+        "defer": 107,
+        "Inspect": 27
+      },
+      "finish_offers": 26,
+      "finish_chosen": 2,
+      "reviews_applied": 1,
+      "planner_lookaheads": 100,
+      "full_budget": 130
+    },
+    "actual": {
+      "questions_with_action": 146,
+      "first_choices": {
+        "Follow": 22,
+        "defer": 93,
+        "Inspect": 29,
+        "Explore": 2
+      },
+      "finish_offers": 28,
+      "finish_chosen": 2,
+      "reviews_applied": 0,
+      "planner_lookaheads": 86,
+      "full_budget": 130
+    },
+    "cost": {
+      "questions_with_action": 146,
+      "first_choices": {
+        "Follow": 10,
+        "defer": 124,
+        "Inspect": 12
+      },
+      "finish_offers": 21,
+      "finish_chosen": 1,
+      "reviews_applied": 0,
+      "planner_lookaheads": 115,
+      "full_budget": 131
+    },
+    "joint": {
+      "questions_with_action": 146,
+      "first_choices": {
+        "Follow": 11,
+        "defer": 128,
+        "Inspect": 7
+      },
+      "finish_offers": 15,
+      "finish_chosen": 1,
+      "reviews_applied": 0,
+      "planner_lookaheads": 119,
+      "full_budget": 131
+    },
+    "matched": {
+      "questions_with_action": 146,
+      "first_choices": {
+        "Follow": 62,
+        "defer": 10,
+        "Explore": 26,
+        "Inspect": 48
+      },
+      "finish_offers": 40,
+      "finish_chosen": 10,
+      "reviews_applied": 3,
+      "planner_lookaheads": 9,
+      "full_budget": 131
+    }
+  },
+  "changed_f1": {
+    "143": {
+      "text": "What is the area code of Berlin?",
+      "variants": {
+        "base": {
+          "f1": 1.0,
+          "actual": [
+            "\"030\""
+          ],
+          "trace": [
+            "Berlin has 120 directions [-[area code]->, -[area]->, -[postal code]->, -[area total (km2)]->]",
+            "Berlin: Inspect -[postal code]-> xsd:string (example 10115–14199, 1 seen)",
+            "-[postal code]-> 0/1 accepted [reject 10115–14199]",
+            "Berlin: Inspect -[area]-> value (example 891.7, 1 seen)",
+            "-[area]-> 1/1 accepted [accept 891.7]",
+            "Berlin: Inspect -[area code]-> xsd:string (example 030, 1 seen)",
+            "-[area code]-> 1/1 accepted [accept 030]",
+            "Berlin: Finish via -[area code]-> xsd:string (example 030, 1 seen) (1 accepted)"
+          ]
+        },
+        "best": {
+          "f1": 0.0,
+          "actual": [
+            "\"891.7\"^^<http://www.w3.org/2001/XMLSchema#double>"
+          ],
+          "trace": [
+            "Berlin has 120 directions [-[area code]->, -[area]->, -[postal code]->, -[area total (km2)]->]",
+            "Berlin: defer"
+          ]
+        },
+        "actual": {
+          "f1": 0.0,
+          "actual": [
+            "\"891.7\"^^<http://www.w3.org/2001/XMLSchema#double>"
+          ],
+          "trace": [
+            "Berlin has 120 directions [-[area code]->, -[area]->, -[postal code]->, -[area total (km2)]->]",
+            "Berlin: defer"
+          ]
+        },
+        "cost": {
+          "f1": 0.0,
+          "actual": [
+            "\"891.7\"^^<http://www.w3.org/2001/XMLSchema#double>"
+          ],
+          "trace": [
+            "Berlin has 120 directions [-[area code]->, -[area]->, -[postal code]->, -[area total (km2)]->]",
+            "Berlin: defer"
+          ]
+        },
+        "joint": {
+          "f1": 0.0,
+          "actual": [
+            "\"891.7\"^^<http://www.w3.org/2001/XMLSchema#double>"
+          ],
+          "trace": [
+            "Berlin has 120 directions [-[area code]->, -[area]->, -[postal code]->, -[area total (km2)]->]",
+            "Berlin: defer"
+          ]
+        },
+        "matched": {
+          "f1": 1.0,
+          "actual": [
+            "\"030\""
+          ],
+          "trace": [
+            "Berlin has 120 directions [-[area code]->, -[area]->, -[postal code]->, -[area total (km2)]->]",
+            "Berlin: Inspect -[postal code]-> xsd:string (example 10115–14199, 1 seen)",
+            "-[postal code]-> 0/1 accepted [reject 10115–14199]",
+            "Berlin: Inspect -[area]-> value (example 891.7, 1 seen)",
+            "-[area]-> 1/1 accepted [accept 891.7]",
+            "Berlin: Inspect -[area code]-> xsd:string (example 030, 1 seen)",
+            "-[area code]-> 1/1 accepted [accept 030]",
+            "Berlin: Finish via -[area code]-> xsd:string (example 030, 1 seen) (1 accepted)"
+          ]
+        }
+      }
+    },
+    "9": {
+      "text": "In which city is the headquarter of Air China?",
+      "variants": {
+        "base": {
+          "f1": 1.0,
+          "actual": [
+            "<http://dbpedia.org/resource/Beijing>"
+          ],
+          "trace": [
+            "Air China has 45 directions [-[headquarters]->, -[headquarter]->, -[focus Cities]->, -[target airport]->]",
+            "Air China: Inspect -[target airport]-> airport (example Chongqing Jiangbei International Airport, 9 seen)",
+            "-[target airport]-> 0/9 accepted [reject Chongqing Jiangbei International Airport, reject Guangzhou Baiyun International Airport, reject Guiyang Longdongbao International Airport]",
+            "Air China: Explore relations of -[headquarters]-> Beijing",
+            "Beijing has 3 directions [<-[headquarters]-, <-[headquarter]-, <-[capital]-]",
+            "Air China: Inspect -[headquarter]-> populated place (example Beijing, 3 seen)",
+            "-[headquarter]-> 1/3 accepted [accept Beijing, reject China, reject Shunyi District]",
+            "Air China: Finish via -[headquarter]-> populated place (example Beijing, 3 seen) (1 accepted)"
+          ]
+        },
+        "best": {
+          "f1": 0.5,
+          "actual": [
+            "<http://dbpedia.org/resource/Beijing>",
+            "<http://dbpedia.org/resource/China>",
+            "<http://dbpedia.org/resource/Shunyi_District>"
+          ],
+          "trace": [
+            "Air China has 45 directions [-[headquarters]->, -[headquarter]->, -[focus Cities]->, -[target airport]->]",
+            "Air China: Inspect -[target airport]-> airport (example Chongqing Jiangbei International Airport, 9 seen)",
+            "-[target airport]-> 0/9 accepted [reject Chongqing Jiangbei International Airport, reject Guangzhou Baiyun International Airport, reject Guiyang Longdongbao International Airport]",
+            "Air China: defer"
+          ]
+        },
+        "actual": {
+          "f1": 0.5,
+          "actual": [
+            "<http://dbpedia.org/resource/Beijing>",
+            "<http://dbpedia.org/resource/China>",
+            "<http://dbpedia.org/resource/Shunyi_District>"
+          ],
+          "trace": [
+            "Air China has 45 directions [-[headquarters]->, -[headquarter]->, -[focus Cities]->, -[target airport]->]",
+            "Air China: Inspect -[target airport]-> airport (example Chongqing Jiangbei International Airport, 9 seen)",
+            "-[target airport]-> 0/9 accepted [reject Chongqing Jiangbei International Airport, reject Guangzhou Baiyun International Airport, reject Guiyang Longdongbao International Airport]",
+            "Air China: defer"
+          ]
+        },
+        "cost": {
+          "f1": 0.5,
+          "actual": [
+            "<http://dbpedia.org/resource/Beijing>",
+            "<http://dbpedia.org/resource/China>",
+            "<http://dbpedia.org/resource/Shunyi_District>"
+          ],
+          "trace": [
+            "Air China has 45 directions [-[headquarters]->, -[headquarter]->, -[focus Cities]->, -[target airport]->]",
+            "Air China: Inspect -[target airport]-> airport (example Chongqing Jiangbei International Airport, 9 seen)",
+            "-[target airport]-> 0/9 accepted [reject Chongqing Jiangbei International Airport, reject Guangzhou Baiyun International Airport, reject Guiyang Longdongbao International Airport]",
+            "Air China: defer"
+          ]
+        },
+        "joint": {
+          "f1": 0.5,
+          "actual": [
+            "<http://dbpedia.org/resource/Beijing>",
+            "<http://dbpedia.org/resource/China>",
+            "<http://dbpedia.org/resource/Shunyi_District>"
+          ],
+          "trace": [
+            "Air China has 45 directions [-[headquarters]->, -[headquarter]->, -[focus Cities]->, -[target airport]->]",
+            "Air China: Follow -[focus Cities]-> Chongqing Jiangbei International Airport",
+            "Chongqing Jiangbei International Airport has 2 directions [<-[focus Cities]-, <-[target airport]-]",
+            "Chongqing Jiangbei International Airport: defer"
+          ]
+        },
+        "matched": {
+          "f1": 0.5,
+          "actual": [
+            "<http://dbpedia.org/resource/Beijing>",
+            "<http://dbpedia.org/resource/China>",
+            "<http://dbpedia.org/resource/Shunyi_District>"
+          ],
+          "trace": [
+            "Air China has 45 directions [-[headquarters]->, -[headquarter]->, -[focus Cities]->, -[target airport]->]",
+            "Air China: Inspect -[headquarter]-> populated place (example Beijing, 3 seen)",
+            "-[headquarter]-> 1/3 accepted [accept Beijing, reject China, reject Shunyi District]",
+            "Air China: Inspect -[target airport]-> airport (example Chongqing Jiangbei International Airport, 9 seen)",
+            "-[target airport]-> 0/9 accepted [reject Chongqing Jiangbei International Airport, reject Guangzhou Baiyun International Airport, reject Guiyang Longdongbao International Airport]",
+            "Air China: Follow -[headquarters]-> Beijing",
+            "Beijing has 3 directions [<-[headquarters]-, <-[headquarter]-, <-[capital]-]"
+          ]
+        }
+      }
+    }
+  }
+}

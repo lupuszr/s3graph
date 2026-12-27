@@ -1,0 +1,1521 @@
+{
+  "181": {
+    "question": "Through which countries does the Yenisei river flow?",
+    "baseline": [
+      "<http://dbpedia.org/resource/Mongolia>",
+      "<http://dbpedia.org/resource/Russia>"
+    ],
+    "expected": [
+      "<http://dbpedia.org/resource/Mongolia>",
+      "<http://dbpedia.org/resource/Russia>"
+    ],
+    "tev-plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Mongolia>",
+        "<http://dbpedia.org/resource/Russia>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Yenisei_River> <http://dbpedia.org/ontology/country> ?item . } } LIMIT 513",
+      "events": [
+        "Yenisei River has 70 directions [-[country]->, -[source country]->, <-[river mouth]-, -[country]->]",
+        "Yenisei River: defer, planner chose Explore relations of -[country]-> Mongolia",
+        "Mongolia has 4 directions [<-[country]-, <-[country]-, <-[source country]-, <-[source Country]-]",
+        "Yenisei River: Inspect -[source country]-> country (example Mongolia, 1 seen)",
+        "-[source country]-> 0/1 accepted [reject Mongolia]",
+        "Yenisei River: defer"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "tev-context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Mongolia>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Yenisei_River> <http://dbpedia.org/ontology/sourceCountry> ?item . } } LIMIT 513",
+      "events": [
+        "Yenisei River has 70 directions [-[country]->, -[source country]->, <-[river mouth]-, -[country]->]",
+        "Yenisei River: defer, planner chose Explore relations of -[country]-> Mongolia",
+        "Mongolia has 4 directions [<-[country]-, <-[country]-, <-[source country]-, <-[source Country]-]",
+        "Yenisei River: Inspect -[source country]-> country (example Mongolia, 1 seen)",
+        "-[source country]-> 1/1 accepted [accept Mongolia]",
+        "Yenisei River: Finish via -[source country]-> country (example Mongolia, 1 seen) (1 accepted)"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 0.5
+      }
+    },
+    "17-plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Mongolia>",
+        "<http://dbpedia.org/resource/Russia>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Yenisei_River> <http://dbpedia.org/ontology/country> ?item . } } LIMIT 513",
+      "events": [
+        "Yenisei River has 70 directions [-[country]->, -[source country]->, <-[river mouth]-, -[country]->]",
+        "Yenisei River: Inspect <-[river mouth]- river (example Little Yenisei River, 1 seen)",
+        "<-[river mouth]- 0/1 accepted [reject Little Yenisei River]",
+        "Yenisei River: Inspect ontology and shape hints for these relations",
+        "Yenisei River: Follow <-[river mouth]- Little Yenisei River",
+        "Little Yenisei River has 1 directions [-[river mouth]->]"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "68-plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Mongolia>",
+        "<http://dbpedia.org/resource/Russia>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Yenisei_River> <http://dbpedia.org/ontology/country> ?item . } } LIMIT 513",
+      "events": [
+        "Yenisei River has 70 directions [-[country]->, -[source country]->, <-[river mouth]-, -[country]->]",
+        "Yenisei River: Explore relations of <-[river mouth]- Little Yenisei River",
+        "Little Yenisei River has 1 directions [-[river mouth]->]",
+        "Yenisei River: Inspect <-[river mouth]- river (example Little Yenisei River, 1 seen)",
+        "<-[river mouth]- 0/1 accepted [reject Little Yenisei River]",
+        "Yenisei River: Discard current reviews and try a different relation"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "17-context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Mongolia>",
+        "<http://dbpedia.org/resource/Russia>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Yenisei_River> <http://dbpedia.org/ontology/country> ?item . } } LIMIT 513",
+      "events": [
+        "Yenisei River has 70 directions [-[country]->, -[source country]->, <-[river mouth]-, -[country]->]",
+        "Yenisei River: Inspect <-[river mouth]- river (example Little Yenisei River, 1 seen)",
+        "<-[river mouth]- 1/1 accepted [accept Little Yenisei River]",
+        "Yenisei River: Inspect ontology and shape hints for these relations",
+        "Yenisei River: Finish via <-[river mouth]- river (example Little Yenisei River, 1 seen) (1 accepted)"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "68-context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Mongolia>",
+        "<http://dbpedia.org/resource/Russia>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Yenisei_River> <http://dbpedia.org/ontology/country> ?item . } } LIMIT 513",
+      "events": [
+        "Yenisei River has 70 directions [-[country]->, -[source country]->, <-[river mouth]-, -[country]->]",
+        "Yenisei River: Explore relations of <-[river mouth]- Little Yenisei River",
+        "Little Yenisei River has 1 directions [-[river mouth]->]",
+        "Yenisei River: Inspect <-[river mouth]- river (example Little Yenisei River, 1 seen)",
+        "<-[river mouth]- 0/1 accepted [reject Little Yenisei River]",
+        "Yenisei River: Discard current reviews and try a different relation"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    }
+  },
+  "156": {
+    "question": "Where is Fort Knox located?",
+    "baseline": [
+      "<http://dbpedia.org/resource/Fort_Knox__location__1>",
+      "<http://dbpedia.org/resource/Kentucky>"
+    ],
+    "expected": [
+      "<http://dbpedia.org/resource/Kentucky>"
+    ],
+    "tev-plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Fort_Knox__location__1>",
+        "<http://dbpedia.org/resource/Kentucky>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Fort_Knox> <http://dbpedia.org/ontology/location> ?item . } } LIMIT 513",
+      "events": [
+        "Fort Knox has 34 directions [-[location]->, -[location]->, -[built]->, -[label]->]",
+        "Fort Knox: Inspect -[label]-> value (example Fort Knox, 1 seen)",
+        "-[label]-> 0/1 accepted [reject Fort Knox]",
+        "Fort Knox: defer"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 2,
+        "p": 0.5,
+        "r": 1.0
+      }
+    },
+    "tev-context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Fort_Knox__location__1>",
+        "<http://dbpedia.org/resource/Kentucky>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Fort_Knox> <http://dbpedia.org/ontology/location> ?item . } } LIMIT 513",
+      "events": [
+        "Fort Knox has 34 directions [-[location]->, -[location]->, -[built]->, -[label]->]",
+        "Fort Knox: Inspect -[label]-> value (example Fort Knox, 1 seen)",
+        "-[label]-> 1/1 accepted [accept Fort Knox]",
+        "Fort Knox: Inspect -[location]-> place (example Fort Knox location 1, 2 seen)",
+        "-[location]-> 2/2 accepted [accept Fort Knox location 1, accept Kentucky]",
+        "Fort Knox: Finish via -[location]-> place (example Fort Knox location 1, 2 seen) (2 accepted)"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 2,
+        "p": 0.5,
+        "r": 1.0
+      }
+    },
+    "17-plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Fort_Knox__location__1>",
+        "<http://dbpedia.org/resource/Kentucky>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Fort_Knox> <http://dbpedia.org/ontology/location> ?item . } } LIMIT 513",
+      "events": [
+        "Fort Knox has 34 directions [-[location]->, -[location]->, -[built]->, -[label]->]",
+        "Fort Knox: Inspect -[location]-> place (example Fort Knox location 1, 2 seen)",
+        "-[location]-> 2/2 accepted [accept Fort Knox location 1, accept Kentucky]",
+        "Fort Knox: Explore relations of -[location]-> Fort Knox location 1",
+        "Fort Knox location 1 has 1 directions [<-[location]-]",
+        "Fort Knox: Follow -[location]-> Fort Knox location 1"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 2,
+        "p": 0.5,
+        "r": 1.0
+      }
+    },
+    "68-plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Fort_Knox__location__1>",
+        "<http://dbpedia.org/resource/Kentucky>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Fort_Knox> <http://dbpedia.org/ontology/location> ?item . } } LIMIT 513",
+      "events": [
+        "Fort Knox has 34 directions [-[location]->, -[location]->, -[built]->, -[label]->]",
+        "Fort Knox: Explore relations of -[location]-> Fort Knox location 1",
+        "Fort Knox location 1 has 1 directions [<-[location]-]",
+        "Fort Knox: Inspect -[location]-> place (example Fort Knox location 1, 2 seen)",
+        "-[location]-> 0/2 accepted [reject Fort Knox location 1, reject Kentucky]",
+        "Fort Knox: Inspect -[location]-> value (example Kentucky, 1 seen)",
+        "-[location]-> 0/1 accepted [reject Kentucky]"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 2,
+        "p": 0.5,
+        "r": 1.0
+      }
+    },
+    "17-context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Fort_Knox__location__1>",
+        "<http://dbpedia.org/resource/Kentucky>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Fort_Knox> <http://dbpedia.org/ontology/location> ?item . } } LIMIT 513",
+      "events": [
+        "Fort Knox has 34 directions [-[location]->, -[location]->, -[built]->, -[label]->]",
+        "Fort Knox: Inspect -[location]-> place (example Fort Knox location 1, 2 seen)",
+        "-[location]-> 2/2 accepted [accept Fort Knox location 1, accept Kentucky]",
+        "Fort Knox: Explore relations of -[location]-> Fort Knox location 1",
+        "Fort Knox location 1 has 1 directions [<-[location]-]",
+        "Fort Knox: Follow -[location]-> Fort Knox location 1"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 2,
+        "p": 0.5,
+        "r": 1.0
+      }
+    },
+    "68-context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Fort_Knox__location__1>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Fort_Knox> <http://dbpedia.org/ontology/location> ?item . } } LIMIT 513",
+      "events": [
+        "Fort Knox has 34 directions [-[location]->, -[location]->, -[built]->, -[label]->]",
+        "Fort Knox: Explore relations of -[location]-> Fort Knox location 1",
+        "Fort Knox location 1 has 1 directions [<-[location]-]",
+        "Fort Knox: Inspect -[location]-> place (example Fort Knox location 1, 2 seen)",
+        "-[location]-> 1/2 accepted [accept Fort Knox location 1, reject Kentucky]",
+        "Fort Knox: Finish via -[location]-> place (example Fort Knox location 1, 2 seen) (1 accepted)"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 1,
+        "p": 0.0,
+        "r": 0.0
+      }
+    }
+  },
+  "73": {
+    "question": "How many gold medals did Michael Phelps win at the 2008 Olympics?",
+    "baseline": [
+      "\"7\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+    ],
+    "expected": [
+      "literal:8"
+    ],
+    "tev-plain": {
+      "answers": [
+        "\"8\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> . } }",
+      "events": [
+        "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+        "Michael Phelps: Inspect <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)",
+        "<-[gold medalist]- 8/8 accepted [accept Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, accept Swimming at the 2008 Summer Olympics Men s 200 metre butterfly, accept Swimming at the 2008 Summer Olympics Men s 200 metre freestyle]",
+        "Michael Phelps: Finish via <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen) (8 accepted)"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "tev-context": {
+      "answers": [
+        "\"8\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> . } }",
+      "events": [
+        "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+        "Michael Phelps: Inspect <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)",
+        "<-[gold medalist]- 8/8 accepted [accept Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, accept Swimming at the 2008 Summer Olympics Men s 200 metre butterfly, accept Swimming at the 2008 Summer Olympics Men s 200 metre freestyle]",
+        "Michael Phelps: Finish via <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen) (8 accepted)"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "17-plain": {
+      "answers": [
+        "\"7\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/property/gold> <http://dbpedia.org/resource/Michael_Phelps> . } }",
+      "events": [
+        "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+        "Michael Phelps: Inspect <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)",
+        "<-[gold medalist]- 0/8 accepted [reject Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, reject Swimming at the 2008 Summer Olympics Men s 200 metre butterfly, reject Swimming at the 2008 Summer Olympics Men s 200 metre freestyle]",
+        "Michael Phelps: Inspect <-[gold]- value (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 7 seen)",
+        "<-[gold]- 0/7 accepted [reject Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, reject Swimming at the 2008 Summer Olympics Men s 200 metre butterfly, reject Swimming at the 2008 Summer Olympics Men s 200 metre freestyle]",
+        "Michael Phelps: Follow <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+        "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly has 2 directions [-[gold]->, -[gold medalist]->]"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 1,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "68-plain": {
+      "answers": [
+        "\"7\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/property/gold> <http://dbpedia.org/resource/Michael_Phelps> . } }",
+      "events": [
+        "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+        "Michael Phelps: defer, planner chose Explore relations of <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+        "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly has 2 directions [-[gold]->, -[gold medalist]->]",
+        "Michael Phelps: Inspect <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)",
+        "<-[gold medalist]- 0/8 accepted [reject Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, reject Swimming at the 2008 Summer Olympics Men s 200 metre butterfly, reject Swimming at the 2008 Summer Olympics Men s 200 metre freestyle]",
+        "Michael Phelps: Inspect <-[gold]- value (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 7 seen)",
+        "<-[gold]- 0/7 accepted [reject Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, reject Swimming at the 2008 Summer Olympics Men s 200 metre butterfly, reject Swimming at the 2008 Summer Olympics Men s 200 metre freestyle]"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 1,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "17-context": {
+      "answers": [
+        "\"6\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/property/gold> <http://dbpedia.org/resource/Michael_Phelps> . } }",
+      "events": [
+        "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+        "Michael Phelps: Inspect <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)",
+        "<-[gold medalist]- 8/8 accepted [accept Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, accept Swimming at the 2008 Summer Olympics Men s 200 metre butterfly, accept Swimming at the 2008 Summer Olympics Men s 200 metre freestyle]",
+        "Michael Phelps: Inspect <-[gold]- value (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 7 seen)",
+        "<-[gold]- 6/7 accepted [accept Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, accept Swimming at the 2008 Summer Olympics Men s 200 metre butterfly, accept Swimming at the 2008 Summer Olympics Men s 200 metre freestyle]",
+        "Michael Phelps: Finish via <-[gold]- value (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 7 seen) (6 accepted)"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 1,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "68-context": {
+      "answers": [
+        "\"7\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/property/gold> <http://dbpedia.org/resource/Michael_Phelps> . } }",
+      "events": [
+        "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+        "Michael Phelps: defer, planner chose Explore relations of <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+        "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly has 2 directions [-[gold]->, -[gold medalist]->]",
+        "Michael Phelps: Inspect <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)",
+        "<-[gold medalist]- 0/8 accepted [reject Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, reject Swimming at the 2008 Summer Olympics Men s 200 metre butterfly, reject Swimming at the 2008 Summer Olympics Men s 200 metre freestyle]",
+        "Michael Phelps: Inspect <-[gold]- value (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 7 seen)",
+        "<-[gold]- 0/7 accepted [reject Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, reject Swimming at the 2008 Summer Olympics Men s 200 metre butterfly, reject Swimming at the 2008 Summer Olympics Men s 200 metre freestyle]"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 1,
+        "p": 0.0,
+        "r": 0.0
+      }
+    }
+  },
+  "198": {
+    "question": "Who was influenced by Socrates?",
+    "baseline": [
+      "<http://dbpedia.org/resource/Antisthenes>",
+      "<http://dbpedia.org/resource/Aristippus>",
+      "<http://dbpedia.org/resource/Aristotle>",
+      "<http://dbpedia.org/resource/Plato>",
+      "<http://dbpedia.org/resource/Western_philosophy>"
+    ],
+    "expected": [
+      "<http://dbpedia.org/resource/Allan_Bloom>",
+      "<http://dbpedia.org/resource/Antisthenes>",
+      "<http://dbpedia.org/resource/Aristippus>",
+      "<http://dbpedia.org/resource/Aristotle>",
+      "<http://dbpedia.org/resource/Diogenes_of_Sinope>",
+      "<http://dbpedia.org/resource/Edmund_Burke>",
+      "<http://dbpedia.org/resource/Epictetus>",
+      "<http://dbpedia.org/resource/Euclid_of_Megara>",
+      "<http://dbpedia.org/resource/Georg_Wilhelm_Friedrich_Hegel>",
+      "<http://dbpedia.org/resource/Hannah_Arendt>",
+      "<http://dbpedia.org/resource/John_Henry_Newman__Western_philosophy__1>",
+      "<http://dbpedia.org/resource/Karl_Popper>",
+      "<http://dbpedia.org/resource/Leo_Strauss>",
+      "<http://dbpedia.org/resource/Lucian>",
+      "<http://dbpedia.org/resource/Niccolò_Machiavelli>",
+      "<http://dbpedia.org/resource/Peter_Kreeft>",
+      "<http://dbpedia.org/resource/Plato>",
+      "<http://dbpedia.org/resource/Pyrrho>",
+      "<http://dbpedia.org/resource/Seyhan_Kurt>",
+      "<http://dbpedia.org/resource/Søren_Kierkegaard>",
+      "<http://dbpedia.org/resource/Traian_Brăileanu>",
+      "<http://dbpedia.org/resource/Yaşar_Nuri_Öztürk>"
+    ],
+    "tev-plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Anaxagoras>",
+        "<http://dbpedia.org/resource/Archelaus_(philosopher)>",
+        "<http://dbpedia.org/resource/Prodicus>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influencedBy> ?item . } } LIMIT 513",
+      "events": [
+        "Socrates has 54 directions [-[influenced]->, <-[influenced]-, <-[influenced]-, -[influenced by]->]",
+        "Socrates: defer, planner chose Explore relations of -[influenced]-> Antisthenes",
+        "Antisthenes has 2 directions [<-[influenced]-, -[influenced by]->]",
+        "Socrates: Inspect -[influenced by]-> value (example Anaxagoras, 3 seen)",
+        "-[influenced by]-> 3/3 accepted [accept Anaxagoras, accept Archelaus philosopher, accept Prodicus]",
+        "Socrates: Inspect <-[influenced]- value (example Anaxagoras, 3 seen)",
+        "<-[influenced]- 3/3 accepted [accept Anaxagoras, accept Archelaus philosopher, accept Parmenides]",
+        "Socrates: Finish via -[influenced by]-> value (example Anaxagoras, 3 seen) (3 accepted)"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 3,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "tev-context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Anaxagoras>",
+        "<http://dbpedia.org/resource/Archelaus_(philosopher)>",
+        "<http://dbpedia.org/resource/Prodicus>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influencedBy> ?item . } } LIMIT 513",
+      "events": [
+        "Socrates has 54 directions [-[influenced]->, <-[influenced]-, <-[influenced]-, -[influenced by]->]",
+        "Socrates: defer, planner chose Explore relations of -[influenced]-> Antisthenes",
+        "Antisthenes has 2 directions [<-[influenced]-, -[influenced by]->]",
+        "Socrates: Inspect -[influenced by]-> value (example Anaxagoras, 3 seen)",
+        "-[influenced by]-> 3/3 accepted [accept Anaxagoras, accept Archelaus philosopher, accept Prodicus]",
+        "Socrates: Inspect <-[influenced]- value (example Anaxagoras, 3 seen)",
+        "<-[influenced]- 3/3 accepted [accept Anaxagoras, accept Archelaus philosopher, accept Parmenides]",
+        "Socrates: Finish via -[influenced by]-> value (example Anaxagoras, 3 seen) (3 accepted)"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 3,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "17-plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Antisthenes>",
+        "<http://dbpedia.org/resource/Aristippus>",
+        "<http://dbpedia.org/resource/Aristotle>",
+        "<http://dbpedia.org/resource/Plato>",
+        "<http://dbpedia.org/resource/Western_philosophy>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } } LIMIT 513",
+      "events": [
+        "Socrates has 54 directions [-[influenced]->, <-[influenced]-, <-[influenced]-, -[influenced by]->]",
+        "Socrates: Explore relations of <-[influenced]- Archelaus philosopher",
+        "Archelaus philosopher has 4 directions [-[influenced]->, -[influenced]->, <-[influenced by]-, <-[influences]-]",
+        "Socrates: Follow <-[influenced]- Archelaus philosopher",
+        "Archelaus philosopher: defer"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.2962962962962963,
+        "hits": 4,
+        "n": 5,
+        "p": 0.8,
+        "r": 0.18181818181818182
+      }
+    },
+    "68-plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Antisthenes>",
+        "<http://dbpedia.org/resource/Aristippus>",
+        "<http://dbpedia.org/resource/Aristotle>",
+        "<http://dbpedia.org/resource/Plato>",
+        "<http://dbpedia.org/resource/Western_philosophy>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } } LIMIT 513",
+      "events": [
+        "Socrates has 54 directions [-[influenced]->, <-[influenced]-, <-[influenced]-, -[influenced by]->]",
+        "Socrates: Explore relations of <-[influenced]- Archelaus philosopher",
+        "Archelaus philosopher has 4 directions [-[influenced]->, -[influenced]->, <-[influenced by]-, <-[influences]-]",
+        "Socrates: Inspect <-[influenced]- value (example Archelaus philosopher, 2 seen)",
+        "<-[influenced]- 0/2 accepted [reject Archelaus philosopher, reject Parmenides]",
+        "Socrates: Follow <-[influenced]- Archelaus philosopher"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.2962962962962963,
+        "hits": 4,
+        "n": 5,
+        "p": 0.8,
+        "r": 0.18181818181818182
+      }
+    },
+    "17-context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Antisthenes>",
+        "<http://dbpedia.org/resource/Aristippus>",
+        "<http://dbpedia.org/resource/Aristotle>",
+        "<http://dbpedia.org/resource/Plato>",
+        "<http://dbpedia.org/resource/Western_philosophy>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } } LIMIT 513",
+      "events": [
+        "Socrates has 54 directions [-[influenced]->, <-[influenced]-, <-[influenced]-, -[influenced by]->]",
+        "Socrates: Explore relations of <-[influenced]- Archelaus philosopher",
+        "Archelaus philosopher has 4 directions [-[influenced]->, -[influenced]->, <-[influenced by]-, <-[influences]-]",
+        "Socrates: Follow <-[influenced]- Archelaus philosopher",
+        "Archelaus philosopher: defer"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.2962962962962963,
+        "hits": 4,
+        "n": 5,
+        "p": 0.8,
+        "r": 0.18181818181818182
+      }
+    },
+    "68-context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Antisthenes>",
+        "<http://dbpedia.org/resource/Aristippus>",
+        "<http://dbpedia.org/resource/Aristotle>",
+        "<http://dbpedia.org/resource/Plato>",
+        "<http://dbpedia.org/resource/Western_philosophy>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } } LIMIT 513",
+      "events": [
+        "Socrates has 54 directions [-[influenced]->, <-[influenced]-, <-[influenced]-, -[influenced by]->]",
+        "Socrates: Explore relations of <-[influenced]- Archelaus philosopher",
+        "Archelaus philosopher has 4 directions [-[influenced]->, -[influenced]->, <-[influenced by]-, <-[influences]-]",
+        "Socrates: Inspect <-[influenced]- value (example Archelaus philosopher, 2 seen)",
+        "<-[influenced]- 0/2 accepted [reject Archelaus philosopher, reject Parmenides]",
+        "Socrates: Follow <-[influenced]- Archelaus philosopher"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.2962962962962963,
+        "hits": 4,
+        "n": 5,
+        "p": 0.8,
+        "r": 0.18181818181818182
+      }
+    }
+  },
+  "92": {
+    "question": "Is the wife of President Obama called Michelle?",
+    "baseline": [],
+    "expected": [
+      "true"
+    ],
+    "tev-plain": {
+      "answers": [],
+      "review_used": false,
+      "verified_plan": null,
+      "events": [
+        "Michelle has 15 directions [-[label]->, -[type]->, <-[same As]-, -[different From]->]",
+        "Michelle: Inspect ontology and shape hints for these relations",
+        "Michelle: Follow -[Wikipage disambiguates]-> 1376 Michelle",
+        "1376 Michelle has 2 directions [<-[Wikipage disambiguates]-, <-[Link from a Wikipage to another Wikipage]-]",
+        "1376 Michelle: defer"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 0,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "tev-context": {
+      "answers": [],
+      "review_used": false,
+      "verified_plan": null,
+      "events": [
+        "Michelle has 15 directions [-[label]->, -[type]->, <-[same As]-, -[different From]->]",
+        "Michelle: Inspect ontology and shape hints for these relations",
+        "Michelle: Follow -[Wikipage disambiguates]-> 1376 Michelle",
+        "1376 Michelle has 2 directions [<-[Wikipage disambiguates]-, <-[Link from a Wikipage to another Wikipage]-]",
+        "1376 Michelle: defer"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 0,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "17-plain": {
+      "answers": [],
+      "review_used": false,
+      "verified_plan": null,
+      "events": [
+        "Michelle has 15 directions [-[label]->, -[type]->, <-[same As]-, -[different From]->]",
+        "Michelle: Explore relations of -[different From]-> Michele",
+        "Michele has 1 directions [<-[different From]-]",
+        "Michelle: Follow -[different From]-> Michele",
+        "Michele: defer"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 0,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "68-plain": {
+      "answers": [],
+      "review_used": false,
+      "verified_plan": null,
+      "events": [
+        "Michelle has 15 directions [-[label]->, -[type]->, <-[same As]-, -[different From]->]",
+        "Michelle: Explore relations of -[Wikipage disambiguates]-> 1376 Michelle",
+        "1376 Michelle has 2 directions [<-[Wikipage disambiguates]-, <-[Link from a Wikipage to another Wikipage]-]",
+        "Michelle: Explore relations of -[different From]-> Michele",
+        "Michele has 1 directions [<-[different From]-]",
+        "Michelle: Follow -[different From]-> Michele"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 0,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "17-context": {
+      "answers": [],
+      "review_used": false,
+      "verified_plan": null,
+      "events": [
+        "Michelle has 15 directions [-[label]->, -[type]->, <-[same As]-, -[different From]->]",
+        "Michelle: Explore relations of -[different From]-> Michele",
+        "Michele has 1 directions [<-[different From]-]",
+        "Michelle: Follow -[different From]-> Michele",
+        "Michele: defer"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 0,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "68-context": {
+      "answers": [],
+      "review_used": false,
+      "verified_plan": null,
+      "events": [
+        "Michelle has 15 directions [-[label]->, -[type]->, <-[same As]-, -[different From]->]",
+        "Michelle: Explore relations of -[Wikipage disambiguates]-> 1376 Michelle",
+        "1376 Michelle has 2 directions [<-[Wikipage disambiguates]-, <-[Link from a Wikipage to another Wikipage]-]",
+        "Michelle: Explore relations of -[different From]-> Michele",
+        "Michele has 1 directions [<-[different From]-]",
+        "Michelle: Follow -[different From]-> Michele"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 0,
+        "p": 0.0,
+        "r": 0.0
+      }
+    }
+  },
+  "40": {
+    "question": "Who were the parents of Queen Victoria?",
+    "baseline": [
+      "<http://dbpedia.org/resource/Prince_Edward,_Duke_of_Kent_and_Strathearn>",
+      "<http://dbpedia.org/resource/Princess_Victoria_of_Saxe-Coburg-Saalfeld>"
+    ],
+    "expected": [
+      "<http://dbpedia.org/resource/Prince_Edward,_Duke_of_Kent_and_Strathearn>",
+      "<http://dbpedia.org/resource/Princess_Victoria_of_Saxe-Coburg-Saalfeld>"
+    ],
+    "tev-plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Prince_Edward,_Duke_of_Kent_and_Strathearn>",
+        "<http://dbpedia.org/resource/Princess_Victoria_of_Saxe-Coburg-Saalfeld>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Queen_Victoria> <http://dbpedia.org/ontology/parent> ?item . } } LIMIT 513",
+      "events": [
+        "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]",
+        "Queen Victoria: defer, planner chose Explore relations of -[parent]-> Prince Edward Duke of Kent and Strathearn",
+        "Prince Edward Duke of Kent and Strathearn has 2 directions [<-[parent]-, <-[father]-]",
+        "Queen Victoria: defer"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "tev-context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Prince_Edward,_Duke_of_Kent_and_Strathearn>",
+        "<http://dbpedia.org/resource/Princess_Victoria_of_Saxe-Coburg-Saalfeld>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Queen_Victoria> <http://dbpedia.org/ontology/parent> ?item . } } LIMIT 513",
+      "events": [
+        "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]",
+        "Queen Victoria: defer, planner chose Explore relations of -[parent]-> Prince Edward Duke of Kent and Strathearn",
+        "Prince Edward Duke of Kent and Strathearn has 2 directions [<-[parent]-, <-[father]-]",
+        "Queen Victoria: defer"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "17-plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Prince_Edward,_Duke_of_Kent_and_Strathearn>",
+        "<http://dbpedia.org/resource/Princess_Victoria_of_Saxe-Coburg-Saalfeld>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Queen_Victoria> <http://dbpedia.org/ontology/parent> ?item . } } LIMIT 513",
+      "events": [
+        "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]",
+        "Queen Victoria: Inspect -[mother]-> value (example Princess Victoria of Saxe Coburg Saalfeld, 1 seen)",
+        "-[mother]-> 1/1 accepted [accept Princess Victoria of Saxe Coburg Saalfeld]",
+        "Queen Victoria: Inspect -[parent]-> person (example Prince Edward Duke of Kent and Strathearn, 2 seen)",
+        "-[parent]-> 2/2 accepted [accept Prince Edward Duke of Kent and Strathearn, accept Princess Victoria of Saxe Coburg Saalfeld]",
+        "Queen Victoria: Follow -[mother]-> Princess Victoria of Saxe Coburg Saalfeld",
+        "Princess Victoria of Saxe Coburg Saalfeld has 2 directions [<-[parent]-, <-[mother]-]"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "68-plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Prince_Edward,_Duke_of_Kent_and_Strathearn>",
+        "<http://dbpedia.org/resource/Princess_Victoria_of_Saxe-Coburg-Saalfeld>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Queen_Victoria> <http://dbpedia.org/ontology/parent> ?item . } } LIMIT 513",
+      "events": [
+        "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]",
+        "Queen Victoria: Follow -[parent]-> Prince Edward Duke of Kent and Strathearn",
+        "Prince Edward Duke of Kent and Strathearn has 2 directions [<-[parent]-, <-[father]-]",
+        "Prince Edward Duke of Kent and Strathearn: defer"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "17-context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Prince_Edward,_Duke_of_Kent_and_Strathearn>",
+        "<http://dbpedia.org/resource/Princess_Victoria_of_Saxe-Coburg-Saalfeld>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Queen_Victoria> <http://dbpedia.org/ontology/parent> ?item . } } LIMIT 513",
+      "events": [
+        "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]",
+        "Queen Victoria: Inspect -[mother]-> value (example Princess Victoria of Saxe Coburg Saalfeld, 1 seen)",
+        "-[mother]-> 1/1 accepted [accept Princess Victoria of Saxe Coburg Saalfeld]",
+        "Queen Victoria: Inspect -[parent]-> person (example Prince Edward Duke of Kent and Strathearn, 2 seen)",
+        "-[parent]-> 2/2 accepted [accept Prince Edward Duke of Kent and Strathearn, accept Princess Victoria of Saxe Coburg Saalfeld]",
+        "Queen Victoria: Follow -[mother]-> Princess Victoria of Saxe Coburg Saalfeld",
+        "Princess Victoria of Saxe Coburg Saalfeld has 2 directions [<-[parent]-, <-[mother]-]"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "68-context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Prince_Edward,_Duke_of_Kent_and_Strathearn>",
+        "<http://dbpedia.org/resource/Princess_Victoria_of_Saxe-Coburg-Saalfeld>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Queen_Victoria> <http://dbpedia.org/ontology/parent> ?item . } } LIMIT 513",
+      "events": [
+        "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]",
+        "Queen Victoria: Follow -[parent]-> Prince Edward Duke of Kent and Strathearn",
+        "Prince Edward Duke of Kent and Strathearn has 2 directions [<-[parent]-, <-[father]-]",
+        "Prince Edward Duke of Kent and Strathearn: defer"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    }
+  },
+  "135": {
+    "question": "When did Michael Jackson die?",
+    "baseline": [
+      "\"2009-6-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+    ],
+    "expected": [
+      "literal:2009-6-25"
+    ],
+    "tev-plain": {
+      "answers": [
+        "\"2009-06-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/property/deathDate> ?item . } } LIMIT 513",
+      "events": [
+        "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+        "Michael Jackson: defer, planner chose Explore relations of -[death place]-> Los Angeles",
+        "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]",
+        "Michael Jackson: Inspect -[death Date]-> value (example 2009-06-25, 1 seen)",
+        "-[death Date]-> 1/1 accepted [accept 2009-06-25]",
+        "Michael Jackson: Finish via -[death Date]-> value (example 2009-06-25, 1 seen) (1 accepted)"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 1,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "tev-context": {
+      "answers": [
+        "\"2009-06-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/property/deathDate> ?item . } } LIMIT 513",
+      "events": [
+        "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+        "Michael Jackson: defer, planner chose Explore relations of -[death place]-> Los Angeles",
+        "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]",
+        "Michael Jackson: Inspect -[death Date]-> value (example 2009-06-25, 1 seen)",
+        "-[death Date]-> 1/1 accepted [accept 2009-06-25]",
+        "Michael Jackson: Finish via -[death Date]-> value (example 2009-06-25, 1 seen) (1 accepted)"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 1,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "17-plain": {
+      "answers": [
+        "\"2009-6-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+      "events": [
+        "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+        "Michael Jackson: Inspect -[death Date]-> value (example 2009-06-25, 1 seen)",
+        "-[death Date]-> 1/1 accepted [accept 2009-06-25]",
+        "Michael Jackson: Inspect -[death date]-> xsd:date (example 2009-6-25, 1 seen)",
+        "-[death date]-> 1/1 accepted [accept 2009-6-25]",
+        "Michael Jackson: Finish via -[death date]-> xsd:date (example 2009-6-25, 1 seen) (1 accepted)"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "68-plain": {
+      "answers": [
+        "\"2009-6-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+      "events": [
+        "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+        "Michael Jackson: Inspect -[death Date]-> value (example 2009-06-25, 1 seen)",
+        "-[death Date]-> 1/1 accepted [accept 2009-06-25]",
+        "Michael Jackson: Inspect -[death date]-> xsd:date (example 2009-6-25, 1 seen)",
+        "-[death date]-> 1/1 accepted [accept 2009-6-25]",
+        "Michael Jackson: Finish via -[death date]-> xsd:date (example 2009-6-25, 1 seen) (1 accepted)"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "17-context": {
+      "answers": [
+        "\"2009-6-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+      "events": [
+        "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+        "Michael Jackson: Inspect -[death Date]-> value (example 2009-06-25, 1 seen)",
+        "-[death Date]-> 1/1 accepted [accept 2009-06-25]",
+        "Michael Jackson: Inspect -[death date]-> xsd:date (example 2009-6-25, 1 seen)",
+        "-[death date]-> 1/1 accepted [accept 2009-6-25]",
+        "Michael Jackson: Finish via -[death date]-> xsd:date (example 2009-6-25, 1 seen) (1 accepted)"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "68-context": {
+      "answers": [
+        "\"2009-6-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+      "events": [
+        "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+        "Michael Jackson: Inspect -[death Date]-> value (example 2009-06-25, 1 seen)",
+        "-[death Date]-> 1/1 accepted [accept 2009-06-25]",
+        "Michael Jackson: Inspect -[death date]-> xsd:date (example 2009-6-25, 1 seen)",
+        "-[death date]-> 1/1 accepted [accept 2009-6-25]",
+        "Michael Jackson: Finish via -[death date]-> xsd:date (example 2009-6-25, 1 seen) (1 accepted)"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    }
+  },
+  "143": {
+    "question": "What is the area code of Berlin?",
+    "baseline": [
+      "\"891.7\"^^<http://www.w3.org/2001/XMLSchema#double>"
+    ],
+    "expected": [
+      "literal:030"
+    ],
+    "tev-plain": {
+      "answers": [
+        "\"030\""
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } } LIMIT 513",
+      "events": [
+        "Berlin has 120 directions [-[area code]->, -[area]->, -[postal code]->, -[area total (km2)]->]",
+        "Berlin: Inspect -[area code]-> xsd:string (example 030, 1 seen)",
+        "-[area code]-> 1/1 accepted [accept 030]",
+        "Berlin: Finish via -[area code]-> xsd:string (example 030, 1 seen) (1 accepted)"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "tev-context": {
+      "answers": [
+        "\"030\""
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } } LIMIT 513",
+      "events": [
+        "Berlin has 120 directions [-[area code]->, -[area]->, -[postal code]->, -[area total (km2)]->]",
+        "Berlin: Inspect -[area code]-> xsd:string (example 030, 1 seen)",
+        "-[area code]-> 1/1 accepted [accept 030]",
+        "Berlin: Finish via -[area code]-> xsd:string (example 030, 1 seen) (1 accepted)"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "17-plain": {
+      "answers": [
+        "\"030\""
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } } LIMIT 513",
+      "events": [
+        "Berlin has 120 directions [-[area code]->, -[area]->, -[postal code]->, -[area total (km2)]->]",
+        "Berlin: Inspect -[postal code]-> xsd:string (example 10115–14199, 1 seen)",
+        "-[postal code]-> 0/1 accepted [reject 10115–14199]",
+        "Berlin: Inspect -[area]-> value (example 891.7, 1 seen)",
+        "-[area]-> 1/1 accepted [accept 891.7]",
+        "Berlin: Inspect -[area code]-> xsd:string (example 030, 1 seen)",
+        "-[area code]-> 1/1 accepted [accept 030]",
+        "Berlin: Finish via -[area code]-> xsd:string (example 030, 1 seen) (1 accepted)"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "68-plain": {
+      "answers": [
+        "\"891.7\"^^<http://www.w3.org/2001/XMLSchema#double>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/property/area> ?item . } } LIMIT 513",
+      "events": [
+        "Berlin has 120 directions [-[area code]->, -[area]->, -[postal code]->, -[area total (km2)]->]",
+        "Berlin: Inspect -[area total (km2)]-> squareKilometre (example 891.7, 1 seen)",
+        "-[area total (km2)]-> 0/1 accepted [reject 891.7]",
+        "Berlin: Inspect -[area]-> value (example 891.7, 1 seen)",
+        "-[area]-> 1/1 accepted [accept 891.7]",
+        "Berlin: Finish via -[area]-> value (example 891.7, 1 seen) (1 accepted)"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 1,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "17-context": {
+      "answers": [
+        "\"891.7\"^^<http://www.w3.org/2001/XMLSchema#double>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/property/area> ?item . } } LIMIT 513",
+      "events": [
+        "Berlin has 120 directions [-[area code]->, -[area]->, -[postal code]->, -[area total (km2)]->]",
+        "Berlin: Inspect -[postal code]-> xsd:string (example 10115–14199, 1 seen)",
+        "-[postal code]-> 1/1 accepted [accept 10115–14199]",
+        "Berlin: Finish via -[postal code]-> xsd:string (example 10115–14199, 1 seen) (1 accepted)"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 1,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "68-context": {
+      "answers": [
+        "\"891.7\"^^<http://www.w3.org/2001/XMLSchema#double>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/property/area> ?item . } } LIMIT 513",
+      "events": [
+        "Berlin has 120 directions [-[area code]->, -[area]->, -[postal code]->, -[area total (km2)]->]",
+        "Berlin: Inspect -[area total (km2)]-> squareKilometre (example 891.7, 1 seen)",
+        "-[area total (km2)]-> 0/1 accepted [reject 891.7]",
+        "Berlin: Inspect -[area]-> value (example 891.7, 1 seen)",
+        "-[area]-> 0/1 accepted [reject 891.7]",
+        "Berlin: defer"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 1,
+        "p": 0.0,
+        "r": 0.0
+      }
+    }
+  },
+  "9": {
+    "question": "In which city is the headquarter of Air China?",
+    "baseline": [
+      "<http://dbpedia.org/resource/Beijing>",
+      "<http://dbpedia.org/resource/China>",
+      "<http://dbpedia.org/resource/Shunyi_District>"
+    ],
+    "expected": [
+      "<http://dbpedia.org/resource/Beijing>"
+    ],
+    "tev-plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Beijing>",
+        "<http://dbpedia.org/resource/China>",
+        "<http://dbpedia.org/resource/Shunyi_District>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?item . } } LIMIT 513",
+      "events": [
+        "Air China has 45 directions [-[headquarters]->, -[headquarter]->, -[focus Cities]->, -[target airport]->]",
+        "Air China: Inspect -[headquarters]-> value (example Beijing, 3 seen)",
+        "-[headquarters]-> 3/3 accepted [accept Beijing, accept China, accept Shunyi District]",
+        "Air China: Finish via -[headquarters]-> value (example Beijing, 3 seen) (3 accepted)"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.5,
+        "hits": 1,
+        "n": 3,
+        "p": 0.3333333333333333,
+        "r": 1.0
+      }
+    },
+    "tev-context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Beijing>",
+        "<http://dbpedia.org/resource/China>",
+        "<http://dbpedia.org/resource/Shunyi_District>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?item . } } LIMIT 513",
+      "events": [
+        "Air China has 45 directions [-[headquarters]->, -[headquarter]->, -[focus Cities]->, -[target airport]->]",
+        "Air China: Inspect -[headquarters]-> value (example Beijing, 3 seen)",
+        "-[headquarters]-> 3/3 accepted [accept Beijing, accept China, accept Shunyi District]",
+        "Air China: Finish via -[headquarters]-> value (example Beijing, 3 seen) (3 accepted)"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.5,
+        "hits": 1,
+        "n": 3,
+        "p": 0.3333333333333333,
+        "r": 1.0
+      }
+    },
+    "17-plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Beijing>"
+      ],
+      "review_used": true,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/ontology/headquarter> ?item . } } LIMIT 513",
+      "events": [
+        "Air China has 45 directions [-[headquarters]->, -[headquarter]->, -[focus Cities]->, -[target airport]->]",
+        "Air China: Inspect -[target airport]-> airport (example Chongqing Jiangbei International Airport, 9 seen)",
+        "-[target airport]-> 0/9 accepted [reject Chongqing Jiangbei International Airport, reject Guangzhou Baiyun International Airport, reject Guiyang Longdongbao International Airport]",
+        "Air China: Explore relations of -[headquarters]-> Beijing",
+        "Beijing has 3 directions [<-[headquarters]-, <-[headquarter]-, <-[capital]-]",
+        "Air China: Inspect -[headquarter]-> populated place (example Beijing, 3 seen)",
+        "-[headquarter]-> 1/3 accepted [accept Beijing, reject China, reject Shunyi District]",
+        "Air China: Finish via -[headquarter]-> populated place (example Beijing, 3 seen) (1 accepted)"
+      ],
+      "scores": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "68-plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Beijing>",
+        "<http://dbpedia.org/resource/China>",
+        "<http://dbpedia.org/resource/Shunyi_District>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?item . } } LIMIT 513",
+      "events": [
+        "Air China has 45 directions [-[headquarters]->, -[headquarter]->, -[focus Cities]->, -[target airport]->]",
+        "Air China: Follow -[headquarters]-> Beijing",
+        "Beijing has 3 directions [<-[headquarters]-, <-[headquarter]-, <-[capital]-]",
+        "Beijing: Explore relations of <-[capital]- China",
+        "China has 103 directions [<-[headquarters]-, <-[headquarter]-, <-[city]-, -[largest city]->]",
+        "Beijing: Follow <-[capital]- China"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.5,
+        "hits": 1,
+        "n": 3,
+        "p": 0.3333333333333333,
+        "r": 1.0
+      }
+    },
+    "17-context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Beijing>",
+        "<http://dbpedia.org/resource/China>",
+        "<http://dbpedia.org/resource/Shunyi_District>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?item . } } LIMIT 513",
+      "events": [
+        "Air China has 45 directions [-[headquarters]->, -[headquarter]->, -[focus Cities]->, -[target airport]->]",
+        "Air China: Inspect -[target airport]-> airport (example Chongqing Jiangbei International Airport, 9 seen)",
+        "-[target airport]-> 9/9 accepted [accept Chongqing Jiangbei International Airport, accept Guangzhou Baiyun International Airport, accept Guiyang Longdongbao International Airport]",
+        "Air China: Explore relations of -[focus Cities]-> Chongqing Jiangbei International Airport",
+        "Chongqing Jiangbei International Airport has 2 directions [<-[focus Cities]-, <-[target airport]-]",
+        "Air China: Follow -[focus Cities]-> Chongqing Jiangbei International Airport"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.5,
+        "hits": 1,
+        "n": 3,
+        "p": 0.3333333333333333,
+        "r": 1.0
+      }
+    },
+    "68-context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Beijing>",
+        "<http://dbpedia.org/resource/China>",
+        "<http://dbpedia.org/resource/Shunyi_District>"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?item . } } LIMIT 513",
+      "events": [
+        "Air China has 45 directions [-[headquarters]->, -[headquarter]->, -[focus Cities]->, -[target airport]->]",
+        "Air China: Follow -[headquarters]-> Beijing",
+        "Beijing has 3 directions [<-[headquarters]-, <-[headquarter]-, <-[capital]-]",
+        "Beijing: Explore relations of <-[capital]- China",
+        "China has 103 directions [<-[headquarters]-, <-[headquarter]-, <-[city]-, -[largest city]->]",
+        "Beijing: Follow <-[capital]- China"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.5,
+        "hits": 1,
+        "n": 3,
+        "p": 0.3333333333333333,
+        "r": 1.0
+      }
+    }
+  },
+  "134": {
+    "question": "What is Batman's real name?",
+    "baseline": [
+      "\"Batman\"@en",
+      "\"Bruce Wayne\"@en"
+    ],
+    "expected": [
+      "literal:Bruce Wayne"
+    ],
+    "tev-plain": {
+      "answers": [
+        "\"Batman\"@en",
+        "\"Bruce Wayne\"@en"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Batman> <http://xmlns.com/foaf/0.1/name> ?item . } } LIMIT 513",
+      "events": [
+        "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]",
+        "Batman: defer, planner chose Explore relations of -[birth place]-> Gotham City",
+        "Gotham City has 1 directions [<-[birth place]-]",
+        "Batman: defer"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 2,
+        "p": 0.5,
+        "r": 1.0
+      }
+    },
+    "tev-context": {
+      "answers": [
+        "\"Batman\"@en",
+        "\"Bruce Wayne\"@en"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Batman> <http://xmlns.com/foaf/0.1/name> ?item . } } LIMIT 513",
+      "events": [
+        "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]",
+        "Batman: defer, planner chose Explore relations of -[birth place]-> Gotham City",
+        "Gotham City has 1 directions [<-[birth place]-]",
+        "Batman: defer"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 2,
+        "p": 0.5,
+        "r": 1.0
+      }
+    },
+    "17-plain": {
+      "answers": [
+        "\"Batman\"@en",
+        "\"Bruce Wayne\"@en"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Batman> <http://xmlns.com/foaf/0.1/name> ?item . } } LIMIT 513",
+      "events": [
+        "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]",
+        "Batman: Inspect -[creator (agent)]-> agent (example Bill Finger, 2 seen)",
+        "-[creator (agent)]-> 0/2 accepted [reject Bill Finger, reject Bob Kane]",
+        "Batman: Discard current reviews and try a different relation",
+        "Batman: Inspect ontology and shape hints for these relations"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 2,
+        "p": 0.5,
+        "r": 1.0
+      }
+    },
+    "68-plain": {
+      "answers": [
+        "\"Batman\"@en",
+        "\"Bruce Wayne\"@en"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Batman> <http://xmlns.com/foaf/0.1/name> ?item . } } LIMIT 513",
+      "events": [
+        "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]",
+        "Batman: Explore relations of -[hypernym]-> Superhero",
+        "Superhero has 1 directions [<-[hypernym]-]",
+        "Batman: Inspect -[hypernym]-> value (example Superhero, 1 seen)",
+        "-[hypernym]-> 0/1 accepted [reject Superhero]",
+        "Batman: Follow -[hypernym]-> Superhero"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 2,
+        "p": 0.5,
+        "r": 1.0
+      }
+    },
+    "17-context": {
+      "answers": [
+        "\"Batman\"@en",
+        "\"Bruce Wayne\"@en"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Batman> <http://xmlns.com/foaf/0.1/name> ?item . } } LIMIT 513",
+      "events": [
+        "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]",
+        "Batman: Inspect -[creator (agent)]-> agent (example Bill Finger, 2 seen)",
+        "-[creator (agent)]-> 2/2 accepted [accept Bill Finger, accept Bob Kane]",
+        "Batman: Inspect -[name]-> value (example Batman, 2 seen)",
+        "-[name]-> 2/2 accepted [accept Batman, accept Bruce Wayne]",
+        "Batman: Finish via -[creator (agent)]-> agent (example Bill Finger, 2 seen) (2 accepted)"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 2,
+        "p": 0.5,
+        "r": 1.0
+      }
+    },
+    "68-context": {
+      "answers": [
+        "\"Batman\"@en",
+        "\"Bruce Wayne\"@en"
+      ],
+      "review_used": false,
+      "verified_plan": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Batman> <http://xmlns.com/foaf/0.1/name> ?item . } } LIMIT 513",
+      "events": [
+        "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]",
+        "Batman: Explore relations of -[hypernym]-> Superhero",
+        "Superhero has 1 directions [<-[hypernym]-]",
+        "Batman: Inspect -[hypernym]-> value (example Superhero, 1 seen)",
+        "-[hypernym]-> 0/1 accepted [reject Superhero]",
+        "Batman: Follow -[hypernym]-> Superhero"
+      ],
+      "scores": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 2,
+        "p": 0.5,
+        "r": 1.0
+      }
+    }
+  }
+}

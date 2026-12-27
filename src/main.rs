@@ -230,6 +230,25 @@ enum ProjectionAction {
         #[arg(long, value_enum, default_value = "f32")]
         encoding: s3graph::tx::projection::VectorEncoding,
     },
+    /// Preview model inputs for the ontology index.
+    Concepts {
+        name: String,
+        #[arg(long)]
+        version: Option<u64>,
+    },
+    /// Preview the second query input for masked search (null when unnecessary).
+    Mask {
+        name: String,
+        question: String,
+        #[arg(long)]
+        version: Option<u64>,
+    },
+    /// Enable automatic entity linking and ontology-aware search on a projection.
+    Ground {
+        name: String,
+        #[arg(long)]
+        id: String,
+    },
     /// Convert a current f32 projection without re-embedding.
     Quantize {
         name: String,
@@ -247,9 +266,9 @@ enum ProjectionAction {
         version: Option<u64>,
         #[arg(long, default_value_t = 5)]
         top_k: usize,
-        #[arg(long, value_enum, default_value = "all")]
+        #[arg(long, value_enum, default_value = "configured")]
         candidates: s3graph::tx::projection::Candidates,
-        /// Transform the question before embedding.
+        /// Transform the full question for embedding, preserving RDF lookup text.
         #[arg(long, value_enum, default_value_t = s3graph::tx::projection::QueryNormalization::None)]
         normalization: s3graph::tx::projection::QueryNormalization,
     },
@@ -294,6 +313,15 @@ impl ProjectionAction {
                     encoding
                 )?)
             }
+            Self::Concepts { name, version } => {
+                json!(db.snapshot(version)?.projection_concepts(&name)?)
+            }
+            Self::Mask {
+                name,
+                question,
+                version,
+            } => json!(db.snapshot(version)?.masked_question(&name, &question)?),
+            Self::Ground { name, id } => json!(db.ground_projection(&id, &name)?),
             Self::Quantize { name, id } => json!(db.quantize_projection(&id, &name)?),
             Self::List { version } => json!(db.snapshot(version)?.projections()?),
             Self::Search {

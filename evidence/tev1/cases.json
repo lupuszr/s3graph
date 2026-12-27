@@ -1,0 +1,380 @@
+[
+  {
+    "prompt": "long",
+    "question": "86",
+    "decision": {
+      "Choice": {
+        "abstain": 0.06044322888757597,
+        "probabilities": [
+          0.17210924571967054,
+          0.1890751483184659,
+          0.11443537155432544,
+          0.28361948949767457,
+          0.14413492161547167,
+          0.03618259440681582
+        ]
+      }
+    },
+    "input": {
+      "check": null,
+      "paths": [
+        "Highest mountain in Germany -[language]-> string",
+        "Highest mountain in Germany -[page length (characters) of wiki page]-> xsd:nonNegativeInteger",
+        "Highest mountain in Germany -[Wiki page out degree]-> xsd:nonNegativeInteger",
+        "Highest mountain in Germany -[Wikipage page ID]-> xsd:integer",
+        "Highest mountain in Germany -[Wikipage revision ID]-> xsd:integer",
+        "Highest mountain in Germany -[Wikipage redirect]-> entity"
+      ],
+      "question": "What is the highest mountain in Germany?"
+    },
+    "sha256": "434bc861fbfaae186eddc473c2dcb830d3424b9143d845233a9a9e8d528d63c8"
+  },
+  {
+    "prompt": "long",
+    "question": "86",
+    "decision": {
+      "Assessment": {
+        "coverage": 0.8279968978588179,
+        "relevant": 0.9394260163525554
+      }
+    },
+    "input": {
+      "check": 3,
+      "paths": [
+        "Highest mountain in Germany -[language]-> string",
+        "Highest mountain in Germany -[page length (characters) of wiki page]-> xsd:nonNegativeInteger",
+        "Highest mountain in Germany -[Wiki page out degree]-> xsd:nonNegativeInteger",
+        "Highest mountain in Germany -[Wikipage page ID]-> xsd:integer",
+        "Highest mountain in Germany -[Wikipage revision ID]-> xsd:integer",
+        "Highest mountain in Germany -[Wikipage redirect]-> entity"
+      ],
+      "question": "What is the highest mountain in Germany?"
+    },
+    "sha256": "497c5a5c3eab4379cc6d9499604aa6898f1b45c1e579878e508ac6cb5928a368"
+  },
+  {
+    "prompt": "long",
+    "question": "44",
+    "decision": {
+      "Choice": {
+        "abstain": 0.6912514413125491,
+        "probabilities": [
+          0.1171470089450613,
+          0.032951069493092074,
+          0.10419429648345248,
+          0.03924472192314583,
+          0.010684799124662244,
+          0.004526662718036972
+        ]
+      }
+    },
+    "input": {
+      "check": null,
+      "paths": [
+        "Constitutional monarchy <-[ta Ident Ref]- entity",
+        "Constitutional monarchy <-[Link from a Wikipage to another Wikipage]- entity",
+        "Constitutional monarchy -[same As]-> entity",
+        "Constitutional monarchy -[hypernym]-> entity",
+        "Constitutional monarchy -[see Also]-> entity",
+        "Monarchy -[has abstract]-> rdf:langString"
+      ],
+      "question": "Which European countries have a constitutional monarchy?"
+    },
+    "sha256": "58d33d8637b9c71950ce8173b3ac8c41ea6d02d0f725ed1556bf4b59f21a6b70"
+  },
+  {
+    "prompt": "long",
+    "question": "143",
+    "decision": {
+      "Choice": {
+        "abstain": 0.28732029251516905,
+        "probabilities": [
+          0.013852324448648616,
+          0.663948127600519,
+          0.02414130971254273,
+          0.006782511375270706,
+          0.0025319220403632664,
+          0.0014235123074866271
+        ]
+      }
+    },
+    "input": {
+      "check": null,
+      "paths": [
+        "Berlin -[area]-> double",
+        "Berlin -[area code]-> xsd:string",
+        "Berlin -[postal code]-> xsd:string",
+        "Berlin -[area total (km2)]-> squareKilometre",
+        "Berlin -[area total (m2)]-> xsd:double",
+        "Berlin -[population metro]-> xsd:nonNegativeInteger"
+      ],
+      "question": "What is the area code of Berlin?"
+    },
+    "sha256": "aa7ea09555d98b3c0988ca8dc2d96999bbfee21b784fff187c46e07175bd5149"
+  },
+  {
+    "prompt": "long",
+    "question": "143",
+    "decision": {
+      "Assessment": {
+        "coverage": 0.584343635750932,
+        "relevant": 0.7413939886852198
+      }
+    },
+    "input": {
+      "check": 1,
+      "paths": [
+        "Berlin -[area]-> double",
+        "Berlin -[area code]-> xsd:string",
+        "Berlin -[postal code]-> xsd:string",
+        "Berlin -[area total (km2)]-> squareKilometre",
+        "Berlin -[area total (m2)]-> xsd:double",
+        "Berlin -[population metro]-> xsd:nonNegativeInteger"
+      ],
+      "question": "What is the area code of Berlin?"
+    },
+    "sha256": "4beba930226e1fd3af477e5afd2e15f359bf99ca86551b076540252962481f5b"
+  },
+  {
+    "prompt": "long",
+    "question": "145",
+    "decision": {
+      "Choice": {
+        "abstain": 0.5420490157741937,
+        "probabilities": [
+          0.01558761687456457,
+          0.3147351698028509,
+          0.049863726286361106,
+          0.029300068717090517,
+          0.01757138373287688,
+          0.030893018812062262
+        ]
+      }
+    },
+    "input": {
+      "check": null,
+      "paths": [
+        "Aldi -[product]-> entity",
+        "Aldi -[industry]-> entity",
+        "Aldi -[type]-> entity",
+        "Aldi -[founders]-> entity",
+        "Aldi -[area Served]-> entity",
+        "Aldi -[location]-> place"
+      ],
+      "question": "Who owns Aldi?"
+    },
+    "sha256": "873ab16c6e2ca90c59218eaabfdf3550318ebb7fb00f54bd3caee9932540f3a8"
+  },
+  {
+    "prompt": "short",
+    "question": "86",
+    "decision": {
+      "Choice": {
+        "abstain": 0.0008803016504235678,
+        "probabilities": [
+          0.582505444502503,
+          0.061930286372189745,
+          0.27632365622081373,
+          0.05856444892353416,
+          0.004935627251945763,
+          0.014860235078590096
+        ]
+      }
+    },
+    "input": {
+      "check": null,
+      "paths": [
+        "Highest mountain in Germany -[language]-> string",
+        "Highest mountain in Germany -[page length (characters) of wiki page]-> xsd:nonNegativeInteger",
+        "Highest mountain in Germany -[Wiki page out degree]-> xsd:nonNegativeInteger",
+        "Highest mountain in Germany -[Wikipage page ID]-> xsd:integer",
+        "Highest mountain in Germany -[Wikipage revision ID]-> xsd:integer",
+        "Highest mountain in Germany -[Wikipage redirect]-> entity"
+      ],
+      "question": "What is the highest mountain in Germany?"
+    },
+    "sha256": "434bc861fbfaae186eddc473c2dcb830d3424b9143d845233a9a9e8d528d63c8"
+  },
+  {
+    "prompt": "short",
+    "question": "86",
+    "decision": {
+      "Assessment": {
+        "coverage": 0.8364727749838824,
+        "relevant": 0.9141086456560062
+      }
+    },
+    "input": {
+      "check": 0,
+      "paths": [
+        "Highest mountain in Germany -[language]-> string",
+        "Highest mountain in Germany -[page length (characters) of wiki page]-> xsd:nonNegativeInteger",
+        "Highest mountain in Germany -[Wiki page out degree]-> xsd:nonNegativeInteger",
+        "Highest mountain in Germany -[Wikipage page ID]-> xsd:integer",
+        "Highest mountain in Germany -[Wikipage revision ID]-> xsd:integer",
+        "Highest mountain in Germany -[Wikipage redirect]-> entity"
+      ],
+      "question": "What is the highest mountain in Germany?"
+    },
+    "sha256": "352514ee37cec663f57b377a6a359dc9ba0863adbe895e0b4a691a3225ead6e5"
+  },
+  {
+    "prompt": "short",
+    "question": "44",
+    "decision": {
+      "Choice": {
+        "abstain": 0.03892077989881911,
+        "probabilities": [
+          0.6186233576203262,
+          0.14161448848329727,
+          0.12795145062747967,
+          0.061813474472944135,
+          0.009497175044022326,
+          0.0015792738531113007
+        ]
+      }
+    },
+    "input": {
+      "check": null,
+      "paths": [
+        "Constitutional monarchy <-[ta Ident Ref]- entity",
+        "Constitutional monarchy <-[Link from a Wikipage to another Wikipage]- entity",
+        "Constitutional monarchy -[same As]-> entity",
+        "Constitutional monarchy -[hypernym]-> entity",
+        "Constitutional monarchy -[see Also]-> entity",
+        "Monarchy -[has abstract]-> rdf:langString"
+      ],
+      "question": "Which European countries have a constitutional monarchy?"
+    },
+    "sha256": "58d33d8637b9c71950ce8173b3ac8c41ea6d02d0f725ed1556bf4b59f21a6b70"
+  },
+  {
+    "prompt": "short",
+    "question": "44",
+    "decision": {
+      "Assessment": {
+        "coverage": 0.5470409731329126,
+        "relevant": 0.8139551990089191
+      }
+    },
+    "input": {
+      "check": 0,
+      "paths": [
+        "Constitutional monarchy <-[ta Ident Ref]- entity",
+        "Constitutional monarchy <-[Link from a Wikipage to another Wikipage]- entity",
+        "Constitutional monarchy -[same As]-> entity",
+        "Constitutional monarchy -[hypernym]-> entity",
+        "Constitutional monarchy -[see Also]-> entity",
+        "Monarchy -[has abstract]-> rdf:langString"
+      ],
+      "question": "Which European countries have a constitutional monarchy?"
+    },
+    "sha256": "d3c9a145e49f5112951f116f09fe4c3c6b2da340480fedcaaa45e067dd2d857a"
+  },
+  {
+    "prompt": "short",
+    "question": "143",
+    "decision": {
+      "Choice": {
+        "abstain": 0.11762149473058968,
+        "probabilities": [
+          0.07209475446590936,
+          0.7607614115259457,
+          0.03806909785597603,
+          0.0013895579817659928,
+          0.007306666722075845,
+          0.00275701671773755
+        ]
+      }
+    },
+    "input": {
+      "check": null,
+      "paths": [
+        "Berlin -[area]-> double",
+        "Berlin -[area code]-> xsd:string",
+        "Berlin -[postal code]-> xsd:string",
+        "Berlin -[area total (km2)]-> squareKilometre",
+        "Berlin -[area total (m2)]-> xsd:double",
+        "Berlin -[population metro]-> xsd:nonNegativeInteger"
+      ],
+      "question": "What is the area code of Berlin?"
+    },
+    "sha256": "aa7ea09555d98b3c0988ca8dc2d96999bbfee21b784fff187c46e07175bd5149"
+  },
+  {
+    "prompt": "short",
+    "question": "143",
+    "decision": {
+      "Assessment": {
+        "coverage": 0.584343635750932,
+        "relevant": 0.7413939886852198
+      }
+    },
+    "input": {
+      "check": 1,
+      "paths": [
+        "Berlin -[area]-> double",
+        "Berlin -[area code]-> xsd:string",
+        "Berlin -[postal code]-> xsd:string",
+        "Berlin -[area total (km2)]-> squareKilometre",
+        "Berlin -[area total (m2)]-> xsd:double",
+        "Berlin -[population metro]-> xsd:nonNegativeInteger"
+      ],
+      "question": "What is the area code of Berlin?"
+    },
+    "sha256": "4beba930226e1fd3af477e5afd2e15f359bf99ca86551b076540252962481f5b"
+  },
+  {
+    "prompt": "short",
+    "question": "145",
+    "decision": {
+      "Choice": {
+        "abstain": 0.30000802940695787,
+        "probabilities": [
+          0.12798278809106883,
+          0.467283396073774,
+          0.05829870432687915,
+          0.009572381484017126,
+          0.0041117720850436055,
+          0.03274292853225944
+        ]
+      }
+    },
+    "input": {
+      "check": null,
+      "paths": [
+        "Aldi -[product]-> entity",
+        "Aldi -[industry]-> entity",
+        "Aldi -[type]-> entity",
+        "Aldi -[founders]-> entity",
+        "Aldi -[area Served]-> entity",
+        "Aldi -[location]-> place"
+      ],
+      "question": "Who owns Aldi?"
+    },
+    "sha256": "873ab16c6e2ca90c59218eaabfdf3550318ebb7fb00f54bd3caee9932540f3a8"
+  },
+  {
+    "prompt": "short",
+    "question": "145",
+    "decision": {
+      "Assessment": {
+        "coverage": 0.5833864686592196,
+        "relevant": 0.6357672060005637
+      }
+    },
+    "input": {
+      "check": 1,
+      "paths": [
+        "Aldi -[product]-> entity",
+        "Aldi -[industry]-> entity",
+        "Aldi -[type]-> entity",
+        "Aldi -[founders]-> entity",
+        "Aldi -[area Served]-> entity",
+        "Aldi -[location]-> place"
+      ],
+      "question": "Who owns Aldi?"
+    },
+    "sha256": "dc2092fbc11130b8e5b31b01cbdc75d30ad6e566edc1975663ab3ce995db4896"
+  }
+]

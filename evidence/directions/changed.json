@@ -1,0 +1,169 @@
+[
+  {
+    "question": "122",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/President_Lincoln> <http://dbpedia.org/ontology/wikiPageWikiLink> ?v0 . ?v0 <http://dbpedia.org/ontology/spouse> ?item . } } LIMIT 513",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/President_Lincoln> <http://dbpedia.org/ontology/wikiPageRedirects> ?item . } } LIMIT 513",
+    "start_f1": 1.0,
+    "end_f1": 0.0,
+    "examples": [
+      "rust-0-predicates",
+      "rust-0-one",
+      "rust-0-navigate",
+      "rust-0-two",
+      "live-walk",
+      "final-walk"
+    ]
+  },
+  {
+    "question": "143",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/property/area> ?item . } } LIMIT 513",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } } LIMIT 513",
+    "start_f1": 0.0,
+    "end_f1": 1.0,
+    "examples": [
+      "rust-0-late",
+      "rust-0-one",
+      "rust-0-two",
+      "rust-0-two64",
+      "rust-0-late64",
+      "rust-0-one64",
+      "live-walk",
+      "live-late",
+      "high-walk",
+      "final-walk",
+      "final-late"
+    ]
+  },
+  {
+    "question": "44",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/governmentType> <http://dbpedia.org/resource/Constitutional_monarchy> . } } LIMIT 513",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/property/governmentType> <http://dbpedia.org/resource/Constitutional_monarchy> . } } LIMIT 513",
+    "start_f1": 0.4,
+    "end_f1": 0.25,
+    "examples": [
+      "rust-0-one",
+      "rust-0-navigate",
+      "rust-0-two",
+      "rust-0-two64",
+      "rust-0-navigate64",
+      "rust-0-one64",
+      "live-walk",
+      "high-walk",
+      "final-walk"
+    ]
+  },
+  {
+    "question": "136",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Mars> <http://dbpedia.org/property/mass> ?item . } } LIMIT 513",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Mars> <http://dbpedia.org/property/satellites> ?item . } } LIMIT 513",
+    "start_f1": 0.0,
+    "end_f1": 1.0,
+    "examples": [
+      "rust-0-one",
+      "rust-0-two",
+      "rust-0-two64",
+      "rust-0-one64",
+      "live-walk",
+      "high-walk",
+      "final-walk"
+    ]
+  },
+  {
+    "question": "141",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Estonia> <http://dbpedia.org/ontology/language> ?item . } } LIMIT 513",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Estonia> <http://dbpedia.org/ontology/officialLanguage> ?item . } } LIMIT 513",
+    "start_f1": 0.2,
+    "end_f1": 0.2222222222222222,
+    "examples": [
+      "rust-0-one",
+      "rust-0-two",
+      "rust-0-two64",
+      "rust-0-one64",
+      "live-walk",
+      "high-walk",
+      "final-walk"
+    ]
+  },
+  {
+    "question": "44",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/governmentType> <http://dbpedia.org/resource/Constitutional_monarchy> . } } LIMIT 513",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?v0 <http://dbpedia.org/property/governmentType> <http://dbpedia.org/resource/Constitutional_monarchy> . ?v0 <http://dbpedia.org/property/countryCode> ?item . } } LIMIT 513",
+    "start_f1": 0.4,
+    "end_f1": 0.0,
+    "examples": [
+      "rust-0-old64",
+      "rust-0-paging64",
+      "rust-0-late64"
+    ]
+  },
+  {
+    "question": "86",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://en.wikipedia.org/wiki/Highest_mountain_in_Germany> <http://purl.org/dc/elements/1.1/language> ?item . } } LIMIT 513",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Highest_mountain_in_Germany> <http://dbpedia.org/ontology/wikiPageRedirects> ?item . } }",
+    "start_f1": 0.0,
+    "end_f1": 1.0,
+    "examples": [
+      "rust-0-anchors"
+    ]
+  },
+  {
+    "question": "44",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/governmentType> <http://dbpedia.org/resource/Constitutional_monarchy> . } } LIMIT 513",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://www.w3.org/2005/11/its/rdf#taIdentRef> <http://dbpedia.org/resource/Constitutional_monarchy> . } }",
+    "start_f1": 0.4,
+    "end_f1": 0.0,
+    "examples": [
+      "rust-0-anchors"
+    ]
+  },
+  {
+    "question": "143",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/property/area> ?item . } } LIMIT 513",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } }",
+    "start_f1": 0.0,
+    "end_f1": 1.0,
+    "examples": [
+      "rust-0-anchors"
+    ]
+  },
+  {
+    "question": "163",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/wikiPageWikiLink> <http://dbpedia.org/resource/Chemical_elements> . } } LIMIT 513",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Chemical_elements> <http://dbpedia.org/ontology/wikiPageRedirects> ?item . } }",
+    "start_f1": 0.0,
+    "end_f1": 0.016666666666666666,
+    "examples": [
+      "rust-0-anchors"
+    ]
+  },
+  {
+    "question": "63",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Scarface> <http://dbpedia.org/ontology/wikiPageDisambiguates> ?v0 . ?v0 <http://xmlns.com/foaf/0.1/name> ?item . } } LIMIT 513",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://xmlns.com/foaf/0.1/name> \"Scarface\"@en . } }",
+    "start_f1": 0.0,
+    "end_f1": 0.5,
+    "examples": [
+      "rust-0-anchors"
+    ]
+  },
+  {
+    "question": "8",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Intel> <http://dbpedia.org/property/founders> ?item . } } LIMIT 513",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/foundedBy> <http://dbpedia.org/resource/Intel> . } }",
+    "start_f1": 1.0,
+    "end_f1": 0.0,
+    "examples": [
+      "rust-0-anchors"
+    ]
+  },
+  {
+    "question": "116",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Rodzilla> <http://www.w3.org/2002/07/owl#sameAs> ?item . } } LIMIT 513",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Rodzilla> <http://dbpedia.org/ontology/wikiPageWikiLink> ?item . } }",
+    "start_f1": 0.0,
+    "end_f1": 0.6666666666666666,
+    "examples": [
+      "rust-0-anchors"
+    ]
+  }
+]

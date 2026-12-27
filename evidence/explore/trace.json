@@ -1,0 +1,1222 @@
+{
+  "backtrack-135": {
+    "actions": {
+      "answers": 0,
+      "calls": 1,
+      "deferrals": 1,
+      "events": [
+        "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+        "Michael Jackson: defer"
+      ],
+      "follows": 0,
+      "pages": 4,
+      "peeks": 0,
+      "returns": 0
+    },
+    "requests": [
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.44861732510748625,
+            "probabilities": [
+              0.2067432543594032,
+              0.29449900336573315,
+              0.0024969574787303776,
+              0.042018946350476725,
+              0.002536627166270123,
+              0.003087886171900233
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "Michael Jackson",
+            "inspected": [],
+            "probes_left": 58,
+            "recent": [
+              "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]"
+            ],
+            "route": [],
+            "turns_left": 4
+          },
+          "paths": [
+            "Answer via -[death date]-> xsd:date (example 2009-6-25, 1 seen)",
+            "Answer via -[death Date]-> value (example 2009-06-25, 1 seen)",
+            "Answer via -[death place]-> place (example Los Angeles, 1 seen)",
+            "Answer via -[birth date]-> xsd:date (example 1958-8-29, 1 seen)",
+            "Follow -[death place]-> Los Angeles",
+            "Explore relations of -[death place]-> Los Angeles"
+          ],
+          "question": "When did Michael Jackson die?"
+        },
+        "sha256": "97ff520f9f9fda4ab94a4b0bba752439abd6ae01148a1b1866bd939a4aa659d5",
+        "us": 234883
+      }
+    ],
+    "sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+    "answers": [
+      "\"2009-6-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+    ],
+    "scores": {
+      "exact": true,
+      "f1": 1.0,
+      "hits": 1,
+      "n": 1,
+      "p": 1.0,
+      "r": 1.0
+    }
+  },
+  "backtrack-73": {
+    "actions": {
+      "answers": 0,
+      "calls": 1,
+      "deferrals": 1,
+      "events": [
+        "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+        "Michael Phelps: defer"
+      ],
+      "follows": 0,
+      "pages": 4,
+      "peeks": 0,
+      "returns": 0
+    },
+    "requests": [
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.4780670846030893,
+            "probabilities": [
+              0.1042641656791082,
+              0.31074260541843246,
+              0.010125419772569647,
+              0.009223133816562815,
+              0.06418568797244661,
+              0.01591303175628122,
+              0.0011544986345589706,
+              0.006324372346950884
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "Michael Phelps",
+            "inspected": [],
+            "probes_left": 58,
+            "recent": [
+              "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]"
+            ],
+            "route": [],
+            "turns_left": 4
+          },
+          "paths": [
+            "Answer via <-[gold]- value (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 7 seen)",
+            "Answer via <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)",
+            "Answer via -[strokes]-> value (example Backstroke, 4 seen)",
+            "Answer via -[weight (kg)]-> kilogram (example 87.9984, 1 seen)",
+            "Follow <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+            "Explore relations of <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+            "Follow -[strokes]-> Backstroke",
+            "Explore relations of -[strokes]-> Backstroke"
+          ],
+          "question": "How many gold medals did Michael Phelps win at the 2008 Olympics?"
+        },
+        "sha256": "0117a11e0c8d1ad925e180e6d22b978b7ed697f3d9cbee84351f87d7405cdf5e",
+        "us": 300509
+      }
+    ],
+    "sparql": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/property/gold> <http://dbpedia.org/resource/Michael_Phelps> . } }",
+    "answers": [
+      "\"7\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+    ],
+    "scores": {
+      "exact": false,
+      "f1": 0.0,
+      "hits": 0,
+      "n": 1,
+      "p": 0.0,
+      "r": 0.0
+    }
+  },
+  "backtrack-122": {
+    "actions": {
+      "answers": 1,
+      "calls": 1,
+      "deferrals": 0,
+      "events": [
+        "President Lincoln has 11 directions [-[label]->, <-[primary Topic]-, -[Link from a Wikipage to another Wikipage]->, -[Wikipage page ID]->]",
+        "President Lincoln: Answer via -[Link from a Wikipage to another Wikipage]-> value (example Abraham Lincoln, 1 seen)"
+      ],
+      "follows": 0,
+      "pages": 4,
+      "peeks": 0,
+      "returns": 0
+    },
+    "requests": [
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.10863217643785236,
+            "probabilities": [
+              0.05339386289210519,
+              0.03934501764499506,
+              0.6384247381666209,
+              0.020151314917518984,
+              0.07387935028325857,
+              0.03017182018888556,
+              0.02774970941266115,
+              0.00825201005610207
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "President Lincoln",
+            "inspected": [],
+            "probes_left": 58,
+            "recent": [
+              "President Lincoln has 11 directions [-[label]->, <-[primary Topic]-, -[Link from a Wikipage to another Wikipage]->, -[Wikipage page ID]->]"
+            ],
+            "route": [],
+            "turns_left": 4
+          },
+          "paths": [
+            "Answer via -[label]-> value (example President Lincoln, 1 seen)",
+            "Answer via <-[primary Topic]- value (example President Lincoln, 1 seen)",
+            "Answer via -[Link from a Wikipage to another Wikipage]-> value (example Abraham Lincoln, 1 seen)",
+            "Answer via -[Wikipage page ID]-> xsd:integer (example 1275808, 1 seen)",
+            "Follow <-[primary Topic]- President Lincoln",
+            "Explore relations of <-[primary Topic]- President Lincoln",
+            "Follow -[Link from a Wikipage to another Wikipage]-> Abraham Lincoln",
+            "Explore relations of -[Link from a Wikipage to another Wikipage]-> Abraham Lincoln"
+          ],
+          "question": "Who was the wife of President Lincoln?"
+        },
+        "sha256": "ccc0c06ac8467326903d0905df59aa9398e888ad59e64c5b07bed61ffe76faa7",
+        "us": 281617
+      }
+    ],
+    "sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Abraham_Lincoln> <http://dbpedia.org/ontology/spouse> ?item . } } LIMIT 513",
+    "answers": [
+      "<http://dbpedia.org/resource/Mary_Todd_Lincoln>"
+    ],
+    "scores": {
+      "exact": true,
+      "f1": 1.0,
+      "hits": 1,
+      "n": 1,
+      "p": 1.0,
+      "r": 1.0
+    }
+  },
+  "follow-135": {
+    "actions": {
+      "answers": 0,
+      "back_offers": 1,
+      "calls": 2,
+      "deferrals": 2,
+      "events": [
+        "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+        "Michael Jackson: defer, planner chose Follow -[death place]-> Los Angeles",
+        "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]",
+        "Los Angeles: defer"
+      ],
+      "follows": 0,
+      "pages": 6,
+      "peeks": 0,
+      "planner_follows": 1,
+      "planner_peeks": 0,
+      "promoted": 0,
+      "returns": 0
+    },
+    "requests": [
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.44861732510748625,
+            "probabilities": [
+              0.2067432543594032,
+              0.29449900336573315,
+              0.0024969574787303776,
+              0.042018946350476725,
+              0.002536627166270123,
+              0.003087886171900233
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "Michael Jackson",
+            "inspected": [],
+            "probes_left": 58,
+            "recent": [
+              "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]"
+            ],
+            "route": [],
+            "turns_left": 4
+          },
+          "paths": [
+            "Answer via -[death date]-> xsd:date (example 2009-6-25, 1 seen)",
+            "Answer via -[death Date]-> value (example 2009-06-25, 1 seen)",
+            "Answer via -[death place]-> place (example Los Angeles, 1 seen)",
+            "Answer via -[birth date]-> xsd:date (example 1958-8-29, 1 seen)",
+            "Follow -[death place]-> Los Angeles",
+            "Explore relations of -[death place]-> Los Angeles"
+          ],
+          "question": "When did Michael Jackson die?"
+        },
+        "sha256": "97ff520f9f9fda4ab94a4b0bba752439abd6ae01148a1b1866bd939a4aa659d5",
+        "us": 233498
+      },
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.6297297758554466,
+            "probabilities": [
+              0.11409715144407416,
+              0.06649036201084588,
+              0.05970955625388855,
+              0.12997315443574478
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "Los Angeles",
+            "inspected": [],
+            "probes_left": 54,
+            "recent": [
+              "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+              "Michael Jackson: defer, planner chose Follow -[death place]-> Los Angeles",
+              "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]"
+            ],
+            "route": [
+              "-[death place]-> Los Angeles"
+            ],
+            "turns_left": 3
+          },
+          "paths": [
+            "Answer via <-[residence]- person (example Elon Musk, 2 seen)",
+            "Follow <-[residence]- Elon Musk",
+            "Explore relations of <-[residence]- Elon Musk",
+            "Back to Michael Jackson and try another branch"
+          ],
+          "question": "When did Michael Jackson die?"
+        },
+        "sha256": "694d1130f6dfe3c16f4031b33d62030c4fee6a57bf02ddc7e8e6eba87c3a444d",
+        "us": 202165
+      }
+    ],
+    "sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+    "answers": [
+      "\"2009-6-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+    ],
+    "scores": {
+      "exact": true,
+      "f1": 1.0,
+      "hits": 1,
+      "n": 1,
+      "p": 1.0,
+      "r": 1.0
+    }
+  },
+  "follow-73": {
+    "actions": {
+      "answers": 0,
+      "back_offers": 1,
+      "calls": 2,
+      "deferrals": 2,
+      "events": [
+        "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+        "Michael Phelps: defer, planner chose Follow <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+        "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly has 2 directions [-[gold]->, -[gold medalist]->]",
+        "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly: defer"
+      ],
+      "follows": 0,
+      "pages": 6,
+      "peeks": 0,
+      "planner_follows": 1,
+      "planner_peeks": 0,
+      "promoted": 0,
+      "returns": 0
+    },
+    "requests": [
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.4780670846030893,
+            "probabilities": [
+              0.1042641656791082,
+              0.31074260541843246,
+              0.010125419772569647,
+              0.009223133816562815,
+              0.06418568797244661,
+              0.01591303175628122,
+              0.0011544986345589706,
+              0.006324372346950884
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "Michael Phelps",
+            "inspected": [],
+            "probes_left": 58,
+            "recent": [
+              "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]"
+            ],
+            "route": [],
+            "turns_left": 4
+          },
+          "paths": [
+            "Answer via <-[gold]- value (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 7 seen)",
+            "Answer via <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)",
+            "Answer via -[strokes]-> value (example Backstroke, 4 seen)",
+            "Answer via -[weight (kg)]-> kilogram (example 87.9984, 1 seen)",
+            "Follow <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+            "Explore relations of <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+            "Follow -[strokes]-> Backstroke",
+            "Explore relations of -[strokes]-> Backstroke"
+          ],
+          "question": "How many gold medals did Michael Phelps win at the 2008 Olympics?"
+        },
+        "sha256": "0117a11e0c8d1ad925e180e6d22b978b7ed697f3d9cbee84351f87d7405cdf5e",
+        "us": 300889
+      },
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.5024943269299894,
+            "probabilities": [
+              0.3036334299624541,
+              0.1938722431075565
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+            "inspected": [],
+            "probes_left": 54,
+            "recent": [
+              "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+              "Michael Phelps: defer, planner chose Follow <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+              "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly has 2 directions [-[gold]->, -[gold medalist]->]"
+            ],
+            "route": [
+              "<-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly"
+            ],
+            "turns_left": 3
+          },
+          "paths": [
+            "Back to Michael Phelps and try another branch",
+            "Continue ordinary search"
+          ],
+          "question": "How many gold medals did Michael Phelps win at the 2008 Olympics?"
+        },
+        "sha256": "f2f96b24e9bc7fcc0521d96cd6772d07aaa06cdec09a75a582b3e08d603455ab",
+        "us": 213705
+      }
+    ],
+    "sparql": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/property/gold> <http://dbpedia.org/resource/Michael_Phelps> . } }",
+    "answers": [
+      "\"7\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+    ],
+    "scores": {
+      "exact": false,
+      "f1": 0.0,
+      "hits": 0,
+      "n": 1,
+      "p": 0.0,
+      "r": 0.0
+    }
+  },
+  "follow-122": {
+    "actions": {
+      "answers": 1,
+      "back_offers": 0,
+      "calls": 1,
+      "deferrals": 0,
+      "events": [
+        "President Lincoln has 11 directions [-[label]->, <-[primary Topic]-, -[Link from a Wikipage to another Wikipage]->, -[Wikipage page ID]->]",
+        "President Lincoln: Answer via -[Link from a Wikipage to another Wikipage]-> value (example Abraham Lincoln, 1 seen)"
+      ],
+      "follows": 0,
+      "pages": 4,
+      "peeks": 0,
+      "planner_follows": 0,
+      "planner_peeks": 0,
+      "promoted": 1,
+      "returns": 0
+    },
+    "requests": [
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.10863217643785236,
+            "probabilities": [
+              0.05339386289210519,
+              0.03934501764499506,
+              0.6384247381666209,
+              0.020151314917518984,
+              0.07387935028325857,
+              0.03017182018888556,
+              0.02774970941266115,
+              0.00825201005610207
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "President Lincoln",
+            "inspected": [],
+            "probes_left": 58,
+            "recent": [
+              "President Lincoln has 11 directions [-[label]->, <-[primary Topic]-, -[Link from a Wikipage to another Wikipage]->, -[Wikipage page ID]->]"
+            ],
+            "route": [],
+            "turns_left": 4
+          },
+          "paths": [
+            "Answer via -[label]-> value (example President Lincoln, 1 seen)",
+            "Answer via <-[primary Topic]- value (example President Lincoln, 1 seen)",
+            "Answer via -[Link from a Wikipage to another Wikipage]-> value (example Abraham Lincoln, 1 seen)",
+            "Answer via -[Wikipage page ID]-> xsd:integer (example 1275808, 1 seen)",
+            "Follow <-[primary Topic]- President Lincoln",
+            "Explore relations of <-[primary Topic]- President Lincoln",
+            "Follow -[Link from a Wikipage to another Wikipage]-> Abraham Lincoln",
+            "Explore relations of -[Link from a Wikipage to another Wikipage]-> Abraham Lincoln"
+          ],
+          "question": "Who was the wife of President Lincoln?"
+        },
+        "sha256": "ccc0c06ac8467326903d0905df59aa9398e888ad59e64c5b07bed61ffe76faa7",
+        "us": 275366
+      }
+    ],
+    "sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Abraham_Lincoln> <http://dbpedia.org/ontology/spouse> ?item . } } LIMIT 513",
+    "answers": [
+      "<http://dbpedia.org/resource/Mary_Todd_Lincoln>"
+    ],
+    "scores": {
+      "exact": true,
+      "f1": 1.0,
+      "hits": 1,
+      "n": 1,
+      "p": 1.0,
+      "r": 1.0
+    }
+  },
+  "inspect-135": {
+    "actions": {
+      "answers": 1,
+      "back_offers": 0,
+      "calls": 2,
+      "deferrals": 1,
+      "events": [
+        "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+        "Michael Jackson: defer, planner chose Explore relations of -[death place]-> Los Angeles",
+        "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]",
+        "Michael Jackson: Answer via -[death Date]-> value (example 2009-06-25, 1 seen)"
+      ],
+      "follows": 0,
+      "pages": 4,
+      "peeks": 0,
+      "planner_follows": 0,
+      "planner_peeks": 1,
+      "promoted": 1,
+      "returns": 0
+    },
+    "requests": [
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.44861732510748625,
+            "probabilities": [
+              0.2067432543594032,
+              0.29449900336573315,
+              0.0024969574787303776,
+              0.042018946350476725,
+              0.002536627166270123,
+              0.003087886171900233
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "Michael Jackson",
+            "inspected": [],
+            "probes_left": 58,
+            "recent": [
+              "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]"
+            ],
+            "route": [],
+            "turns_left": 4
+          },
+          "paths": [
+            "Answer via -[death date]-> xsd:date (example 2009-6-25, 1 seen)",
+            "Answer via -[death Date]-> value (example 2009-06-25, 1 seen)",
+            "Answer via -[death place]-> place (example Los Angeles, 1 seen)",
+            "Answer via -[birth date]-> xsd:date (example 1958-8-29, 1 seen)",
+            "Follow -[death place]-> Los Angeles",
+            "Explore relations of -[death place]-> Los Angeles"
+          ],
+          "question": "When did Michael Jackson die?"
+        },
+        "sha256": "97ff520f9f9fda4ab94a4b0bba752439abd6ae01148a1b1866bd939a4aa659d5",
+        "us": 231430
+      },
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.1181419887972536,
+            "probabilities": [
+              0.2902803875513551,
+              0.380461747320626,
+              0.05308627798529864,
+              0.017256728443578992,
+              0.14077286990188767
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "Michael Jackson",
+            "inspected": [
+              "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]"
+            ],
+            "probes_left": 56,
+            "recent": [
+              "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+              "Michael Jackson: defer, planner chose Explore relations of -[death place]-> Los Angeles",
+              "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]"
+            ],
+            "route": [],
+            "turns_left": 3
+          },
+          "paths": [
+            "Answer via -[death date]-> xsd:date (example 2009-6-25, 1 seen)",
+            "Answer via -[death Date]-> value (example 2009-06-25, 1 seen)",
+            "Answer via -[death place]-> place (example Los Angeles, 1 seen)",
+            "Answer via -[birth date]-> xsd:date (example 1958-8-29, 1 seen)",
+            "Follow -[death place]-> Los Angeles"
+          ],
+          "question": "When did Michael Jackson die?"
+        },
+        "sha256": "a03ce1165f70baed6c65e1a5f7163cb1dfd8b21a43ac0f4c00de106c55678177",
+        "us": 246455
+      }
+    ],
+    "sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+    "answers": [
+      "\"2009-6-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+    ],
+    "scores": {
+      "exact": true,
+      "f1": 1.0,
+      "hits": 1,
+      "n": 1,
+      "p": 1.0,
+      "r": 1.0
+    }
+  },
+  "inspect-73": {
+    "actions": {
+      "answers": 1,
+      "back_offers": 0,
+      "calls": 2,
+      "deferrals": 1,
+      "events": [
+        "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+        "Michael Phelps: defer, planner chose Explore relations of <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+        "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly has 2 directions [-[gold]->, -[gold medalist]->]",
+        "Michael Phelps: Answer via <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)"
+      ],
+      "follows": 0,
+      "pages": 4,
+      "peeks": 0,
+      "planner_follows": 0,
+      "planner_peeks": 1,
+      "promoted": 1,
+      "returns": 0
+    },
+    "requests": [
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.4780670846030893,
+            "probabilities": [
+              0.1042641656791082,
+              0.31074260541843246,
+              0.010125419772569647,
+              0.009223133816562815,
+              0.06418568797244661,
+              0.01591303175628122,
+              0.0011544986345589706,
+              0.006324372346950884
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "Michael Phelps",
+            "inspected": [],
+            "probes_left": 58,
+            "recent": [
+              "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]"
+            ],
+            "route": [],
+            "turns_left": 4
+          },
+          "paths": [
+            "Answer via <-[gold]- value (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 7 seen)",
+            "Answer via <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)",
+            "Answer via -[strokes]-> value (example Backstroke, 4 seen)",
+            "Answer via -[weight (kg)]-> kilogram (example 87.9984, 1 seen)",
+            "Follow <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+            "Explore relations of <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+            "Follow -[strokes]-> Backstroke",
+            "Explore relations of -[strokes]-> Backstroke"
+          ],
+          "question": "How many gold medals did Michael Phelps win at the 2008 Olympics?"
+        },
+        "sha256": "0117a11e0c8d1ad925e180e6d22b978b7ed697f3d9cbee84351f87d7405cdf5e",
+        "us": 312289
+      },
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.19566823816057255,
+            "probabilities": [
+              0.12964963652700978,
+              0.5277221507929657,
+              0.007266580863498013,
+              0.0109408106409645,
+              0.1141290073949088,
+              0.00698657658091442,
+              0.00763699903916614
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "Michael Phelps",
+            "inspected": [
+              "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly has 2 directions [-[gold]->, -[gold medalist]->]"
+            ],
+            "probes_left": 56,
+            "recent": [
+              "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+              "Michael Phelps: defer, planner chose Explore relations of <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+              "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly has 2 directions [-[gold]->, -[gold medalist]->]"
+            ],
+            "route": [],
+            "turns_left": 3
+          },
+          "paths": [
+            "Answer via <-[gold]- value (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 7 seen)",
+            "Answer via <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)",
+            "Answer via -[strokes]-> value (example Backstroke, 4 seen)",
+            "Answer via -[weight (kg)]-> kilogram (example 87.9984, 1 seen)",
+            "Follow <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+            "Follow -[strokes]-> Backstroke",
+            "Explore relations of -[strokes]-> Backstroke"
+          ],
+          "question": "How many gold medals did Michael Phelps win at the 2008 Olympics?"
+        },
+        "sha256": "b144ad6a359945afbc774924953d2fc762b29c25355eff5c585fbd3b2df3e5ad",
+        "us": 344653
+      }
+    ],
+    "sparql": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> . } }",
+    "answers": [
+      "\"8\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+    ],
+    "scores": {
+      "exact": true,
+      "f1": 1.0,
+      "hits": 1,
+      "n": 1,
+      "p": 1.0,
+      "r": 1.0
+    }
+  },
+  "inspect-122": {
+    "actions": {
+      "answers": 1,
+      "back_offers": 0,
+      "calls": 1,
+      "deferrals": 0,
+      "events": [
+        "President Lincoln has 11 directions [-[label]->, <-[primary Topic]-, -[Link from a Wikipage to another Wikipage]->, -[Wikipage page ID]->]",
+        "President Lincoln: Answer via -[Link from a Wikipage to another Wikipage]-> value (example Abraham Lincoln, 1 seen)"
+      ],
+      "follows": 0,
+      "pages": 4,
+      "peeks": 0,
+      "planner_follows": 0,
+      "planner_peeks": 0,
+      "promoted": 1,
+      "returns": 0
+    },
+    "requests": [
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.10863217643785236,
+            "probabilities": [
+              0.05339386289210519,
+              0.03934501764499506,
+              0.6384247381666209,
+              0.020151314917518984,
+              0.07387935028325857,
+              0.03017182018888556,
+              0.02774970941266115,
+              0.00825201005610207
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "President Lincoln",
+            "inspected": [],
+            "probes_left": 58,
+            "recent": [
+              "President Lincoln has 11 directions [-[label]->, <-[primary Topic]-, -[Link from a Wikipage to another Wikipage]->, -[Wikipage page ID]->]"
+            ],
+            "route": [],
+            "turns_left": 4
+          },
+          "paths": [
+            "Answer via -[label]-> value (example President Lincoln, 1 seen)",
+            "Answer via <-[primary Topic]- value (example President Lincoln, 1 seen)",
+            "Answer via -[Link from a Wikipage to another Wikipage]-> value (example Abraham Lincoln, 1 seen)",
+            "Answer via -[Wikipage page ID]-> xsd:integer (example 1275808, 1 seen)",
+            "Follow <-[primary Topic]- President Lincoln",
+            "Explore relations of <-[primary Topic]- President Lincoln",
+            "Follow -[Link from a Wikipage to another Wikipage]-> Abraham Lincoln",
+            "Explore relations of -[Link from a Wikipage to another Wikipage]-> Abraham Lincoln"
+          ],
+          "question": "Who was the wife of President Lincoln?"
+        },
+        "sha256": "ccc0c06ac8467326903d0905df59aa9398e888ad59e64c5b07bed61ffe76faa7",
+        "us": 286389
+      }
+    ],
+    "sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Abraham_Lincoln> <http://dbpedia.org/ontology/spouse> ?item . } } LIMIT 513",
+    "answers": [
+      "<http://dbpedia.org/resource/Mary_Todd_Lincoln>"
+    ],
+    "scores": {
+      "exact": true,
+      "f1": 1.0,
+      "hits": 1,
+      "n": 1,
+      "p": 1.0,
+      "r": 1.0
+    }
+  },
+  "binary-135": {
+    "actions": {
+      "answers": 1,
+      "back_offers": 1,
+      "calls": 3,
+      "checks": 1,
+      "deferrals": 1,
+      "events": [
+        "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+        "Michael Jackson: defer, planner chose Follow -[death place]-> Los Angeles",
+        "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]",
+        "Los Angeles: Back to Michael Jackson and try another branch",
+        "Left Los Angeles after seeing [<-[residence]- Elon Musk]",
+        "Michael Jackson: Answer via -[death Date]-> value (example 2009-06-25, 1 seen)"
+      ],
+      "follows": 0,
+      "pages": 6,
+      "peeks": 0,
+      "planner_follows": 1,
+      "planner_peeks": 0,
+      "promoted": 1,
+      "returns": 1,
+      "stays": 0
+    },
+    "requests": [
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.44861732510748625,
+            "probabilities": [
+              0.2067432543594032,
+              0.29449900336573315,
+              0.0024969574787303776,
+              0.042018946350476725,
+              0.002536627166270123,
+              0.003087886171900233
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "Michael Jackson",
+            "inspected": [],
+            "probes_left": 58,
+            "recent": [
+              "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]"
+            ],
+            "route": [],
+            "turns_left": 4
+          },
+          "paths": [
+            "Answer via -[death date]-> xsd:date (example 2009-6-25, 1 seen)",
+            "Answer via -[death Date]-> value (example 2009-06-25, 1 seen)",
+            "Answer via -[death place]-> place (example Los Angeles, 1 seen)",
+            "Answer via -[birth date]-> xsd:date (example 1958-8-29, 1 seen)",
+            "Follow -[death place]-> Los Angeles",
+            "Explore relations of -[death place]-> Los Angeles"
+          ],
+          "question": "When did Michael Jackson die?"
+        },
+        "sha256": "97ff520f9f9fda4ab94a4b0bba752439abd6ae01148a1b1866bd939a4aa659d5",
+        "us": 233058
+      },
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.0,
+            "probabilities": [
+              0.19200793580397968,
+              0.8079920641960203
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "branch_evidence": [
+              "<-[residence]- person (example Elon Musk, 2 seen)"
+            ],
+            "focus": "Los Angeles",
+            "inspected": [],
+            "probes_left": 54,
+            "recent": [
+              "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+              "Michael Jackson: defer, planner chose Follow -[death place]-> Los Angeles",
+              "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]"
+            ],
+            "route": [
+              "-[death place]-> Los Angeles"
+            ],
+            "turns_left": 3
+          },
+          "paths": [
+            "Stay on this branch",
+            "Back to Michael Jackson and try another branch"
+          ],
+          "question": "When did Michael Jackson die?"
+        },
+        "sha256": "6395fe8303a0ca10ccf43a2d9698f45abfd5eb0a58b12ac7e45d8b3faba7110b",
+        "us": 170840
+      },
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.1845948815462965,
+            "probabilities": [
+              0.2287020079967673,
+              0.3885828481294205,
+              0.05767556015566388,
+              0.14044470217185173
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "Michael Jackson",
+            "inspected": [],
+            "probes_left": 54,
+            "recent": [
+              "Michael Jackson: defer, planner chose Follow -[death place]-> Los Angeles",
+              "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]",
+              "Los Angeles: Back to Michael Jackson and try another branch",
+              "Left Los Angeles after seeing [<-[residence]- Elon Musk]"
+            ],
+            "route": [],
+            "turns_left": 2
+          },
+          "paths": [
+            "Answer via -[death date]-> xsd:date (example 2009-6-25, 1 seen)",
+            "Answer via -[death Date]-> value (example 2009-06-25, 1 seen)",
+            "Answer via -[death place]-> place (example Los Angeles, 1 seen)",
+            "Answer via -[birth date]-> xsd:date (example 1958-8-29, 1 seen)"
+          ],
+          "question": "When did Michael Jackson die?"
+        },
+        "sha256": "7578b9bcc5bad7a9d085a556c69c0632a3c0aafc740f1de2dbdf4664571b2925",
+        "us": 228930
+      }
+    ],
+    "sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/property/deathDate> ?item . } } LIMIT 513",
+    "answers": [
+      "\"2009-06-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+    ],
+    "scores": {
+      "exact": false,
+      "f1": 0.0,
+      "hits": 0,
+      "n": 1,
+      "p": 0.0,
+      "r": 0.0
+    }
+  },
+  "binary-73": {
+    "actions": {
+      "answers": 1,
+      "back_offers": 1,
+      "calls": 3,
+      "checks": 1,
+      "deferrals": 1,
+      "events": [
+        "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+        "Michael Phelps: defer, planner chose Follow <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+        "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly has 2 directions [-[gold]->, -[gold medalist]->]",
+        "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly: Back to Michael Phelps and try another branch",
+        "Left Swimming at the 2008 Summer Olympics Men s 100 metre butterfly after seeing []",
+        "Michael Phelps: Answer via <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)"
+      ],
+      "follows": 0,
+      "pages": 6,
+      "peeks": 0,
+      "planner_follows": 1,
+      "planner_peeks": 0,
+      "promoted": 1,
+      "returns": 1,
+      "stays": 0
+    },
+    "requests": [
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.4780670846030893,
+            "probabilities": [
+              0.1042641656791082,
+              0.31074260541843246,
+              0.010125419772569647,
+              0.009223133816562815,
+              0.06418568797244661,
+              0.01591303175628122,
+              0.0011544986345589706,
+              0.006324372346950884
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "Michael Phelps",
+            "inspected": [],
+            "probes_left": 58,
+            "recent": [
+              "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]"
+            ],
+            "route": [],
+            "turns_left": 4
+          },
+          "paths": [
+            "Answer via <-[gold]- value (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 7 seen)",
+            "Answer via <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)",
+            "Answer via -[strokes]-> value (example Backstroke, 4 seen)",
+            "Answer via -[weight (kg)]-> kilogram (example 87.9984, 1 seen)",
+            "Follow <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+            "Explore relations of <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+            "Follow -[strokes]-> Backstroke",
+            "Explore relations of -[strokes]-> Backstroke"
+          ],
+          "question": "How many gold medals did Michael Phelps win at the 2008 Olympics?"
+        },
+        "sha256": "0117a11e0c8d1ad925e180e6d22b978b7ed697f3d9cbee84351f87d7405cdf5e",
+        "us": 295667
+      },
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.0,
+            "probabilities": [
+              0.4414811122839966,
+              0.5585188877160034
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "branch_evidence": [],
+            "focus": "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+            "inspected": [],
+            "probes_left": 54,
+            "recent": [
+              "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+              "Michael Phelps: defer, planner chose Follow <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+              "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly has 2 directions [-[gold]->, -[gold medalist]->]"
+            ],
+            "route": [
+              "<-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly"
+            ],
+            "turns_left": 3
+          },
+          "paths": [
+            "Stay on this branch",
+            "Back to Michael Phelps and try another branch"
+          ],
+          "question": "How many gold medals did Michael Phelps win at the 2008 Olympics?"
+        },
+        "sha256": "ec9b3bd446badf35fb523567825b288d8632550c9a3855dfd0edab92616b6f3c",
+        "us": 193446
+      },
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.24527744164676912,
+            "probabilities": [
+              0.15664795008970817,
+              0.5724842359410616,
+              0.007303737701830401,
+              0.007228994114688297,
+              0.0042536638164626436,
+              0.006803976689479719
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "Michael Phelps",
+            "inspected": [],
+            "probes_left": 54,
+            "recent": [
+              "Michael Phelps: defer, planner chose Follow <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+              "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly has 2 directions [-[gold]->, -[gold medalist]->]",
+              "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly: Back to Michael Phelps and try another branch",
+              "Left Swimming at the 2008 Summer Olympics Men s 100 metre butterfly after seeing []"
+            ],
+            "route": [],
+            "turns_left": 2
+          },
+          "paths": [
+            "Answer via <-[gold]- value (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 7 seen)",
+            "Answer via <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)",
+            "Answer via -[strokes]-> value (example Backstroke, 4 seen)",
+            "Answer via -[weight (kg)]-> kilogram (example 87.9984, 1 seen)",
+            "Follow -[strokes]-> Backstroke",
+            "Explore relations of -[strokes]-> Backstroke"
+          ],
+          "question": "How many gold medals did Michael Phelps win at the 2008 Olympics?"
+        },
+        "sha256": "6ff4676c9961ffa98c36c3f22dc6d55f030509a4c2887868debb2d523d3d3b15",
+        "us": 299323
+      }
+    ],
+    "sparql": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> . } }",
+    "answers": [
+      "\"8\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+    ],
+    "scores": {
+      "exact": true,
+      "f1": 1.0,
+      "hits": 1,
+      "n": 1,
+      "p": 1.0,
+      "r": 1.0
+    }
+  },
+  "binary-122": {
+    "actions": {
+      "answers": 1,
+      "back_offers": 0,
+      "calls": 1,
+      "checks": 0,
+      "deferrals": 0,
+      "events": [
+        "President Lincoln has 11 directions [-[label]->, <-[primary Topic]-, -[Link from a Wikipage to another Wikipage]->, -[Wikipage page ID]->]",
+        "President Lincoln: Answer via -[Link from a Wikipage to another Wikipage]-> value (example Abraham Lincoln, 1 seen)"
+      ],
+      "follows": 0,
+      "pages": 4,
+      "peeks": 0,
+      "planner_follows": 0,
+      "planner_peeks": 0,
+      "promoted": 1,
+      "returns": 0,
+      "stays": 0
+    },
+    "requests": [
+      {
+        "decision": {
+          "Choice": {
+            "abstain": 0.10863217643785236,
+            "probabilities": [
+              0.05339386289210519,
+              0.03934501764499506,
+              0.6384247381666209,
+              0.020151314917518984,
+              0.07387935028325857,
+              0.03017182018888556,
+              0.02774970941266115,
+              0.00825201005610207
+            ]
+          }
+        },
+        "input": {
+          "check": null,
+          "context": {
+            "focus": "President Lincoln",
+            "inspected": [],
+            "probes_left": 58,
+            "recent": [
+              "President Lincoln has 11 directions [-[label]->, <-[primary Topic]-, -[Link from a Wikipage to another Wikipage]->, -[Wikipage page ID]->]"
+            ],
+            "route": [],
+            "turns_left": 4
+          },
+          "paths": [
+            "Answer via -[label]-> value (example President Lincoln, 1 seen)",
+            "Answer via <-[primary Topic]- value (example President Lincoln, 1 seen)",
+            "Answer via -[Link from a Wikipage to another Wikipage]-> value (example Abraham Lincoln, 1 seen)",
+            "Answer via -[Wikipage page ID]-> xsd:integer (example 1275808, 1 seen)",
+            "Follow <-[primary Topic]- President Lincoln",
+            "Explore relations of <-[primary Topic]- President Lincoln",
+            "Follow -[Link from a Wikipage to another Wikipage]-> Abraham Lincoln",
+            "Explore relations of -[Link from a Wikipage to another Wikipage]-> Abraham Lincoln"
+          ],
+          "question": "Who was the wife of President Lincoln?"
+        },
+        "sha256": "ccc0c06ac8467326903d0905df59aa9398e888ad59e64c5b07bed61ffe76faa7",
+        "us": 276576
+      }
+    ],
+    "sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Abraham_Lincoln> <http://dbpedia.org/ontology/spouse> ?item . } } LIMIT 513",
+    "answers": [
+      "<http://dbpedia.org/resource/Mary_Todd_Lincoln>"
+    ],
+    "scores": {
+      "exact": true,
+      "f1": 1.0,
+      "hits": 1,
+      "n": 1,
+      "p": 1.0,
+      "r": 1.0
+    }
+  }
+}

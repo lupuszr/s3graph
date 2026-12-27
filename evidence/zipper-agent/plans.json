@@ -1,0 +1,356 @@
+{
+  "6": {
+    "control": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "previous": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "lexical": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "contextual": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "deeper": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "discarded_ask_pilot": {
+      "generated_sparql": "ASK WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Taiko> <http://dbpedia.org/ontology/wikiPageWikiLinkText> \"Taiko\"@en . } }",
+      "returned": 1,
+      "exact_by_set": true
+    }
+  },
+  "117": {
+    "control": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "previous": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "lexical": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "contextual": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "deeper": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "discarded_ask_pilot": {
+      "generated_sparql": "ASK WHERE { GRAPH <urn:dbpedia:facts> { <http://www.canadaswalkoffame.com/inductees/2006/pamela-anderson> <http://dbpedia.org/property/isCitedBy> <http://dbpedia.org/resource/Pamela_Anderson> . } }",
+      "returned": 1,
+      "exact_by_set": true
+    }
+  },
+  "79": {
+    "control": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "previous": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "lexical": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "contextual": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "deeper": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "discarded_ask_pilot": {
+      "generated_sparql": "ASK WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Castles_in_the_United_States> <http://xmlns.com/foaf/0.1/isPrimaryTopicOf> <http://en.wikipedia.org/wiki/Castles_in_the_United_States> . } }",
+      "returned": 1,
+      "exact_by_set": true
+    }
+  },
+  "92": {
+    "control": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "previous": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "lexical": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "contextual": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "deeper": {
+      "generated_sparql": null,
+      "returned": 0,
+      "exact_by_set": false
+    },
+    "discarded_ask_pilot": {
+      "generated_sparql": "ASK WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michelle> <http://www.w3.org/ns/prov#wasDerivedFrom> <http://en.wikipedia.org/wiki/Michelle?oldid=742241072> . } }",
+      "returned": 1,
+      "exact_by_set": true
+    }
+  },
+  "8": {
+    "control": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/foundedBy> <http://dbpedia.org/resource/Intel> . } }",
+      "returned": 2,
+      "exact_by_set": false
+    },
+    "previous": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/foundedBy> <http://dbpedia.org/resource/Intel> . } }",
+      "returned": 2,
+      "exact_by_set": false
+    },
+    "lexical": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Intel> <http://dbpedia.org/property/founders> ?item . } } LIMIT 513",
+      "returned": 2,
+      "exact_by_set": true
+    },
+    "contextual": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Intel> <http://dbpedia.org/property/founders> ?item . } } LIMIT 513",
+      "returned": 2,
+      "exact_by_set": true
+    },
+    "deeper": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Intel> <http://dbpedia.org/property/founders> ?item . } } LIMIT 513",
+      "returned": 2,
+      "exact_by_set": true
+    }
+  },
+  "108": {
+    "control": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Paraguay> <http://dbpedia.org/ontology/ethnicGroupsInYear> ?item . } }",
+      "returned": 1,
+      "exact_by_set": false
+    },
+    "previous": {
+      "generated_sparql": null,
+      "returned": 2,
+      "exact_by_set": true
+    },
+    "lexical": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Paraguay> <http://dbpedia.org/ontology/foundingDate> ?item . } } LIMIT 513",
+      "returned": 2,
+      "exact_by_set": true
+    },
+    "contextual": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Paraguay> <http://dbpedia.org/property/establishedDate> ?item . } } LIMIT 513",
+      "returned": 2,
+      "exact_by_set": true
+    },
+    "deeper": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Paraguay> <http://dbpedia.org/property/establishedDate> ?item . } } LIMIT 513",
+      "returned": 2,
+      "exact_by_set": true
+    }
+  },
+  "132": {
+    "control": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/abstract> ?item . } }",
+      "returned": 1,
+      "exact_by_set": false
+    },
+    "previous": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/abstract> ?item . } }",
+      "returned": 1,
+      "exact_by_set": false
+    },
+    "lexical": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/knownFor> ?item . } } LIMIT 513",
+      "returned": 6,
+      "exact_by_set": true
+    },
+    "contextual": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/knownFor> ?item . } } LIMIT 513",
+      "returned": 6,
+      "exact_by_set": true
+    },
+    "deeper": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/property/knownFor> ?item . } } LIMIT 513",
+      "returned": 6,
+      "exact_by_set": true
+    }
+  },
+  "143": {
+    "control": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/property/area> ?item . } }",
+      "returned": 1,
+      "exact_by_set": false
+    },
+    "previous": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/property/area> ?item . } }",
+      "returned": 1,
+      "exact_by_set": false
+    },
+    "lexical": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/property/area> ?item . } } LIMIT 513",
+      "returned": 1,
+      "exact_by_set": false
+    },
+    "contextual": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } } LIMIT 513",
+      "returned": 1,
+      "exact_by_set": true
+    },
+    "deeper": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } } LIMIT 513",
+      "returned": 1,
+      "exact_by_set": true
+    }
+  },
+  "156": {
+    "control": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Fort_Knox> <http://dbpedia.org/property/location> ?item . } }",
+      "returned": 1,
+      "exact_by_set": true
+    },
+    "previous": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Fort_Knox> <http://dbpedia.org/property/location> ?item . } }",
+      "returned": 1,
+      "exact_by_set": true
+    },
+    "lexical": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Fort_Knox> <http://dbpedia.org/ontology/location> ?item . } } LIMIT 513",
+      "returned": 2,
+      "exact_by_set": false
+    },
+    "contextual": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Fort_Knox> <http://dbpedia.org/ontology/location> ?item . } } LIMIT 513",
+      "returned": 2,
+      "exact_by_set": false
+    },
+    "deeper": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Fort_Knox> <http://dbpedia.org/ontology/location> ?item . } } LIMIT 513",
+      "returned": 2,
+      "exact_by_set": false
+    }
+  },
+  "122": {
+    "control": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Abraham_Lincoln> <http://dbpedia.org/ontology/spouse> ?item . } }",
+      "returned": 1,
+      "exact_by_set": true
+    },
+    "previous": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Abraham_Lincoln> <http://dbpedia.org/ontology/spouse> ?item . } }",
+      "returned": 1,
+      "exact_by_set": true
+    },
+    "lexical": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/President_Lincoln> <http://dbpedia.org/ontology/wikiPageRedirects> ?v0 . ?v0 <http://dbpedia.org/ontology/spouse> ?item . } } LIMIT 513",
+      "returned": 1,
+      "exact_by_set": true
+    },
+    "contextual": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/President_Lincoln> <http://dbpedia.org/ontology/wikiPageWikiLink> ?v0 . ?v0 <http://dbpedia.org/ontology/spouse> ?item . } } LIMIT 513",
+      "returned": 1,
+      "exact_by_set": true
+    },
+    "deeper": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/President_Lincoln> <http://dbpedia.org/ontology/wikiPageWikiLink> ?v0 . ?v0 <http://dbpedia.org/ontology/spouse> ?item . } } LIMIT 513",
+      "returned": 1,
+      "exact_by_set": true
+    }
+  },
+  "198": {
+    "control": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } }",
+      "returned": 5,
+      "exact_by_set": false,
+      "f1": 0.2962962962962963
+    },
+    "previous": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } }",
+      "returned": 5,
+      "exact_by_set": false,
+      "f1": 0.2962962962962963
+    },
+    "lexical": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } } LIMIT 513",
+      "returned": 5,
+      "exact_by_set": false,
+      "f1": 0.2962962962962963
+    },
+    "contextual": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/influenced> <http://dbpedia.org/resource/Socrates> . } } LIMIT 513",
+      "returned": 2,
+      "exact_by_set": false,
+      "f1": 0.0
+    },
+    "deeper": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/influenced> <http://dbpedia.org/resource/Socrates> . } } LIMIT 513",
+      "returned": 2,
+      "exact_by_set": false,
+      "f1": 0.0
+    }
+  },
+  "9": {
+    "control": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?item . } }",
+      "returned": 3,
+      "exact_by_set": false,
+      "f1": 0.5
+    },
+    "previous": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?item . } }",
+      "returned": 3,
+      "exact_by_set": false,
+      "f1": 0.5
+    },
+    "lexical": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?item . } } LIMIT 513",
+      "returned": 3,
+      "exact_by_set": false,
+      "f1": 0.5
+    },
+    "contextual": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?v0 . ?item <http://dbpedia.org/ontology/city> ?v0 . } } LIMIT 513",
+      "returned": 1,
+      "exact_by_set": false,
+      "f1": 0.0
+    },
+    "deeper": {
+      "generated_sparql": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?v0 . ?item <http://dbpedia.org/ontology/city> ?v0 . } } LIMIT 513",
+      "returned": 1,
+      "exact_by_set": false,
+      "f1": 0.0
+    }
+  }
+}

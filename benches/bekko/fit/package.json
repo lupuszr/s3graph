@@ -1,0 +1,8 @@
+{
+  "name": "s3graph-bekko-fit",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "onnx-proto": "8.0.1"
+  }
+}

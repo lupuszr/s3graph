@@ -1,0 +1,173 @@
+--- a/src/zipper/agent.rs
++++ b/src/zipper/agent.rs
+@@ -248,6 +248,10 @@
+             return;
+         };
+         let source = path.trail.last().unwrap().source;
++        eprintln!(
++            "AUDIT {}",
++            serde_json::json!({"event":"propose","query":query})
++        );
+         let key = (source, query);
+         if self.tried.contains(&key) {
+             return;
+@@ -291,6 +295,10 @@
+             .queue
+             .partition_point(|a| Self::priority(a, &p).is_lt());
+         if i < z.budget.beam {
++            eprintln!(
++                "AUDIT {}",
++                serde_json::json!({"event":"queued","query":p.query})
++            );
+             self.stats.proposed += 1;
+             self.queue.insert(i, p);
+             self.queue.truncate(z.budget.beam);
+@@ -677,6 +685,10 @@
+                 Validation::NotApplicable => reject = policy == ShapePolicy::Strict,
+             }
+         }
++        eprintln!(
++            "AUDIT {}",
++            serde_json::json!({"event":"verified","query":p.query,"values":values.iter().map(ToString::to_string).collect::<Vec<_>>(),"eligible":!reject && !values.is_empty() && values.len()<=MAX_VALUES && !values.iter().any(|v|matches!(v,Term::BlankNode(_)))})
++        );
+         let mut p = self.queue.remove(index);
+         p.score += change;
+         self.stats.verified += 1;
+--- a/src/zipper/agent/directions.rs
++++ b/src/zipper/agent/directions.rs
+@@ -304,6 +304,10 @@
+         if let Some(pilot) = &mut self.pilot {
+             pilot.observed(z, &survey.origin, &survey.branches);
+         }
++        eprintln!(
++            "AUDIT {}",
++            serde_json::json!({"event":"inventory","focus":survey.origin.key.focus.to_string(),"predicates":survey.branches.iter().map(|b| (b.action.key.predicate.as_ref().map(ToString::to_string),b.action.key.inverse)).collect::<Vec<_>>()})
++        );
+         self.ready.extend(survey.branches);
+         self.stats.queued = self.ready.len();
+         self.stats.foci += 1;
+@@ -407,6 +411,10 @@
+         } else {
+             z.cost.retained -= self.ready.remove(i).size();
+         }
++        eprintln!(
++            "AUDIT {}",
++            serde_json::json!({"event":"page","focus":action.key.focus.to_string(),"predicate":action.key.predicate.as_ref().map(ToString::to_string),"inverse":action.key.inverse,"values":rows.iter().map(|e|e.end().to_string()).collect::<Vec<_>>() })
++        );
+         self.stats.queued = self.ready.len();
+         z.sequence += 1;
+         z.pending = Some(Pending {
+--- a/src/zipper/agent/directions/explore.rs
++++ b/src/zipper/agent/directions/explore.rs
+@@ -527,6 +527,17 @@
+         } else {
+             (&actions[i], req.paths[i].clone())
+         };
++        let choices: Vec<_>=actions.iter().enumerate().filter_map(|(j,a)|{
++            let (kind,k)=match a {Action::Inspect(i)=>("inspect",*i),Action::Answer(i)=>("finish",*i),Action::Follow(i)=>("follow",*i),Action::Explore(i)=>("peek",*i),_=>return None};
++            let sample=&frame.samples[k];
++            let mut route=frame.origin.path.clone();
++            route.trail.push(sample.edge.clone());
++            Some(serde_json::json!({"kind":kind,"index":j,"focus":frame.origin.key.focus.to_string(),"depth":frame.origin.path.trail.len(),"predicate":sample.edge.statement.predicate.to_string(),"inverse":sample.edge.inverse,"example":sample.edge.end().to_string(),"values":sample.review.audit(),"query":pattern(z,&route).map(|x|x.0),"complete":!sample.more&&sample.count==sample.review.audit().len(),"selected":!deferred&&i==j}))
++        }).collect();
++        eprintln!(
++            "AUDIT {}",
++            serde_json::json!({"event":"menu","focus":frame.origin.key.focus.to_string(),"choices":choices,"defer":deferred,"description":description})
++        );
+         self.trace.events.push(format!("{focus}: {description}"));
+         match *action {
+             Action::Inspect(k) => {
+--- a/src/zipper/agent/directions/explore/tools.rs
++++ b/src/zipper/agent/directions/explore/tools.rs
+@@ -55,6 +55,15 @@
+     /// Never narrow all bindings of a join using one sampled branch.
+     pub fn reviewed_values(&self) -> Option<Vec<Term>> {
+         let agent = self.agent.as_ref()?;
++        eprintln!(
++            "AUDIT {}",
++            serde_json::json!({
++                "event":"end",
++                "beam":self.budget.beam,
++                "winner":agent.winner.as_ref().map(|p|(&p.query,p.score)),
++                "queue":agent.queue.iter().map(|p|(&p.query,p.score)).collect::<Vec<_>>()
++            })
++        );
+         let selected = agent
+             .directions
+             .as_ref()?
+@@ -120,6 +129,13 @@
+             .iter()
+             .map(|e| e.bytes() + std::mem::size_of::<Arc<Edge>>() + std::mem::size_of::<f64>())
+             .sum()
++    }
++    pub(super) fn audit(&self) -> Vec<(String, Option<bool>)> {
++        self.edges
++            .iter()
++            .enumerate()
++            .map(|(i, e)| (e.end().to_string(), self.scores.get(i).map(|&v| v > 0.5)))
++            .collect()
+     }
+     fn kept(&self) -> usize {
+         self.scores.iter().filter(|&&s| s > 0.5).count()
+@@ -268,6 +284,10 @@
+         z.cost.model_us += now.elapsed().as_micros() as u64;
+         let scores = result?;
+         request.validate(&scores)?;
++        eprintln!(
++            "AUDIT {}",
++            serde_json::json!({"event":"vote","focus":frame.origin.key.focus.to_string(),"predicate":sample.edge.statement.predicate.to_string(),"inverse":sample.edge.inverse,"values":sample.review.edges.iter().zip(&scores).map(|(e,&s)|(e.end().to_string(),s>0.5)).collect::<Vec<_>>() })
++        );
+         self.trace.review_calls += 1;
+         self.trace.voted += scores.len();
+         sample.review.scores = scores;
+--- a/examples/public_kb.rs
++++ b/examples/public_kb.rs
+@@ -89,6 +89,9 @@
+     TraceRollouts(full_qa::policy::walks::Rollouts),
+     /// Learn separate path and movement scores from English training SPARQL.
+     PolicyFit(full_qa::policy::Fit),
++    LossAudit {
++        trace: std::path::PathBuf,
++    },
+     /// Audit the frozen candidate lists against QALD answers and reference SPARQL.
+     FullCoverage {
+         trace_dir: std::path::PathBuf,
+@@ -242,6 +245,7 @@
+         Stage::TracePrepare(r) => full_qa::policy::walks::prepare_walks(r),
+         Stage::TraceRollouts(r) => full_qa::policy::walks::rollouts(r),
+         Stage::PolicyFit(f) => full_qa::policy::train(f),
++        Stage::LossAudit { trace } => full_qa::coverage::losses::run(&trace),
+         Stage::FullCoverage { trace_dir, output } => full_qa::coverage::audit(&trace_dir, &output),
+         Stage::Zipper {
+             output,
+--- a/examples/public_kb/policy.rs
++++ b/examples/public_kb/policy.rs
+@@ -421,6 +421,10 @@
+         serde_json::to_vec_pretty(&setup)?,
+     )?;
+     for_rank(&anchor, &hash, |_, task, rank, _, hits| {
++        eprintln!(
++            "AUDIT {}",
++            json!({"event":"question","id":task.id,"run":r.output})
++        );
+         rd.replay();
+         let now = Instant::now();
+         let bound = ranker
+--- a/examples/public_kb/coverage.rs
++++ b/examples/public_kb/coverage.rs
+@@ -21,7 +21,7 @@
+         db.insert(quad.as_ref());
+     }
+     let mut found = Answers::new();
+-    match QueryEvaluator::new().prepare(query).execute(&db)? {
++    match losses::evaluator().prepare(query).execute(&db)? {
+         QueryResults::Boolean(v) => {
+             found.insert(v.to_string());
+         }
+@@ -148,3 +148,6 @@
+     );
+     Ok(())
+ }
++
++#[path = "losses.rs"]
++pub(crate) mod losses;

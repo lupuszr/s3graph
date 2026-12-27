@@ -1,15 +1,20 @@
 //! Triple projections. Every match identifies an asserted statement and
 //! records the other RDF facts that contributed to its embedding.
+pub mod anchors;
 mod candidates;
 mod context;
 mod encoding;
+mod grounding;
 mod normalization;
+mod online;
 pub use candidates::Candidates;
 pub use encoding::VectorEncoding;
 pub use normalization::QueryNormalization;
+pub use online::Reranker;
 mod provider;
 mod service;
 mod verbalize;
+pub(crate) use verbalize::words as iri_words;
 mod wire;
 pub use provider::{Embedder, LocalModel, Vectors};
 
@@ -103,6 +108,8 @@ pub struct Projection {
     pub encoding: VectorEncoding,
     pub triples: usize,
     pub vectors: usize,
+    pub concepts: usize,
+    pub grounded: bool,
     pub object: String,
     pub bytes: u64,
     pub sha256: String,
@@ -148,11 +155,34 @@ impl Documents {
         }
     }
 }
+/// Precomputed inputs for one query. Bind the auxiliary vector to the
+/// snapshot-specific string returned by Snapshot::masked_question.
+#[derive(Clone, Copy)]
+pub struct QuestionVectors<'a> {
+    /// Full question after the caller's chosen QueryNormalization, before masking.
+    pub original: &'a [f32],
+    pub masked: Option<(&'a str, &'a [f32])>,
+}
+
 #[derive(Default)]
 struct Gate<'a> {
     keys: Option<&'a Keys>,
     prefilter: bool,
     metrics: VectorMetrics,
+}
+struct Ranking<'a> {
+    graph: &'a str,
+    dimensions: usize,
+    encoding: VectorEncoding,
+}
+impl<'a> From<&'a Projection> for Ranking<'a> {
+    fn from(p: &'a Projection) -> Self {
+        Self {
+            graph: &p.graph,
+            dimensions: p.dimensions,
+            encoding: p.encoding,
+        }
+    }
 }
 struct Ranked {
     score: f64,
@@ -174,6 +204,9 @@ struct Index {
     source: [u8; 32],
     data: Documents,
     vectors: Vec<Bytes>,
+    concepts: BTreeMap<String, Bytes>,
+    links: std::sync::OnceLock<grounding::Links>,
+    paths: std::sync::OnceLock<context::Paths>,
 }
 impl Index {
     fn build(
@@ -224,6 +257,9 @@ impl Index {
                 data,
                 vectors,
                 source: source_key(reader, &p.graph),
+                concepts: Default::default(),
+                links: Default::default(),
+                paths: Default::default(),
             },
             embedded,
         ))
@@ -241,43 +277,78 @@ impl Index {
     }
     fn rank(
         &self,
-        p: &Projection,
-        query: &[f32],
+        p: Ranking<'_>,
+        vectors: QuestionVectors<'_>,
         k: usize,
-        candidates: Candidates,
+        mut plan: grounding::Retrieval<'_>,
         gate: &mut Gate<'_>,
         token: Token<'_>,
     ) -> Result<Vec<Hit>> {
         ensure!(k > 0, "topK must be positive");
+        let query = vectors.original;
         let qnorm = provider::norm(p.dimensions, query)?;
-        let mut ranked = Vec::new();
-        if !gate.prefilter || gate.keys.is_none() {
-            ranked.reserve(self.data.facts.len());
-        }
-        let eligible = |id: u32| {
-            gate.keys
-                .is_none_or(|keys| keys.accepts(&self.data.facts[id as usize]))
+        ensure!(
+            plan.masked_question() == vectors.masked.map(|v| v.0),
+            "masked input mismatch, use masked_question and search_vectors_with_candidates"
+        );
+        let (schema_query, schema_norm) = match vectors.masked {
+            Some((_, v)) => {
+                gate.metrics.masked_questions += 1;
+                (v, provider::norm(p.dimensions, v)?)
+            }
+            None => (query, qnorm),
         };
-        for (row, vector) in self.vectors.iter().enumerate() {
-            check(token)?;
-            let mut owners = self.data.documents[row]
-                .owners
-                .iter()
-                .copied()
-                .filter(|&id| {
-                    candidates.accepts(&self.data.facts[id as usize])
-                        && (!gate.prefilter || eligible(id))
-                });
-            let Some(first) = owners.next() else { continue };
-            gate.metrics.cosines += 1;
-            let cosine = p.encoding.cosine(vector, query, qnorm);
-            ranked.push(Ranked::new(cosine, first, row as u32));
-            ranked.extend(owners.map(|id| Ranked::new(cosine, id, row as u32)));
-        }
-        if !gate.prefilter && gate.keys.is_some() {
-            ranked.retain(|hit| eligible(hit.id));
+        let mut ranked = Vec::new();
+        if let Some(selected) = plan.selected.take() {
+            ranked.reserve(selected.len());
+            for same_document in selected.chunk_by(|x, y| x.0 == y.0) {
+                check(token)?;
+                let row = same_document[0].0;
+                let cosine = p.encoding.cosine(&self.vectors[row as usize], query, qnorm);
+                gate.metrics.cosines += 1;
+                ranked.extend(
+                    same_document
+                        .iter()
+                        .map(|&(_, id)| Ranked::new(cosine, id, row)),
+                );
+            }
+        } else {
+            if !gate.prefilter || gate.keys.is_none() {
+                ranked.reserve(self.data.facts.len());
+            }
+            let eligible = |id: u32| {
+                gate.keys
+                    .is_none_or(|keys| keys.accepts(&self.data.facts[id as usize]))
+            };
+            for (row, vector) in self.vectors.iter().enumerate() {
+                check(token)?;
+                let mut owners = self.data.documents[row]
+                    .owners
+                    .iter()
+                    .copied()
+                    .filter(|&id| {
+                        plan.family.accepts(&self.data.facts[id as usize])
+                            && (!gate.prefilter || eligible(id))
+                    });
+                let Some(first) = owners.next() else { continue };
+                gate.metrics.cosines += 1;
+                let cosine = p.encoding.cosine(vector, query, qnorm);
+                ranked.push(Ranked::new(cosine, first, row as u32));
+                ranked.extend(owners.map(|id| Ranked::new(cosine, id, row as u32)));
+            }
+            if !gate.prefilter && gate.keys.is_some() {
+                ranked.retain(|hit| eligible(hit.id));
+            }
         }
         gate.metrics.eligible = ranked.len() as u64;
+        plan.rerank(
+            &mut ranked,
+            p.encoding,
+            schema_query,
+            schema_norm,
+            &mut gate.metrics,
+            token,
+        )?;
         let order = |a: &Ranked, b: &Ranked| b.score.total_cmp(&a.score).then(a.id.cmp(&b.id));
         if k < ranked.len() {
             ranked.select_nth_unstable_by(k, order);
@@ -296,8 +367,8 @@ impl Index {
                     check(token)?;
                     let context = self.data.context(id as usize, row as usize);
                     Ok(Hit {
-                        iri: context.statement.iri(&p.graph),
-                        graph: p.graph.clone(),
+                        iri: context.statement.iri(p.graph),
+                        graph: p.graph.to_owned(),
                         score,
                         cosine,
                         context,
@@ -361,8 +432,10 @@ impl Registry {
         let mut reader = self.source.as_ref().context("no pinned RDF graph")?(&[&p.graph])?;
         reader.cancellation = token.cloned();
         if source_key(&reader, &p.graph) != idx.source {
+            let concepts = std::mem::take(&mut idx.concepts);
             let (schema, old) = idx.split();
             idx = Index::build(&reader, p, schema, old, &self.db, token)?.0;
+            idx.concepts = concepts;
         }
         let idx = Arc::new(idx);
         cache.insert(p.object.clone(), idx.clone());
@@ -432,8 +505,23 @@ impl Snapshot {
         let reg = self.reader.projections.as_ref().context("no projections")?;
         Ok((reg, reg.get(name)?))
     }
+    /// Exact second input for an unscoped masked search on this snapshot.
+    pub fn masked_question(&self, name: &str, text: &str) -> Result<Option<String>> {
+        ensure!(!text.trim().is_empty(), "empty question");
+        let (reg, p) = self.projection(name)?;
+        let token = self.reader.cancellation.as_ref();
+        let index = reg.load(&p, token)?;
+        let plan = index.retrieval(
+            Candidates::Masked,
+            text,
+            p.grounded,
+            &mut Gate::default(),
+            token,
+        )?;
+        Ok(plan.masked_question().map(str::to_owned))
+    }
     pub fn search(&self, name: &str, text: &str, k: usize) -> Result<Vec<Hit>> {
-        self.search_with_candidates(name, text, k, Candidates::All)
+        self.search_with_candidates(name, text, k, Candidates::Configured)
     }
     pub fn search_with_candidates(
         &self,
@@ -444,7 +532,7 @@ impl Snapshot {
     ) -> Result<Vec<Hit>> {
         self.search_with_normalization(name, text, k, candidates, QueryNormalization::None)
     }
-    /// Normalize only the question sent to the embedding provider.
+    /// Select candidates from the original question and normalize only the model input.
     pub fn search_with_normalization(
         &self,
         name: &str,
@@ -458,18 +546,54 @@ impl Snapshot {
         let (reg, p) = self.projection(name)?;
         let token = self.reader.cancellation.as_ref();
         let idx = reg.load(&p, token)?;
-        let q = reg.embed(&p, &[full.as_ref()])?;
-        idx.rank(&p, &q[0], k, candidates, &mut Gate::default(), token)
+        let mut gate = Gate::default();
+        let plan = idx.retrieval(candidates, text, p.grounded, &mut gate, token)?;
+        let mask = plan.masked_question().map(str::to_owned);
+        let full = full.as_ref();
+        let q = match mask.as_deref() {
+            Some(m) if m != full => reg.embed(&p, &[full, m])?,
+            _ => reg.embed(&p, &[full])?,
+        };
+        let vectors = QuestionVectors {
+            original: &q[0],
+            masked: mask
+                .as_deref()
+                .map(|t| (t, q[usize::from(t != full)].as_slice())),
+        };
+        idx.rank((&p).into(), vectors, k, plan, &mut gate, token)
     }
     pub fn search_vector(&self, name: &str, model: &str, q: &[f32], k: usize) -> Result<Vec<Hit>> {
-        self.search_vector_with_candidates(name, model, q, k, Candidates::All)
+        self.search_vector_with_candidates(name, model, "", q, k, Candidates::All)
     }
-    /// Use a precomputed query vector without calling a model.
+    /// Pass the original question for automatic selection. No model call is made.
     pub fn search_vector_with_candidates(
         &self,
         name: &str,
         model: &str,
+        text: &str,
         q: &[f32],
+        k: usize,
+        candidates: Candidates,
+    ) -> Result<Vec<Hit>> {
+        self.search_vectors_with_candidates(
+            name,
+            model,
+            text,
+            QuestionVectors {
+                original: q,
+                masked: None,
+            },
+            k,
+            candidates,
+        )
+    }
+    /// Rank precomputed full and optional masked inputs without a model call.
+    pub fn search_vectors_with_candidates(
+        &self,
+        name: &str,
+        model: &str,
+        text: &str,
+        vectors: QuestionVectors<'_>,
         k: usize,
         candidates: Candidates,
     ) -> Result<Vec<Hit>> {
@@ -478,7 +602,9 @@ impl Snapshot {
         ensure!(k > 0, "topK must be positive");
         let token = self.reader.cancellation.as_ref();
         let idx = reg.load(&p, token)?;
-        idx.rank(&p, q, k, candidates, &mut Gate::default(), token)
+        let mut gate = Gate::default();
+        let plan = idx.retrieval(candidates, text, p.grounded, &mut gate, token)?;
+        idx.rank((&p).into(), vectors, k, plan, &mut gate, token)
     }
     /// All other anchors that included this source fact in their context.
     pub fn dependents(&self, name: &str, statement: &Statement) -> Result<Vec<Statement>> {
@@ -567,8 +693,16 @@ impl Database {
             Some(r) => r.lookup(spec.name)?,
             None => None,
         };
+        let mut prior_concepts = BTreeMap::new();
         let (old_schema, mut old) = if let Some(ref p) = previous {
-            let idx = wire::read(&self.0, p, None)?;
+            let mut idx = wire::read(&self.0, p, None)?;
+            if p.model == spec.model
+                && p.ontology == spec.ontology
+                && p.ontology_version == spec.ontology_version
+                && (p.encoding == encoding || p.encoding == VectorEncoding::F32)
+            {
+                prior_concepts = std::mem::take(&mut idx.concepts);
+            }
             idx.split()
         } else {
             Default::default()
@@ -584,7 +718,7 @@ impl Database {
                     "model dimension mismatch"
                 );
                 if encoding != p.encoding {
-                    for row in old.values_mut() {
+                    for row in old.values_mut().chain(prior_concepts.values_mut()) {
                         *row = VectorEncoding::from_f32_bytes(row);
                     }
                 }
@@ -612,11 +746,18 @@ impl Database {
             encoding,
             triples: 0,
             vectors: 0,
+            concepts: 0,
+            grounded: previous.as_ref().is_some_and(|p| p.grounded),
             object: String::new(),
             bytes: 0,
             sha256: String::new(),
         };
-        let (index, embedded) = Index::build(&snapshot.reader, &p, schema, old, &self.0, None)?;
+        let (mut index, mut embedded) =
+            Index::build(&snapshot.reader, &p, schema, old, &self.0, None)?;
+        if p.grounded {
+            index.concepts = prior_concepts;
+            embedded += index.prepare_concepts(&p, &self.0)?;
+        }
         self.publish_projection(tx, p, index, embedded)
     }
 
@@ -648,7 +789,7 @@ impl Database {
             source_key(&snapshot.reader, &p.graph) == index.source,
             "refresh changed projection before quantizing"
         );
-        for row in &mut index.vectors {
+        for row in index.vectors.iter_mut().chain(index.concepts.values_mut()) {
             *row = VectorEncoding::from_f32_bytes(row);
         }
         p.encoding = VectorEncoding::Int8;
@@ -664,6 +805,7 @@ impl Database {
     ) -> Result<IndexReport> {
         p.triples = index.data.facts.len();
         p.vectors = index.vectors.len();
+        p.concepts = index.concepts.len();
         let bytes = wire::encode_index(&index, &p)?;
         drop(index);
         let blob = Blob::write(&self.0, DATA, bytes)?;
@@ -678,7 +820,7 @@ impl Database {
         Ok(IndexReport {
             commit: tx.commit()?,
             embedded: Some(embedded),
-            reused: Some(p.vectors - embedded),
+            reused: Some(p.vectors + p.concepts - embedded),
         })
     }
     pub fn drop_projection(&self, id: &str, name: &str) -> Result<Commit> {

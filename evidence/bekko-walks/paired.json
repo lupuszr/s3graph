@@ -1,0 +1,670 @@
+{
+  "choice": {
+    "reached": 146,
+    "first_change": 119,
+    "trajectory": 140,
+    "query": 19,
+    "candidate": 13,
+    "worse": 2,
+    "changed": 6,
+    "details": [
+      {
+        "id": "149",
+        "question": "Which U.S. state has the highest population density?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 3,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 3,
+        "count_after": 1
+      },
+      {
+        "id": "143",
+        "question": "What is the area code of Berlin?",
+        "before": {
+          "exact": true,
+          "f1": 1.0,
+          "hits": 1,
+          "n": 1,
+          "p": 1.0,
+          "r": 1.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": true,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 1
+      },
+      {
+        "id": "107",
+        "question": "Who was the father of Queen Elizabeth II?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 4,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 2,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 4,
+        "count_after": 2
+      },
+      {
+        "id": "133",
+        "question": "What are the names of the Teenage Mutant Ninja Turtles?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 2,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 2
+      },
+      {
+        "id": "9",
+        "question": "In which city is the headquarter of Air China?",
+        "before": {
+          "exact": true,
+          "f1": 1.0,
+          "hits": 1,
+          "n": 1,
+          "p": 1.0,
+          "r": 1.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.5,
+          "hits": 1,
+          "n": 3,
+          "p": 0.3333333333333333,
+          "r": 1.0
+        },
+        "review_before": true,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 3
+      },
+      {
+        "id": "182",
+        "question": "Which animals are critically endangered?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 3,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 12,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": true,
+        "review_after": false,
+        "count_before": 3,
+        "count_after": 12
+      }
+    ]
+  },
+  "noul": {
+    "reached": 146,
+    "first_change": 0,
+    "trajectory": 37,
+    "query": 5,
+    "candidate": 5,
+    "worse": 2,
+    "changed": 2,
+    "details": [
+      {
+        "id": "143",
+        "question": "What is the area code of Berlin?",
+        "before": {
+          "exact": true,
+          "f1": 1.0,
+          "hits": 1,
+          "n": 1,
+          "p": 1.0,
+          "r": 1.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": true,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 1
+      },
+      {
+        "id": "9",
+        "question": "In which city is the headquarter of Air China?",
+        "before": {
+          "exact": true,
+          "f1": 1.0,
+          "hits": 1,
+          "n": 1,
+          "p": 1.0,
+          "r": 1.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.5,
+          "hits": 1,
+          "n": 3,
+          "p": 0.3333333333333333,
+          "r": 1.0
+        },
+        "review_before": true,
+        "review_after": true,
+        "count_before": 1,
+        "count_after": 3
+      }
+    ]
+  },
+  "both": {
+    "reached": 146,
+    "first_change": 119,
+    "trajectory": 141,
+    "query": 19,
+    "candidate": 13,
+    "worse": 2,
+    "changed": 6,
+    "details": [
+      {
+        "id": "149",
+        "question": "Which U.S. state has the highest population density?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 3,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 3,
+        "count_after": 1
+      },
+      {
+        "id": "143",
+        "question": "What is the area code of Berlin?",
+        "before": {
+          "exact": true,
+          "f1": 1.0,
+          "hits": 1,
+          "n": 1,
+          "p": 1.0,
+          "r": 1.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": true,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 1
+      },
+      {
+        "id": "107",
+        "question": "Who was the father of Queen Elizabeth II?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 4,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 2,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 4,
+        "count_after": 2
+      },
+      {
+        "id": "133",
+        "question": "What are the names of the Teenage Mutant Ninja Turtles?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 2,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 2
+      },
+      {
+        "id": "9",
+        "question": "In which city is the headquarter of Air China?",
+        "before": {
+          "exact": true,
+          "f1": 1.0,
+          "hits": 1,
+          "n": 1,
+          "p": 1.0,
+          "r": 1.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.5,
+          "hits": 1,
+          "n": 3,
+          "p": 0.3333333333333333,
+          "r": 1.0
+        },
+        "review_before": true,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 3
+      },
+      {
+        "id": "182",
+        "question": "Which animals are critically endangered?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 3,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 12,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": true,
+        "review_after": false,
+        "count_before": 3,
+        "count_after": 12
+      }
+    ]
+  },
+  "sim": {
+    "reached": 146,
+    "first_change": 100,
+    "trajectory": 136,
+    "query": 34,
+    "candidate": 29,
+    "worse": 4,
+    "changed": 12,
+    "details": [
+      {
+        "id": "86",
+        "question": "What is the highest mountain in Germany?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": true,
+        "count_before": 1,
+        "count_after": 1
+      },
+      {
+        "id": "149",
+        "question": "Which U.S. state has the highest population density?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 3,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 3,
+        "count_after": 1
+      },
+      {
+        "id": "143",
+        "question": "What is the area code of Berlin?",
+        "before": {
+          "exact": true,
+          "f1": 1.0,
+          "hits": 1,
+          "n": 1,
+          "p": 1.0,
+          "r": 1.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": true,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 1
+      },
+      {
+        "id": "132",
+        "question": "What is Elon Musk famous for?",
+        "before": {
+          "exact": true,
+          "f1": 1.0,
+          "hits": 6,
+          "n": 6,
+          "p": 1.0,
+          "r": 1.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": true,
+        "count_before": 6,
+        "count_after": 1
+      },
+      {
+        "id": "126",
+        "question": "Sean Parnell was the governor of which U.S. state?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 1
+      },
+      {
+        "id": "163",
+        "question": "Give me all chemical elements.",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 2,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": true,
+        "count_before": 2,
+        "count_after": 1
+      },
+      {
+        "id": "88",
+        "question": "What is the wavelength of Indigo?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": true,
+        "count_before": 1,
+        "count_after": 1
+      },
+      {
+        "id": "133",
+        "question": "What are the names of the Teenage Mutant Ninja Turtles?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 2,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 2
+      },
+      {
+        "id": "9",
+        "question": "In which city is the headquarter of Air China?",
+        "before": {
+          "exact": true,
+          "f1": 1.0,
+          "hits": 1,
+          "n": 1,
+          "p": 1.0,
+          "r": 1.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.6666666666666666,
+          "hits": 1,
+          "n": 2,
+          "p": 0.5,
+          "r": 1.0
+        },
+        "review_before": true,
+        "review_after": true,
+        "count_before": 1,
+        "count_after": 2
+      },
+      {
+        "id": "201",
+        "question": "What is the founding year of the brewery that produces Pilsner Urquell?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": true,
+        "count_before": 1,
+        "count_after": 1
+      },
+      {
+        "id": "114",
+        "question": "How big is the earth's diameter?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 1
+      },
+      {
+        "id": "8",
+        "question": "Who founded Intel?",
+        "before": {
+          "exact": true,
+          "f1": 1.0,
+          "hits": 2,
+          "n": 2,
+          "p": 1.0,
+          "r": 1.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.6666666666666666,
+          "hits": 1,
+          "n": 1,
+          "p": 1.0,
+          "r": 0.5
+        },
+        "review_before": false,
+        "review_after": true,
+        "count_before": 2,
+        "count_after": 1
+      }
+    ]
+  }
+}

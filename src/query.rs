@@ -17,6 +17,8 @@ use std::{
 };
 
 mod count;
+mod neighbors;
+pub(crate) use neighbors::{NeighborBatch, Probe};
 #[cfg(feature = "lateral")]
 mod graph_join;
 #[cfg(feature = "lateral")]
@@ -31,14 +33,13 @@ pub use stream::{Answer, Binding, QueryStream};
 pub(crate) use terms::TermCache;
 
 pub(crate) const MAX_SEEN: usize = 250_000;
+type Item = io::Result<InternalQuad<Term>>;
+type Scope = Option<Option<Term>>;
+type Pattern = [Option<String>; 3];
 type CandidateList<'a> = (
     Vec<(usize, crate::catalog::SectionRef<'a>)>,
     Vec<Option<u32>>,
 );
-
-type Item = io::Result<InternalQuad<Term>>;
-type Scope = Option<Option<Term>>;
-type Pattern = [Option<String>; 3];
 
 // Restrict unbound scans only when the whole SELECT joins a VALUES table to
 // a single GRAPH. Nested graph scopes and expressions such as EXISTS can
@@ -133,6 +134,9 @@ fn graph_selection(q: &Query, rd: &Reader) -> Option<Vec<u32>> {
 
 impl Reader {
     pub(crate) fn check_cancelled(&self) -> Result<()> {
+        if let Some(gate) = self.traversal.get() {
+            gate.time(self)?;
+        }
         if let Some(token) = &self.cancellation {
             ensure!(!token.is_cancelled(), "query cancelled");
         }
@@ -191,20 +195,21 @@ impl Reader {
         mut visit: impl FnMut(usize, usize, crate::catalog::SectionRef<'a>, Option<u32>) -> Result<()>,
     ) -> Result<()> {
         let postings = pat[1].as_deref().and_then(|p| self.catalog.lookup(p));
-        let mut consider = |i, ordinal, s: crate::catalog::SectionRef<'a>| -> Result<()> {
-            if !s.matches(pat, self.policy.full) || !self.may_match_terms(s, pat) {
-                return Ok(());
-            }
-            let id = match postings.as_ref().map(|p| p.section(ordinal)) {
-                Some(Match::Absent) => {
-                    self.record(|m| m.predicate_skips += 1);
+        let mut consider =
+            |i, ordinal, s: crate::catalog::SectionRef<'a>, routed: Option<u32>| -> Result<()> {
+                if !s.matches(pat, self.policy.full) || !self.may_match_terms(s, pat) {
                     return Ok(());
                 }
-                Some(Match::Local(id)) => Some(id),
-                _ => None,
+                let id = match postings.as_ref().map(|p| p.section(ordinal)) {
+                    Some(Match::Absent) => {
+                        self.record(|m| m.predicate_skips += 1);
+                        return Ok(());
+                    }
+                    Some(Match::Local(id)) => Some(id),
+                    _ => None,
+                };
+                visit(i, ordinal, s, routed.or(id))
             };
-            visit(i, ordinal, s, id)
-        };
         let included = |i| {
             from.is_none_or(|ids| {
                 self.catalog
@@ -212,7 +217,51 @@ impl Reader {
                     .is_some_and(|id| ids.contains(&id))
             })
         };
-        if let Some(hits) = self.routed_hits(pat, graph, from)? {
+        if let Some(routes) = self
+            .entity_index
+            .as_ref()
+            .and_then(|idx| idx.candidates(pat))
+        {
+            self.record(|m| {
+                m.entity_probes += 1;
+                m.segment_checks += routes.len() as u64
+            });
+            for route in routes {
+                self.check_cancelled()?;
+                let i = route.segment as usize;
+                let g = self.catalog.segment_graph(i);
+                let allowed = match graph {
+                    GraphScope::All => true,
+                    GraphScope::Named => g.is_some(),
+                    GraphScope::One(name) => g == name,
+                };
+                if allowed && included(i) {
+                    let pred = match pat[1]
+                        .as_deref()
+                        .and_then(|term| self.entity_index.as_ref()?.predicate_for(route, term))
+                    {
+                        Some(None) => {
+                            self.record(|m| m.relation_skips += 1);
+                            continue;
+                        }
+                        Some(Some(id)) => {
+                            self.record(|m| m.relation_hits += 1);
+                            Some(id)
+                        }
+                        None => None,
+                    };
+                    consider(
+                        i,
+                        route.ordinal as usize,
+                        self.catalog
+                            .sections(i)
+                            .nth(route.section as usize)
+                            .context("missing entity section")?,
+                        pred,
+                    )?;
+                }
+            }
+        } else if let Some(hits) = self.routed_hits(pat, graph, from)? {
             self.record(|m| {
                 m.ibf_probes += 1;
                 m.ibf_candidates += hits.len() as u64;
@@ -238,6 +287,7 @@ impl Reader {
                             .sections(i)
                             .nth(j)
                             .context("missing filter section")?,
+                        None,
                     )?;
                 }
             }
@@ -246,7 +296,7 @@ impl Reader {
                 self.check_cancelled()?;
                 if included(i) {
                     for (j, s) in self.catalog.sections(i).enumerate() {
-                        consider(i, first + j, s)?;
+                        consider(i, first + j, s, None)?;
                     }
                 }
             }
@@ -277,6 +327,7 @@ impl Reader {
         let mut seen = seen::Seen::new(self, &candidates);
         let reuse = self.policy.share_terms && (multiple || self.catalog.segment_count() > 1);
         let mut window = terms::ReuseWindow::default();
+        let mut bound: [Option<Term>; 3] = [None, None, None];
         let mut local_ids = local_ids.into_iter();
         let learning = self.learn_ibf(pat, candidates.len());
         let mut captured = Vec::new();
@@ -321,6 +372,7 @@ impl Reader {
                     None
                 };
                 let mut ids = [None; 3];
+                let mut routed = [None; 3];
                 let mut miss = false;
                 for (j, slot) in ids.iter_mut().enumerate() {
                     if let Some(term) = &pat[j] {
@@ -342,6 +394,21 @@ impl Reader {
                             }
                             self.record(|m| m.predicate_lookups += 1);
                         }
+                        if j != 1
+                            && let Some((id, pages)) = self
+                                .entity_index
+                                .as_ref()
+                                .and_then(|idx| idx.lookup(term, j, i, s.start))
+                        {
+                            ensure!((id as usize) < d.n, "entity ID outside dictionary");
+                            self.record(|m| m.entity_id_hits += 1);
+                            *slot = Some(id);
+                            if bound[j].is_none() {
+                                bound[j] = Some(term.parse()?);
+                            }
+                            routed[j] = Some(pages);
+                            continue;
+                        }
                         *slot = view.lookup(&d, term.as_bytes())?;
                         if slot.is_none() {
                             miss = true;
@@ -352,14 +419,19 @@ impl Reader {
                 if miss {
                     continue;
                 }
+                let known = [
+                    ids[0].filter(|_| routed[0].is_some()),
+                    predicate_id,
+                    ids[2].filter(|_| routed[2].is_some()),
+                ];
                 let range = index::IndexRange::new(ids);
-                for page in range.pages(&view, &d, cached.map(|(_, b)| b))? {
+                for page in range.routed_pages(&view, &d, cached.map(|(_, b)| b), routed)? {
                     self.check_cancelled()?;
                     let (b, pin) = page?;
                     if let (Some(term), Some(id), Some(pin)) = (subject, ids[0], pin.as_ref()) {
                         view.remember_subject(term, id, pin, &b);
                     }
-                    range.gather_words(&view, &d, &b, predicate_id, None)?;
+                    range.gather_except(&view, &d, &b, known, None)?;
                     let share = reuse && window.next_leaf();
                     let mut mapped = HashMap::<u32, Term>::new();
                     let mut shared = HashMap::<u32, Rc<Term>>::new();
@@ -371,6 +443,11 @@ impl Reader {
                         let mut term = |id: u32| -> Result<Term> {
                             if Some(id) == predicate_id {
                                 return predicate.cloned().context("missing bound predicate");
+                            }
+                            for slot in [0, 2] {
+                                if known[slot] == Some(id) {
+                                    return bound[slot].clone().context("missing routed entity");
+                                }
                             }
                             if share {
                                 if let Some(v) = shared.get(&id) {

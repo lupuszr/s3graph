@@ -1,0 +1,23 @@
+{
+  "query_id": 73,
+  "rows": {
+    "slice": {
+      "ref": "\"8\"^^<http://www.w3.org/2001/XMLSchema#integer>",
+      "model": "\"8\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+    },
+    "seed": {
+      "ref": "\"8\"^^<http://www.w3.org/2001/XMLSchema#integer>",
+      "model": "\"8\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+    },
+    "extra": {
+      "ref": "\"8\"^^<http://www.w3.org/2001/XMLSchema#integer>",
+      "model": "\"9\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+    }
+  },
+  "commands": {
+    "seed.ru": "INSERT DATA { GRAPH <urn:dbpedia:facts> {\n<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_100_metre_butterfly> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> .\n<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_butterfly> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> .\n<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_freestyle> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> .\n<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_individual_medley> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> .\n<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_400_metre_individual_medley> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> .\n<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_100_metre_freestyle_relay> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> .\n<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_100_metre_medley_relay> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> .\n<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_200_metre_freestyle_relay> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> .\n} }\n",
+    "extra.ru": "INSERT DATA { GRAPH <urn:dbpedia:facts> { <urn:unrelated-event> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> . } }\n",
+    "ref.rq": "PREFIX dbo: <http://dbpedia.org/ontology/> PREFIX dbr: <http://dbpedia.org/resource/> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT (COUNT(?sub) AS ?c) WHERE { GRAPH <urn:dbpedia:facts> { ?sub dbo:goldMedalist dbr:Michael_Phelps . filter (contains (str(?sub), \"2008\") && contains (str(?sub), \"Olympics\")) } }\n",
+    "model.rq": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> . } }\n"
+  }
+}

@@ -12,6 +12,7 @@ pub mod inspect;
 mod memory;
 pub mod pack;
 pub mod planner;
+pub mod policy;
 pub mod predicates;
 pub mod prepare;
 mod prune;
@@ -22,6 +23,7 @@ pub mod s3;
 pub mod store;
 pub mod tx;
 pub mod writer;
+pub mod zipper;
 
 // Ship the extensions in this crate. A dependency's [patch] table is ignored
 // by Cargo when the parent application builds its own dependency graph.

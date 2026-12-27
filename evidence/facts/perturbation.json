@@ -1,0 +1,639 @@
+{
+  "question": "How many gold medals did Michael Phelps win at the 2008 Olympics?",
+  "series": [
+    {
+      "actual": 8,
+      "expected": 8,
+      "facts": {
+        "calls": 1,
+        "directions": 1,
+        "exhausted": 1,
+        "focus": "http://dbpedia.org/resource/Michael_Phelps",
+        "operation": "count",
+        "stop": "Drained",
+        "votes": [
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_100_metre_butterfly>"
+              }
+            },
+            "probability": 0.6333044066279632
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_butterfly>"
+              }
+            },
+            "probability": 0.6611503125008891
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_freestyle>"
+              }
+            },
+            "probability": 0.7448836673904041
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_individual_medley>"
+              }
+            },
+            "probability": 0.6436657789734859
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_400_metre_individual_medley>"
+              }
+            },
+            "probability": 0.6366130433266978
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_100_metre_freestyle_relay>"
+              }
+            },
+            "probability": 0.5109559639517757
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_100_metre_medley_relay>"
+              }
+            },
+            "probability": 0.5052884037058375
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_200_metre_freestyle_relay>"
+              }
+            },
+            "probability": 0.5207081525319565
+          }
+        ]
+      },
+      "step": "original",
+      "update": "INSERT DATA { GRAPH <urn:dbpedia:facts> {\n<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_100_metre_butterfly> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> .\n<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_butterfly> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> .\n<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_freestyle> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> .\n<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_individual_medley> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> .\n<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_400_metre_individual_medley> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> .\n<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_100_metre_freestyle_relay> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> .\n<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_100_metre_medley_relay> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> .\n<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_200_metre_freestyle_relay> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> .\n} }\n"
+    },
+    {
+      "actual": 8,
+      "expected": 8,
+      "facts": {
+        "calls": 1,
+        "directions": 1,
+        "exhausted": 1,
+        "focus": "http://dbpedia.org/resource/Michael_Phelps",
+        "operation": "count",
+        "stop": "Drained",
+        "votes": [
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_100_metre_butterfly>"
+              }
+            },
+            "probability": 0.6333044066279632
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_butterfly>"
+              }
+            },
+            "probability": 0.6611503125008891
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_freestyle>"
+              }
+            },
+            "probability": 0.7448836673904041
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_individual_medley>"
+              }
+            },
+            "probability": 0.6436657789734859
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_400_metre_individual_medley>"
+              }
+            },
+            "probability": 0.6366130433266978
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_100_metre_freestyle_relay>"
+              }
+            },
+            "probability": 0.5109559639517757
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_100_metre_medley_relay>"
+              }
+            },
+            "probability": 0.5054962805229745
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_200_metre_freestyle_relay>"
+              }
+            },
+            "probability": 0.5204668059658301
+          },
+          {
+            "accepted": false,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<urn:unrelated-event>"
+              }
+            },
+            "probability": 0.16303953071861793
+          }
+        ]
+      },
+      "step": "unrelated",
+      "update": "INSERT DATA { GRAPH <urn:dbpedia:facts> { <urn:unrelated-event> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> . } }\n"
+    },
+    {
+      "actual": 8,
+      "expected": 8,
+      "facts": {
+        "calls": 1,
+        "directions": 1,
+        "exhausted": 1,
+        "focus": "http://dbpedia.org/resource/Michael_Phelps",
+        "operation": "count",
+        "stop": "Drained",
+        "votes": [
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_100_metre_butterfly>"
+              }
+            },
+            "probability": 0.6333044066279632
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_butterfly>"
+              }
+            },
+            "probability": 0.6611503125008891
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_freestyle>"
+              }
+            },
+            "probability": 0.7448836673904041
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_individual_medley>"
+              }
+            },
+            "probability": 0.6436657789734859
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_400_metre_individual_medley>"
+              }
+            },
+            "probability": 0.6366130433266978
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_100_metre_freestyle_relay>"
+              }
+            },
+            "probability": 0.5109559639517757
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_100_metre_medley_relay>"
+              }
+            },
+            "probability": 0.5054962805229745
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_200_metre_freestyle_relay>"
+              }
+            },
+            "probability": 0.5205324988815875
+          },
+          {
+            "accepted": false,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<urn:unrelated-event>"
+              }
+            },
+            "probability": 0.16303953071861793
+          },
+          {
+            "accepted": false,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<urn:Swimming_at_the_2012_Summer_Olympics>"
+              }
+            },
+            "probability": 0.4095961987977585
+          }
+        ]
+      },
+      "step": "other_year",
+      "update": "INSERT DATA { GRAPH <urn:dbpedia:facts> { <urn:Swimming_at_the_2012_Summer_Olympics> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> } }"
+    },
+    {
+      "actual": 8,
+      "expected": 8,
+      "facts": {
+        "calls": 1,
+        "directions": 1,
+        "exhausted": 1,
+        "focus": "http://dbpedia.org/resource/Michael_Phelps",
+        "operation": "count",
+        "stop": "Drained",
+        "votes": [
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_100_metre_butterfly>"
+              }
+            },
+            "probability": 0.6338348910633507
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_butterfly>"
+              }
+            },
+            "probability": 0.6617312033529373
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_freestyle>"
+              }
+            },
+            "probability": 0.7448858421278411
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_200_metre_individual_medley>"
+              }
+            },
+            "probability": 0.6437690151582223
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_400_metre_individual_medley>"
+              }
+            },
+            "probability": 0.6366487830183699
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_100_metre_freestyle_relay>"
+              }
+            },
+            "probability": 0.511057481047924
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_100_metre_medley_relay>"
+              }
+            },
+            "probability": 0.5051844646071155
+          },
+          {
+            "accepted": true,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<http://dbpedia.org/resource/Swimming_at_the_2008_Summer_Olympics_–_Men's_4_×_200_metre_freestyle_relay>"
+              }
+            },
+            "probability": 0.5203049508391062
+          },
+          {
+            "accepted": false,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<urn:unrelated-event>"
+              }
+            },
+            "probability": 0.16319627526971262
+          },
+          {
+            "accepted": false,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<urn:Swimming_at_the_2012_Summer_Olympics>"
+              }
+            },
+            "probability": 0.4100353795227907
+          },
+          {
+            "accepted": false,
+            "direction": 0,
+            "edge": {
+              "graph": "urn:dbpedia:facts",
+              "inverse": true,
+              "source": 0,
+              "statement": {
+                "object": "<http://dbpedia.org/resource/Michael_Phelps>",
+                "predicate": "<http://dbpedia.org/ontology/goldMedalist>",
+                "subject": "<urn:Swimming_at_the_2008_World_Championships>"
+              }
+            },
+            "probability": 0.4971657102901071
+          }
+        ]
+      },
+      "step": "other_competition",
+      "update": "INSERT DATA { GRAPH <urn:dbpedia:facts> { <urn:Swimming_at_the_2008_World_Championships> <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> } }"
+    }
+  ]
+}

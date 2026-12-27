@@ -1290,6 +1290,8 @@ fn triple_projection_cli_and_http_share_the_pinned_graph() -> Result<()> {
         };
         vectors["vectors"][entry.text] = serde_json::json!(value);
     }
+    vectors["vectors"]["Pera je otišao na posao"] = serde_json::json!([1, 0]);
+    vectors["vectors"]["person je otišao na posao"] = serde_json::json!([0, 1]);
     serde_json::to_writer(v.as_file(), &vectors)?;
     let args = ["--vectors", v.path().to_str().unwrap()];
     let server = Server::start(&args)?;
@@ -1329,6 +1331,121 @@ fn triple_projection_cli_and_http_share_the_pinned_graph() -> Result<()> {
     );
     let scoped = include_str!("../examples/projection/scoped.rq");
     assert_eq!(server.json(scoped)?, result);
+    // Use the same HTTP query endpoint as the dashboard, including plan replay.
+    let qa = server.json(
+        r#"PREFIX vec: <urn:s3graph:vector:>
+      SELECT ?answer ?plan WHERE {
+        SERVICE vec:answer { ?answer vec:projection <urn:trips> ;
+          vec:query "Pera went to work" ; vec:plan ?plan . }
+      }"#,
+    )?;
+    let results = qa["results"]["bindings"].as_array().unwrap();
+    assert!(!results.is_empty());
+    let plan = results[0]["plan"]["value"].as_str().unwrap();
+    assert!(plan.contains("GRAPH <urn:people>"));
+    let replay = server.json(plan)?;
+    let bindings = replay["results"]["bindings"].as_array().unwrap();
+    assert_eq!(bindings.len(), results.len());
+    assert!(
+        results
+            .iter()
+            .all(|v| bindings.iter().any(|r| r["answer"] == v["answer"]))
+    );
+    // The service is already running. Publish the extra concept rows in
+    // a new snapshot with a separate passage-side provider.
+    let passage = tempfile::NamedTempFile::new()?;
+    let binding = s3graph::tx::Database::local(server.dir.path())?.snapshot(None)?;
+    for text in binding.projection_concepts("urn:trips")?.values() {
+        vectors["vectors"][text] = serde_json::json!([0, 1]);
+    }
+    serde_json::to_writer(passage.as_file(), &vectors)?;
+    let out = Command::new(env!("CARGO_BIN_EXE_s3graph"))
+        .arg("tx")
+        .arg(server.dir.path())
+        .arg("--vectors")
+        .arg(passage.path())
+        .args(["projection", "ground", "urn:trips", "--id", "ground"])
+        .output()?;
+    ensure!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let automatic = include_str!("../examples/projection/grounded.rq");
+    let live = server.json(automatic)?;
+    let ids: Vec<_> = live["results"]["bindings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .take(2)
+        .map(|row| row["s"]["value"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["urn:e0", "urn:e1"]);
+    let explicit = automatic.replace("vec:topK 5", "vec:candidates vec:grounded ; vec:topK 5");
+    assert_eq!(server.json(&explicit)?, live);
+    assert_eq!(binding.projections()?[0].concepts, 0);
+    let masked = include_str!("../examples/projection/masked.rq");
+    let masked_live = server.json(masked)?;
+    let normalized = masked
+        .replace("Pera je otišao na posao", "Pera je otišao na posao?")
+        .replace(
+            "vec:topK",
+            "vec:normalization vec:stripQuestionMark ; vec:topK",
+        );
+    assert_eq!(server.json(&normalized)?, masked_live);
+    assert_eq!(
+        masked_live["results"]["bindings"][0]["p"]["value"],
+        "urn:R3"
+    );
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_s3graph"))
+            .arg("tx")
+            .arg(server.dir.path())
+            .arg("--vectors")
+            .arg(v.path())
+            .arg("projection")
+            .args(args)
+            .output()
+    };
+    let mask = cli(&["mask", "urn:trips", "Pera je otišao na posao"])?;
+    ensure!(
+        mask.status.success(),
+        "{}",
+        String::from_utf8_lossy(&mask.stderr)
+    );
+    assert_eq!(
+        serde_json::from_slice::<Value>(&mask.stdout)?,
+        "person je otišao na posao"
+    );
+    let hits = cli(&[
+        "search",
+        "urn:trips",
+        "Pera je otišao na posao",
+        "--candidates",
+        "masked",
+    ])?;
+    ensure!(
+        hits.status.success(),
+        "{}",
+        String::from_utf8_lossy(&hits.stderr)
+    );
+    let hits = serde_json::from_slice::<Value>(&hits.stdout)?;
+    assert_eq!(hits[0]["statement"]["predicate"], "<urn:R3>");
+    let stripped = cli(&[
+        "search",
+        "urn:trips",
+        "Pera je otišao na posao?",
+        "--candidates",
+        "masked",
+        "--normalization",
+        "strip-question-mark",
+    ])?;
+    ensure!(
+        stripped.status.success(),
+        "{}",
+        String::from_utf8_lossy(&stripped.stderr)
+    );
+    assert_eq!(serde_json::from_slice::<Value>(&stripped.stdout)?, hits);
     server
         .update("CLEAR GRAPH <urn:people>")
         .send()?
@@ -1341,6 +1458,29 @@ fn triple_projection_cli_and_http_share_the_pinned_graph() -> Result<()> {
         server.json(scoped)?["results"]["bindings"],
         serde_json::json!([])
     );
+    assert_eq!(
+        server.json(automatic)?["results"]["bindings"],
+        serde_json::json!([])
+    );
+    assert_eq!(
+        server.json(masked)?["results"]["bindings"],
+        serde_json::json!([])
+    );
+    let old = server
+        .post("/query?version=3", "application/sparql-query", masked)
+        .send()?
+        .error_for_status()?;
+    assert_eq!(serde_json::from_slice::<Value>(&old.bytes()?)?, masked_live);
+    let old = server
+        .post("/query?version=3", "application/sparql-query", &normalized)
+        .send()?
+        .error_for_status()?;
+    assert_eq!(serde_json::from_slice::<Value>(&old.bytes()?)?, masked_live);
+    let old = server
+        .post("/query?version=3", "application/sparql-query", automatic)
+        .send()?
+        .error_for_status()?;
+    assert_eq!(serde_json::from_slice::<Value>(&old.bytes()?)?, live);
     let old = server
         .post("/query?version=2", "application/sparql-query", scoped)
         .send()?

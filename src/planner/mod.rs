@@ -151,4 +151,7 @@ impl Reader {
 pub(crate) use lower::prepare;
 
 pub(crate) mod vector;
-pub use vector::{VectorMetrics, VectorPlanning};
+pub use vector::{
+    VectorMetrics, VectorPlanning,
+    answer::{AnswerPlan, AnswerStrategy},
+};

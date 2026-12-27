@@ -1,0 +1,63 @@
+{
+  "all": {
+    "bytes": 27221,
+    "f1_batches": 74,
+    "mean_reward": 0.34061018318161995,
+    "reward_batches": 200,
+    "sha256": "a2ea46ee5e6c906e0eb2283ad98255d25bd9da415dda715c0b7d1a9e215324ee",
+    "walks": 2144
+  },
+  "base": "58f7b6dc135ccf1ab6762bb19c772fd322a76c4e9f1e279f444eb708c8efe903",
+  "catalog": "2999beed57eca460327572d68583d8c73126adbcd8cd7febd3233517776ef40e",
+  "context": {
+    "bytes": 26625,
+    "f1_batches": 0,
+    "mean_reward": null,
+    "reward_batches": 0,
+    "sha256": "ab63249be216e42c7e22738f769732101156dc285ed2aeb5e6686aa4499ce50d",
+    "walks": 0
+  },
+  "epochs": 2,
+  "examples": [
+    6479,
+    5100,
+    8779,
+    516
+  ],
+  "initial_walks": 1072,
+  "labels": "7027c8646b4c8145c6dcbe696fb043cfdb3c973169b9cd89843d08f2d67f7564",
+  "memory": {
+    "bytes": 26624,
+    "f1_batches": 0,
+    "mean_reward": null,
+    "reward_batches": 0,
+    "sha256": "7375440bbecad14145806d4f5e78e241c088156cdd1e3cbb3ad8eb64b978cf3c",
+    "walks": 0
+  },
+  "online": {
+    "bytes": 27030,
+    "f1_batches": 95,
+    "mean_reward": 0.3365774997935714,
+    "reward_batches": 349,
+    "sha256": "a46e48350591b9772de96e7663813e2d4021189881d8e250c16e2b9f86e05987",
+    "walks": 2144
+  },
+  "path_policy": "af791a4a733eff8e0789652b6b7b0da3864f2c69f35c592c5ce33781bde0e367",
+  "questions": "2d1f6d0aa3421a73c20b7d2b2b4f73cda2c277986a93bf490f8a382810a765c6",
+  "rollout_seconds": 32.488214541,
+  "route_menus": 268,
+  "samples": 4,
+  "seed": 27,
+  "traces": "6b21bcf46a99480def44763f941bcb9c149db2f2b0080357186e2d736f1d6f61",
+  "train": "1f85913e6d62a0a55d52b6b70ccb3e828aeaa5e79cd888d270d2a251417bdb9c",
+  "training": 268,
+  "validation_excluded": 78,
+  "value": {
+    "bytes": 26623,
+    "f1_batches": 0,
+    "mean_reward": null,
+    "reward_batches": 0,
+    "sha256": "00875e1d23826b2f04e2110c50aa9fe4e51d36511fddcb7292d7c8347a7ac827",
+    "walks": 0
+  }
+}

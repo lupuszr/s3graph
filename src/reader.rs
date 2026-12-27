@@ -1,6 +1,8 @@
 //! Verified ranges, coalescing, bounded decoded-page and small-section cache.
 pub(crate) mod adaptive;
 mod dictionary;
+mod entities;
+pub use entities::EntityIndex;
 mod interleaved;
 pub mod persistent;
 use crate::{
@@ -62,6 +64,9 @@ pub struct Metrics {
     pub dictionary_frames: u64,
     pub predicate_skips: u64,
     pub predicate_lookups: u64,
+    pub relation_skips: u64,
+    pub relation_hits: u64,
+    pub relation_inventories: u64,
     pub predicate_id_hits: u64,
     pub copied: u64,
     pub prefix_lookups: u64,
@@ -79,6 +84,11 @@ pub struct Metrics {
     pub ibf_page_hits: u64,
     pub ibf_probes: u64,
     pub ibf_candidates: u64,
+    pub expansion_batches: u64,
+    pub lazy_exits: u64,
+    pub entity_probes: u64,
+    pub entity_id_hits: u64,
+    pub entity_page_routes: u64,
     pub subject_hits: u64,
     pub subject_misses: u64,
     pub subject_ranges: u64,
@@ -261,14 +271,20 @@ impl Default for ReadLimits {
     }
 }
 pub struct Reader {
-    pub(crate) vector_planning: crate::planner::VectorPlanning,
-    pub(crate) projections: Option<crate::tx::projection::Registry>,
     auto_ibf: adaptive::Adaptive,
     disk_ibf: std::cell::OnceCell<persistent::Routing>,
     filters: std::collections::HashMap<[u8; 32], std::sync::Arc<DictionaryFilter>>,
     pub(crate) interleaved: Option<std::sync::Arc<Interleaved>>,
-
+    pub(crate) entity_index: Option<std::sync::Arc<EntityIndex>>,
+    pub(crate) lazy_expansion: bool,
+    pub(crate) batch_expansion: bool,
+    pub(crate) direct_first: bool,
+    pub(crate) expansion_reads: Option<u64>,
+    pub(crate) probe_gate: std::cell::Cell<Option<crate::zipper::probes::ProbeGate>>,
+    pub(crate) traversal: std::cell::Cell<Option<crate::zipper::Gate>>,
     limits: ReadLimits,
+    pub(crate) vector_planning: crate::planner::VectorPlanning,
+    pub(crate) projections: Option<crate::tx::projection::Registry>,
     pub(crate) count_lookup: Option<CountLookup>,
     pub(crate) memory: std::sync::Arc<crate::memory::Memory>,
     pub(crate) planner: crate::planner::Planner,
@@ -322,10 +338,17 @@ impl Reader {
             filters: Default::default(),
             interleaved: None,
             auto_ibf: Default::default(),
+            disk_ibf: Default::default(),
+            entity_index: None,
+            lazy_expansion: false,
+            batch_expansion: false,
+            direct_first: false,
+            expansion_reads: None,
+            probe_gate: Default::default(),
+            traversal: Default::default(),
+            limits: Default::default(),
             vector_planning: Default::default(),
             projections: None,
-            disk_ibf: Default::default(),
-            limits: Default::default(),
             count_lookup: None,
             // Standalone readers have no other snapshot to share decoded pages with.
             // Database readers install their shared cache in set_memory.
@@ -400,6 +423,11 @@ impl Reader {
             f(&mut self.stats.borrow_mut());
         }
     }
+    // Traversal probes need scalar deltas only. Avoid cloning diagnostic sets.
+    pub(crate) fn traversal_io(&self) -> [u64; 4] {
+        let m = self.stats.borrow();
+        [m.reads, m.gets, m.bytes, m.decoded]
+    }
     pub fn metrics(&self) -> Metrics {
         let mut m = self.stats.borrow().clone();
         m.vector = self.projections.as_ref().and_then(|r| r.metrics());
@@ -419,6 +447,12 @@ impl Reader {
                 && self.start.elapsed().as_secs() < self.limits.seconds,
             "query I/O budget exhausted"
         );
+        if let Some(gate) = self.traversal.get() {
+            gate.check(self, s.reads, s.bytes, n as u64)?;
+        }
+        if let Some(gate) = self.probe_gate.get() {
+            gate.check(self, s.reads)?;
+        }
         s.bytes += n as u64;
         s.reads += 1;
         s.gets += u64::from(self.source.remote());
@@ -461,6 +495,12 @@ impl Reader {
         if self.policy.single {
             return Ok(batch.len());
         }
+        // Avoid charging an entire prefetch window that the navigation
+        // allowance would reject before any request is dispatched.
+        let max_jobs = self.probe_gate.get().map_or(BATCH, |gate| {
+            gate.remaining(self.stats.borrow().reads)
+                .clamp(1, BATCH as u64) as usize
+        });
         let mut jobs: Vec<Prefetch> = Vec::new();
         let mut bytes = 0;
         let mut used = 0;
@@ -489,7 +529,7 @@ impl Reader {
                     job.slices.push((key, start..start + len as usize));
                     job.range.end = next.end;
                 } else {
-                    if jobs.len() == BATCH || bytes + len > PREFETCH_BYTES {
+                    if jobs.len() == max_jobs || bytes + len > PREFETCH_BYTES {
                         break;
                     }
                     bytes += len;

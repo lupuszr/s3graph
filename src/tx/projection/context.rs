@@ -538,3 +538,50 @@ impl Documents {
         })
     }
 }
+
+pub(super) struct Witness {
+    pub head: NamedNode,
+    pub facts: Arc<[u32]>,
+}
+pub(super) type Paths = HashMap<u32, Vec<Witness>>;
+
+// An actual assertion (s, p, o) and a declared property chain from s to
+// the SAME o form a verified join. Never manufacture the implied triple.
+impl Documents {
+    pub(super) fn closed_paths(&self, token: Token<'_>) -> Result<Paths> {
+        let mut out = Paths::new();
+        if !self.schema.iter().any(|t| t.predicate == CHAIN) {
+            return Ok(out);
+        }
+        let renderer = Renderer::new(&self.schema, &self.facts)?;
+        for subject in renderer.outgoing.keys() {
+            for chain in &renderer.chains {
+                let Term::NamedNode(head) = chain.predicate else {
+                    continue;
+                };
+                let ends = renderer.follow(subject, chain, token)?;
+                if ends.is_empty() {
+                    continue;
+                }
+                let mut shared = HashMap::new();
+                for (id, t) in renderer.edges(subject) {
+                    check(token)?;
+                    if let Some(proof) = ends.get(&t.object)
+                        && !proof.contains(&id)
+                        && t.predicate != rdf::TYPE
+                        && t.predicate != rdfs::LABEL
+                    {
+                        let facts = shared
+                            .entry(&t.object)
+                            .or_insert_with(|| Arc::<[u32]>::from_iter(proof.iter().copied()));
+                        out.entry(id).or_default().push(Witness {
+                            head: head.clone(),
+                            facts: facts.clone(),
+                        });
+                    }
+                }
+            }
+        }
+        Ok(out)
+    }
+}

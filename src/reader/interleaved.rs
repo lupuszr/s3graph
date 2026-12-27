@@ -3,6 +3,8 @@
 use super::*;
 use sha2::{Digest, Sha256};
 
+mod prepared;
+
 const HASHES: usize = 7;
 
 pub(super) fn positions(hash: u64, width: usize) -> [usize; HASHES] {
@@ -156,9 +158,9 @@ use std::{collections::BTreeMap, sync::Arc};
 
 // Pack 1, 2, 4, ..., 64 equal-width filters in a group. Every bit position
 // occupies exactly one lane per section, including the final partial group.
-pub(super) struct Planes {
+pub(super) struct Planes<T = Vec<u64>> {
     ordinals: Vec<usize>,
-    pub(super) bits: Vec<u64>,
+    pub(super) bits: T,
 }
 impl Planes {
     pub(super) fn transpose(columns: &[(usize, Vec<u64>)]) -> Self {
@@ -180,12 +182,35 @@ impl Planes {
             bits,
         }
     }
+}
+pub(super) trait Words {
+    fn len_words(&self) -> usize;
+    fn word(&self, index: usize) -> u64;
+}
+impl Words for Vec<u64> {
+    fn len_words(&self) -> usize {
+        self.len()
+    }
+    fn word(&self, index: usize) -> u64 {
+        self[index]
+    }
+}
+impl Words for Bytes {
+    fn len_words(&self) -> usize {
+        self.len() / 8
+    }
+    fn word(&self, index: usize) -> u64 {
+        let start = index * 8;
+        u64::from_le_bytes(self[start..start + 8].try_into().unwrap())
+    }
+}
+impl<T: Words> Planes<T> {
     fn lookup(&self, hash: u64, out: &mut Vec<usize>) {
         let lanes = self.ordinals.len();
         let mut mask = u64::MAX >> (64 - lanes);
-        for pos in positions(hash, self.bits.len() / lanes * 64) {
+        for pos in positions(hash, self.bits.len_words() / lanes * 64) {
             let offset = pos * lanes;
-            mask &= self.bits[offset / 64] >> (offset % 64);
+            mask &= self.bits.word(offset / 64) >> (offset % 64);
             if mask == 0 {
                 return;
             }
@@ -204,10 +229,14 @@ struct Slot {
     spo: [u8; 32],
 }
 
+enum Bank {
+    Built([Vec<Planes>; 3]),
+    Prepared([Vec<Planes<Bytes>>; 3]),
+}
 /// Read-only, snapshot-checked dispatch index. No RDF term or triple is stored.
 pub struct Interleaved {
     slots: Vec<Slot>,
-    roles: [Vec<Planes>; 3],
+    roles: Bank,
     bytes: usize,
 }
 
@@ -263,7 +292,7 @@ impl Interleaved {
         }
         Ok(Self {
             slots,
-            roles,
+            roles: Bank::Built(roles),
             bytes,
         })
     }
@@ -280,8 +309,17 @@ impl Interleaved {
             let Some(term) = term else { continue };
             let hash = DictionaryFilter::hash(term.as_bytes());
             let mut found = vec![];
-            for group in &self.roles[role] {
-                group.lookup(hash, &mut found);
+            match &self.roles {
+                Bank::Built(groups) => {
+                    for group in &groups[role] {
+                        group.lookup(hash, &mut found)
+                    }
+                }
+                Bank::Prepared(groups) => {
+                    for group in &groups[role] {
+                        group.lookup(hash, &mut found)
+                    }
+                }
             }
             found.sort_unstable();
             if let Some(prev) = &mut hits {

@@ -1,0 +1,84 @@
+{
+  "changed": [
+    "22",
+    "140",
+    "136",
+    "10",
+    "178",
+    "20",
+    "115"
+  ],
+  "rows": [
+    {
+      "id": "22",
+      "question": "How many grand-children did Jacques Cousteau have?",
+      "old": [
+        "\"1\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "new": [
+        "\"4\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "candidate": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Jacques_Cousteau> <http://dbpedia.org/property/children> ?item . } } LIMIT 513"
+    },
+    {
+      "id": "140",
+      "question": "How many scientists graduated from an Ivy League university?",
+      "old": [
+        "\"1\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "new": [
+        "\"480\"^^<http://www.w3.org/2001/XMLSchema#nonNegativeInteger>"
+      ],
+      "candidate": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Ivy_League> <http://dbpedia.org/ontology/wikiPageOutDegree> ?item . } } LIMIT 513"
+    },
+    {
+      "id": "136",
+      "question": "How many moons does Mars have?",
+      "old": [
+        "\"1\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "new": [
+        "\"2\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "candidate": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Mars> <http://dbpedia.org/property/satellites> ?item . } } LIMIT 513"
+    },
+    {
+      "id": "10",
+      "question": "How many students does the Free University of Amsterdam have?",
+      "old": [
+        "\"0\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "new": [],
+      "candidate": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Free_University_of_Amsterdam> <http://dbpedia.org/ontology/wikiPageOutDegree> ?item . } } LIMIT 513"
+    },
+    {
+      "id": "178",
+      "question": "How many James Bond movies do exist?",
+      "old": [
+        "\"0\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "new": [],
+      "candidate": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/James_Bond_movies> <http://dbpedia.org/ontology/wikiPageID> ?item . } } LIMIT 513"
+    },
+    {
+      "id": "20",
+      "question": "How many calories does a baguette have?",
+      "old": [
+        "\"1\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "new": [
+        "\"263\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "candidate": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Baguette> <http://dbpedia.org/property/calories> ?item . } } LIMIT 513"
+    },
+    {
+      "id": "115",
+      "question": "How many rivers and lakes are in South Carolina?",
+      "old": [
+        "\"0\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "new": [],
+      "candidate": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/South_Carolina> <http://dbpedia.org/property/waterarea> ?item . } } LIMIT 513"
+    }
+  ]
+}

@@ -1,0 +1,3096 @@
+{
+  "181": {
+    "question": "Through which countries does the Yenisei river flow?",
+    "gold_keys": [
+      "<http://dbpedia.org/resource/Mongolia>",
+      "<http://dbpedia.org/resource/Russia>"
+    ],
+    "inspect": {
+      "answers": [
+        "<http://dbpedia.org/resource/Mongolia>",
+        "<http://dbpedia.org/resource/Russia>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Yenisei_River> <http://dbpedia.org/ontology/country> ?item . } } LIMIT 513",
+      "review_applied": false,
+      "events": [
+        "Yenisei River has 70 directions [-[country]->, -[source country]->, <-[river mouth]-, -[country]->]",
+        "Yenisei River: defer, planner chose Explore relations of -[country]-> Mongolia",
+        "Mongolia has 4 directions [<-[country]-, <-[country]-, <-[source country]-, <-[source Country]-]",
+        "Yenisei River: Answer via -[source country]-> country (example Mongolia, 1 seen)"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "narrow": {
+      "answers": [
+        "<http://dbpedia.org/resource/Mongolia>",
+        "<http://dbpedia.org/resource/Russia>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Yenisei_River> <http://dbpedia.org/ontology/country> ?item . } } LIMIT 513",
+      "review_applied": false,
+      "events": [
+        "Yenisei River has 70 directions [-[country]->, -[source country]->, <-[river mouth]-, -[country]->]",
+        "Yenisei River: defer, planner chose Explore relations of -[country]-> Mongolia",
+        "Mongolia has 4 directions [<-[country]-, <-[country]-, <-[source country]-, <-[source Country]-]",
+        "Yenisei River: Answer via -[source country]-> country (example Mongolia, 1 seen)"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "contextual": {
+      "answers": [
+        "<http://dbpedia.org/resource/Mongolia>",
+        "<http://dbpedia.org/resource/Russia>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Yenisei_River> <http://dbpedia.org/ontology/country> ?item . } } LIMIT 513",
+      "review_applied": true,
+      "events": [
+        "Yenisei River has 70 directions [-[country]->, -[source country]->, <-[river mouth]-, -[country]->]",
+        "Yenisei River: defer, planner chose Explore relations of -[country]-> Mongolia",
+        "Mongolia has 4 directions [<-[country]-, <-[country]-, <-[source country]-, <-[source Country]-]",
+        "Yenisei River: Answer via -[source country]-> country (example Mongolia, 1 seen)"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Mongolia>",
+        "<http://dbpedia.org/resource/Russia>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Yenisei_River> <http://dbpedia.org/ontology/country> ?item . } } LIMIT 513",
+      "review_applied": false,
+      "events": [
+        "Yenisei River has 70 directions [-[country]->, -[source country]->, <-[river mouth]-, -[country]->]",
+        "Yenisei River: defer, planner chose Explore relations of -[country]-> Mongolia",
+        "Mongolia has 4 directions [<-[country]-, <-[country]-, <-[source country]-, <-[source Country]-]",
+        "Yenisei River: Inspect -[source country]-> country (example Mongolia, 1 seen)",
+        "-[source country]-> 0/1 accepted [reject Mongolia]",
+        "Yenisei River: defer"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Mongolia>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Yenisei_River> <http://dbpedia.org/ontology/sourceCountry> ?item . } } LIMIT 513",
+      "review_applied": true,
+      "events": [
+        "Yenisei River has 70 directions [-[country]->, -[source country]->, <-[river mouth]-, -[country]->]",
+        "Yenisei River: defer, planner chose Explore relations of -[country]-> Mongolia",
+        "Mongolia has 4 directions [<-[country]-, <-[country]-, <-[source country]-, <-[source Country]-]",
+        "Yenisei River: Inspect -[source country]-> country (example Mongolia, 1 seen)",
+        "-[source country]-> 1/1 accepted [accept Mongolia]",
+        "Yenisei River: Finish via -[source country]-> country (example Mongolia, 1 seen) (1 accepted)"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 0.5
+      },
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.5575058908675967,
+              "probabilities": [
+                0.11288826917437912,
+                0.17031954211249342,
+                0.015313358109243957,
+                0.03752329522845523,
+                0.03233680059484675,
+                0.03753224254574777,
+                0.006155985541824939,
+                0.01505835865166337,
+                0.015366257173748505
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Yenisei River",
+              "inspected": [],
+              "probes_left": 58,
+              "recent": [
+                "Yenisei River has 70 directions [-[country]->, -[source country]->, <-[river mouth]-, -[country]->]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 4
+            },
+            "paths": [
+              "Inspect -[country]-> country (example Mongolia, 2 seen)",
+              "Inspect -[source country]-> country (example Mongolia, 1 seen)",
+              "Inspect <-[river mouth]- river (example Little Yenisei River, 1 seen)",
+              "Inspect -[country]-> value (example Mongolia, 2 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Follow -[country]-> Mongolia",
+              "Explore relations of -[country]-> Mongolia",
+              "Follow <-[river mouth]- Little Yenisei River",
+              "Explore relations of <-[river mouth]- Little Yenisei River"
+            ],
+            "question": "Through which countries does the Yenisei river flow?"
+          },
+          "sha256": "07c2427614a514d00d64170fb4b1f5d0514d53c8735946ca9674a349f38acdbd",
+          "us": 283402
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.16992778181197135,
+              "probabilities": [
+                0.21488629393546,
+                0.27132534416670934,
+                0.027879769127365263,
+                0.12827213368495355,
+                0.06057806107475021,
+                0.0874664875708712,
+                0.01954785424378992,
+                0.02011627438412909
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Yenisei River",
+              "inspected": [
+                "Mongolia has 4 directions [<-[country]-, <-[country]-, <-[source country]-, <-[source Country]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Yenisei River has 70 directions [-[country]->, -[source country]->, <-[river mouth]-, -[country]->]",
+                "Yenisei River: defer, planner chose Explore relations of -[country]-> Mongolia",
+                "Mongolia has 4 directions [<-[country]-, <-[country]-, <-[source country]-, <-[source Country]-]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 3
+            },
+            "paths": [
+              "Inspect -[country]-> country (example Mongolia, 2 seen)",
+              "Inspect -[source country]-> country (example Mongolia, 1 seen)",
+              "Inspect <-[river mouth]- river (example Little Yenisei River, 1 seen)",
+              "Inspect -[country]-> value (example Mongolia, 2 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Follow -[country]-> Mongolia",
+              "Follow <-[river mouth]- Little Yenisei River",
+              "Explore relations of <-[river mouth]- Little Yenisei River"
+            ],
+            "question": "Through which countries does the Yenisei river flow?"
+          },
+          "sha256": "041fc948a6299426ec1ddaf183f93d6d53f02fe9c24b565d84d42d685c9b1bfd",
+          "us": 305540
+        },
+        {
+          "input": {
+            "context": {
+              "focus": "Yenisei River",
+              "inspected": [
+                "Mongolia has 4 directions [<-[country]-, <-[country]-, <-[source country]-, <-[source Country]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Yenisei River has 70 directions [-[country]->, -[source country]->, <-[river mouth]-, -[country]->]",
+                "Yenisei River: defer, planner chose Explore relations of -[country]-> Mongolia",
+                "Mongolia has 4 directions [<-[country]-, <-[country]-, <-[source country]-, <-[source Country]-]",
+                "Yenisei River: Inspect -[source country]-> country (example Mongolia, 1 seen)"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 2
+            },
+            "facts": [
+              "Yenisei River — source country → Mongolia"
+            ],
+            "focus": "Yenisei River",
+            "question": "Through which countries does the Yenisei river flow?"
+          },
+          "scores": [
+            0.7561121403000424
+          ],
+          "sha256": "434e610cd80981482821102c8632bb8ca4c7592e76a0b9f8c2260292088e1f58",
+          "us": 212272
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.15088389077779632,
+              "probabilities": [
+                0.11621681257215112,
+                0.5267389924424599,
+                0.021603381852977412,
+                0.019246136107938412,
+                0.020816426321888633,
+                0.041671006061872094,
+                0.04838764181549367,
+                0.03808951130928249,
+                0.016346200738139954
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Yenisei River",
+              "inspected": [
+                "Mongolia has 4 directions [<-[country]-, <-[country]-, <-[source country]-, <-[source Country]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Yenisei River: defer, planner chose Explore relations of -[country]-> Mongolia",
+                "Mongolia has 4 directions [<-[country]-, <-[country]-, <-[source country]-, <-[source Country]-]",
+                "Yenisei River: Inspect -[source country]-> country (example Mongolia, 1 seen)",
+                "-[source country]-> 1/1 accepted [accept Mongolia]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [
+                  "-[source country]-> 1/1 accepted [accept Mongolia]"
+                ],
+                "schema": []
+              },
+              "turns_left": 2
+            },
+            "paths": [
+              "Inspect -[country]-> country (example Mongolia, 2 seen)",
+              "Finish via -[source country]-> country (example Mongolia, 1 seen) (1 accepted)",
+              "Inspect <-[river mouth]- river (example Little Yenisei River, 1 seen)",
+              "Inspect -[country]-> value (example Mongolia, 2 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Discard current reviews and try a different relation",
+              "Follow -[country]-> Mongolia",
+              "Follow <-[river mouth]- Little Yenisei River",
+              "Explore relations of <-[river mouth]- Little Yenisei River"
+            ],
+            "question": "Through which countries does the Yenisei river flow?"
+          },
+          "sha256": "e8b329026fb2f59ef99265ed20658d227e94d9b3e5ea387f07cbdccf419df810",
+          "us": 363395
+        }
+      ]
+    }
+  },
+  "135": {
+    "question": "When did Michael Jackson die?",
+    "gold_keys": [
+      "literal:2009-6-25"
+    ],
+    "inspect": {
+      "answers": [
+        "\"2009-6-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+      "review_applied": false,
+      "events": [
+        "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+        "Michael Jackson: defer, planner chose Explore relations of -[death place]-> Los Angeles",
+        "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]",
+        "Michael Jackson: Answer via -[death Date]-> value (example 2009-06-25, 1 seen)"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "narrow": {
+      "answers": [
+        "\"2009-6-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+      "review_applied": true,
+      "events": [
+        "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+        "Michael Jackson: defer, planner chose Explore relations of -[death place]-> Los Angeles",
+        "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]",
+        "Michael Jackson: Answer via -[death Date]-> value (example 2009-06-25, 1 seen)"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "contextual": {
+      "answers": [
+        "\"2009-6-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+      "review_applied": true,
+      "events": [
+        "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+        "Michael Jackson: defer, planner chose Explore relations of -[death place]-> Los Angeles",
+        "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]",
+        "Michael Jackson: Answer via -[death Date]-> value (example 2009-06-25, 1 seen)"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "plain": {
+      "answers": [
+        "\"2009-06-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/property/deathDate> ?item . } } LIMIT 513",
+      "review_applied": true,
+      "events": [
+        "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+        "Michael Jackson: defer, planner chose Explore relations of -[death place]-> Los Angeles",
+        "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]",
+        "Michael Jackson: Inspect -[death Date]-> value (example 2009-06-25, 1 seen)",
+        "-[death Date]-> 1/1 accepted [accept 2009-06-25]",
+        "Michael Jackson: Finish via -[death Date]-> value (example 2009-06-25, 1 seen) (1 accepted)"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 1,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "context": {
+      "answers": [
+        "\"2009-06-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/property/deathDate> ?item . } } LIMIT 513",
+      "review_applied": true,
+      "events": [
+        "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+        "Michael Jackson: defer, planner chose Explore relations of -[death place]-> Los Angeles",
+        "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]",
+        "Michael Jackson: Inspect -[death Date]-> value (example 2009-06-25, 1 seen)",
+        "-[death Date]-> 1/1 accepted [accept 2009-06-25]",
+        "Michael Jackson: Finish via -[death Date]-> value (example 2009-06-25, 1 seen) (1 accepted)"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 1,
+        "p": 0.0,
+        "r": 0.0
+      },
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.465345597962523,
+              "probabilities": [
+                0.2320854109865742,
+                0.2743474005738739,
+                0.0014106995842185835,
+                0.020918026811926272,
+                0.0027330412763390045,
+                0.002548558355508792,
+                0.0006112644490359184
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Michael Jackson",
+              "inspected": [],
+              "probes_left": 58,
+              "recent": [
+                "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 4
+            },
+            "paths": [
+              "Inspect -[death date]-> xsd:date (example 2009-6-25, 1 seen)",
+              "Inspect -[death Date]-> value (example 2009-06-25, 1 seen)",
+              "Inspect -[death place]-> place (example Los Angeles, 1 seen)",
+              "Inspect -[birth date]-> xsd:date (example 1958-8-29, 1 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Follow -[death place]-> Los Angeles",
+              "Explore relations of -[death place]-> Los Angeles"
+            ],
+            "question": "When did Michael Jackson die?"
+          },
+          "sha256": "02057b9cbd17921c21a7b1540fdc7e03d2cd126dceb75943a75478a3be2154b9",
+          "us": 259934
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.13344518605655728,
+              "probabilities": [
+                0.30655869780629474,
+                0.5055021532824838,
+                0.012363260837978469,
+                0.008611297099671723,
+                0.013346624551845954,
+                0.020172780365167963
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Michael Jackson",
+              "inspected": [
+                "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+                "Michael Jackson: defer, planner chose Explore relations of -[death place]-> Los Angeles",
+                "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 3
+            },
+            "paths": [
+              "Inspect -[death date]-> xsd:date (example 2009-6-25, 1 seen)",
+              "Inspect -[death Date]-> value (example 2009-06-25, 1 seen)",
+              "Inspect -[death place]-> place (example Los Angeles, 1 seen)",
+              "Inspect -[birth date]-> xsd:date (example 1958-8-29, 1 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Follow -[death place]-> Los Angeles"
+            ],
+            "question": "When did Michael Jackson die?"
+          },
+          "sha256": "ce9b02ae0658e35767829782527c39fb94fb903d0277a5120bb0a6650e5325b1",
+          "us": 275304
+        },
+        {
+          "input": {
+            "context": {
+              "focus": "Michael Jackson",
+              "inspected": [
+                "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Michael Jackson has 47 directions [-[death date]->, -[death Date]->, -[death place]->, -[birth date]->]",
+                "Michael Jackson: defer, planner chose Explore relations of -[death place]-> Los Angeles",
+                "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]",
+                "Michael Jackson: Inspect -[death Date]-> value (example 2009-06-25, 1 seen)"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 2
+            },
+            "facts": [
+              "Michael Jackson — death Date → \"2009-06-25\"^^<http://www.w3.org/2001/XMLSchema#date>"
+            ],
+            "focus": "Michael Jackson",
+            "question": "When did Michael Jackson die?"
+          },
+          "scores": [
+            0.9305455834652444
+          ],
+          "sha256": "e8cbe2f261f8a8361ff6b519f846cce9a3d163c07091e3c46aadd9da8cc069c7",
+          "us": 197913
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.0018256717614064076,
+              "probabilities": [
+                0.06715586188451676,
+                0.9278063375353972,
+                0.0009407186007705634,
+                0.0003690933132086049,
+                0.0013215723058058884,
+                0.00011430663023267232,
+                0.0004664379686619937
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Michael Jackson",
+              "inspected": [
+                "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Michael Jackson: defer, planner chose Explore relations of -[death place]-> Los Angeles",
+                "Los Angeles has 2 directions [<-[death place]-, <-[residence]-]",
+                "Michael Jackson: Inspect -[death Date]-> value (example 2009-06-25, 1 seen)",
+                "-[death Date]-> 1/1 accepted [accept 2009-06-25]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [
+                  "-[death Date]-> 1/1 accepted [accept 2009-06-25]"
+                ],
+                "schema": []
+              },
+              "turns_left": 2
+            },
+            "paths": [
+              "Inspect -[death date]-> xsd:date (example 2009-6-25, 1 seen)",
+              "Finish via -[death Date]-> value (example 2009-06-25, 1 seen) (1 accepted)",
+              "Inspect -[death place]-> place (example Los Angeles, 1 seen)",
+              "Inspect -[birth date]-> xsd:date (example 1958-8-29, 1 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Discard current reviews and try a different relation",
+              "Follow -[death place]-> Los Angeles"
+            ],
+            "question": "When did Michael Jackson die?"
+          },
+          "sha256": "e24cea620fabd0f1919b04b500862330938aa93dd648077cce3c253058c79938",
+          "us": 308689
+        }
+      ]
+    }
+  },
+  "198": {
+    "question": "Who was influenced by Socrates?",
+    "gold_keys": [
+      "<http://dbpedia.org/resource/Allan_Bloom>",
+      "<http://dbpedia.org/resource/Antisthenes>",
+      "<http://dbpedia.org/resource/Aristippus>",
+      "<http://dbpedia.org/resource/Aristotle>",
+      "<http://dbpedia.org/resource/Diogenes_of_Sinope>",
+      "<http://dbpedia.org/resource/Edmund_Burke>",
+      "<http://dbpedia.org/resource/Epictetus>",
+      "<http://dbpedia.org/resource/Euclid_of_Megara>",
+      "<http://dbpedia.org/resource/Georg_Wilhelm_Friedrich_Hegel>",
+      "<http://dbpedia.org/resource/Hannah_Arendt>",
+      "<http://dbpedia.org/resource/John_Henry_Newman__Western_philosophy__1>",
+      "<http://dbpedia.org/resource/Karl_Popper>",
+      "<http://dbpedia.org/resource/Leo_Strauss>",
+      "<http://dbpedia.org/resource/Lucian>",
+      "<http://dbpedia.org/resource/Niccolò_Machiavelli>",
+      "<http://dbpedia.org/resource/Peter_Kreeft>",
+      "<http://dbpedia.org/resource/Plato>",
+      "<http://dbpedia.org/resource/Pyrrho>",
+      "<http://dbpedia.org/resource/Seyhan_Kurt>",
+      "<http://dbpedia.org/resource/Søren_Kierkegaard>",
+      "<http://dbpedia.org/resource/Traian_Brăileanu>",
+      "<http://dbpedia.org/resource/Yaşar_Nuri_Öztürk>"
+    ],
+    "inspect": {
+      "answers": [
+        "<http://dbpedia.org/resource/Antisthenes>",
+        "<http://dbpedia.org/resource/Aristippus>",
+        "<http://dbpedia.org/resource/Aristotle>",
+        "<http://dbpedia.org/resource/Plato>",
+        "<http://dbpedia.org/resource/Western_philosophy>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } } LIMIT 513",
+      "review_applied": false,
+      "events": [
+        "Socrates has 54 directions [-[influenced]->, <-[influenced]-, <-[influenced]-, -[influenced by]->]",
+        "Socrates: defer, planner chose Explore relations of -[influenced]-> Antisthenes",
+        "Antisthenes has 2 directions [<-[influenced]-, -[influenced by]->]",
+        "Socrates: Follow -[influenced]-> Antisthenes",
+        "Antisthenes: defer"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.2962962962962963,
+        "hits": 4,
+        "n": 5,
+        "p": 0.8,
+        "r": 0.18181818181818182
+      }
+    },
+    "narrow": {
+      "answers": [
+        "<http://dbpedia.org/resource/Antisthenes>",
+        "<http://dbpedia.org/resource/Aristippus>",
+        "<http://dbpedia.org/resource/Aristotle>",
+        "<http://dbpedia.org/resource/Plato>",
+        "<http://dbpedia.org/resource/Western_philosophy>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } } LIMIT 513",
+      "review_applied": true,
+      "events": [
+        "Socrates has 54 directions [-[influenced]->, <-[influenced]-, <-[influenced]-, -[influenced by]->]",
+        "Socrates: defer, planner chose Explore relations of -[influenced]-> Antisthenes",
+        "Antisthenes has 2 directions [<-[influenced]-, -[influenced by]->]",
+        "Socrates: Follow -[influenced]-> Antisthenes",
+        "Antisthenes: defer"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.2962962962962963,
+        "hits": 4,
+        "n": 5,
+        "p": 0.8,
+        "r": 0.18181818181818182
+      }
+    },
+    "contextual": {
+      "answers": [
+        "<http://dbpedia.org/resource/Antisthenes>",
+        "<http://dbpedia.org/resource/Aristippus>",
+        "<http://dbpedia.org/resource/Aristotle>",
+        "<http://dbpedia.org/resource/Plato>",
+        "<http://dbpedia.org/resource/Western_philosophy>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } } LIMIT 513",
+      "review_applied": true,
+      "events": [
+        "Socrates has 54 directions [-[influenced]->, <-[influenced]-, <-[influenced]-, -[influenced by]->]",
+        "Socrates: defer, planner chose Explore relations of -[influenced]-> Antisthenes",
+        "Antisthenes has 2 directions [<-[influenced]-, -[influenced by]->]",
+        "Socrates: Follow -[influenced]-> Antisthenes",
+        "Antisthenes: defer"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.2962962962962963,
+        "hits": 4,
+        "n": 5,
+        "p": 0.8,
+        "r": 0.18181818181818182
+      }
+    },
+    "plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Anaxagoras>",
+        "<http://dbpedia.org/resource/Archelaus_(philosopher)>",
+        "<http://dbpedia.org/resource/Prodicus>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influencedBy> ?item . } } LIMIT 513",
+      "review_applied": true,
+      "events": [
+        "Socrates has 54 directions [-[influenced]->, <-[influenced]-, <-[influenced]-, -[influenced by]->]",
+        "Socrates: defer, planner chose Explore relations of -[influenced]-> Antisthenes",
+        "Antisthenes has 2 directions [<-[influenced]-, -[influenced by]->]",
+        "Socrates: Inspect -[influenced by]-> value (example Anaxagoras, 3 seen)",
+        "-[influenced by]-> 3/3 accepted [accept Anaxagoras, accept Archelaus philosopher, accept Prodicus]",
+        "Socrates: Inspect <-[influenced]- value (example Anaxagoras, 3 seen)",
+        "<-[influenced]- 3/3 accepted [accept Anaxagoras, accept Archelaus philosopher, accept Parmenides]",
+        "Socrates: Finish via -[influenced by]-> value (example Anaxagoras, 3 seen) (3 accepted)"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 3,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Anaxagoras>",
+        "<http://dbpedia.org/resource/Archelaus_(philosopher)>",
+        "<http://dbpedia.org/resource/Prodicus>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influencedBy> ?item . } } LIMIT 513",
+      "review_applied": true,
+      "events": [
+        "Socrates has 54 directions [-[influenced]->, <-[influenced]-, <-[influenced]-, -[influenced by]->]",
+        "Socrates: defer, planner chose Explore relations of -[influenced]-> Antisthenes",
+        "Antisthenes has 2 directions [<-[influenced]-, -[influenced by]->]",
+        "Socrates: Inspect -[influenced by]-> value (example Anaxagoras, 3 seen)",
+        "-[influenced by]-> 3/3 accepted [accept Anaxagoras, accept Archelaus philosopher, accept Prodicus]",
+        "Socrates: Inspect <-[influenced]- value (example Anaxagoras, 3 seen)",
+        "<-[influenced]- 3/3 accepted [accept Anaxagoras, accept Archelaus philosopher, accept Parmenides]",
+        "Socrates: Finish via -[influenced by]-> value (example Anaxagoras, 3 seen) (3 accepted)"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 3,
+        "p": 0.0,
+        "r": 0.0
+      },
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.7012614084318912,
+              "probabilities": [
+                0.06051570091703302,
+                0.03852478584045656,
+                0.06727260328812944,
+                0.06050231315155423,
+                0.02054557182770635,
+                0.012127449522744322,
+                0.0044012695086279195,
+                0.015134105734595388,
+                0.002389439697563424,
+                0.0002802550527728711,
+                0.01704509702692528
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Socrates",
+              "inspected": [],
+              "probes_left": 58,
+              "recent": [
+                "Socrates has 54 directions [-[influenced]->, <-[influenced]-, <-[influenced]-, -[influenced by]->]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 4
+            },
+            "paths": [
+              "Inspect -[influenced]-> value (example Antisthenes, 5 seen)",
+              "Inspect <-[influenced]- value (example Archelaus philosopher, 2 seen)",
+              "Inspect <-[influenced]- value (example Anaxagoras, 3 seen)",
+              "Inspect -[influenced by]-> value (example Anaxagoras, 3 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Follow -[influenced]-> Antisthenes",
+              "Explore relations of -[influenced]-> Antisthenes",
+              "Follow <-[influenced]- Archelaus philosopher",
+              "Explore relations of <-[influenced]- Archelaus philosopher",
+              "Follow <-[influenced]- Anaxagoras",
+              "Explore relations of <-[influenced]- Anaxagoras"
+            ],
+            "question": "Who was influenced by Socrates?"
+          },
+          "sha256": "52b8bbd04a95fac8ba1a655644e58d8a5156d6c70211eab955f9a07dacaba265",
+          "us": 310375
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.026292875384632024,
+              "probabilities": [
+                0.16394587565288515,
+                0.07593337595535833,
+                0.07870861572118001,
+                0.444990275718875,
+                0.067188608954539,
+                0.05599050792863101,
+                0.029031097989414462,
+                0.01973065210183543,
+                0.03485885274927936,
+                0.00332926184337039
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Socrates",
+              "inspected": [
+                "Antisthenes has 2 directions [<-[influenced]-, -[influenced by]->]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Socrates has 54 directions [-[influenced]->, <-[influenced]-, <-[influenced]-, -[influenced by]->]",
+                "Socrates: defer, planner chose Explore relations of -[influenced]-> Antisthenes",
+                "Antisthenes has 2 directions [<-[influenced]-, -[influenced by]->]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 3
+            },
+            "paths": [
+              "Inspect -[influenced]-> value (example Antisthenes, 5 seen)",
+              "Inspect <-[influenced]- value (example Archelaus philosopher, 2 seen)",
+              "Inspect <-[influenced]- value (example Anaxagoras, 3 seen)",
+              "Inspect -[influenced by]-> value (example Anaxagoras, 3 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Follow -[influenced]-> Antisthenes",
+              "Follow <-[influenced]- Archelaus philosopher",
+              "Explore relations of <-[influenced]- Archelaus philosopher",
+              "Follow <-[influenced]- Anaxagoras",
+              "Explore relations of <-[influenced]- Anaxagoras"
+            ],
+            "question": "Who was influenced by Socrates?"
+          },
+          "sha256": "e8139a17e6496ad6ef9489a7221db16a74ec25bf84e3acfb2c57b0397dc57bb0",
+          "us": 327086
+        },
+        {
+          "input": {
+            "context": {
+              "focus": "Socrates",
+              "inspected": [
+                "Antisthenes has 2 directions [<-[influenced]-, -[influenced by]->]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Socrates has 54 directions [-[influenced]->, <-[influenced]-, <-[influenced]-, -[influenced by]->]",
+                "Socrates: defer, planner chose Explore relations of -[influenced]-> Antisthenes",
+                "Antisthenes has 2 directions [<-[influenced]-, -[influenced by]->]",
+                "Socrates: Inspect -[influenced by]-> value (example Anaxagoras, 3 seen)"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 2
+            },
+            "facts": [
+              "Socrates — influenced by → Anaxagoras",
+              "Socrates — influenced by → Archelaus philosopher",
+              "Socrates — influenced by → Prodicus"
+            ],
+            "focus": "Socrates",
+            "question": "Who was influenced by Socrates?"
+          },
+          "scores": [
+            0.943255049344208,
+            0.803828486533604,
+            0.8789437665096493
+          ],
+          "sha256": "c71c10c37b391108d05e76a5d2794e8cf57bbaaf70edae11e053a6df4b5590bc",
+          "us": 327718
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.013677862580689535,
+              "probabilities": [
+                0.0693150115002342,
+                0.0615501784912338,
+                0.3993980329564717,
+                0.33448762007824834,
+                0.007921184164175787,
+                0.018304259438060383,
+                0.014382257526538086,
+                0.01856865869922857,
+                0.0020145739114954507,
+                0.015495235784127127,
+                0.04488512486949725
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Socrates",
+              "inspected": [
+                "Antisthenes has 2 directions [<-[influenced]-, -[influenced by]->]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Socrates: defer, planner chose Explore relations of -[influenced]-> Antisthenes",
+                "Antisthenes has 2 directions [<-[influenced]-, -[influenced by]->]",
+                "Socrates: Inspect -[influenced by]-> value (example Anaxagoras, 3 seen)",
+                "-[influenced by]-> 3/3 accepted [accept Anaxagoras, accept Archelaus philosopher, accept Prodicus]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [
+                  "-[influenced by]-> 3/3 accepted [accept Anaxagoras, accept Archelaus philosopher, accept Prodicus]"
+                ],
+                "schema": []
+              },
+              "turns_left": 2
+            },
+            "paths": [
+              "Inspect -[influenced]-> value (example Antisthenes, 5 seen)",
+              "Inspect <-[influenced]- value (example Archelaus philosopher, 2 seen)",
+              "Inspect <-[influenced]- value (example Anaxagoras, 3 seen)",
+              "Finish via -[influenced by]-> value (example Anaxagoras, 3 seen) (3 accepted)",
+              "Inspect ontology and shape hints for these relations",
+              "Discard current reviews and try a different relation",
+              "Follow -[influenced]-> Antisthenes",
+              "Follow <-[influenced]- Archelaus philosopher",
+              "Explore relations of <-[influenced]- Archelaus philosopher",
+              "Follow <-[influenced]- Anaxagoras",
+              "Explore relations of <-[influenced]- Anaxagoras"
+            ],
+            "question": "Who was influenced by Socrates?"
+          },
+          "sha256": "d08389aa06dcb52d517ffb3fdf498e7a5dd3b2678455f852b9483a529237d52f",
+          "us": 372281
+        },
+        {
+          "input": {
+            "context": {
+              "focus": "Socrates",
+              "inspected": [
+                "Antisthenes has 2 directions [<-[influenced]-, -[influenced by]->]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Antisthenes has 2 directions [<-[influenced]-, -[influenced by]->]",
+                "Socrates: Inspect -[influenced by]-> value (example Anaxagoras, 3 seen)",
+                "-[influenced by]-> 3/3 accepted [accept Anaxagoras, accept Archelaus philosopher, accept Prodicus]",
+                "Socrates: Inspect <-[influenced]- value (example Anaxagoras, 3 seen)"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [
+                  "-[influenced by]-> 3/3 accepted [accept Anaxagoras, accept Archelaus philosopher, accept Prodicus]"
+                ],
+                "schema": []
+              },
+              "turns_left": 1
+            },
+            "facts": [
+              "Anaxagoras — influenced → Socrates",
+              "Archelaus philosopher — influenced → Socrates",
+              "Parmenides — influenced → Socrates"
+            ],
+            "focus": "Socrates",
+            "question": "Who was influenced by Socrates?"
+          },
+          "scores": [
+            0.8977054514015246,
+            0.8557376906662125,
+            0.8785177489903665
+          ],
+          "sha256": "0652a195eb25c4838ad4392f7bca517dea78ff5e44da223cde74ada4a8e952c8",
+          "us": 284333
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.09462549991153288,
+              "probabilities": [
+                0.28131770193158206,
+                0.624056798156885
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Socrates",
+              "inspected": [
+                "Antisthenes has 2 directions [<-[influenced]-, -[influenced by]->]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Socrates: Inspect -[influenced by]-> value (example Anaxagoras, 3 seen)",
+                "-[influenced by]-> 3/3 accepted [accept Anaxagoras, accept Archelaus philosopher, accept Prodicus]",
+                "Socrates: Inspect <-[influenced]- value (example Anaxagoras, 3 seen)",
+                "<-[influenced]- 3/3 accepted [accept Anaxagoras, accept Archelaus philosopher, accept Parmenides]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [
+                  "<-[influenced]- 3/3 accepted [accept Anaxagoras, accept Archelaus philosopher, accept Parmenides]",
+                  "-[influenced by]-> 3/3 accepted [accept Anaxagoras, accept Archelaus philosopher, accept Prodicus]"
+                ],
+                "schema": []
+              },
+              "turns_left": 1
+            },
+            "paths": [
+              "Finish via <-[influenced]- value (example Anaxagoras, 3 seen) (3 accepted)",
+              "Finish via -[influenced by]-> value (example Anaxagoras, 3 seen) (3 accepted)"
+            ],
+            "question": "Who was influenced by Socrates?"
+          },
+          "sha256": "a49c4b61c198cdf4b3eb4a0c4e2198bb3ded1418dfa5c7b65131a926539aa1c2",
+          "us": 248740
+        }
+      ]
+    }
+  },
+  "73": {
+    "question": "How many gold medals did Michael Phelps win at the 2008 Olympics?",
+    "gold_keys": [
+      "literal:8"
+    ],
+    "inspect": {
+      "answers": [
+        "\"8\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "query_before_review": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> . } }",
+      "review_applied": false,
+      "events": [
+        "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+        "Michael Phelps: defer, planner chose Explore relations of <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+        "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly has 2 directions [-[gold]->, -[gold medalist]->]",
+        "Michael Phelps: Answer via <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "narrow": {
+      "answers": [
+        "\"8\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "query_before_review": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> . } }",
+      "review_applied": true,
+      "events": [
+        "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+        "Michael Phelps: defer, planner chose Explore relations of <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+        "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly has 2 directions [-[gold]->, -[gold medalist]->]",
+        "Michael Phelps: Answer via <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "contextual": {
+      "answers": [
+        "\"8\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "query_before_review": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> . } }",
+      "review_applied": true,
+      "events": [
+        "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+        "Michael Phelps: defer, planner chose Explore relations of <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+        "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly has 2 directions [-[gold]->, -[gold medalist]->]",
+        "Michael Phelps: Answer via <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "plain": {
+      "answers": [
+        "\"8\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "query_before_review": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> . } }",
+      "review_applied": true,
+      "events": [
+        "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+        "Michael Phelps: Inspect <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)",
+        "<-[gold medalist]- 8/8 accepted [accept Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, accept Swimming at the 2008 Summer Olympics Men s 200 metre butterfly, accept Swimming at the 2008 Summer Olympics Men s 200 metre freestyle]",
+        "Michael Phelps: Finish via <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen) (8 accepted)"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "context": {
+      "answers": [
+        "\"8\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "query_before_review": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/goldMedalist> <http://dbpedia.org/resource/Michael_Phelps> . } }",
+      "review_applied": true,
+      "events": [
+        "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+        "Michael Phelps: Inspect <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)",
+        "<-[gold medalist]- 8/8 accepted [accept Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, accept Swimming at the 2008 Summer Olympics Men s 200 metre butterfly, accept Swimming at the 2008 Summer Olympics Men s 200 metre freestyle]",
+        "Michael Phelps: Finish via <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen) (8 accepted)"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      },
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.2667354790963185,
+              "probabilities": [
+                0.12762615835891997,
+                0.4110819654088566,
+                0.0015663485600274048,
+                0.002036418448692874,
+                0.020968747555755982,
+                0.09417852999755996,
+                0.0695695000903544,
+                0.002612176064210615,
+                0.003624676419303856
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Michael Phelps",
+              "inspected": [],
+              "probes_left": 58,
+              "recent": [
+                "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 4
+            },
+            "paths": [
+              "Inspect <-[gold]- value (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 7 seen)",
+              "Inspect <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)",
+              "Inspect -[strokes]-> value (example Backstroke, 4 seen)",
+              "Inspect -[weight (kg)]-> kilogram (example 87.9984, 1 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Follow <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+              "Explore relations of <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+              "Follow -[strokes]-> Backstroke",
+              "Explore relations of -[strokes]-> Backstroke"
+            ],
+            "question": "How many gold medals did Michael Phelps win at the 2008 Olympics?"
+          },
+          "sha256": "a2db24b93ea68eb898e686cba5b322aefdd17774603943b8d62513caf6cdfa10",
+          "us": 316702
+        },
+        {
+          "input": {
+            "context": {
+              "focus": "Michael Phelps",
+              "inspected": [],
+              "probes_left": 58,
+              "recent": [
+                "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+                "Michael Phelps: Inspect <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 3
+            },
+            "facts": [
+              "Swimming at the 2008 Summer Olympics Men s 100 metre butterfly — gold medalist → Michael Phelps",
+              "Swimming at the 2008 Summer Olympics Men s 200 metre butterfly — gold medalist → Michael Phelps",
+              "Swimming at the 2008 Summer Olympics Men s 200 metre freestyle — gold medalist → Michael Phelps",
+              "Swimming at the 2008 Summer Olympics Men s 200 metre individual medley — gold medalist → Michael Phelps",
+              "Swimming at the 2008 Summer Olympics Men s 400 metre individual medley — gold medalist → Michael Phelps",
+              "Swimming at the 2008 Summer Olympics Men s 4 100 metre freestyle relay — gold medalist → Michael Phelps",
+              "Swimming at the 2008 Summer Olympics Men s 4 100 metre medley relay — gold medalist → Michael Phelps",
+              "Swimming at the 2008 Summer Olympics Men s 4 200 metre freestyle relay — gold medalist → Michael Phelps"
+            ],
+            "focus": "Michael Phelps",
+            "question": "How many gold medals did Michael Phelps win at the 2008 Olympics?"
+          },
+          "scores": [
+            0.9502882188454382,
+            0.9244006816368818,
+            0.9110627845767622,
+            0.9029074731503568,
+            0.8900924962638158,
+            0.9141849892467816,
+            0.9097981221361195,
+            0.9028626519614492
+          ],
+          "sha256": "0233fef83c9f9513d6de722bcecb17c576761dea1b8432be8c424e3aa4071179",
+          "us": 544372
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.03376655369292104,
+              "probabilities": [
+                0.021824249761800175,
+                0.8485887745447874,
+                0.001634092365147076,
+                0.0011486754483449302,
+                0.013125399988565796,
+                0.00046961071962610087,
+                0.03931322001637055,
+                0.038715095213678066,
+                0.000875743325611286,
+                0.0005385849231474338
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Michael Phelps",
+              "inspected": [],
+              "probes_left": 58,
+              "recent": [
+                "Michael Phelps has 47 directions [<-[gold]-, <-[gold medalist]-, -[strokes]->, -[weight (kg)]->]",
+                "Michael Phelps: Inspect <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen)",
+                "<-[gold medalist]- 8/8 accepted [accept Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, accept Swimming at the 2008 Summer Olympics Men s 200 metre butterfly, accep"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [
+                  "<-[gold medalist]- 8/8 accepted [accept Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, accept Swimming at the 2008 Summer Olympics Men s 200 metre butterfly, accept Swimming at the 2008 Summer Olympics Men s 200 metre freestyle]"
+                ],
+                "schema": []
+              },
+              "turns_left": 3
+            },
+            "paths": [
+              "Inspect <-[gold]- value (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 7 seen)",
+              "Finish via <-[gold medalist]- sports event (example Swimming at the 2008 Summer Olympics Men s 100 metre butterfly, 8 seen) (8 accepted)",
+              "Inspect -[strokes]-> value (example Backstroke, 4 seen)",
+              "Inspect -[weight (kg)]-> kilogram (example 87.9984, 1 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Discard current reviews and try a different relation",
+              "Follow <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+              "Explore relations of <-[gold]- Swimming at the 2008 Summer Olympics Men s 100 metre butterfly",
+              "Follow -[strokes]-> Backstroke",
+              "Explore relations of -[strokes]-> Backstroke"
+            ],
+            "question": "How many gold medals did Michael Phelps win at the 2008 Olympics?"
+          },
+          "sha256": "0721720a19920a44ba1da0be72919477b92db158f109c88324daec5c108a82fd",
+          "us": 422474
+        }
+      ]
+    }
+  },
+  "101": {
+    "question": "How many companies were founded by the founder of Facebook?",
+    "gold_keys": [
+      "literal:3"
+    ],
+    "inspect": {
+      "answers": [
+        "\"5\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "query_before_review": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Facebook> <http://dbpedia.org/property/founder> ?item . } }",
+      "review_applied": false,
+      "events": [
+        "Facebook has 49 directions [-[founder]->, -[founded by]->, -[company Type]->, -[subsidiary]->]",
+        "Facebook: defer, planner chose Explore relations of -[founder]-> Andrew Mc Collum",
+        "Andrew Mc Collum has 2 directions [<-[founder]-, <-[founded by]-]",
+        "Facebook: Answer via -[founded by]-> agent (example Andrew Mc Collum, 5 seen)"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 1,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "narrow": {
+      "answers": [
+        "\"5\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "query_before_review": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Facebook> <http://dbpedia.org/property/founder> ?item . } }",
+      "review_applied": false,
+      "events": [
+        "Facebook has 49 directions [-[founder]->, -[founded by]->, -[company Type]->, -[subsidiary]->]",
+        "Facebook: defer, planner chose Explore relations of -[founder]-> Andrew Mc Collum",
+        "Andrew Mc Collum has 2 directions [<-[founder]-, <-[founded by]-]",
+        "Facebook: Answer via -[founded by]-> agent (example Andrew Mc Collum, 5 seen)"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 1,
+        "p": 0.0,
+        "r": 0.0
+      },
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.6506319973652547,
+              "probabilities": [
+                0.09331625818881872,
+                0.13739709328328154,
+                0.006240136489601248,
+                0.008070086085650893,
+                0.03194247490294127,
+                0.02896515209774468,
+                0.008453200662647256,
+                0.013023235232883372,
+                0.012374963572348602,
+                0.009585402118827652
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Facebook",
+              "inspected": [],
+              "probes_left": 58,
+              "recent": [
+                "Facebook has 49 directions [-[founder]->, -[founded by]->, -[company Type]->, -[subsidiary]->]"
+              ],
+              "route": [],
+              "turns_left": 4
+            },
+            "paths": [
+              "Answer via -[founder]-> value (example Andrew Mc Collum, 5 seen)",
+              "Answer via -[founded by]-> agent (example Andrew Mc Collum, 5 seen)",
+              "Answer via -[company Type]-> value (example Public company, 1 seen)",
+              "Answer via -[subsidiary]-> company (example Facebook Messenger, 4 seen)",
+              "Follow -[founder]-> Andrew Mc Collum",
+              "Explore relations of -[founder]-> Andrew Mc Collum",
+              "Follow -[company Type]-> Public company",
+              "Explore relations of -[company Type]-> Public company",
+              "Follow -[subsidiary]-> Facebook Messenger",
+              "Explore relations of -[subsidiary]-> Facebook Messenger"
+            ],
+            "question": "How many companies were founded by the founder of Facebook?"
+          },
+          "sha256": "645eef4340b440c49340fe7ee39b5bf5839bc925d14e865e1c2fd395278448fa",
+          "us": 286129
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.14434835711974,
+              "probabilities": [
+                0.35478026599970514,
+                0.4137490120336222,
+                0.009946936556851272,
+                0.0044466449764039,
+                0.048385700085875935,
+                0.006893564460283008,
+                0.0054791354766068326,
+                0.0057695084465740785,
+                0.006200874844337612
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Facebook",
+              "inspected": [
+                "Andrew Mc Collum has 2 directions [<-[founder]-, <-[founded by]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Facebook has 49 directions [-[founder]->, -[founded by]->, -[company Type]->, -[subsidiary]->]",
+                "Facebook: defer, planner chose Explore relations of -[founder]-> Andrew Mc Collum",
+                "Andrew Mc Collum has 2 directions [<-[founder]-, <-[founded by]-]"
+              ],
+              "route": [],
+              "turns_left": 3
+            },
+            "paths": [
+              "Answer via -[founder]-> value (example Andrew Mc Collum, 5 seen)",
+              "Answer via -[founded by]-> agent (example Andrew Mc Collum, 5 seen)",
+              "Answer via -[company Type]-> value (example Public company, 1 seen)",
+              "Answer via -[subsidiary]-> company (example Facebook Messenger, 4 seen)",
+              "Follow -[founder]-> Andrew Mc Collum",
+              "Follow -[company Type]-> Public company",
+              "Explore relations of -[company Type]-> Public company",
+              "Follow -[subsidiary]-> Facebook Messenger",
+              "Explore relations of -[subsidiary]-> Facebook Messenger"
+            ],
+            "question": "How many companies were founded by the founder of Facebook?"
+          },
+          "sha256": "a22c021babed9c7a00129985256762197cc73ee3cf0c2ca48aba9246900adc8f",
+          "us": 313678
+        },
+        {
+          "input": {
+            "facts": [
+              "Facebook — founder → Andrew Mc Collum",
+              "Facebook — founder → Chris Hughes",
+              "Facebook — founder → Dustin Moskovitz",
+              "Facebook — founder → Eduardo Saverin",
+              "Facebook — founder → Mark Zuckerberg"
+            ],
+            "focus": "Facebook",
+            "question": "How many companies were founded by the founder of Facebook?"
+          },
+          "scores": [
+            0.3948780129578014,
+            0.4205191806534918,
+            0.42494324472755574,
+            0.40707418769145776,
+            0.3205653440799745
+          ],
+          "sha256": "615686a5da077c881019ee9a74cb83b4fa65d85a77040e619d6371282612a8d8",
+          "us": 292715
+        }
+      ]
+    },
+    "contextual": {
+      "answers": [
+        "\"3\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "query_before_review": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Facebook> <http://dbpedia.org/property/founder> ?item . } }",
+      "review_applied": true,
+      "events": [
+        "Facebook has 49 directions [-[founder]->, -[founded by]->, -[company Type]->, -[subsidiary]->]",
+        "Facebook: defer, planner chose Explore relations of -[founder]-> Andrew Mc Collum",
+        "Andrew Mc Collum has 2 directions [<-[founder]-, <-[founded by]-]",
+        "Facebook: Answer via -[founded by]-> agent (example Andrew Mc Collum, 5 seen)"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      },
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.6506319973652547,
+              "probabilities": [
+                0.09331625818881872,
+                0.13739709328328154,
+                0.006240136489601248,
+                0.008070086085650893,
+                0.03194247490294127,
+                0.02896515209774468,
+                0.008453200662647256,
+                0.013023235232883372,
+                0.012374963572348602,
+                0.009585402118827652
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Facebook",
+              "inspected": [],
+              "probes_left": 58,
+              "recent": [
+                "Facebook has 49 directions [-[founder]->, -[founded by]->, -[company Type]->, -[subsidiary]->]"
+              ],
+              "route": [],
+              "turns_left": 4
+            },
+            "paths": [
+              "Answer via -[founder]-> value (example Andrew Mc Collum, 5 seen)",
+              "Answer via -[founded by]-> agent (example Andrew Mc Collum, 5 seen)",
+              "Answer via -[company Type]-> value (example Public company, 1 seen)",
+              "Answer via -[subsidiary]-> company (example Facebook Messenger, 4 seen)",
+              "Follow -[founder]-> Andrew Mc Collum",
+              "Explore relations of -[founder]-> Andrew Mc Collum",
+              "Follow -[company Type]-> Public company",
+              "Explore relations of -[company Type]-> Public company",
+              "Follow -[subsidiary]-> Facebook Messenger",
+              "Explore relations of -[subsidiary]-> Facebook Messenger"
+            ],
+            "question": "How many companies were founded by the founder of Facebook?"
+          },
+          "sha256": "645eef4340b440c49340fe7ee39b5bf5839bc925d14e865e1c2fd395278448fa",
+          "us": 293682
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.14434835711974,
+              "probabilities": [
+                0.35478026599970514,
+                0.4137490120336222,
+                0.009946936556851272,
+                0.0044466449764039,
+                0.048385700085875935,
+                0.006893564460283008,
+                0.0054791354766068326,
+                0.0057695084465740785,
+                0.006200874844337612
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Facebook",
+              "inspected": [
+                "Andrew Mc Collum has 2 directions [<-[founder]-, <-[founded by]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Facebook has 49 directions [-[founder]->, -[founded by]->, -[company Type]->, -[subsidiary]->]",
+                "Facebook: defer, planner chose Explore relations of -[founder]-> Andrew Mc Collum",
+                "Andrew Mc Collum has 2 directions [<-[founder]-, <-[founded by]-]"
+              ],
+              "route": [],
+              "turns_left": 3
+            },
+            "paths": [
+              "Answer via -[founder]-> value (example Andrew Mc Collum, 5 seen)",
+              "Answer via -[founded by]-> agent (example Andrew Mc Collum, 5 seen)",
+              "Answer via -[company Type]-> value (example Public company, 1 seen)",
+              "Answer via -[subsidiary]-> company (example Facebook Messenger, 4 seen)",
+              "Follow -[founder]-> Andrew Mc Collum",
+              "Follow -[company Type]-> Public company",
+              "Explore relations of -[company Type]-> Public company",
+              "Follow -[subsidiary]-> Facebook Messenger",
+              "Explore relations of -[subsidiary]-> Facebook Messenger"
+            ],
+            "question": "How many companies were founded by the founder of Facebook?"
+          },
+          "sha256": "a22c021babed9c7a00129985256762197cc73ee3cf0c2ca48aba9246900adc8f",
+          "us": 354031
+        },
+        {
+          "input": {
+            "context": {
+              "focus": "Facebook",
+              "inspected": [],
+              "probes_left": 0,
+              "recent": [
+                "Facebook has 49 directions [-[founder]->, -[founded by]->, -[company Type]->, -[subsidiary]->]",
+                "Facebook: defer, planner chose Explore relations of -[founder]-> Andrew Mc Collum",
+                "Andrew Mc Collum has 2 directions [<-[founder]-, <-[founded by]-]",
+                "Facebook: Answer via -[founded by]-> agent (example Andrew Mc Collum, 5 seen)"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [
+                  "Verified one-hop candidate. Check each endpoint against the question."
+                ],
+                "schema": [
+                  "-[founder]-> domain ? range ?"
+                ]
+              },
+              "turns_left": 0
+            },
+            "facts": [
+              "Facebook — founder → Andrew Mc Collum",
+              "Facebook — founder → Chris Hughes",
+              "Facebook — founder → Dustin Moskovitz",
+              "Facebook — founder → Eduardo Saverin",
+              "Facebook — founder → Mark Zuckerberg"
+            ],
+            "focus": "Facebook",
+            "question": "How many companies were founded by the founder of Facebook?"
+          },
+          "scores": [
+            0.5440581996676371,
+            0.46736832090600183,
+            0.48338500683387015,
+            0.5453665832491065,
+            0.5739918544529317
+          ],
+          "sha256": "47d5441c03869d9dc115723d6848761e1009ed380dfc05a6abd0bcbefcc28bc8",
+          "us": 413667
+        }
+      ]
+    },
+    "plain": {
+      "answers": [
+        "\"5\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "query_before_review": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Facebook> <http://dbpedia.org/property/founder> ?item . } }",
+      "review_applied": false,
+      "events": [
+        "Facebook has 49 directions [-[founder]->, -[founded by]->, -[company Type]->, -[subsidiary]->]",
+        "Facebook: defer, planner chose Explore relations of -[founder]-> Andrew Mc Collum",
+        "Andrew Mc Collum has 2 directions [<-[founder]-, <-[founded by]-]",
+        "Facebook: Inspect -[founded by]-> agent (example Andrew Mc Collum, 5 seen)",
+        "-[founded by]-> 0/5 accepted [reject Andrew Mc Collum, reject Chris Hughes, reject Dustin Moskovitz]",
+        "Facebook: Inspect -[founder]-> value (example Andrew Mc Collum, 5 seen)",
+        "-[founder]-> 0/5 accepted [reject Andrew Mc Collum, reject Chris Hughes, reject Dustin Moskovitz]"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 1,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "context": {
+      "answers": [
+        "\"5\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "query_before_review": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Facebook> <http://dbpedia.org/ontology/foundedBy> ?item . } }",
+      "review_applied": true,
+      "events": [
+        "Facebook has 49 directions [-[founder]->, -[founded by]->, -[company Type]->, -[subsidiary]->]",
+        "Facebook: defer, planner chose Explore relations of -[founder]-> Andrew Mc Collum",
+        "Andrew Mc Collum has 2 directions [<-[founder]-, <-[founded by]-]",
+        "Facebook: Inspect -[founded by]-> agent (example Andrew Mc Collum, 5 seen)",
+        "-[founded by]-> 5/5 accepted [accept Andrew Mc Collum, accept Chris Hughes, accept Dustin Moskovitz]",
+        "Facebook: Finish via -[founded by]-> agent (example Andrew Mc Collum, 5 seen) (5 accepted)"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 1,
+        "p": 0.0,
+        "r": 0.0
+      },
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.4464718196769706,
+              "probabilities": [
+                0.2049285026681453,
+                0.17414096768545917,
+                0.004974557836511027,
+                0.0030889204881768702,
+                0.002364967440148657,
+                0.058756353670124314,
+                0.07256548406252915,
+                0.007492634976947583,
+                0.023843175876866,
+                0.0007302610264994222,
+                0.0006423545916220517
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Facebook",
+              "inspected": [],
+              "probes_left": 58,
+              "recent": [
+                "Facebook has 49 directions [-[founder]->, -[founded by]->, -[company Type]->, -[subsidiary]->]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 4
+            },
+            "paths": [
+              "Inspect -[founder]-> value (example Andrew Mc Collum, 5 seen)",
+              "Inspect -[founded by]-> agent (example Andrew Mc Collum, 5 seen)",
+              "Inspect -[company Type]-> value (example Public company, 1 seen)",
+              "Inspect -[subsidiary]-> company (example Facebook Messenger, 4 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Follow -[founder]-> Andrew Mc Collum",
+              "Explore relations of -[founder]-> Andrew Mc Collum",
+              "Follow -[company Type]-> Public company",
+              "Explore relations of -[company Type]-> Public company",
+              "Follow -[subsidiary]-> Facebook Messenger",
+              "Explore relations of -[subsidiary]-> Facebook Messenger"
+            ],
+            "question": "How many companies were founded by the founder of Facebook?"
+          },
+          "sha256": "bbb57dcc65d9f3411ccb98388a9fa77b3a095e8a848d489c09c43a4a4e50e6f7",
+          "us": 306146
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.20312865405742236,
+              "probabilities": [
+                0.33760582496468783,
+                0.356764456638875,
+                0.004871989616687921,
+                0.0032982008555957317,
+                0.020936079699981548,
+                0.01777923779270772,
+                0.011171276884632268,
+                0.012062246647741344,
+                0.012722132251769656,
+                0.019659900589898385
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Facebook",
+              "inspected": [
+                "Andrew Mc Collum has 2 directions [<-[founder]-, <-[founded by]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Facebook has 49 directions [-[founder]->, -[founded by]->, -[company Type]->, -[subsidiary]->]",
+                "Facebook: defer, planner chose Explore relations of -[founder]-> Andrew Mc Collum",
+                "Andrew Mc Collum has 2 directions [<-[founder]-, <-[founded by]-]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 3
+            },
+            "paths": [
+              "Inspect -[founder]-> value (example Andrew Mc Collum, 5 seen)",
+              "Inspect -[founded by]-> agent (example Andrew Mc Collum, 5 seen)",
+              "Inspect -[company Type]-> value (example Public company, 1 seen)",
+              "Inspect -[subsidiary]-> company (example Facebook Messenger, 4 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Follow -[founder]-> Andrew Mc Collum",
+              "Follow -[company Type]-> Public company",
+              "Explore relations of -[company Type]-> Public company",
+              "Follow -[subsidiary]-> Facebook Messenger",
+              "Explore relations of -[subsidiary]-> Facebook Messenger"
+            ],
+            "question": "How many companies were founded by the founder of Facebook?"
+          },
+          "sha256": "51d497c5ed7c210542d6b7f9866aae9d942e6e8e0161c5e43aabb776931a6234",
+          "us": 328681
+        },
+        {
+          "input": {
+            "context": {
+              "focus": "Facebook",
+              "inspected": [
+                "Andrew Mc Collum has 2 directions [<-[founder]-, <-[founded by]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Facebook has 49 directions [-[founder]->, -[founded by]->, -[company Type]->, -[subsidiary]->]",
+                "Facebook: defer, planner chose Explore relations of -[founder]-> Andrew Mc Collum",
+                "Andrew Mc Collum has 2 directions [<-[founder]-, <-[founded by]-]",
+                "Facebook: Inspect -[founded by]-> agent (example Andrew Mc Collum, 5 seen)"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 2
+            },
+            "facts": [
+              "Facebook — founded by → Andrew Mc Collum",
+              "Facebook — founded by → Chris Hughes",
+              "Facebook — founded by → Dustin Moskovitz",
+              "Facebook — founded by → Eduardo Saverin",
+              "Facebook — founded by → Mark Zuckerberg"
+            ],
+            "focus": "Facebook",
+            "question": "How many companies were founded by the founder of Facebook?"
+          },
+          "scores": [
+            0.7922599577134081,
+            0.696552493855752,
+            0.7819615149619212,
+            0.7280743968388188,
+            0.6745673881108072
+          ],
+          "sha256": "1d999429432b06586df086ab824eea80e833c97711f8f516df85a41310145a99",
+          "us": 391953
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.028971470438403674,
+              "probabilities": [
+                0.15136192783004343,
+                0.7788372657587618,
+                0.002387062003553423,
+                0.009207460809300254,
+                0.00044398246246425655,
+                0.0016413783480766454,
+                0.01687958086510994,
+                0.004869773406716129,
+                0.0022565101221506847,
+                0.0017376864899183225,
+                0.0014059014655012675
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Facebook",
+              "inspected": [
+                "Andrew Mc Collum has 2 directions [<-[founder]-, <-[founded by]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Facebook: defer, planner chose Explore relations of -[founder]-> Andrew Mc Collum",
+                "Andrew Mc Collum has 2 directions [<-[founder]-, <-[founded by]-]",
+                "Facebook: Inspect -[founded by]-> agent (example Andrew Mc Collum, 5 seen)",
+                "-[founded by]-> 5/5 accepted [accept Andrew Mc Collum, accept Chris Hughes, accept Dustin Moskovitz]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [
+                  "-[founded by]-> 5/5 accepted [accept Andrew Mc Collum, accept Chris Hughes, accept Dustin Moskovitz]"
+                ],
+                "schema": []
+              },
+              "turns_left": 2
+            },
+            "paths": [
+              "Inspect -[founder]-> value (example Andrew Mc Collum, 5 seen)",
+              "Finish via -[founded by]-> agent (example Andrew Mc Collum, 5 seen) (5 accepted)",
+              "Inspect -[company Type]-> value (example Public company, 1 seen)",
+              "Inspect -[subsidiary]-> company (example Facebook Messenger, 4 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Discard current reviews and try a different relation",
+              "Follow -[founder]-> Andrew Mc Collum",
+              "Follow -[company Type]-> Public company",
+              "Explore relations of -[company Type]-> Public company",
+              "Follow -[subsidiary]-> Facebook Messenger",
+              "Explore relations of -[subsidiary]-> Facebook Messenger"
+            ],
+            "question": "How many companies were founded by the founder of Facebook?"
+          },
+          "sha256": "fd48f6986e4b7dd2197038ac6e0397a51da06f20a90ebc4d6e4493ea3aadf991",
+          "us": 351503
+        }
+      ]
+    }
+  },
+  "40": {
+    "question": "Who were the parents of Queen Victoria?",
+    "gold_keys": [
+      "<http://dbpedia.org/resource/Prince_Edward,_Duke_of_Kent_and_Strathearn>",
+      "<http://dbpedia.org/resource/Princess_Victoria_of_Saxe-Coburg-Saalfeld>"
+    ],
+    "inspect": {
+      "answers": [
+        "<http://dbpedia.org/resource/Prince_Edward,_Duke_of_Kent_and_Strathearn>",
+        "<http://dbpedia.org/resource/Princess_Victoria_of_Saxe-Coburg-Saalfeld>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Queen_Victoria> <http://dbpedia.org/ontology/parent> ?item . } } LIMIT 513",
+      "review_applied": false,
+      "events": [
+        "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]",
+        "Queen Victoria: defer, planner chose Explore relations of -[parent]-> Prince Edward Duke of Kent and Strathearn",
+        "Prince Edward Duke of Kent and Strathearn has 2 directions [<-[parent]-, <-[father]-]",
+        "Queen Victoria: defer"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "narrow": {
+      "answers": [
+        "<http://dbpedia.org/resource/Prince_Edward,_Duke_of_Kent_and_Strathearn>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Queen_Victoria> <http://dbpedia.org/ontology/parent> ?item . } } LIMIT 513",
+      "review_applied": true,
+      "events": [
+        "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]",
+        "Queen Victoria: defer, planner chose Explore relations of -[parent]-> Prince Edward Duke of Kent and Strathearn",
+        "Prince Edward Duke of Kent and Strathearn has 2 directions [<-[parent]-, <-[father]-]",
+        "Queen Victoria: defer"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 0.5
+      },
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.4629992728220844,
+              "probabilities": [
+                0.15837986759537465,
+                0.13283456696298718,
+                0.02488923127031539,
+                0.050929215711765445,
+                0.06035318115655686,
+                0.033153739201617245,
+                0.02344544166727376,
+                0.023407104459855894,
+                0.02091598388238573,
+                0.008692395269783404
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Queen Victoria",
+              "inspected": [],
+              "probes_left": 58,
+              "recent": [
+                "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]"
+              ],
+              "route": [],
+              "turns_left": 4
+            },
+            "paths": [
+              "Answer via -[parent]-> person (example Prince Edward Duke of Kent and Strathearn, 2 seen)",
+              "Answer via -[father]-> value (example Prince Edward Duke of Kent and Strathearn, 1 seen)",
+              "Answer via -[mother]-> value (example Princess Victoria of Saxe Coburg Saalfeld, 1 seen)",
+              "Answer via -[spouse]-> person (example Albert Prince Consort, 1 seen)",
+              "Follow -[parent]-> Prince Edward Duke of Kent and Strathearn",
+              "Explore relations of -[parent]-> Prince Edward Duke of Kent and Strathearn",
+              "Follow -[mother]-> Princess Victoria of Saxe Coburg Saalfeld",
+              "Explore relations of -[mother]-> Princess Victoria of Saxe Coburg Saalfeld",
+              "Follow -[spouse]-> Albert Prince Consort",
+              "Explore relations of -[spouse]-> Albert Prince Consort"
+            ],
+            "question": "Who were the parents of Queen Victoria?"
+          },
+          "sha256": "4cb7082b334bb97143a40faa86cd39a064bae9579ae2f806bc459a5bb26eb59c",
+          "us": 360886
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.26548656231115375,
+              "probabilities": [
+                0.17445006442562846,
+                0.1959555056388109,
+                0.03995302397562845,
+                0.0942080656693515,
+                0.062441012288268226,
+                0.08997681716769668,
+                0.030964417324800524,
+                0.022668963727033097,
+                0.023895567471628264
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Queen Victoria",
+              "inspected": [
+                "Prince Edward Duke of Kent and Strathearn has 2 directions [<-[parent]-, <-[father]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]",
+                "Queen Victoria: defer, planner chose Explore relations of -[parent]-> Prince Edward Duke of Kent and Strathearn",
+                "Prince Edward Duke of Kent and Strathearn has 2 directions [<-[parent]-, <-[father]-]"
+              ],
+              "route": [],
+              "turns_left": 3
+            },
+            "paths": [
+              "Answer via -[parent]-> person (example Prince Edward Duke of Kent and Strathearn, 2 seen)",
+              "Answer via -[father]-> value (example Prince Edward Duke of Kent and Strathearn, 1 seen)",
+              "Answer via -[mother]-> value (example Princess Victoria of Saxe Coburg Saalfeld, 1 seen)",
+              "Answer via -[spouse]-> person (example Albert Prince Consort, 1 seen)",
+              "Follow -[parent]-> Prince Edward Duke of Kent and Strathearn",
+              "Follow -[mother]-> Princess Victoria of Saxe Coburg Saalfeld",
+              "Explore relations of -[mother]-> Princess Victoria of Saxe Coburg Saalfeld",
+              "Follow -[spouse]-> Albert Prince Consort",
+              "Explore relations of -[spouse]-> Albert Prince Consort"
+            ],
+            "question": "Who were the parents of Queen Victoria?"
+          },
+          "sha256": "83eb2fecf4724790adc4475921af59f96da93f7700a8d0d22b49425d92e5be78",
+          "us": 388684
+        },
+        {
+          "input": {
+            "facts": [
+              "Queen Victoria — parent → Prince Edward Duke of Kent and Strathearn",
+              "Queen Victoria — parent → Princess Victoria of Saxe Coburg Saalfeld"
+            ],
+            "focus": "Queen Victoria",
+            "question": "Who were the parents of Queen Victoria?"
+          },
+          "scores": [
+            0.5269066982762002,
+            0.34973788214277163
+          ],
+          "sha256": "e880b5256fa5108fbbe31a215935c0dc452570f4d267970f5fde33d2f0b3f0e2",
+          "us": 199623
+        }
+      ]
+    },
+    "contextual": {
+      "answers": [
+        "<http://dbpedia.org/resource/Prince_Edward,_Duke_of_Kent_and_Strathearn>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Queen_Victoria> <http://dbpedia.org/ontology/parent> ?item . } } LIMIT 513",
+      "review_applied": true,
+      "events": [
+        "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]",
+        "Queen Victoria: defer, planner chose Explore relations of -[parent]-> Prince Edward Duke of Kent and Strathearn",
+        "Prince Edward Duke of Kent and Strathearn has 2 directions [<-[parent]-, <-[father]-]",
+        "Queen Victoria: defer"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 0.5
+      },
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.4629992728220844,
+              "probabilities": [
+                0.15837986759537465,
+                0.13283456696298718,
+                0.02488923127031539,
+                0.050929215711765445,
+                0.06035318115655686,
+                0.033153739201617245,
+                0.02344544166727376,
+                0.023407104459855894,
+                0.02091598388238573,
+                0.008692395269783404
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Queen Victoria",
+              "inspected": [],
+              "probes_left": 58,
+              "recent": [
+                "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]"
+              ],
+              "route": [],
+              "turns_left": 4
+            },
+            "paths": [
+              "Answer via -[parent]-> person (example Prince Edward Duke of Kent and Strathearn, 2 seen)",
+              "Answer via -[father]-> value (example Prince Edward Duke of Kent and Strathearn, 1 seen)",
+              "Answer via -[mother]-> value (example Princess Victoria of Saxe Coburg Saalfeld, 1 seen)",
+              "Answer via -[spouse]-> person (example Albert Prince Consort, 1 seen)",
+              "Follow -[parent]-> Prince Edward Duke of Kent and Strathearn",
+              "Explore relations of -[parent]-> Prince Edward Duke of Kent and Strathearn",
+              "Follow -[mother]-> Princess Victoria of Saxe Coburg Saalfeld",
+              "Explore relations of -[mother]-> Princess Victoria of Saxe Coburg Saalfeld",
+              "Follow -[spouse]-> Albert Prince Consort",
+              "Explore relations of -[spouse]-> Albert Prince Consort"
+            ],
+            "question": "Who were the parents of Queen Victoria?"
+          },
+          "sha256": "4cb7082b334bb97143a40faa86cd39a064bae9579ae2f806bc459a5bb26eb59c",
+          "us": 299794
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.26548656231115375,
+              "probabilities": [
+                0.17445006442562846,
+                0.1959555056388109,
+                0.03995302397562845,
+                0.0942080656693515,
+                0.062441012288268226,
+                0.08997681716769668,
+                0.030964417324800524,
+                0.022668963727033097,
+                0.023895567471628264
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Queen Victoria",
+              "inspected": [
+                "Prince Edward Duke of Kent and Strathearn has 2 directions [<-[parent]-, <-[father]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]",
+                "Queen Victoria: defer, planner chose Explore relations of -[parent]-> Prince Edward Duke of Kent and Strathearn",
+                "Prince Edward Duke of Kent and Strathearn has 2 directions [<-[parent]-, <-[father]-]"
+              ],
+              "route": [],
+              "turns_left": 3
+            },
+            "paths": [
+              "Answer via -[parent]-> person (example Prince Edward Duke of Kent and Strathearn, 2 seen)",
+              "Answer via -[father]-> value (example Prince Edward Duke of Kent and Strathearn, 1 seen)",
+              "Answer via -[mother]-> value (example Princess Victoria of Saxe Coburg Saalfeld, 1 seen)",
+              "Answer via -[spouse]-> person (example Albert Prince Consort, 1 seen)",
+              "Follow -[parent]-> Prince Edward Duke of Kent and Strathearn",
+              "Follow -[mother]-> Princess Victoria of Saxe Coburg Saalfeld",
+              "Explore relations of -[mother]-> Princess Victoria of Saxe Coburg Saalfeld",
+              "Follow -[spouse]-> Albert Prince Consort",
+              "Explore relations of -[spouse]-> Albert Prince Consort"
+            ],
+            "question": "Who were the parents of Queen Victoria?"
+          },
+          "sha256": "83eb2fecf4724790adc4475921af59f96da93f7700a8d0d22b49425d92e5be78",
+          "us": 327292
+        },
+        {
+          "input": {
+            "context": {
+              "focus": "Queen Victoria",
+              "inspected": [],
+              "probes_left": 0,
+              "recent": [
+                "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]",
+                "Queen Victoria: defer, planner chose Explore relations of -[parent]-> Prince Edward Duke of Kent and Strathearn",
+                "Prince Edward Duke of Kent and Strathearn has 2 directions [<-[parent]-, <-[father]-]",
+                "Queen Victoria: defer"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [
+                  "Verified one-hop candidate. Check each endpoint against the question."
+                ],
+                "schema": [
+                  "-[parent]-> domain person range person"
+                ]
+              },
+              "turns_left": 0
+            },
+            "facts": [
+              "Queen Victoria — parent → Prince Edward Duke of Kent and Strathearn",
+              "Queen Victoria — parent → Princess Victoria of Saxe Coburg Saalfeld"
+            ],
+            "focus": "Queen Victoria",
+            "question": "Who were the parents of Queen Victoria?"
+          },
+          "scores": [
+            0.5381717352673262,
+            0.305269188817313
+          ],
+          "sha256": "df4daa397547d6a02ff16784a697b5caeebb664bd966c229721c3ed2bcbb4ca2",
+          "us": 250248
+        }
+      ]
+    },
+    "plain": {
+      "answers": [
+        "<http://dbpedia.org/resource/Prince_Edward,_Duke_of_Kent_and_Strathearn>",
+        "<http://dbpedia.org/resource/Princess_Victoria_of_Saxe-Coburg-Saalfeld>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Queen_Victoria> <http://dbpedia.org/ontology/parent> ?item . } } LIMIT 513",
+      "review_applied": false,
+      "events": [
+        "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]",
+        "Queen Victoria: defer, planner chose Explore relations of -[parent]-> Prince Edward Duke of Kent and Strathearn",
+        "Prince Edward Duke of Kent and Strathearn has 2 directions [<-[parent]-, <-[father]-]",
+        "Queen Victoria: defer"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      }
+    },
+    "context": {
+      "answers": [
+        "<http://dbpedia.org/resource/Prince_Edward,_Duke_of_Kent_and_Strathearn>",
+        "<http://dbpedia.org/resource/Princess_Victoria_of_Saxe-Coburg-Saalfeld>"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Queen_Victoria> <http://dbpedia.org/ontology/parent> ?item . } } LIMIT 513",
+      "review_applied": false,
+      "events": [
+        "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]",
+        "Queen Victoria: defer, planner chose Explore relations of -[parent]-> Prince Edward Duke of Kent and Strathearn",
+        "Prince Edward Duke of Kent and Strathearn has 2 directions [<-[parent]-, <-[father]-]",
+        "Queen Victoria: defer"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 2,
+        "n": 2,
+        "p": 1.0,
+        "r": 1.0
+      },
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.4240780490197738,
+              "probabilities": [
+                0.1023744949616948,
+                0.04995238067371841,
+                0.053691552577104215,
+                0.1423944883788348,
+                0.0668204716987712,
+                0.04155963059192913,
+                0.031741431762659006,
+                0.05655166458440433,
+                0.02413038837908904,
+                0.0031671506222781293,
+                0.0035382967497431055
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Queen Victoria",
+              "inspected": [],
+              "probes_left": 58,
+              "recent": [
+                "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 4
+            },
+            "paths": [
+              "Inspect -[parent]-> person (example Prince Edward Duke of Kent and Strathearn, 2 seen)",
+              "Inspect -[father]-> value (example Prince Edward Duke of Kent and Strathearn, 1 seen)",
+              "Inspect -[mother]-> value (example Princess Victoria of Saxe Coburg Saalfeld, 1 seen)",
+              "Inspect -[spouse]-> person (example Albert Prince Consort, 1 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Follow -[parent]-> Prince Edward Duke of Kent and Strathearn",
+              "Explore relations of -[parent]-> Prince Edward Duke of Kent and Strathearn",
+              "Follow -[mother]-> Princess Victoria of Saxe Coburg Saalfeld",
+              "Explore relations of -[mother]-> Princess Victoria of Saxe Coburg Saalfeld",
+              "Follow -[spouse]-> Albert Prince Consort",
+              "Explore relations of -[spouse]-> Albert Prince Consort"
+            ],
+            "question": "Who were the parents of Queen Victoria?"
+          },
+          "sha256": "6a562ed56d45314a4da4849e89c7f08fb1ab4a4ccdc8bad5e76d5d50b306118e",
+          "us": 329400
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.3052985692528481,
+              "probabilities": [
+                0.14508050928981517,
+                0.05052796463775944,
+                0.030282089078053635,
+                0.058651934956932446,
+                0.043591488543911386,
+                0.06268356520869786,
+                0.1557131012470521,
+                0.09031875310910244,
+                0.04045326081668132,
+                0.01739876385914607
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Queen Victoria",
+              "inspected": [
+                "Prince Edward Duke of Kent and Strathearn has 2 directions [<-[parent]-, <-[father]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Queen Victoria has 64 directions [-[parent]->, -[father]->, -[mother]->, -[spouse]->]",
+                "Queen Victoria: defer, planner chose Explore relations of -[parent]-> Prince Edward Duke of Kent and Strathearn",
+                "Prince Edward Duke of Kent and Strathearn has 2 directions [<-[parent]-, <-[father]-]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 3
+            },
+            "paths": [
+              "Inspect -[parent]-> person (example Prince Edward Duke of Kent and Strathearn, 2 seen)",
+              "Inspect -[father]-> value (example Prince Edward Duke of Kent and Strathearn, 1 seen)",
+              "Inspect -[mother]-> value (example Princess Victoria of Saxe Coburg Saalfeld, 1 seen)",
+              "Inspect -[spouse]-> person (example Albert Prince Consort, 1 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Follow -[parent]-> Prince Edward Duke of Kent and Strathearn",
+              "Follow -[mother]-> Princess Victoria of Saxe Coburg Saalfeld",
+              "Explore relations of -[mother]-> Princess Victoria of Saxe Coburg Saalfeld",
+              "Follow -[spouse]-> Albert Prince Consort",
+              "Explore relations of -[spouse]-> Albert Prince Consort"
+            ],
+            "question": "Who were the parents of Queen Victoria?"
+          },
+          "sha256": "80721ce09f8fb4f0368391fb9702fea2ca74ddf9cb24b246bdab1d2d1a38d768",
+          "us": 339598
+        }
+      ]
+    }
+  },
+  "134": {
+    "question": "What is Batman's real name?",
+    "gold_keys": [
+      "literal:Bruce Wayne"
+    ],
+    "inspect": {
+      "answers": [
+        "\"Batman\"@en",
+        "\"Bruce Wayne\"@en"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Batman> <http://xmlns.com/foaf/0.1/name> ?item . } } LIMIT 513",
+      "review_applied": false,
+      "events": [
+        "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]",
+        "Batman: defer, planner chose Explore relations of -[birth place]-> Gotham City",
+        "Gotham City has 1 directions [<-[birth place]-]",
+        "Batman: Answer via -[name]-> value (example Batman, 2 seen)"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 2,
+        "p": 0.5,
+        "r": 1.0
+      }
+    },
+    "narrow": {
+      "answers": [
+        "\"Bruce Wayne\"@en"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Batman> <http://xmlns.com/foaf/0.1/name> ?item . } } LIMIT 513",
+      "review_applied": true,
+      "events": [
+        "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]",
+        "Batman: defer, planner chose Explore relations of -[birth place]-> Gotham City",
+        "Gotham City has 1 directions [<-[birth place]-]",
+        "Batman: Answer via -[name]-> value (example Batman, 2 seen)"
+      ],
+      "grade": {
+        "exact": true,
+        "f1": 1.0,
+        "hits": 1,
+        "n": 1,
+        "p": 1.0,
+        "r": 1.0
+      },
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.4401209668000098,
+              "probabilities": [
+                0.20397337666538387,
+                0.016344727815888086,
+                0.08592592761485168,
+                0.13110588801411863,
+                0.009390947780058029,
+                0.03626623703137371,
+                0.03182186745038984,
+                0.02208478293876181,
+                0.02155065239201799,
+                0.0014146254971466182
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Batman",
+              "inspected": [],
+              "probes_left": 58,
+              "recent": [
+                "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]"
+              ],
+              "route": [],
+              "turns_left": 4
+            },
+            "paths": [
+              "Answer via -[name]-> value (example Batman, 2 seen)",
+              "Answer via -[birth place]-> place (example Gotham City, 1 seen)",
+              "Answer via -[creator (agent)]-> agent (example Bill Finger, 2 seen)",
+              "Answer via -[hypernym]-> value (example Superhero, 1 seen)",
+              "Follow -[birth place]-> Gotham City",
+              "Explore relations of -[birth place]-> Gotham City",
+              "Follow -[creator (agent)]-> Bill Finger",
+              "Explore relations of -[creator (agent)]-> Bill Finger",
+              "Follow -[hypernym]-> Superhero",
+              "Explore relations of -[hypernym]-> Superhero"
+            ],
+            "question": "What is Batman's real name?"
+          },
+          "sha256": "baa75dd0cdbbf9c355548073ec573daab75778b0f5aea6c824518e00a7385b78",
+          "us": 289567
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.1695153770840402,
+              "probabilities": [
+                0.32434705862787283,
+                0.007060992094709045,
+                0.08864821500355549,
+                0.20996573376794608,
+                0.023205064879681988,
+                0.1029597273137056,
+                0.016231076592107426,
+                0.03314817102803886,
+                0.024918583608342457
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Batman",
+              "inspected": [
+                "Gotham City has 1 directions [<-[birth place]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]",
+                "Batman: defer, planner chose Explore relations of -[birth place]-> Gotham City",
+                "Gotham City has 1 directions [<-[birth place]-]"
+              ],
+              "route": [],
+              "turns_left": 3
+            },
+            "paths": [
+              "Answer via -[name]-> value (example Batman, 2 seen)",
+              "Answer via -[birth place]-> place (example Gotham City, 1 seen)",
+              "Answer via -[creator (agent)]-> agent (example Bill Finger, 2 seen)",
+              "Answer via -[hypernym]-> value (example Superhero, 1 seen)",
+              "Follow -[birth place]-> Gotham City",
+              "Follow -[creator (agent)]-> Bill Finger",
+              "Explore relations of -[creator (agent)]-> Bill Finger",
+              "Follow -[hypernym]-> Superhero",
+              "Explore relations of -[hypernym]-> Superhero"
+            ],
+            "question": "What is Batman's real name?"
+          },
+          "sha256": "2b17854ebaeb751d246715026db44a97e07170dbd93a3958a17cc148aa7dc85a",
+          "us": 343970
+        },
+        {
+          "input": {
+            "facts": [
+              "Batman — name → \"Batman\"@en",
+              "Batman — name → \"Bruce Wayne\"@en"
+            ],
+            "focus": "Batman",
+            "question": "What is Batman's real name?"
+          },
+          "scores": [
+            0.2214762922633911,
+            0.8094001789398244
+          ],
+          "sha256": "535a940b38d4499063829a01d34e7edf6b9ce34d1d14e01fb3c4d041fdbb6d62",
+          "us": 228367
+        }
+      ]
+    },
+    "contextual": {
+      "answers": [
+        "\"Batman\"@en",
+        "\"Bruce Wayne\"@en"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Batman> <http://xmlns.com/foaf/0.1/name> ?item . } } LIMIT 513",
+      "review_applied": true,
+      "events": [
+        "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]",
+        "Batman: defer, planner chose Explore relations of -[birth place]-> Gotham City",
+        "Gotham City has 1 directions [<-[birth place]-]",
+        "Batman: Answer via -[name]-> value (example Batman, 2 seen)"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 2,
+        "p": 0.5,
+        "r": 1.0
+      },
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.4401209668000098,
+              "probabilities": [
+                0.20397337666538387,
+                0.016344727815888086,
+                0.08592592761485168,
+                0.13110588801411863,
+                0.009390947780058029,
+                0.03626623703137371,
+                0.03182186745038984,
+                0.02208478293876181,
+                0.02155065239201799,
+                0.0014146254971466182
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Batman",
+              "inspected": [],
+              "probes_left": 58,
+              "recent": [
+                "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]"
+              ],
+              "route": [],
+              "turns_left": 4
+            },
+            "paths": [
+              "Answer via -[name]-> value (example Batman, 2 seen)",
+              "Answer via -[birth place]-> place (example Gotham City, 1 seen)",
+              "Answer via -[creator (agent)]-> agent (example Bill Finger, 2 seen)",
+              "Answer via -[hypernym]-> value (example Superhero, 1 seen)",
+              "Follow -[birth place]-> Gotham City",
+              "Explore relations of -[birth place]-> Gotham City",
+              "Follow -[creator (agent)]-> Bill Finger",
+              "Explore relations of -[creator (agent)]-> Bill Finger",
+              "Follow -[hypernym]-> Superhero",
+              "Explore relations of -[hypernym]-> Superhero"
+            ],
+            "question": "What is Batman's real name?"
+          },
+          "sha256": "baa75dd0cdbbf9c355548073ec573daab75778b0f5aea6c824518e00a7385b78",
+          "us": 288836
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.1695153770840402,
+              "probabilities": [
+                0.32434705862787283,
+                0.007060992094709045,
+                0.08864821500355549,
+                0.20996573376794608,
+                0.023205064879681988,
+                0.1029597273137056,
+                0.016231076592107426,
+                0.03314817102803886,
+                0.024918583608342457
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Batman",
+              "inspected": [
+                "Gotham City has 1 directions [<-[birth place]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]",
+                "Batman: defer, planner chose Explore relations of -[birth place]-> Gotham City",
+                "Gotham City has 1 directions [<-[birth place]-]"
+              ],
+              "route": [],
+              "turns_left": 3
+            },
+            "paths": [
+              "Answer via -[name]-> value (example Batman, 2 seen)",
+              "Answer via -[birth place]-> place (example Gotham City, 1 seen)",
+              "Answer via -[creator (agent)]-> agent (example Bill Finger, 2 seen)",
+              "Answer via -[hypernym]-> value (example Superhero, 1 seen)",
+              "Follow -[birth place]-> Gotham City",
+              "Follow -[creator (agent)]-> Bill Finger",
+              "Explore relations of -[creator (agent)]-> Bill Finger",
+              "Follow -[hypernym]-> Superhero",
+              "Explore relations of -[hypernym]-> Superhero"
+            ],
+            "question": "What is Batman's real name?"
+          },
+          "sha256": "2b17854ebaeb751d246715026db44a97e07170dbd93a3958a17cc148aa7dc85a",
+          "us": 301639
+        },
+        {
+          "input": {
+            "context": {
+              "focus": "Batman",
+              "inspected": [],
+              "probes_left": 0,
+              "recent": [
+                "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]",
+                "Batman: defer, planner chose Explore relations of -[birth place]-> Gotham City",
+                "Gotham City has 1 directions [<-[birth place]-]",
+                "Batman: Answer via -[name]-> value (example Batman, 2 seen)"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [
+                  "Verified one-hop candidate. Check each endpoint against the question."
+                ],
+                "schema": [
+                  "-[name]-> domain ? range ?"
+                ]
+              },
+              "turns_left": 0
+            },
+            "facts": [
+              "Batman — name → \"Batman\"@en",
+              "Batman — name → \"Bruce Wayne\"@en"
+            ],
+            "focus": "Batman",
+            "question": "What is Batman's real name?"
+          },
+          "scores": [
+            0.7043452635395534,
+            0.9526836117912664
+          ],
+          "sha256": "e7f8beb9f46ad4ab02c773f7d24acbf4cb77ad90a770dccbf45fe5b25e34e6c0",
+          "us": 284591
+        }
+      ]
+    },
+    "plain": {
+      "answers": [
+        "\"Batman\"@en",
+        "\"Bruce Wayne\"@en"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Batman> <http://xmlns.com/foaf/0.1/name> ?item . } } LIMIT 513",
+      "review_applied": false,
+      "events": [
+        "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]",
+        "Batman: defer, planner chose Explore relations of -[birth place]-> Gotham City",
+        "Gotham City has 1 directions [<-[birth place]-]",
+        "Batman: defer"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 2,
+        "p": 0.5,
+        "r": 1.0
+      }
+    },
+    "context": {
+      "answers": [
+        "\"Batman\"@en",
+        "\"Bruce Wayne\"@en"
+      ],
+      "query_before_review": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Batman> <http://xmlns.com/foaf/0.1/name> ?item . } } LIMIT 513",
+      "review_applied": false,
+      "events": [
+        "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]",
+        "Batman: defer, planner chose Explore relations of -[birth place]-> Gotham City",
+        "Gotham City has 1 directions [<-[birth place]-]",
+        "Batman: defer"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "hits": 1,
+        "n": 2,
+        "p": 0.5,
+        "r": 1.0
+      },
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.5242665831741753,
+              "probabilities": [
+                0.14534136052307295,
+                0.015624699248528369,
+                0.06666662065953549,
+                0.09981385365583834,
+                0.05210752002778452,
+                0.01027240645377657,
+                0.01436786990974212,
+                0.0534406722848768,
+                0.01190352428560999,
+                0.004446105097536667,
+                0.0017487846795229394
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Batman",
+              "inspected": [],
+              "probes_left": 58,
+              "recent": [
+                "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 4
+            },
+            "paths": [
+              "Inspect -[name]-> value (example Batman, 2 seen)",
+              "Inspect -[birth place]-> place (example Gotham City, 1 seen)",
+              "Inspect -[creator (agent)]-> agent (example Bill Finger, 2 seen)",
+              "Inspect -[hypernym]-> value (example Superhero, 1 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Follow -[birth place]-> Gotham City",
+              "Explore relations of -[birth place]-> Gotham City",
+              "Follow -[creator (agent)]-> Bill Finger",
+              "Explore relations of -[creator (agent)]-> Bill Finger",
+              "Follow -[hypernym]-> Superhero",
+              "Explore relations of -[hypernym]-> Superhero"
+            ],
+            "question": "What is Batman's real name?"
+          },
+          "sha256": "bfd2c81b7bc8639004d28808f9e15554cbcec241bd7eb21f8418824a2e7b6159",
+          "us": 323718
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.49428370864195,
+              "probabilities": [
+                0.20224322363605535,
+                0.009322113470304276,
+                0.01613037948320529,
+                0.047095369261702845,
+                0.011500015697187529,
+                0.05541543505038088,
+                0.0781979406699636,
+                0.04345113107452046,
+                0.035382297362529104,
+                0.006978385652200354
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Batman",
+              "inspected": [
+                "Gotham City has 1 directions [<-[birth place]-]"
+              ],
+              "probes_left": 56,
+              "recent": [
+                "Batman has 32 directions [-[name]->, -[birth place]->, -[creator (agent)]->, -[hypernym]->]",
+                "Batman: defer, planner chose Explore relations of -[birth place]-> Gotham City",
+                "Gotham City has 1 directions [<-[birth place]-]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 3
+            },
+            "paths": [
+              "Inspect -[name]-> value (example Batman, 2 seen)",
+              "Inspect -[birth place]-> place (example Gotham City, 1 seen)",
+              "Inspect -[creator (agent)]-> agent (example Bill Finger, 2 seen)",
+              "Inspect -[hypernym]-> value (example Superhero, 1 seen)",
+              "Inspect ontology and shape hints for these relations",
+              "Follow -[birth place]-> Gotham City",
+              "Follow -[creator (agent)]-> Bill Finger",
+              "Explore relations of -[creator (agent)]-> Bill Finger",
+              "Follow -[hypernym]-> Superhero",
+              "Explore relations of -[hypernym]-> Superhero"
+            ],
+            "question": "What is Batman's real name?"
+          },
+          "sha256": "0e766c100c9ff9ac4dcc45ea94f67b6f76ac278bd3762db0c73b55c2805a2b80",
+          "us": 309206
+        }
+      ]
+    }
+  },
+  "92": {
+    "question": "Is the wife of President Obama called Michelle?",
+    "gold_keys": [
+      "true"
+    ],
+    "inspect": {
+      "answers": [],
+      "query_before_review": null,
+      "review_applied": false,
+      "events": [
+        "Michelle has 15 directions [-[label]->, -[type]->, <-[same As]-, -[different From]->]",
+        "Michelle: defer, planner chose Explore relations of -[type]-> Thing",
+        "Thing has 2 directions [<-[type]-, <-[sub Class Of]-]",
+        "Michelle: Follow -[Wikipage disambiguates]-> 1376 Michelle",
+        "1376 Michelle has 2 directions [<-[Wikipage disambiguates]-, <-[Link from a Wikipage to another Wikipage]-]",
+        "1376 Michelle: defer"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 0,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "narrow": {
+      "answers": [],
+      "query_before_review": null,
+      "review_applied": false,
+      "events": [
+        "Michelle has 15 directions [-[label]->, -[type]->, <-[same As]-, -[different From]->]",
+        "Michelle: defer, planner chose Explore relations of -[type]-> Thing",
+        "Thing has 2 directions [<-[type]-, <-[sub Class Of]-]",
+        "Michelle: Follow -[Wikipage disambiguates]-> 1376 Michelle",
+        "1376 Michelle has 2 directions [<-[Wikipage disambiguates]-, <-[Link from a Wikipage to another Wikipage]-]",
+        "1376 Michelle: defer"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 0,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "contextual": {
+      "answers": [],
+      "query_before_review": null,
+      "review_applied": false,
+      "events": [
+        "Michelle has 15 directions [-[label]->, -[type]->, <-[same As]-, -[different From]->]",
+        "Michelle: defer, planner chose Explore relations of -[type]-> Thing",
+        "Thing has 2 directions [<-[type]-, <-[sub Class Of]-]",
+        "Michelle: Follow -[Wikipage disambiguates]-> 1376 Michelle",
+        "1376 Michelle has 2 directions [<-[Wikipage disambiguates]-, <-[Link from a Wikipage to another Wikipage]-]",
+        "1376 Michelle: defer"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 0,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "plain": {
+      "answers": [],
+      "query_before_review": null,
+      "review_applied": false,
+      "events": [
+        "Michelle has 15 directions [-[label]->, -[type]->, <-[same As]-, -[different From]->]",
+        "Michelle: Inspect ontology and shape hints for these relations",
+        "Michelle: Follow -[Wikipage disambiguates]-> 1376 Michelle",
+        "1376 Michelle has 2 directions [<-[Wikipage disambiguates]-, <-[Link from a Wikipage to another Wikipage]-]",
+        "1376 Michelle: defer"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 0,
+        "p": 0.0,
+        "r": 0.0
+      }
+    },
+    "context": {
+      "answers": [],
+      "query_before_review": null,
+      "review_applied": false,
+      "events": [
+        "Michelle has 15 directions [-[label]->, -[type]->, <-[same As]-, -[different From]->]",
+        "Michelle: Inspect ontology and shape hints for these relations",
+        "Michelle: Follow -[Wikipage disambiguates]-> 1376 Michelle",
+        "1376 Michelle has 2 directions [<-[Wikipage disambiguates]-, <-[Link from a Wikipage to another Wikipage]-]",
+        "1376 Michelle: defer"
+      ],
+      "grade": {
+        "exact": false,
+        "f1": 0.0,
+        "hits": 0,
+        "n": 0,
+        "p": 0.0,
+        "r": 0.0
+      },
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.18366596430905105,
+              "probabilities": [
+                0.22803384190345147,
+                0.020931698345131745,
+                0.023843730962468595,
+                0.08909585907566274,
+                0.1526599181985566,
+                0.1217512661920038,
+                0.1800177210136741
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Michelle",
+              "inspected": [],
+              "probes_left": 57,
+              "recent": [
+                "Michelle has 15 directions [-[label]->, -[type]->, <-[same As]-, -[different From]->]"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 4
+            },
+            "paths": [
+              "Inspect ontology and shape hints for these relations",
+              "Follow -[type]-> Thing",
+              "Explore relations of -[type]-> Thing",
+              "Follow -[different From]-> Michele",
+              "Explore relations of -[different From]-> Michele",
+              "Follow -[Wikipage disambiguates]-> 1376 Michelle",
+              "Explore relations of -[Wikipage disambiguates]-> 1376 Michelle"
+            ],
+            "question": "Is the wife of President Obama called Michelle?"
+          },
+          "sha256": "1d3a2eb559ec71a4a579be826037f6fded123419a10c204187ec9fa6619ff366",
+          "us": 223455
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.1670888403501682,
+              "probabilities": [
+                0.04858464823247173,
+                0.01800509382156839,
+                0.05004349291692421,
+                0.11003255144067524,
+                0.37057907994225897,
+                0.2356662932959332
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "Michelle",
+              "inspected": [],
+              "probes_left": 57,
+              "recent": [
+                "Michelle has 15 directions [-[label]->, -[type]->, <-[same As]-, -[different From]->]",
+                "Michelle: Inspect ontology and shape hints for these relations"
+              ],
+              "route": [],
+              "tools": {
+                "evidence": [],
+                "schema": [
+                  "-[label]-> domain ? range ?",
+                  "-[type]-> domain ? range ?",
+                  "-[different From]-> domain ? range ?",
+                  "-[Wikipage disambiguates]-> domain ? range ?"
+                ]
+              },
+              "turns_left": 3
+            },
+            "paths": [
+              "Follow -[type]-> Thing",
+              "Explore relations of -[type]-> Thing",
+              "Follow -[different From]-> Michele",
+              "Explore relations of -[different From]-> Michele",
+              "Follow -[Wikipage disambiguates]-> 1376 Michelle",
+              "Explore relations of -[Wikipage disambiguates]-> 1376 Michelle"
+            ],
+            "question": "Is the wife of President Obama called Michelle?"
+          },
+          "sha256": "ad74f5a1dfb4ef6d6878ef3edddb34d609d15c149deaf9ea6f7c3ace250ee872",
+          "us": 241473
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.5267398205548979,
+              "probabilities": [
+                0.25382721496521565,
+                0.21943296447988656
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "context": {
+              "focus": "1376 Michelle",
+              "inspected": [],
+              "probes_left": 53,
+              "recent": [
+                "Michelle has 15 directions [-[label]->, -[type]->, <-[same As]-, -[different From]->]",
+                "Michelle: Inspect ontology and shape hints for these relations",
+                "Michelle: Follow -[Wikipage disambiguates]-> 1376 Michelle",
+                "1376 Michelle has 2 directions [<-[Wikipage disambiguates]-, <-[Link from a Wikipage to another Wikipage]-]"
+              ],
+              "route": [
+                "-[Wikipage disambiguates]-> 1376 Michelle"
+              ],
+              "tools": {
+                "evidence": [],
+                "schema": []
+              },
+              "turns_left": 2
+            },
+            "paths": [
+              "Back to Michelle and try another branch",
+              "Continue ordinary search"
+            ],
+            "question": "Is the wife of President Obama called Michelle?"
+          },
+          "sha256": "afc099558c4f6f11dc070593acab73141d2707fbb081d76e5992d7f6b8f96335",
+          "us": 197882
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,2 @@
+{"count":2080,"encoder":"intfloat/multilingual-e5-base@d128750597153bb5987e10b1c3493a34e5a4502a:retrieval-512-mean-l2-f16","sha":"7027c8646b4c8145c6dcbe696fb043cfdb3c973169b9cd89843d08f2d67f7564","us":9255376}
+{"count":7326,"encoder":"intfloat/multilingual-e5-base@d128750597153bb5987e10b1c3493a34e5a4502a:retrieval-512-mean-l2-f16","sha":"26f3534230f15481c1ae5938b2bdfff7724e80c2956ce82fd15fea1934701fdc","us":13275330}

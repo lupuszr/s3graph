@@ -1,0 +1,22 @@
+{
+  "train": {
+    "questions": 268,
+    "multiple": 103,
+    "walks": 11342,
+    "observed_any": 157,
+    "observed_exact": 119,
+    "can_improve": 40,
+    "back": 2780,
+    "omit": 6272
+  },
+  "valid": {
+    "questions": 78,
+    "multiple": 24,
+    "walks": 3297,
+    "observed_any": 40,
+    "observed_exact": 34,
+    "can_improve": 12,
+    "back": 800,
+    "omit": 1805
+  }
+}

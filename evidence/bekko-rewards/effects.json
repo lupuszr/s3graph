@@ -1,0 +1,228 @@
+{
+  "actual-vs-best": {
+    "reached": 146,
+    "first_change": 18,
+    "trajectory": 41,
+    "query": 2,
+    "candidate": 1,
+    "changed": 1,
+    "details": [
+      {
+        "id": "87",
+        "question": "Which book has the most pages?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 2,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 2,
+        "count_after": 1
+      }
+    ]
+  },
+  "cost-vs-best": {
+    "reached": 146,
+    "first_change": 17,
+    "trajectory": 32,
+    "query": 2,
+    "candidate": 1,
+    "changed": 1,
+    "details": [
+      {
+        "id": "114",
+        "question": "How big is the earth's diameter?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 1
+      }
+    ]
+  },
+  "joint-vs-best": {
+    "reached": 146,
+    "first_change": 22,
+    "trajectory": 45,
+    "query": 1,
+    "candidate": 1,
+    "changed": 0,
+    "details": []
+  },
+  "joint-vs-actual": {
+    "reached": 146,
+    "first_change": 36,
+    "trajectory": 70,
+    "query": 1,
+    "changed": 1,
+    "details": [
+      {
+        "id": "87",
+        "question": "Which book has the most pages?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 2,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 2
+      }
+    ]
+  },
+  "joint-vs-cost": {
+    "reached": 146,
+    "first_change": 5,
+    "trajectory": 24,
+    "query": 1,
+    "changed": 1,
+    "details": [
+      {
+        "id": "114",
+        "question": "How big is the earth's diameter?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 1
+      }
+    ]
+  },
+  "joint-vs-matched": {
+    "reached": 146,
+    "first_change": 126,
+    "trajectory": 143,
+    "query": 7,
+    "candidate": 3,
+    "worse": 1,
+    "changed": 3,
+    "details": [
+      {
+        "id": "143",
+        "question": "What is the area code of Berlin?",
+        "before": {
+          "exact": true,
+          "f1": 1.0,
+          "hits": 1,
+          "n": 1,
+          "p": 1.0,
+          "r": 1.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": true,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 1
+      },
+      {
+        "id": "114",
+        "question": "How big is the earth's diameter?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 1
+      },
+      {
+        "id": "87",
+        "question": "Which book has the most pages?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 2,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 2
+      }
+    ]
+  }
+}

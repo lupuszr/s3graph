@@ -30,18 +30,35 @@ impl IndexRange {
         }
     }
 
+    #[cfg(feature = "lateral")]
     pub(super) fn pages<'a>(
         &'a self,
         view: &'a View<'_>,
         dict: &'a Dict,
         cached: Option<Bytes>,
     ) -> Result<impl Iterator<Item = Result<(Bytes, Option<Pin>)>> + 'a> {
-        let leaves = if cached.is_some() {
+        self.routed_pages(view, dict, cached, [None; 3])
+    }
+    pub(super) fn routed_pages<'a>(
+        &'a self,
+        view: &'a View<'_>,
+        dict: &'a Dict,
+        cached: Option<Bytes>,
+        routes: [Option<&'a [crate::reader::Entry]>; 3],
+    ) -> Result<impl Iterator<Item = Result<(Bytes, Option<Pin>)>> + 'a> {
+        let route = routes[self.order]
+            .filter(|_| cached.is_none())
+            .map(|entries| {
+                view.rd.record(|m| m.entity_page_routes += 1);
+                crate::reader::overlap(entries, self.low, self.high)
+            });
+        let owned = if cached.is_some() || route.is_some() {
             vec![]
         } else {
             view.leaves(self.order, self.low, self.high)?
         };
-        let pages = (0..leaves.len()).map(move |i| {
+        let pages = (0..route.unwrap_or(&owned).len()).map(move |i| {
+            let leaves = route.unwrap_or(&owned);
             view.rd.check_cancelled()?;
             if i % 32 == 0 {
                 let window = &leaves[i..(i + 32).min(leaves.len())];
@@ -82,6 +99,7 @@ impl IndexRange {
         })
     }
 
+    #[cfg(feature = "lateral")]
     pub(super) fn gather_words(
         &self,
         view: &View<'_>,
@@ -90,13 +108,24 @@ impl IndexRange {
         predicate_id: Option<u32>,
         cycle_budget: Option<&std::cell::Cell<usize>>,
     ) -> Result<()> {
+        self.gather_except(view, dict, data, [None, predicate_id, None], cycle_budget)
+    }
+
+    pub(super) fn gather_except(
+        &self,
+        view: &View<'_>,
+        dict: &Dict,
+        data: &[u8],
+        known: [Option<u32>; 3],
+        cycle_budget: Option<&std::cell::Cell<usize>>,
+    ) -> Result<()> {
         if view.rd.policy.single {
             return Ok(());
         }
         let pages: BTreeSet<_> = self
             .rows(data)
             .flatten()
-            .filter(|&x| Some(x) != predicate_id)
+            .filter(|&x| !known.contains(&Some(x)))
             .map(|x| x as usize / TERMS)
             .collect();
         // A dense cyclic scan will revisit this same dictionary through

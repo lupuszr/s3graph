@@ -1,0 +1,112 @@
+{
+  "catalog": "3e303c263a8e327c7996580ab6694609d4c056ea5056c2b790f3f0443fbbc111",
+  "repeated": false,
+  "groups": {
+    "all": {
+      "n": 150,
+      "rules": {
+        "exact": 25,
+        "macroF1": 20.643060279483883
+      },
+      "ablated": {
+        "exact": 21,
+        "macroF1": 17.41447300327756
+      },
+      "wins": [
+        "131",
+        "164",
+        "45",
+        "192",
+        "174"
+      ],
+      "losses": [
+        "8"
+      ],
+      "improved": [
+        "84",
+        "187",
+        "198",
+        "141",
+        "131",
+        "164",
+        "103",
+        "45",
+        "192",
+        "174"
+      ],
+      "worsened": [
+        "8"
+      ],
+      "exactPairedP": 0.21875
+    },
+    "values": {
+      "n": 134,
+      "rules": {
+        "exact": 25,
+        "macroF1": 23.10790329792972
+      },
+      "ablated": {
+        "exact": 21,
+        "macroF1": 19.493813063370403
+      },
+      "wins": [
+        "131",
+        "164",
+        "45",
+        "192",
+        "174"
+      ],
+      "losses": [
+        "8"
+      ],
+      "improved": [
+        "84",
+        "187",
+        "198",
+        "141",
+        "131",
+        "164",
+        "103",
+        "45",
+        "192",
+        "174"
+      ],
+      "worsened": [
+        "8"
+      ],
+      "exactPairedP": 0.21875
+    },
+    "countInQuery": {
+      "n": 12,
+      "rules": {
+        "exact": 0,
+        "macroF1": 0
+      },
+      "ablated": {
+        "exact": 0,
+        "macroF1": 0
+      },
+      "wins": [],
+      "losses": [],
+      "improved": [],
+      "worsened": [],
+      "exactPairedP": 1
+    },
+    "boolean": {
+      "n": 4,
+      "rules": {
+        "exact": 0,
+        "macroF1": 0
+      },
+      "ablated": {
+        "exact": 0,
+        "macroF1": 0
+      },
+      "wins": [],
+      "losses": [],
+      "improved": [],
+      "worsened": [],
+      "exactPairedP": 1
+    }
+  }
+}

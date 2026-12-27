@@ -1,0 +1,3417 @@
+{
+  "final-walk": {
+    "summary": {
+      "asked": 149,
+      "no_positive_margin": 100,
+      "all_abstentions": 100,
+      "any_path_with_prior_edge": 13,
+      "calls": 619,
+      "options": 6014,
+      "bonus": 73,
+      "beyond_root_calls": 13,
+      "abstentions": 546
+    },
+    "by_id": {
+      "99": {
+        "calls": 9,
+        "options": 99,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 8
+      },
+      "98": {
+        "calls": 2,
+        "options": 17,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "86": {
+        "calls": 2,
+        "options": 14,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "84": {
+        "calls": 3,
+        "options": 35,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "81": {
+        "calls": 7,
+        "options": 69,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 7
+      },
+      "73": {
+        "calls": 5,
+        "options": 49,
+        "bonus": 2,
+        "beyond_root_calls": 1,
+        "abstentions": 3
+      },
+      "66": {
+        "calls": 4,
+        "options": 38,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "64": {
+        "calls": 4,
+        "options": 45,
+        "bonus": 3,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "6": {
+        "calls": 2,
+        "options": 23,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "56": {
+        "calls": 5,
+        "options": 60,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "49": {
+        "calls": 2,
+        "options": 17,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "44": {
+        "calls": 3,
+        "options": 20,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "42": {
+        "calls": 2,
+        "options": 4,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "4": {
+        "calls": 2,
+        "options": 22,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "37": {
+        "calls": 9,
+        "options": 105,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 8
+      },
+      "32": {
+        "calls": 6,
+        "options": 63,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 6
+      },
+      "31": {
+        "calls": 2,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "29": {
+        "calls": 8,
+        "options": 91,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 8
+      },
+      "23": {
+        "calls": 5,
+        "options": 43,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "68": {
+        "calls": 6,
+        "options": 61,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 6
+      },
+      "22": {
+        "calls": 4,
+        "options": 45,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "214": {
+        "calls": 2,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "210": {
+        "calls": 2,
+        "options": 5,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "199": {
+        "calls": 2,
+        "options": 12,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "203": {
+        "calls": 4,
+        "options": 47,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "197": {
+        "calls": 3,
+        "options": 29,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "196": {
+        "calls": 2,
+        "options": 13,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "188": {
+        "calls": 5,
+        "options": 47,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "187": {
+        "calls": 5,
+        "options": 52,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 5
+      },
+      "176": {
+        "calls": 3,
+        "options": 16,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "62": {
+        "calls": 5,
+        "options": 39,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 5
+      },
+      "173": {
+        "calls": 8,
+        "options": 89,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 7
+      },
+      "168": {
+        "calls": 1,
+        "options": 10,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "166": {
+        "calls": 2,
+        "options": 17,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "160": {
+        "calls": 3,
+        "options": 32,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "158": {
+        "calls": 4,
+        "options": 46,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "157": {
+        "calls": 2,
+        "options": 12,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "155": {
+        "calls": 11,
+        "options": 129,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 11
+      },
+      "150": {
+        "calls": 9,
+        "options": 105,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 9
+      },
+      "149": {
+        "calls": 4,
+        "options": 31,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "25": {
+        "calls": 9,
+        "options": 103,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 9
+      },
+      "143": {
+        "calls": 10,
+        "options": 120,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 9
+      },
+      "140": {
+        "calls": 4,
+        "options": 37,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "139": {
+        "calls": 8,
+        "options": 88,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 8
+      },
+      "137": {
+        "calls": 3,
+        "options": 19,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "136": {
+        "calls": 6,
+        "options": 62,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 5
+      },
+      "134": {
+        "calls": 4,
+        "options": 34,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "132": {
+        "calls": 5,
+        "options": 52,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "128": {
+        "calls": 3,
+        "options": 35,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "126": {
+        "calls": 5,
+        "options": 48,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "125": {
+        "calls": 6,
+        "options": 57,
+        "bonus": 3,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "124": {
+        "calls": 3,
+        "options": 18,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "123": {
+        "calls": 2,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "122": {
+        "calls": 2,
+        "options": 13,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "111": {
+        "calls": 5,
+        "options": 50,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "117": {
+        "calls": 6,
+        "options": 63,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 6
+      },
+      "59": {
+        "calls": 2,
+        "options": 16,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 2
+      },
+      "113": {
+        "calls": 2,
+        "options": 13,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "104": {
+        "calls": 2,
+        "options": 14,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "10": {
+        "calls": 2,
+        "options": 14,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "1": {
+        "calls": 6,
+        "options": 66,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 6
+      },
+      "178": {
+        "calls": 2,
+        "options": 13,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "129": {
+        "calls": 3,
+        "options": 31,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "183": {
+        "calls": 4,
+        "options": 48,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "181": {
+        "calls": 6,
+        "options": 70,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 6
+      },
+      "7": {
+        "calls": 8,
+        "options": 85,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 8
+      },
+      "135": {
+        "calls": 4,
+        "options": 47,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "50": {
+        "calls": 4,
+        "options": 36,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "39": {
+        "calls": 2,
+        "options": 4,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "83": {
+        "calls": 2,
+        "options": 10,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "71": {
+        "calls": 2,
+        "options": 14,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "213": {
+        "calls": 3,
+        "options": 21,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "209": {
+        "calls": 2,
+        "options": 14,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "105": {
+        "calls": 2,
+        "options": 4,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "52": {
+        "calls": 4,
+        "options": 44,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "102": {
+        "calls": 3,
+        "options": 35,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "21": {
+        "calls": 4,
+        "options": 37,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "34": {
+        "calls": 3,
+        "options": 17,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "145": {
+        "calls": 4,
+        "options": 44,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "154": {
+        "calls": 4,
+        "options": 43,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "198": {
+        "calls": 5,
+        "options": 54,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 5
+      },
+      "162": {
+        "calls": 2,
+        "options": 13,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "212": {
+        "calls": 2,
+        "options": 5,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "96": {
+        "calls": 9,
+        "options": 103,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 9
+      },
+      "40": {
+        "calls": 6,
+        "options": 64,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 6
+      },
+      "79": {
+        "calls": 2,
+        "options": 7,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "141": {
+        "calls": 9,
+        "options": 102,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 8
+      },
+      "80": {
+        "calls": 2,
+        "options": 7,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "159": {
+        "calls": 8,
+        "options": 96,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 8
+      },
+      "107": {
+        "calls": 3,
+        "options": 20,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "163": {
+        "calls": 2,
+        "options": 10,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "211": {
+        "calls": 2,
+        "options": 23,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "51": {
+        "calls": 2,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "144": {
+        "calls": 4,
+        "options": 40,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "167": {
+        "calls": 3,
+        "options": 27,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "131": {
+        "calls": 8,
+        "options": 96,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 8
+      },
+      "120": {
+        "calls": 6,
+        "options": 67,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 6
+      },
+      "164": {
+        "calls": 5,
+        "options": 54,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "88": {
+        "calls": 4,
+        "options": 44,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "151": {
+        "calls": 3,
+        "options": 34,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "63": {
+        "calls": 3,
+        "options": 18,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 3
+      },
+      "27": {
+        "calls": 5,
+        "options": 55,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 5
+      },
+      "156": {
+        "calls": 4,
+        "options": 36,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 3
+      },
+      "207": {
+        "calls": 2,
+        "options": 13,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "24": {
+        "calls": 10,
+        "options": 115,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 10
+      },
+      "133": {
+        "calls": 2,
+        "options": 8,
+        "bonus": 2,
+        "beyond_root_calls": 1,
+        "abstentions": 0
+      },
+      "103": {
+        "calls": 3,
+        "options": 26,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "165": {
+        "calls": 2,
+        "options": 19,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "108": {
+        "calls": 8,
+        "options": 92,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 7
+      },
+      "15": {
+        "calls": 2,
+        "options": 21,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "45": {
+        "calls": 7,
+        "options": 83,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 7
+      },
+      "82": {
+        "calls": 4,
+        "options": 39,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "9": {
+        "calls": 4,
+        "options": 45,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "201": {
+        "calls": 4,
+        "options": 43,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 4
+      },
+      "171": {
+        "calls": 3,
+        "options": 32,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "182": {
+        "calls": 2,
+        "options": 12,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "13": {
+        "calls": 3,
+        "options": 18,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "114": {
+        "calls": 2,
+        "options": 5,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "92": {
+        "calls": 2,
+        "options": 15,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "175": {
+        "calls": 5,
+        "options": 53,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "26": {
+        "calls": 5,
+        "options": 52,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 5
+      },
+      "60": {
+        "calls": 11,
+        "options": 117,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 10
+      },
+      "110": {
+        "calls": 2,
+        "options": 14,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "206": {
+        "calls": 7,
+        "options": 84,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 7
+      },
+      "97": {
+        "calls": 6,
+        "options": 54,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 6
+      },
+      "20": {
+        "calls": 3,
+        "options": 20,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "169": {
+        "calls": 2,
+        "options": 4,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "38": {
+        "calls": 14,
+        "options": 152,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 14
+      },
+      "192": {
+        "calls": 2,
+        "options": 8,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "78": {
+        "calls": 2,
+        "options": 5,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "19": {
+        "calls": 2,
+        "options": 21,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "190": {
+        "calls": 2,
+        "options": 15,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "174": {
+        "calls": 1,
+        "options": 10,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "189": {
+        "calls": 2,
+        "options": 13,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "152": {
+        "calls": 5,
+        "options": 52,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 5
+      },
+      "94": {
+        "calls": 3,
+        "options": 35,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "8": {
+        "calls": 5,
+        "options": 46,
+        "bonus": 3,
+        "beyond_root_calls": 1,
+        "abstentions": 2
+      },
+      "95": {
+        "calls": 4,
+        "options": 45,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "119": {
+        "calls": 5,
+        "options": 53,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 5
+      },
+      "115": {
+        "calls": 9,
+        "options": 98,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 9
+      },
+      "116": {
+        "calls": 2,
+        "options": 16,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "138": {
+        "calls": 2,
+        "options": 6,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "177": {
+        "calls": 4,
+        "options": 48,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "101": {
+        "calls": 6,
+        "options": 51,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "14": {
+        "calls": 3,
+        "options": 27,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "87": {
+        "calls": 2,
+        "options": 9,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "148": {
+        "calls": 9,
+        "options": 108,
+        "bonus": 4,
+        "beyond_root_calls": 0,
+        "abstentions": 5
+      },
+      "43": {
+        "calls": 2,
+        "options": 4,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "179": {
+        "calls": 3,
+        "options": 19,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      }
+    },
+    "example_122": {
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.7296902922928352,
+              "probabilities": [
+                0.13458888445763967,
+                0.011491720732874402,
+                0.01824421394133156,
+                0.0034222111910968446,
+                0.005934099442162101,
+                0.012760951841006712,
+                0.004340685019673274,
+                0.00860312620688486,
+                0.002293146459988325,
+                0.006620660801566314,
+                0.06201000761294082
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "paths": [
+              "President Lincoln -[label]-> value",
+              "President Lincoln <-[primary Topic]- value",
+              "President Lincoln -[Link from a Wikipage to another Wikipage]-> value",
+              "President Lincoln -[Wikipage page ID]-> xsd:integer",
+              "President Lincoln -[page length (characters) of wiki page]-> xsd:nonNegativeInteger",
+              "President Lincoln -[was Derived From]-> value",
+              "President Lincoln -[Wikipage revision ID]-> xsd:integer",
+              "President Lincoln -[Wikipage redirect]-> value",
+              "President Lincoln -[Wiki page out degree]-> xsd:nonNegativeInteger",
+              "President Lincoln -[Text used to link from a Wikipage to another Wikipage]-> value",
+              "President Lincoln -[is Primary Topic Of]-> value"
+            ],
+            "question": "Who was the wife of President Lincoln?"
+          },
+          "sha256": "7c98c3150ef2e48af455744a259cc5f07ef29a2396e1a42385f1d756636d54f7",
+          "us": 260802
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.5864789256655581,
+              "probabilities": [
+                0.04744387461608741,
+                0.36607719971835456
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "paths": [
+              "President Lincoln <-[is Primary Topic Of]- value",
+              "President Lincoln -[primary Topic]-> value"
+            ],
+            "question": "Who was the wife of President Lincoln?"
+          },
+          "sha256": "b790f545b163bf49f6a0aa2c32cbf109ea52a167ba5f0cf985f27ec281846aa4",
+          "us": 116994
+        }
+      ],
+      "output": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/President_Lincoln> <http://dbpedia.org/ontology/wikiPageRedirects> ?item . } } LIMIT 513",
+        "answers": [
+          "<http://dbpedia.org/resource/Abraham_Lincoln>"
+        ],
+        "stop": "Probes",
+        "directions": {
+          "calls": 2,
+          "choices": 0,
+          "continuations": 0,
+          "foci": 3,
+          "followed_choices": 0,
+          "inventories": 6,
+          "model_foci": 2,
+          "model_options": 13,
+          "pages": 10,
+          "predicates": 14,
+          "queued": 4
+        },
+        "navigation": {
+          "backtracked": 0,
+          "expanded": 10,
+          "followed": 0,
+          "jumped": 4,
+          "owl_boosts": 0,
+          "owl_conflicts": 0,
+          "owl_edges": 0,
+          "policy_moves": 0,
+          "policy_ranked": 23,
+          "proposed": 17,
+          "rejected": 0,
+          "reranked": 0,
+          "shape_checks": 0,
+          "shape_pass": 0,
+          "shape_queries": 0,
+          "shape_unknown": 0,
+          "shape_violations": 0,
+          "verified": 1
+        }
+      }
+    }
+  },
+  "high-walk": {
+    "summary": {
+      "asked": 149,
+      "no_positive_margin": 95,
+      "all_abstentions": 95,
+      "any_path_with_prior_edge": 61,
+      "calls": 703,
+      "options": 6425,
+      "bonus": 82,
+      "beyond_root_calls": 78,
+      "abstentions": 621
+    },
+    "by_id": {
+      "99": {
+        "calls": 10,
+        "options": 103,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 9
+      },
+      "98": {
+        "calls": 3,
+        "options": 19,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "86": {
+        "calls": 2,
+        "options": 14,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "84": {
+        "calls": 4,
+        "options": 37,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 4
+      },
+      "81": {
+        "calls": 7,
+        "options": 69,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 7
+      },
+      "73": {
+        "calls": 5,
+        "options": 49,
+        "bonus": 2,
+        "beyond_root_calls": 1,
+        "abstentions": 3
+      },
+      "66": {
+        "calls": 5,
+        "options": 42,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "64": {
+        "calls": 5,
+        "options": 47,
+        "bonus": 3,
+        "beyond_root_calls": 1,
+        "abstentions": 2
+      },
+      "6": {
+        "calls": 3,
+        "options": 25,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 2
+      },
+      "56": {
+        "calls": 6,
+        "options": 62,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "49": {
+        "calls": 2,
+        "options": 17,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "44": {
+        "calls": 3,
+        "options": 20,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "42": {
+        "calls": 2,
+        "options": 4,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "4": {
+        "calls": 2,
+        "options": 22,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "37": {
+        "calls": 9,
+        "options": 105,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 8
+      },
+      "32": {
+        "calls": 14,
+        "options": 148,
+        "bonus": 1,
+        "beyond_root_calls": 8,
+        "abstentions": 13
+      },
+      "31": {
+        "calls": 2,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "29": {
+        "calls": 8,
+        "options": 91,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 8
+      },
+      "23": {
+        "calls": 5,
+        "options": 43,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "68": {
+        "calls": 7,
+        "options": 63,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 7
+      },
+      "22": {
+        "calls": 5,
+        "options": 47,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "214": {
+        "calls": 2,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "210": {
+        "calls": 2,
+        "options": 5,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "199": {
+        "calls": 2,
+        "options": 12,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "203": {
+        "calls": 5,
+        "options": 49,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "197": {
+        "calls": 4,
+        "options": 31,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 4
+      },
+      "196": {
+        "calls": 2,
+        "options": 13,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "188": {
+        "calls": 5,
+        "options": 47,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "187": {
+        "calls": 6,
+        "options": 55,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 6
+      },
+      "176": {
+        "calls": 3,
+        "options": 16,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "62": {
+        "calls": 5,
+        "options": 39,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 5
+      },
+      "173": {
+        "calls": 9,
+        "options": 91,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 8
+      },
+      "168": {
+        "calls": 2,
+        "options": 12,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 2
+      },
+      "166": {
+        "calls": 2,
+        "options": 17,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "160": {
+        "calls": 4,
+        "options": 34,
+        "bonus": 3,
+        "beyond_root_calls": 1,
+        "abstentions": 1
+      },
+      "158": {
+        "calls": 4,
+        "options": 46,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "157": {
+        "calls": 2,
+        "options": 12,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "155": {
+        "calls": 12,
+        "options": 131,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 12
+      },
+      "150": {
+        "calls": 9,
+        "options": 105,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 9
+      },
+      "149": {
+        "calls": 4,
+        "options": 31,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "25": {
+        "calls": 10,
+        "options": 107,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 10
+      },
+      "143": {
+        "calls": 10,
+        "options": 120,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 9
+      },
+      "140": {
+        "calls": 5,
+        "options": 39,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "139": {
+        "calls": 12,
+        "options": 132,
+        "bonus": 0,
+        "beyond_root_calls": 4,
+        "abstentions": 12
+      },
+      "137": {
+        "calls": 3,
+        "options": 19,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "136": {
+        "calls": 7,
+        "options": 67,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 6
+      },
+      "134": {
+        "calls": 4,
+        "options": 34,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "132": {
+        "calls": 6,
+        "options": 55,
+        "bonus": 3,
+        "beyond_root_calls": 1,
+        "abstentions": 3
+      },
+      "128": {
+        "calls": 4,
+        "options": 37,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 3
+      },
+      "126": {
+        "calls": 5,
+        "options": 48,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "125": {
+        "calls": 6,
+        "options": 57,
+        "bonus": 3,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "124": {
+        "calls": 3,
+        "options": 18,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "123": {
+        "calls": 2,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "122": {
+        "calls": 2,
+        "options": 13,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "111": {
+        "calls": 6,
+        "options": 53,
+        "bonus": 2,
+        "beyond_root_calls": 1,
+        "abstentions": 4
+      },
+      "117": {
+        "calls": 7,
+        "options": 65,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 7
+      },
+      "59": {
+        "calls": 2,
+        "options": 16,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 2
+      },
+      "113": {
+        "calls": 2,
+        "options": 13,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "104": {
+        "calls": 2,
+        "options": 14,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "10": {
+        "calls": 2,
+        "options": 14,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "1": {
+        "calls": 7,
+        "options": 68,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 7
+      },
+      "178": {
+        "calls": 2,
+        "options": 13,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "129": {
+        "calls": 4,
+        "options": 33,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "183": {
+        "calls": 5,
+        "options": 50,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 4
+      },
+      "181": {
+        "calls": 7,
+        "options": 74,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 7
+      },
+      "7": {
+        "calls": 9,
+        "options": 97,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 9
+      },
+      "135": {
+        "calls": 5,
+        "options": 49,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 4
+      },
+      "50": {
+        "calls": 4,
+        "options": 36,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "39": {
+        "calls": 2,
+        "options": 4,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "83": {
+        "calls": 2,
+        "options": 10,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "71": {
+        "calls": 2,
+        "options": 14,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "213": {
+        "calls": 3,
+        "options": 21,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "209": {
+        "calls": 2,
+        "options": 14,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "105": {
+        "calls": 2,
+        "options": 4,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "52": {
+        "calls": 5,
+        "options": 46,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "102": {
+        "calls": 4,
+        "options": 37,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 4
+      },
+      "21": {
+        "calls": 5,
+        "options": 39,
+        "bonus": 2,
+        "beyond_root_calls": 1,
+        "abstentions": 3
+      },
+      "34": {
+        "calls": 3,
+        "options": 17,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "145": {
+        "calls": 5,
+        "options": 46,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 4
+      },
+      "154": {
+        "calls": 5,
+        "options": 45,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 4
+      },
+      "198": {
+        "calls": 6,
+        "options": 56,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 6
+      },
+      "162": {
+        "calls": 2,
+        "options": 13,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "212": {
+        "calls": 2,
+        "options": 5,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "96": {
+        "calls": 10,
+        "options": 109,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 10
+      },
+      "40": {
+        "calls": 7,
+        "options": 66,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 7
+      },
+      "79": {
+        "calls": 2,
+        "options": 7,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "141": {
+        "calls": 10,
+        "options": 104,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 9
+      },
+      "80": {
+        "calls": 2,
+        "options": 7,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "159": {
+        "calls": 9,
+        "options": 98,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 9
+      },
+      "107": {
+        "calls": 3,
+        "options": 20,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "163": {
+        "calls": 2,
+        "options": 10,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "211": {
+        "calls": 2,
+        "options": 23,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "51": {
+        "calls": 2,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "144": {
+        "calls": 5,
+        "options": 42,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 5
+      },
+      "167": {
+        "calls": 4,
+        "options": 36,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "131": {
+        "calls": 9,
+        "options": 98,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 9
+      },
+      "120": {
+        "calls": 7,
+        "options": 69,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 6
+      },
+      "164": {
+        "calls": 6,
+        "options": 58,
+        "bonus": 3,
+        "beyond_root_calls": 1,
+        "abstentions": 3
+      },
+      "88": {
+        "calls": 5,
+        "options": 46,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 5
+      },
+      "151": {
+        "calls": 4,
+        "options": 44,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 4
+      },
+      "63": {
+        "calls": 3,
+        "options": 18,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 3
+      },
+      "27": {
+        "calls": 13,
+        "options": 151,
+        "bonus": 1,
+        "beyond_root_calls": 8,
+        "abstentions": 12
+      },
+      "156": {
+        "calls": 4,
+        "options": 36,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 3
+      },
+      "207": {
+        "calls": 3,
+        "options": 15,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "24": {
+        "calls": 10,
+        "options": 115,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 10
+      },
+      "133": {
+        "calls": 2,
+        "options": 8,
+        "bonus": 2,
+        "beyond_root_calls": 1,
+        "abstentions": 0
+      },
+      "103": {
+        "calls": 3,
+        "options": 26,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "165": {
+        "calls": 2,
+        "options": 19,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "108": {
+        "calls": 9,
+        "options": 94,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 8
+      },
+      "15": {
+        "calls": 2,
+        "options": 21,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "45": {
+        "calls": 8,
+        "options": 85,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 8
+      },
+      "82": {
+        "calls": 5,
+        "options": 42,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "9": {
+        "calls": 5,
+        "options": 48,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 4
+      },
+      "201": {
+        "calls": 4,
+        "options": 43,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 4
+      },
+      "171": {
+        "calls": 4,
+        "options": 34,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "182": {
+        "calls": 2,
+        "options": 12,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "13": {
+        "calls": 3,
+        "options": 18,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "114": {
+        "calls": 2,
+        "options": 5,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "92": {
+        "calls": 3,
+        "options": 20,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "175": {
+        "calls": 6,
+        "options": 55,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "26": {
+        "calls": 6,
+        "options": 54,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 6
+      },
+      "60": {
+        "calls": 11,
+        "options": 117,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 10
+      },
+      "110": {
+        "calls": 2,
+        "options": 14,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "206": {
+        "calls": 8,
+        "options": 86,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 8
+      },
+      "97": {
+        "calls": 6,
+        "options": 54,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 6
+      },
+      "20": {
+        "calls": 3,
+        "options": 20,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "169": {
+        "calls": 2,
+        "options": 4,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "38": {
+        "calls": 14,
+        "options": 152,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 14
+      },
+      "192": {
+        "calls": 2,
+        "options": 8,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "78": {
+        "calls": 2,
+        "options": 5,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "19": {
+        "calls": 2,
+        "options": 21,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "190": {
+        "calls": 2,
+        "options": 15,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "174": {
+        "calls": 2,
+        "options": 12,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "189": {
+        "calls": 2,
+        "options": 13,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "152": {
+        "calls": 6,
+        "options": 54,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 6
+      },
+      "94": {
+        "calls": 4,
+        "options": 37,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 3
+      },
+      "8": {
+        "calls": 5,
+        "options": 46,
+        "bonus": 3,
+        "beyond_root_calls": 1,
+        "abstentions": 2
+      },
+      "95": {
+        "calls": 5,
+        "options": 47,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "119": {
+        "calls": 6,
+        "options": 55,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 6
+      },
+      "115": {
+        "calls": 9,
+        "options": 98,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 9
+      },
+      "116": {
+        "calls": 2,
+        "options": 16,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "138": {
+        "calls": 2,
+        "options": 6,
+        "bonus": 2,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "177": {
+        "calls": 5,
+        "options": 50,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "101": {
+        "calls": 6,
+        "options": 51,
+        "bonus": 1,
+        "beyond_root_calls": 1,
+        "abstentions": 5
+      },
+      "14": {
+        "calls": 4,
+        "options": 35,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 4
+      },
+      "87": {
+        "calls": 2,
+        "options": 9,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "148": {
+        "calls": 10,
+        "options": 112,
+        "bonus": 4,
+        "beyond_root_calls": 1,
+        "abstentions": 6
+      },
+      "43": {
+        "calls": 2,
+        "options": 4,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      },
+      "179": {
+        "calls": 3,
+        "options": 19,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 2
+      }
+    },
+    "example_122": {
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.7296902922928352,
+              "probabilities": [
+                0.13458888445763967,
+                0.011491720732874402,
+                0.01824421394133156,
+                0.0034222111910968446,
+                0.005934099442162101,
+                0.012760951841006712,
+                0.004340685019673274,
+                0.00860312620688486,
+                0.002293146459988325,
+                0.006620660801566314,
+                0.06201000761294082
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "paths": [
+              "President Lincoln -[label]-> value",
+              "President Lincoln <-[primary Topic]- value",
+              "President Lincoln -[Link from a Wikipage to another Wikipage]-> value",
+              "President Lincoln -[Wikipage page ID]-> xsd:integer",
+              "President Lincoln -[page length (characters) of wiki page]-> xsd:nonNegativeInteger",
+              "President Lincoln -[was Derived From]-> value",
+              "President Lincoln -[Wikipage revision ID]-> xsd:integer",
+              "President Lincoln -[Wikipage redirect]-> value",
+              "President Lincoln -[Wiki page out degree]-> xsd:nonNegativeInteger",
+              "President Lincoln -[Text used to link from a Wikipage to another Wikipage]-> value",
+              "President Lincoln -[is Primary Topic Of]-> value"
+            ],
+            "question": "Who was the wife of President Lincoln?"
+          },
+          "sha256": "7c98c3150ef2e48af455744a259cc5f07ef29a2396e1a42385f1d756636d54f7",
+          "us": 268084
+        },
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.5864789256655581,
+              "probabilities": [
+                0.04744387461608741,
+                0.36607719971835456
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "paths": [
+              "President Lincoln <-[is Primary Topic Of]- value",
+              "President Lincoln -[primary Topic]-> value"
+            ],
+            "question": "Who was the wife of President Lincoln?"
+          },
+          "sha256": "b790f545b163bf49f6a0aa2c32cbf109ea52a167ba5f0cf985f27ec281846aa4",
+          "us": 121704
+        }
+      ],
+      "output": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Abraham_Lincoln> <http://dbpedia.org/ontology/spouse> ?item . } } LIMIT 513",
+        "answers": [
+          "<http://dbpedia.org/resource/Mary_Todd_Lincoln>"
+        ],
+        "stop": "Probes",
+        "directions": {
+          "calls": 2,
+          "choices": 0,
+          "continuations": 0,
+          "foci": 4,
+          "followed_choices": 0,
+          "inventories": 8,
+          "model_foci": 2,
+          "model_options": 13,
+          "pages": 56,
+          "predicates": 97,
+          "queued": 41
+        },
+        "navigation": {
+          "backtracked": 0,
+          "expanded": 56,
+          "followed": 0,
+          "jumped": 8,
+          "owl_boosts": 0,
+          "owl_conflicts": 0,
+          "owl_edges": 0,
+          "policy_moves": 0,
+          "policy_ranked": 87,
+          "proposed": 50,
+          "rejected": 0,
+          "reranked": 0,
+          "shape_checks": 0,
+          "shape_pass": 0,
+          "shape_queries": 0,
+          "shape_unknown": 0,
+          "shape_violations": 0,
+          "verified": 2
+        }
+      }
+    }
+  },
+  "final-late": {
+    "summary": {
+      "asked": 145,
+      "no_positive_margin": 128,
+      "all_abstentions": 128,
+      "any_path_with_prior_edge": 1,
+      "calls": 145,
+      "options": 860,
+      "bonus": 17,
+      "beyond_root_calls": 1,
+      "abstentions": 128
+    },
+    "by_id": {
+      "99": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "98": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "86": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "84": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "81": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "73": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "66": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "64": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "56": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "49": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "44": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "42": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "4": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "37": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "32": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "31": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "29": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "23": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "68": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "22": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "214": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "210": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "199": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "203": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "197": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "196": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "188": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "187": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "176": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "62": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "173": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "168": {
+        "calls": 1,
+        "options": 5,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "166": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "160": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "158": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "157": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "155": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "150": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "149": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "25": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "143": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "140": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "139": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "137": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "136": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "134": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "132": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "128": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "126": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "125": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "124": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "123": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "122": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "111": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "59": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "113": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "104": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "10": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "1": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "178": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "129": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "183": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "181": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "7": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "135": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "50": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "39": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "83": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "71": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "213": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "209": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "52": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "102": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "21": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "34": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "145": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "154": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "198": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "162": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "212": {
+        "calls": 1,
+        "options": 3,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "96": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "40": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "141": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "80": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "159": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "107": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "163": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "211": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "51": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "144": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "167": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "131": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "120": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "164": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "88": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "151": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "63": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "27": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "156": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "207": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "24": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "133": {
+        "calls": 1,
+        "options": 5,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "103": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "165": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "108": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "15": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "45": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "82": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "9": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "201": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 1,
+        "abstentions": 1
+      },
+      "171": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "182": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "13": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "114": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "194": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "175": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "26": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "60": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "110": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "206": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "97": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "20": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "169": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "38": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "192": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "78": {
+        "calls": 1,
+        "options": 4,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "19": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "190": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "174": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "189": {
+        "calls": 1,
+        "options": 5,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "152": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "94": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "8": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "95": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "119": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "115": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "116": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "138": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "177": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "101": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "14": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "87": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "148": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 1,
+        "beyond_root_calls": 0,
+        "abstentions": 0
+      },
+      "43": {
+        "calls": 1,
+        "options": 4,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      },
+      "179": {
+        "calls": 1,
+        "options": 6,
+        "bonus": 0,
+        "beyond_root_calls": 0,
+        "abstentions": 1
+      }
+    },
+    "example_122": {
+      "requests": [
+        {
+          "decision": {
+            "Choice": {
+              "abstain": 0.7154500889835813,
+              "probabilities": [
+                0.05907587963726488,
+                0.17421818690892862,
+                0.011237365038189452,
+                0.027446700110414245,
+                0.0073725541824381634,
+                0.005199225139183439
+              ]
+            }
+          },
+          "input": {
+            "check": null,
+            "paths": [
+              "President Lincoln -[Wikipage redirect]-> entity",
+              "President Lincoln -[Link from a Wikipage to another Wikipage]-> entity",
+              "President Lincoln -[Wikipage page ID]-> xsd:integer",
+              "President Lincoln -[page length (characters) of wiki page]-> xsd:nonNegativeInteger",
+              "President Lincoln -[Wikipage revision ID]-> xsd:integer",
+              "President Lincoln -[Wiki page out degree]-> xsd:nonNegativeInteger"
+            ],
+            "question": "Who was the wife of President Lincoln?"
+          },
+          "sha256": "5e370a38702872976d0356666c5705d0419b376caa13af50ab3cb5febc787876",
+          "us": 191328
+        }
+      ],
+      "output": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/President_Lincoln> <http://dbpedia.org/ontology/wikiPageWikiLink> ?v0 . ?v0 <http://dbpedia.org/ontology/spouse> ?item . } } LIMIT 513",
+        "answers": [
+          "<http://dbpedia.org/resource/Mary_Todd_Lincoln>"
+        ],
+        "stop": "Probes",
+        "directions": null,
+        "navigation": {
+          "backtracked": 10,
+          "expanded": 42,
+          "followed": 34,
+          "jumped": 28,
+          "owl_boosts": 0,
+          "owl_conflicts": 0,
+          "owl_edges": 0,
+          "policy_moves": 0,
+          "policy_ranked": 284,
+          "proposed": 94,
+          "rejected": 0,
+          "reranked": 0,
+          "shape_checks": 0,
+          "shape_pass": 0,
+          "shape_queries": 0,
+          "shape_unknown": 0,
+          "shape_violations": 0,
+          "verified": 4
+        }
+      }
+    }
+  }
+}

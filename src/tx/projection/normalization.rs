@@ -1,4 +1,5 @@
 //! Optional transformations of the full question for the embedding provider.
+//! Do not rewrite the text used for RDF linking, family selection or masking.
 use anyhow::{Result, ensure};
 use std::borrow::Cow;
 

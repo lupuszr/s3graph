@@ -1,0 +1,716 @@
+{
+  "68": {
+    "agent-lexical": {
+      "none": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Bill_Gates> <http://dbpedia.org/ontology/birthPlace> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "owl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Bill_Gates> <http://dbpedia.org/ontology/birthPlace> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Bill_Gates> <http://dbpedia.org/ontology/birthDate> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 1,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      },
+      "both": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Bill_Gates> <http://dbpedia.org/ontology/birthDate> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 1,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      },
+      "shacl-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Bill_Gates> <http://dbpedia.org/ontology/birthDate> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 1,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      },
+      "both-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Bill_Gates> <http://dbpedia.org/ontology/birthDate> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 1,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      }
+    },
+    "agent": {
+      "none": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Bill_Gates> <http://dbpedia.org/ontology/birthPlace> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "owl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Bill_Gates> <http://dbpedia.org/ontology/birthPlace> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Bill_Gates> <http://dbpedia.org/ontology/birthYear> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 2,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      },
+      "both": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Bill_Gates> <http://dbpedia.org/ontology/birthYear> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 2,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      },
+      "shacl-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Bill_Gates> <http://dbpedia.org/ontology/birthYear> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 2,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      },
+      "both-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Bill_Gates> <http://dbpedia.org/ontology/birthYear> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 2,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      }
+    }
+  },
+  "203": {
+    "agent-lexical": {
+      "none": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathPlace> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "owl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathPlace> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 1,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      },
+      "both": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 1,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      },
+      "shacl-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 1,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      },
+      "both-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 1,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      }
+    },
+    "agent": {
+      "none": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/property/deathDate> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "owl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/property/deathDate> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 1,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      },
+      "both": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 1,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      },
+      "shacl-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 1,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      },
+      "both-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Michael_Jackson> <http://dbpedia.org/ontology/deathDate> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 1,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      }
+    }
+  },
+  "143": {
+    "agent-lexical": {
+      "none": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/property/area> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "owl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/property/area> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 1.0,
+        "shape_pass": 1,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "both": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 1.0,
+        "shape_pass": 1,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 1.0,
+        "shape_pass": 1,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "both-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 1.0,
+        "shape_pass": 1,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      }
+    },
+    "agent": {
+      "none": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 1.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "owl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 1.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 1.0,
+        "shape_pass": 1,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "both": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 1.0,
+        "shape_pass": 1,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 1.0,
+        "shape_pass": 1,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "both-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 1.0,
+        "shape_pass": 1,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      }
+    }
+  },
+  "132": {
+    "agent-lexical": {
+      "none": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/knownFor> ?item . } } LIMIT 513",
+        "rows": 6,
+        "f1": 1.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "owl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/knownFor> ?item . } } LIMIT 513",
+        "rows": 6,
+        "f1": 1.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/birthDate> ?item . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.0,
+        "shape_pass": 1,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "both": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/birthDate> ?item . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.0,
+        "shape_pass": 1,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/knownFor> ?item . } } LIMIT 513",
+        "rows": 6,
+        "f1": 1.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "both-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/knownFor> ?item . } } LIMIT 513",
+        "rows": 6,
+        "f1": 1.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      }
+    },
+    "agent": {
+      "none": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/knownFor> ?item . } } LIMIT 513",
+        "rows": 6,
+        "f1": 1.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "owl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/knownFor> ?item . } } LIMIT 513",
+        "rows": 6,
+        "f1": 1.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/title> ?item . } } LIMIT 513",
+        "rows": 4,
+        "f1": 0.0,
+        "shape_pass": 3,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      },
+      "both": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/title> ?item . } } LIMIT 513",
+        "rows": 4,
+        "f1": 0.0,
+        "shape_pass": 3,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      },
+      "shacl-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/knownFor> ?item . } } LIMIT 513",
+        "rows": 6,
+        "f1": 1.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "both-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/knownFor> ?item . } } LIMIT 513",
+        "rows": 6,
+        "f1": 1.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      }
+    }
+  },
+  "198": {
+    "agent-lexical": {
+      "none": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } } LIMIT 513",
+        "rows": 5,
+        "f1": 0.2962962962962963,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "owl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } } LIMIT 513",
+        "rows": 5,
+        "f1": 0.2962962962962963,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } } LIMIT 513",
+        "rows": 5,
+        "f1": 0.2962962962962963,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "both": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } } LIMIT 513",
+        "rows": 5,
+        "f1": 0.2962962962962963,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } } LIMIT 513",
+        "rows": 5,
+        "f1": 0.2962962962962963,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "both-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } } LIMIT 513",
+        "rows": 5,
+        "f1": 0.2962962962962963,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      }
+    },
+    "agent": {
+      "none": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/influenced> <http://dbpedia.org/resource/Socrates> . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "owl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/influenced> <http://dbpedia.org/resource/Socrates> . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } } LIMIT 513",
+        "rows": 5,
+        "f1": 0.2962962962962963,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "both": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Socrates> <http://dbpedia.org/ontology/influenced> ?item . } } LIMIT 513",
+        "rows": 5,
+        "f1": 0.2962962962962963,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/influenced> <http://dbpedia.org/resource/Socrates> . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "both-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/influenced> <http://dbpedia.org/resource/Socrates> . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      }
+    }
+  },
+  "131": {
+    "agent-lexical": {
+      "none": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Pakistan> <http://dbpedia.org/ontology/language> ?item . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.2222222222222222,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "owl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Pakistan> <http://dbpedia.org/ontology/language> ?item . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.2222222222222222,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Pakistan> <http://dbpedia.org/ontology/language> ?item . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.2222222222222222,
+        "shape_pass": 0,
+        "shape_unknown": 2,
+        "shape_violations": 0
+      },
+      "both": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Pakistan> <http://dbpedia.org/ontology/language> ?item . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.2222222222222222,
+        "shape_pass": 0,
+        "shape_unknown": 2,
+        "shape_violations": 0
+      },
+      "shacl-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Pakistan> <http://dbpedia.org/ontology/language> ?item . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.2222222222222222,
+        "shape_pass": 0,
+        "shape_unknown": 2,
+        "shape_violations": 0
+      },
+      "both-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Pakistan> <http://dbpedia.org/ontology/language> ?item . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.2222222222222222,
+        "shape_pass": 0,
+        "shape_unknown": 2,
+        "shape_violations": 0
+      }
+    },
+    "agent": {
+      "none": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Pakistan> <http://dbpedia.org/ontology/officialLanguage> ?item . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.2222222222222222,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "owl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Pakistan> <http://dbpedia.org/ontology/officialLanguage> ?item . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.2222222222222222,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Pakistan> <http://dbpedia.org/ontology/language> ?item . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.2222222222222222,
+        "shape_pass": 0,
+        "shape_unknown": 2,
+        "shape_violations": 0
+      },
+      "both": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Pakistan> <http://dbpedia.org/ontology/language> ?item . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.2222222222222222,
+        "shape_pass": 0,
+        "shape_unknown": 2,
+        "shape_violations": 0
+      },
+      "shacl-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Pakistan> <http://dbpedia.org/ontology/language> ?item . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.2222222222222222,
+        "shape_pass": 0,
+        "shape_unknown": 2,
+        "shape_violations": 0
+      },
+      "both-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Pakistan> <http://dbpedia.org/ontology/language> ?item . } } LIMIT 513",
+        "rows": 2,
+        "f1": 0.2222222222222222,
+        "shape_pass": 0,
+        "shape_unknown": 2,
+        "shape_violations": 0
+      }
+    }
+  },
+  "9": {
+    "agent-lexical": {
+      "none": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?item . } } LIMIT 513",
+        "rows": 3,
+        "f1": 0.5,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "owl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?item . } } LIMIT 513",
+        "rows": 3,
+        "f1": 0.5,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?item . } } LIMIT 513",
+        "rows": 3,
+        "f1": 0.5,
+        "shape_pass": 0,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      },
+      "both": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?item . } } LIMIT 513",
+        "rows": 3,
+        "f1": 0.5,
+        "shape_pass": 0,
+        "shape_unknown": 3,
+        "shape_violations": 0
+      },
+      "shacl-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?item . } } LIMIT 513",
+        "rows": 3,
+        "f1": 0.5,
+        "shape_pass": 0,
+        "shape_unknown": 1,
+        "shape_violations": 0
+      },
+      "both-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?item . } } LIMIT 513",
+        "rows": 3,
+        "f1": 0.5,
+        "shape_pass": 0,
+        "shape_unknown": 2,
+        "shape_violations": 0
+      }
+    },
+    "agent": {
+      "none": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?v0 . ?item <http://dbpedia.org/ontology/city> ?v0 . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "owl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/ontology/headquarter> ?v0 . ?v0 <http://dbpedia.org/ontology/largestCity> ?item . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 0,
+        "shape_violations": 0
+      },
+      "shacl": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/ontology/headquarter> ?v0 . ?item <http://dbpedia.org/ontology/city> ?v0 . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 3,
+        "shape_violations": 0
+      },
+      "both": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/ontology/headquarter> ?v0 . ?item <http://dbpedia.org/ontology/city> ?v0 . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 6,
+        "shape_violations": 0
+      },
+      "shacl-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?v0 . ?item <http://dbpedia.org/ontology/city> ?v0 . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 3,
+        "shape_violations": 0
+      },
+      "both-grounded": {
+        "query": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?v0 . ?item <http://dbpedia.org/ontology/city> ?v0 . } } LIMIT 513",
+        "rows": 1,
+        "f1": 0.0,
+        "shape_pass": 0,
+        "shape_unknown": 5,
+        "shape_violations": 0
+      }
+    }
+  }
+}

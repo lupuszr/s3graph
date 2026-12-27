@@ -1,0 +1,164 @@
+{
+  "dataset": "QALD-9 English test, all 150, historical references",
+  "english_sha256": "423fb92d055c2e6c166e6d2f5943fbe3b3f5d80fd220ea72ea9d1da6349a5f1a",
+  "reference_sha256": "ee61ebacfe14f2a9e70df2d6b1bdd5338d8616b715b628353b3934b26b7d9d78",
+  "endpoint": {
+    "url": "https://dbpedia.org/sparql",
+    "default_graph_triples": 1429100278,
+    "count_query": "SELECT (COUNT(*) AS ?count) WHERE { ?s ?p ?o }",
+    "http_date": "Fri, 25 Dec 2026 17:12:29 GMT"
+  },
+  "archive": {
+    "replay_source_records": 160659552,
+    "plan_filter_union": 14640,
+    "invalid_langstring": 20,
+    "plan_filter_indexed": 14620,
+    "shared_seed_facts": 14483,
+    "shared_vectors": 13899,
+    "neighbor_input_rows": 846015
+  },
+  "isolated": {
+    "abstain": 4,
+    "endpoint": {
+      "any": 30,
+      "empty": 57,
+      "exact": 14,
+      "macro_f1": 14.110200847501218,
+      "precision": 14.414021791624803,
+      "questions": 150,
+      "recall": 16.13716485503094
+    },
+    "error": 0,
+    "improved": 5,
+    "local": {
+      "any": 52,
+      "empty": 4,
+      "exact": 39,
+      "macro_f1": 30.053144865723787,
+      "precision": 30.59353535353536,
+      "questions": 150,
+      "recall": 31.15599261849262
+    },
+    "ok": 146,
+    "planned": 146,
+    "regressed": 34,
+    "same_set": 36
+  },
+  "shared": {
+    "abstain": 4,
+    "endpoint": {
+      "any": 30,
+      "empty": 64,
+      "exact": 14,
+      "macro_f1": 14.110200847501218,
+      "precision": 14.414021791624803,
+      "questions": 150,
+      "recall": 16.13716485503094
+    },
+    "error": 15,
+    "improved": 5,
+    "local": {
+      "any": 53,
+      "empty": 4,
+      "exact": 40,
+      "macro_f1": 30.719811532390455,
+      "precision": 31.260202020202026,
+      "questions": 150,
+      "recall": 31.822659285159286
+    },
+    "ok": 131,
+    "planned": 146,
+    "regressed": 35,
+    "same_set": 33
+  },
+  "isolated_archive_replay": {
+    "any": 53,
+    "empty": 4,
+    "exact": 40,
+    "macro_f1": 30.48324840309745,
+    "precision": 30.397575431359947,
+    "questions": 150,
+    "recall": 33.400747863247865
+  },
+  "shared_archive_replay": {
+    "any": 54,
+    "empty": 4,
+    "exact": 41,
+    "macro_f1": 31.149915069764113,
+    "precision": 31.064242098026615,
+    "questions": 150,
+    "recall": 34.06741452991453
+  },
+  "frozen_unique_queries": 145,
+  "frozen_response_bytes": 819999,
+  "notes": [
+    "The endpoint is live, with no snapshot pin. The shared endpoint arm had 15 transport failures and is incomplete.",
+    "The two archive replays use a streaming pattern filter over nine 2016-10 files, not an index covering the entire English release.",
+    "The live candidate cache is a separate experiment and its local-only scores are diagnostic."
+  ],
+  "live_candidates": {
+    "acquisition": {
+      "at_limit": 52,
+      "candidate_count": 8775,
+      "duration_s": 0.131294542,
+      "entities": 126,
+      "facts": 27172,
+      "linked_questions": 119,
+      "missing_probes": [
+        {
+          "bound": "subject",
+          "entity": "<http://dbpedia.org/resource/Glasgow>"
+        },
+        {
+          "bound": "object",
+          "entity": "<http://dbpedia.org/resource/Glasgow>"
+        },
+        {
+          "bound": "object",
+          "entity": "<http://dbpedia.org/resource/Ivy_League>"
+        },
+        {
+          "bound": "subject",
+          "entity": "<http://dbpedia.org/resource/Jack_Wolfskin>"
+        },
+        {
+          "bound": "object",
+          "entity": "<http://dbpedia.org/resource/Jack_Wolfskin>"
+        },
+        {
+          "bound": "subject",
+          "entity": "<http://dbpedia.org/resource/Jacques_Cousteau>"
+        },
+        {
+          "bound": "object",
+          "entity": "<http://dbpedia.org/resource/Jacques_Cousteau>"
+        }
+      ],
+      "rejected": 0,
+      "titles": 465
+    },
+    "index": {
+      "bytes": 22511322,
+      "concepts": 1765,
+      "encoding": "int8",
+      "model": "intfloat/multilingual-e5-base@d128750597153bb5987e10b1c3493a34e5a4502a:retrieval-512-mean-l2-f16",
+      "seconds": 259.501557792,
+      "sha256": "33294ab235f5238747590bdac4615f9e0c82087f6a26e37499ea738957385a80",
+      "triples": 8775,
+      "vectors": 8276
+    },
+    "diagnostic": {
+      "local": {
+        "any": 24,
+        "empty": 4,
+        "exact": 14,
+        "macro_f1": 12.306963093763665,
+        "precision": 14.566666666666666,
+        "questions": 150,
+        "recall": 12.635270774976656
+      },
+      "planned": 146
+    },
+    "endpoint_execution": "unavailable"
+  }
+}

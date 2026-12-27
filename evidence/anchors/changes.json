@@ -1,0 +1,274 @@
+[
+  {
+    "id": "86",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://en.wikipedia.org/wiki/Highest_mountain_in_Germany> <http://purl.org/dc/elements/1.1/language> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Highest_mountain_in_Germany> <http://dbpedia.org/ontology/wikiPageRedirects> ?item . } }",
+    "before_f1": 0.0,
+    "after_f1": 1.0,
+    "arms": [
+      "rustfs-0-entity",
+      "rustfs-0-all",
+      "rustfs-0-entity+schema",
+      "rustfs-0-entity+reverse",
+      "rustfs-0-entity+diverse",
+      "rustfs-0-entity+schema+reverse",
+      "rustfs-0-entity+schema+diverse",
+      "rustfs-0-entity+reverse+diverse",
+      "ranked-rustfs-0-entity",
+      "ranked-rustfs-0-all",
+      "ranked-rustfs-0-entity+schema",
+      "ranked-rustfs-0-entity+reverse",
+      "ranked-rustfs-0-entity+diverse",
+      "ranked-rustfs-0-entity+schema+reverse",
+      "ranked-rustfs-0-entity+schema+diverse",
+      "ranked-rustfs-0-entity+reverse+diverse"
+    ]
+  },
+  {
+    "id": "29",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/EUROPEAN_UNION> <http://dbpedia.org/property/wikiPageUsesTemplate> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/EUROPEAN_UNION> <http://dbpedia.org/ontology/wikiPageWikiLink> ?item . } }",
+    "before_f1": 0.0,
+    "after_f1": 0.043478260869565216,
+    "arms": [
+      "rustfs-0-entity",
+      "rustfs-0-entity+reverse",
+      "rustfs-0-entity+diverse",
+      "rustfs-0-entity+reverse+diverse"
+    ]
+  },
+  {
+    "id": "163",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/wikiPageWikiLink> <http://dbpedia.org/resource/Chemical_elements> . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Chemical_elements> <http://dbpedia.org/ontology/wikiPageRedirects> ?item . } }",
+    "before_f1": 0.0,
+    "after_f1": 0.016666666666666666,
+    "arms": [
+      "rustfs-0-entity",
+      "rustfs-0-all",
+      "rustfs-0-entity+schema",
+      "rustfs-0-entity+reverse",
+      "rustfs-0-entity+diverse",
+      "rustfs-0-entity+schema+reverse",
+      "rustfs-0-entity+schema+diverse",
+      "rustfs-0-entity+reverse+diverse",
+      "ranked-rustfs-0-entity",
+      "ranked-rustfs-0-all",
+      "ranked-rustfs-0-entity+schema",
+      "ranked-rustfs-0-entity+reverse",
+      "ranked-rustfs-0-entity+diverse",
+      "ranked-rustfs-0-entity+schema+reverse",
+      "ranked-rustfs-0-entity+schema+diverse",
+      "ranked-rustfs-0-entity+reverse+diverse"
+    ]
+  },
+  {
+    "id": "143",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/property/area> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Berlin> <http://dbpedia.org/ontology/areaCode> ?item . } }",
+    "before_f1": 0.0,
+    "after_f1": 1.0,
+    "arms": [
+      "rustfs-0-schema",
+      "rustfs-0-all",
+      "rustfs-0-schema+reverse",
+      "rustfs-0-schema+diverse",
+      "rustfs-0-entity+schema+diverse",
+      "rustfs-0-schema+reverse+diverse",
+      "ranked-rustfs-0-schema",
+      "ranked-rustfs-0-all",
+      "ranked-rustfs-0-schema+reverse",
+      "ranked-rustfs-0-schema+diverse",
+      "ranked-rustfs-0-entity+schema+diverse",
+      "ranked-rustfs-0-schema+reverse+diverse"
+    ]
+  },
+  {
+    "id": "132",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/abstract> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/knownFor> ?item . } }",
+    "before_f1": 0.0,
+    "after_f1": 1.0,
+    "arms": [
+      "rustfs-0-schema",
+      "rustfs-0-all",
+      "rustfs-0-entity+schema",
+      "rustfs-0-schema+reverse",
+      "rustfs-0-schema+diverse",
+      "rustfs-0-entity+schema+reverse",
+      "rustfs-0-entity+schema+diverse",
+      "rustfs-0-schema+reverse+diverse"
+    ]
+  },
+  {
+    "id": "175",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Muhammad> <http://dbpedia.org/ontology/deathDate> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Muhammad> <http://dbpedia.org/ontology/deathYear> ?item . } }",
+    "before_f1": 0.6666666666666666,
+    "after_f1": 0.0,
+    "arms": [
+      "rustfs-0-schema",
+      "rustfs-0-entity+schema",
+      "rustfs-0-schema+reverse",
+      "rustfs-0-entity+schema+reverse",
+      "ranked-rustfs-0-schema",
+      "ranked-rustfs-0-entity+schema",
+      "ranked-rustfs-0-schema+reverse",
+      "ranked-rustfs-0-entity+schema+reverse"
+    ]
+  },
+  {
+    "id": "86",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://en.wikipedia.org/wiki/Highest_mountain_in_Germany> <http://purl.org/dc/elements/1.1/language> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Highest_mountain_in_Germany> <http://dbpedia.org/ontology/wikiPageRedirects> ?item . } GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Highest_mountain_in_germany> <http://dbpedia.org/ontology/wikiPageRedirects> ?item . } }",
+    "before_f1": 0.0,
+    "after_f1": 1.0,
+    "arms": [
+      "rustfs-0-reverse",
+      "rustfs-0-schema+reverse",
+      "rustfs-0-reverse+diverse",
+      "rustfs-0-schema+reverse+diverse",
+      "ranked-rustfs-0-reverse",
+      "ranked-rustfs-0-schema+reverse",
+      "ranked-rustfs-0-reverse+diverse",
+      "ranked-rustfs-0-schema+reverse+diverse"
+    ]
+  },
+  {
+    "id": "159",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Rhine> <http://dbpedia.org/ontology/country> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Rhine> <http://dbpedia.org/ontology/riverMouth> ?via . } GRAPH <urn:dbpedia:facts> { ?via <http://dbpedia.org/ontology/country> ?item . } GRAPH <urn:dbpedia:facts> { ?item <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://dbpedia.org/ontology/Country> . } }",
+    "before_f1": 0.9090909090909091,
+    "after_f1": 0.2857142857142857,
+    "arms": [
+      "rustfs-0-reverse",
+      "rustfs-0-all",
+      "rustfs-0-entity+reverse",
+      "rustfs-0-schema+reverse",
+      "rustfs-0-reverse+diverse",
+      "rustfs-0-entity+schema+reverse",
+      "rustfs-0-entity+reverse+diverse",
+      "rustfs-0-schema+reverse+diverse"
+    ]
+  },
+  {
+    "id": "9",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/property/headquarters> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Air_China> <http://dbpedia.org/ontology/headquarter> ?item . } GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/China> <http://dbpedia.org/ontology/capital> ?item . } }",
+    "before_f1": 0.5,
+    "after_f1": 1.0,
+    "arms": [
+      "rustfs-0-reverse",
+      "rustfs-0-schema+reverse",
+      "rustfs-0-reverse+diverse",
+      "ranked-rustfs-0-reverse",
+      "ranked-rustfs-0-reverse+diverse"
+    ]
+  },
+  {
+    "id": "26",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Moon> <http://dbpedia.org/property/atmosphereComposition> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Atmosphere> <http://dbpedia.org/ontology/wikiPageWikiLink> ?item . } GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Atmosphere_of_the_Moon> <http://dbpedia.org/ontology/wikiPageWikiLink> ?item . } }",
+    "before_f1": 0.9230769230769231,
+    "after_f1": 0.0,
+    "arms": [
+      "rustfs-0-reverse",
+      "rustfs-0-reverse+diverse"
+    ]
+  },
+  {
+    "id": "101",
+    "before": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Facebook> <http://dbpedia.org/property/founder> ?item . } }",
+    "after": "SELECT (COUNT(DISTINCT ?item) AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Facebook> <http://dbpedia.org/property/companyType> ?via . } GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/type> ?via . } GRAPH <urn:dbpedia:facts> { ?item <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://dbpedia.org/ontology/Company> . } }",
+    "before_f1": 0.0,
+    "after_f1": 1.0,
+    "arms": [
+      "rustfs-0-reverse",
+      "rustfs-0-reverse+diverse"
+    ]
+  },
+  {
+    "id": "21",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/English_Wikipedia> <http://dbpedia.org/property/author> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/English_Wikipedia> <http://dbpedia.org/ontology/wikiPageWikiLink> ?item . } }",
+    "before_f1": 1.0,
+    "after_f1": 0.0,
+    "arms": [
+      "rustfs-0-all",
+      "rustfs-0-schema+diverse",
+      "rustfs-0-entity+schema+diverse",
+      "rustfs-0-schema+reverse+diverse"
+    ]
+  },
+  {
+    "id": "63",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://xmlns.com/foaf/0.1/name> \"Scarface\"@en . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://www.w3.org/2002/07/owl#sameAs> <http://ceb.dbpedia.org/resource/Scarface> . } GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Scarface> <http://www.w3.org/2002/07/owl#sameAs> ?item . } }",
+    "before_f1": 0.5,
+    "after_f1": 0.0,
+    "arms": [
+      "rustfs-0-all",
+      "rustfs-0-entity+reverse",
+      "rustfs-0-entity+schema+reverse",
+      "rustfs-0-entity+reverse+diverse",
+      "ranked-rustfs-0-all",
+      "ranked-rustfs-0-entity+reverse",
+      "ranked-rustfs-0-entity+schema+reverse",
+      "ranked-rustfs-0-entity+reverse+diverse"
+    ]
+  },
+  {
+    "id": "156",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Fort_Knox> <http://dbpedia.org/property/location> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Fort_Knox> <http://dbpedia.org/ontology/location> ?item . } }",
+    "before_f1": 1.0,
+    "after_f1": 0.6666666666666666,
+    "arms": [
+      "rustfs-0-all",
+      "rustfs-0-entity+diverse",
+      "rustfs-0-entity+schema+diverse",
+      "rustfs-0-entity+reverse+diverse",
+      "ranked-rustfs-0-all",
+      "ranked-rustfs-0-entity+diverse",
+      "ranked-rustfs-0-entity+schema+diverse",
+      "ranked-rustfs-0-entity+reverse+diverse"
+    ]
+  },
+  {
+    "id": "188",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Forbes> <http://xmlns.com/foaf/0.1/homepage> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://www.w3.org/2002/07/owl#sameAs> <http://af.dbpedia.org/resource/Forbes> . } GRAPH <urn:dbpedia:facts> { ?item <http://www.w3.org/2002/07/owl#sameAs> <http://ast.dbpedia.org/resource/Forbes> . } }",
+    "before_f1": 1.0,
+    "after_f1": 0.0,
+    "arms": [
+      "rustfs-0-entity+reverse"
+    ]
+  },
+  {
+    "id": "181",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Yenisei_River> <http://dbpedia.org/property/country> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Yenisei> <http://dbpedia.org/ontology/wikiPageRedirects> ?item . } GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Yenisei_River> <http://www.w3.org/2002/07/owl#sameAs> ?item . } }",
+    "before_f1": 1.0,
+    "after_f1": 0.0,
+    "arms": [
+      "rustfs-0-schema+reverse"
+    ]
+  },
+  {
+    "id": "159",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Rhine> <http://dbpedia.org/ontology/country> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?via <http://dbpedia.org/ontology/inflow> <http://dbpedia.org/resource/Rhine> . } GRAPH <urn:dbpedia:facts> { ?via <http://dbpedia.org/ontology/country> ?item . } GRAPH <urn:dbpedia:facts> { ?item <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://dbpedia.org/ontology/Country> . } }",
+    "before_f1": 0.9090909090909091,
+    "after_f1": 0.2857142857142857,
+    "arms": [
+      "ranked-rustfs-0-reverse",
+      "ranked-rustfs-0-all",
+      "ranked-rustfs-0-entity+reverse",
+      "ranked-rustfs-0-schema+reverse",
+      "ranked-rustfs-0-reverse+diverse",
+      "ranked-rustfs-0-entity+schema+reverse",
+      "ranked-rustfs-0-entity+reverse+diverse",
+      "ranked-rustfs-0-schema+reverse+diverse"
+    ]
+  }
+]

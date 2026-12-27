@@ -1,0 +1,168 @@
+{
+  "matched": {
+    "reached": 146,
+    "first_change": 80,
+    "trajectory": 125,
+    "query": 13,
+    "candidate": 10,
+    "worse": 1,
+    "changed": 3,
+    "details": [
+      {
+        "id": "149",
+        "question": "Which U.S. state has the highest population density?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 3,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 3,
+        "count_after": 1
+      },
+      {
+        "id": "9",
+        "question": "In which city is the headquarter of Air China?",
+        "before": {
+          "exact": true,
+          "f1": 1.0,
+          "hits": 1,
+          "n": 1,
+          "p": 1.0,
+          "r": 1.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.5,
+          "hits": 1,
+          "n": 3,
+          "p": 0.3333333333333333,
+          "r": 1.0
+        },
+        "review_before": true,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 3
+      },
+      {
+        "id": "182",
+        "question": "Which animals are critically endangered?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 3,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 12,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": true,
+        "review_after": false,
+        "count_before": 3,
+        "count_after": 12
+      }
+    ]
+  },
+  "joint": {
+    "reached": 146,
+    "first_change": 80,
+    "trajectory": 128,
+    "query": 14,
+    "candidate": 11,
+    "worse": 1,
+    "changed": 3,
+    "details": [
+      {
+        "id": "149",
+        "question": "Which U.S. state has the highest population density?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 3,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 1,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": false,
+        "review_after": false,
+        "count_before": 3,
+        "count_after": 1
+      },
+      {
+        "id": "9",
+        "question": "In which city is the headquarter of Air China?",
+        "before": {
+          "exact": true,
+          "f1": 1.0,
+          "hits": 1,
+          "n": 1,
+          "p": 1.0,
+          "r": 1.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.5,
+          "hits": 1,
+          "n": 3,
+          "p": 0.3333333333333333,
+          "r": 1.0
+        },
+        "review_before": true,
+        "review_after": false,
+        "count_before": 1,
+        "count_after": 3
+      },
+      {
+        "id": "182",
+        "question": "Which animals are critically endangered?",
+        "before": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 3,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "after": {
+          "exact": false,
+          "f1": 0.0,
+          "hits": 0,
+          "n": 12,
+          "p": 0.0,
+          "r": 0.0
+        },
+        "review_before": true,
+        "review_after": false,
+        "count_before": 3,
+        "count_after": 12
+      }
+    ]
+  }
+}

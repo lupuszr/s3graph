@@ -8,6 +8,8 @@ use crate::{
 use std::str::from_utf8;
 const MAGIC: &[u8; 8] = b"R226TRP1";
 const QUANTIZED: &[u8; 8] = b"R226TRQ1";
+const GROUNDED: &[u8; 8] = b"R226TGP1";
+const GROUNDED_INT8: &[u8; 8] = b"R226TGQ1";
 const RANGE: usize = 2 << 20;
 const PAGE: usize = 64;
 
@@ -28,9 +30,11 @@ fn ids(b: &mut Vec<u8>, v: &[u32]) -> Result<()> {
     Ok(())
 }
 fn binding(b: &mut Vec<u8>, p: &Projection) -> Result<()> {
-    b.extend(match p.encoding {
-        VectorEncoding::F32 => MAGIC,
-        VectorEncoding::Int8 => QUANTIZED,
+    b.extend(match (p.encoding, p.grounded) {
+        (VectorEncoding::F32, false) => MAGIC,
+        (VectorEncoding::Int8, false) => QUANTIZED,
+        (VectorEncoding::F32, true) => GROUNDED,
+        (VectorEncoding::Int8, true) => GROUNDED_INT8,
     });
     for s in [&p.graph, &p.ontology, &p.model] {
         put_cell(b, s.as_bytes())?;
@@ -39,6 +43,9 @@ fn binding(b: &mut Vec<u8>, p: &Projection) -> Result<()> {
     b.extend(u16::try_from(p.dimensions)?.to_le_bytes());
     count(b, p.triples)?;
     count(b, p.vectors)?;
+    if p.grounded {
+        count(b, p.concepts)?;
+    }
     Ok(())
 }
 pub(super) fn encode(p: &Projection) -> Result<Bytes> {
@@ -52,9 +59,11 @@ pub(super) fn encode(p: &Projection) -> Result<Bytes> {
     Ok(b.into())
 }
 pub(super) fn decode(key: &[u8], mut b: &[u8]) -> Result<Projection> {
-    let encoding = match &take::<8>(&mut b)? {
-        MAGIC => VectorEncoding::F32,
-        QUANTIZED => VectorEncoding::Int8,
+    let (encoding, grounded) = match &take::<8>(&mut b)? {
+        MAGIC => (VectorEncoding::F32, false),
+        QUANTIZED => (VectorEncoding::Int8, false),
+        GROUNDED => (VectorEncoding::F32, true),
+        GROUNDED_INT8 => (VectorEncoding::Int8, true),
         _ => bail!("unknown projection format"),
     };
     let name = from_utf8(key)?;
@@ -69,6 +78,11 @@ pub(super) fn decode(key: &[u8], mut b: &[u8]) -> Result<Projection> {
     provider::validate_model(model, dimensions)?;
     let triples = u32::from_le_bytes(take(&mut b)?) as usize;
     let vectors = u32::from_le_bytes(take(&mut b)?) as usize;
+    let concepts = if grounded {
+        u32::from_le_bytes(take(&mut b)?) as usize
+    } else {
+        0
+    };
     let object = format!("{DATA}{}", hex::encode(take::<16>(&mut b)?));
     let bytes = u64::from_le_bytes(take(&mut b)?);
     let sha256 = hex::encode(take::<32>(&mut b)?);
@@ -78,7 +92,10 @@ pub(super) fn decode(key: &[u8], mut b: &[u8]) -> Result<Projection> {
             && vectors <= triples
             && (vectors == 0) == (triples == 0)
             && bytes
-                >= 32 + 16 * triples as u64 + encoding.width(dimensions) as u64 * vectors as u64,
+                >= 32
+                    + 16 * triples as u64
+                    + encoding.width(dimensions) as u64 * (vectors as u64 + concepts as u64)
+                    + 4 * concepts as u64,
         "invalid projection definition"
     );
     Ok(Projection {
@@ -91,6 +108,8 @@ pub(super) fn decode(key: &[u8], mut b: &[u8]) -> Result<Projection> {
         encoding,
         triples,
         vectors,
+        concepts,
+        grounded,
         object,
         bytes,
         sha256,
@@ -132,6 +151,25 @@ pub(super) fn encode_index(index: &Index, p: &Projection) -> Result<Bytes> {
             b.extend_from_slice(row);
         }
         b.extend(Sha256::digest(&b[start..]));
+    }
+    ensure!(
+        index.concepts.len() == p.concepts,
+        "incorrect concept count"
+    );
+    let mut concept_start = b.len();
+    for (i, (iri, row)) in index.concepts.iter().enumerate() {
+        if i % PAGE == 0 {
+            // Use dictionary IDs, never serialized Rust structs.
+            concept_start = b.len();
+        }
+        let id = dict
+            .get(&format!("<{iri}>"))
+            .context("unknown ontology concept")?;
+        b.extend(id.to_le_bytes());
+        b.extend_from_slice(row);
+        if (i + 1) % PAGE == 0 || i + 1 == p.concepts {
+            b.extend(Sha256::digest(&b[concept_start..]));
+        }
     }
     Ok(b.into())
 }
@@ -314,9 +352,38 @@ pub(super) fn read(db: &Backend, p: &Projection, token: Token<'_>) -> Result<Ind
             "projection page digest mismatch"
         );
     }
+    let mut concepts = BTreeMap::new();
+    for start in (0..p.concepts).step_by(PAGE) {
+        let mut hash = Sha256::new();
+        for _ in 0..(p.concepts - start).min(PAGE) {
+            check(token)?;
+            let id = input.number()?;
+            let Some(Term::NamedNode(iri)) = terms.get(id as usize) else {
+                bail!("invalid ontology concept reference")
+            };
+            ensure!(
+                concepts
+                    .last_key_value()
+                    .is_none_or(|(prev, _): (&String, _)| prev.as_str() < iri.as_str()),
+                "unordered ontology concepts"
+            );
+            let row = input.next(width)?;
+            p.encoding.validate(&row)?;
+            hash.update(id.to_le_bytes());
+            hash.update(&row);
+            concepts.insert(iri.as_str().to_owned(), row);
+        }
+        ensure!(
+            &hash.finalize()[..] == input.next(32)?.as_ref(),
+            "ontology page digest mismatch"
+        );
+    }
     input.finish()?;
     Ok(Index {
         source,
+        concepts,
+        links: Default::default(),
+        paths: Default::default(),
         data: Documents {
             schema,
             facts,

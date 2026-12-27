@@ -1,0 +1,352 @@
+{
+  "99": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "98": {
+    "constant": false,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "64": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "37": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "32": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "31": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "203": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "196": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "188": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "187": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "176": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "62": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "173": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": false
+  },
+  "168": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "160": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "155": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "143": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": false
+  },
+  "136": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "132": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "128": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "126": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": false
+  },
+  "122": {
+    "constant": true,
+    "in_data": true,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "10": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "1": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "129": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "183": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "181": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "135": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "21": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "34": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "145": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": false
+  },
+  "198": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "162": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "40": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "141": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "131": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "164": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": false
+  },
+  "88": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "103": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "108": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "45": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "171": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "26": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "60": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "20": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "192": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "174": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  },
+  "8": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "119": {
+    "constant": true,
+    "in_data": true,
+    "in_front": true,
+    "in_pool": true,
+    "in_ten": true
+  },
+  "116": {
+    "constant": true,
+    "in_data": false,
+    "in_front": false,
+    "in_pool": false,
+    "in_ten": false
+  }
+}

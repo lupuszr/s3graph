@@ -1,0 +1,155 @@
+[
+  {
+    "id": "132",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/abstract> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Elon_Musk> <http://dbpedia.org/ontology/knownFor> ?item . } }",
+    "old_f1": 0.0,
+    "new_f1": 1.0,
+    "runs": [
+      "disk-0-ranked",
+      "disk-1-ranked",
+      "disk-2-ranked",
+      "rustfs-0-ranked",
+      "rustfs-1-ranked",
+      "rustfs-2-ranked"
+    ]
+  },
+  {
+    "id": "108",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Paraguay> <http://dbpedia.org/ontology/ethnicGroupsInYear> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Paraguay> <http://dbpedia.org/property/establishedDate> ?item . } }",
+    "old_f1": 0.0,
+    "new_f1": 1.0,
+    "runs": [
+      "disk-0-ranked",
+      "disk-1-ranked",
+      "disk-2-ranked",
+      "rustfs-0-ranked",
+      "rustfs-1-ranked",
+      "rustfs-2-ranked"
+    ]
+  },
+  {
+    "id": "44",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://www.w3.org/2005/11/its/rdf#taIdentRef> <http://dbpedia.org/resource/Constitutional_monarchy> . } } LIMIT 513",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/governmentType> <http://dbpedia.org/resource/Constitutional_monarchy> . } } LIMIT 513",
+    "old_f1": 0.0,
+    "new_f1": 0.4,
+    "runs": [
+      "disk-0-rank",
+      "disk-1-rank",
+      "disk-2-rank",
+      "rustfs-0-rank",
+      "rustfs-1-rank",
+      "rustfs-2-rank"
+    ]
+  },
+  {
+    "id": "27",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/riverMouth> <http://dbpedia.org/resource/North_Sea> . } } LIMIT 513",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/North_Sea> <http://dbpedia.org/ontology/inflow> ?item . } } LIMIT 513",
+    "old_f1": 0.1111111111111111,
+    "new_f1": 0.25,
+    "runs": [
+      "disk-0-move",
+      "disk-1-move",
+      "disk-2-move",
+      "disk-0-both",
+      "disk-1-both",
+      "disk-2-both",
+      "rustfs-0-move",
+      "rustfs-1-move",
+      "rustfs-2-move",
+      "rustfs-0-both",
+      "rustfs-1-both",
+      "rustfs-2-both"
+    ]
+  },
+  {
+    "id": "99",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Salt_Lake_City> <http://dbpedia.org/ontology/country> ?v0 . ?v1 <http://dbpedia.org/ontology/country> ?v0 . ?v1 <http://dbpedia.org/ontology/city> ?item . } } LIMIT 513",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Salt_Lake_City> <http://dbpedia.org/ontology/timeZone> ?item . } } LIMIT 513",
+    "old_f1": 0.0,
+    "new_f1": 1.0,
+    "runs": [
+      "deep-disk-0-rank",
+      "deep-disk-1-rank",
+      "deep-disk-2-rank",
+      "deep-disk-0-move",
+      "deep-disk-1-move",
+      "deep-disk-2-move",
+      "deep-disk-0-both",
+      "deep-disk-1-both",
+      "deep-disk-2-both",
+      "deep-rustfs-0-rank",
+      "deep-rustfs-1-rank",
+      "deep-rustfs-2-rank",
+      "deep-rustfs-0-move",
+      "deep-rustfs-1-move",
+      "deep-rustfs-2-move",
+      "deep-rustfs-0-both",
+      "deep-rustfs-1-both",
+      "deep-rustfs-2-both"
+    ]
+  },
+  {
+    "id": "158",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Nobel_Prize_in_Literature> <http://dbpedia.org/property/1data> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://dbpedia.org/ontology/award> <http://dbpedia.org/resource/Nobel_Prize_in_Literature> . } }",
+    "old_f1": 0.0,
+    "new_f1": 0.9545454545454546,
+    "runs": [
+      "archive"
+    ]
+  },
+  {
+    "id": "155",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Baghdad> <http://xmlns.com/foaf/0.1/nick> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:neighbors> { <http://dbpedia.org/resource/Baghdad> <http://xmlns.com/foaf/0.1/name> ?item . } }",
+    "old_f1": 1.0,
+    "new_f1": 0.0,
+    "runs": [
+      "archive"
+    ]
+  },
+  {
+    "id": "21",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/English_Wikipedia> <http://purl.org/dc/terms/subject> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/English_Wikipedia> <http://dbpedia.org/ontology/author> ?item . } }",
+    "old_f1": 0.0,
+    "new_f1": 1.0,
+    "runs": [
+      "archive"
+    ]
+  },
+  {
+    "id": "131",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Pakistan> <http://dbpedia.org/ontology/language> ?via . } GRAPH <urn:dbpedia:neighbors> { ?via <http://dbpedia.org/ontology/spokenIn> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:neighbors> { <http://dbpedia.org/resource/Pakistan> <http://dbpedia.org/ontology/language> ?item . } GRAPH <urn:dbpedia:neighbors> { ?item a <http://dbpedia.org/ontology/Language> . } }",
+    "old_f1": 0.0,
+    "new_f1": 0.9333333333333333,
+    "runs": [
+      "archive"
+    ]
+  },
+  {
+    "id": "94",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { <http://dbpedia.org/resource/Diana!> <http://dbpedia.org/ontology/releaseDate> ?item . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:neighbors> { <http://dbpedia.org/resource/Diana,_Princess_of_Wales> <http://dbpedia.org/ontology/deathDate> ?item . } }",
+    "old_f1": 0.0,
+    "new_f1": 1.0,
+    "runs": [
+      "archive"
+    ]
+  },
+  {
+    "id": "116",
+    "before": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://xmlns.com/foaf/0.1/nick> \"Rodzilla\"@en . } }",
+    "after": "SELECT DISTINCT (?item AS ?answer) WHERE { GRAPH <urn:dbpedia:facts> { ?item <http://www.w3.org/2000/01/rdf-schema#label> \"Rodzilla\"@en . } }",
+    "old_f1": 1.0,
+    "new_f1": 0.0,
+    "runs": [
+      "archive"
+    ]
+  }
+]

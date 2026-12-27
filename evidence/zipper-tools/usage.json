@@ -1,0 +1,72 @@
+{
+  "inspect": {
+    "search_stops": {
+      "Probes": 131,
+      "Drained": 19
+    },
+    "planner_peeks": 81,
+    "questions_reviewed": 0,
+    "offers": {
+      "Back to": 5,
+      "Discard": 0,
+      "Inspect ontology": 0,
+      "Finish via": 0
+    }
+  },
+  "narrow": {
+    "search_stops": {
+      "Probes": 131,
+      "Drained": 19
+    },
+    "planner_peeks": 81,
+    "questions_reviewed": 140,
+    "offers": {
+      "Back to": 5,
+      "Discard": 0,
+      "Inspect ontology": 0,
+      "Finish via": 0
+    }
+  },
+  "contextual": {
+    "search_stops": {
+      "Probes": 131,
+      "Drained": 19
+    },
+    "planner_peeks": 81,
+    "questions_reviewed": 140,
+    "offers": {
+      "Back to": 5,
+      "Discard": 0,
+      "Inspect ontology": 0,
+      "Finish via": 0
+    }
+  },
+  "plain": {
+    "search_stops": {
+      "Probes": 131,
+      "Drained": 19
+    },
+    "planner_peeks": 90,
+    "questions_reviewed": 80,
+    "offers": {
+      "Back to": 7,
+      "Discard": 91,
+      "Inspect ontology": 333,
+      "Finish via": 66
+    }
+  },
+  "context": {
+    "search_stops": {
+      "Probes": 131,
+      "Drained": 19
+    },
+    "planner_peeks": 90,
+    "questions_reviewed": 80,
+    "offers": {
+      "Back to": 7,
+      "Discard": 91,
+      "Inspect ontology": 333,
+      "Finish via": 80
+    }
+  }
+}

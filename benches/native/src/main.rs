@@ -25,6 +25,7 @@ mod measure;
 mod reports;
 mod store;
 mod suites;
+mod transitions;
 
 fn sha(input: impl AsRef<[u8]>) -> String {
     hex::encode(Sha256::digest(input))
@@ -77,6 +78,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Action {
+    /// Compare in-process transition policies and a local Bekko model on disposable RustFS.
+    Transitions(transitions::Options),
     /// Compare plain SELECT and ASK queries with and without interleaved section filters on RustFS.
     Ibf(ibf::Comparison),
     /// Run a verified HTTP suite in new, isolated stores.
@@ -179,6 +182,7 @@ struct Run {
 fn main() -> Result<()> {
     match Cli::parse().command {
         Action::Ibf(opts) => ibf::run(opts),
+        Action::Transitions(opts) => transitions::run(opts),
         Action::Run(opts) => suites::run(opts),
         Action::Report { files, html } => reports::report(&files, html.as_deref()),
         Action::Ranges { input, mib } => reports::ranges(&input, &mib),
