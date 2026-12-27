@@ -364,9 +364,50 @@ publication. `s3graph_update_retries_total` counts individual requests
 re-evaluated, so one lost race can increment it by the group size.
 [Benchmark and reproduction](GROUP_COMMIT.md).
 
+## Sharing S3 reader pins
+
+The HTTP server enables a 16 MiB shared raw RDF range cache and, on S3,
+one second of pin reuse by default. The budget caps retained bytes and
+does not reserve 16 MiB at startup. To disable both, run
+
+```sh
+target/release/s3graph serve graphs/live/ --bucket "$RFC226_BUCKET" \
+    --read-pin-idle-ms 0 --rdf-cache-mib 0
+```
+
+Each prepared query reads HEAD and checks retention. Concurrent readers
+on a handle can share the registration for the same version. The first
+reader of a new version registers a unique pin and verifies HEAD again.
+On an unchanged version a cache hit needs just the fresh HEAD read.
+A commit can move new requests to a newer pin while old streams keep
+their own version. Historical lookups also take a short-lived guard
+while resolving the version in the history index.
+
+Only the latest observed version can stay pinned while idle. Its
+countdown starts when the final prepared reader releases it. A new
+reader on that version cancels the countdown. No active stream expires.
+One lazily started thread per enabled S3 handle releases the idle pin.
+Graceful shutdown joins the thread. The PUT and eventual DELETE appear
+in the server counters, even when the DELETE follows the response.
+
+[GC](TRANSACTIONS.md#compaction-and-gc) can reclaim objects older than
+the oldest reader and the configured retention window during continuous
+reads. An idle pin can briefly extend that window after a commit.
+Writers, history resolution and unversioned clients can still defer GC.
+
+In Rust, `Database::s3` and `s3_with_options` use these same defaults.
+Set `db.with_query_pin_idle(std::time::Duration::ZERO)?` before cloning
+to disable sharing. Ordinary snapshots own independent version pins.
+Local databases keep their file locks. Using `with_read_options` replaces
+the raw cache configuration.
+
+[Earlier HTTP measurements](evidence/shared-query-pin/README.md) compare
+cache sizes and reuse with the earlier unversioned pin protocol.
+
 ## Sharing immutable reads
 
-The four controls below are independent and opt-in. The metadata cache,
+The four controls below are independent. Only the raw range cache is on
+by default in this group. The metadata cache,
 per-reader decoded page cache and existing query limits keep their defaults.
 
 ```sh
@@ -526,7 +567,8 @@ late error aborts the body. Discard incomplete responses even after HTTP 200.
 | `--query-timeout-ms` | 30000 | Query preparation and production, including waits for queue capacity. Zero disables |
 | `--upload-timeout-secs` | 90 | Receiving and preparing a request before submission |
 | `--max-request-bytes` | 0 | POST body or decoded GET query. Zero disables the HTTP byte limit |
-| `--rdf-cache-mib` | 0 | Shared raw RDF range LRU budget in MiB |
+| `--read-pin-idle-ms` | 1000 | Idle lifetime of the latest shared S3 reader pin. Zero disables sharing. |
+| `--rdf-cache-mib` | 16 | Shared raw RDF range LRU budget in MiB. Zero disables retention. |
 | `--singleflight` | off | Join simultaneous identical RDF range requests |
 | `--shared-prefetch-pool` | off | Reuse one lazy Rayon pool across readers |
 | `--no-read-diagnostics` | off | Skip detailed counters and batch HTTP row metrics |

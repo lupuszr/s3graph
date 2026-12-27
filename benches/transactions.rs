@@ -157,7 +157,11 @@ impl Trial {
             self.measure("idempotent_retry", |db| db.update("move", MOVE))?
                 .replayed
         );
-        ensure!(self.db.gc(1).is_err());
+        if self.backend == "disk" {
+            ensure!(self.db.gc(1).is_err());
+        } else {
+            ensure!(self.db.gc(1)?.oldest == before.version);
+        }
         check(before.query(JOIN)?, 0)?;
         drop(before);
         self.read("masked", 101)?;

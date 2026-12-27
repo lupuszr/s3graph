@@ -2,9 +2,14 @@
 mod activity;
 pub use activity::{Activity, ActivityCache, WindowEnd};
 mod backend;
+mod query_pin;
 mod reads;
 pub use crate::memory::MemoryOptions;
 pub use reads::ReadOptions;
+/// Default S3 reader registration reuse between consecutive queries.
+pub const DEFAULT_READ_PIN_IDLE_MS: u64 = 1_000;
+/// Shared raw range cache size for S3 databases and HTTP servers.
+pub const DEFAULT_RDF_CACHE_MIB: usize = 16;
 mod batch;
 mod cache;
 mod filter;
@@ -71,7 +76,7 @@ impl Default for Options {
 
 /// One local directory or S3 prefix. Clones share transport and I/O counters.
 #[derive(Clone)]
-pub struct Database(Arc<Backend>);
+pub struct Database(Arc<Backend>, Option<Arc<query_pin::Pool>>);
 
 /// The reader keeps this immutable version pinned until it is dropped.
 pub struct Snapshot {
@@ -173,26 +178,37 @@ impl Database {
         if let Some(parent) = dir.parent() {
             File::open(parent)?.sync_all()?
         }
-        Ok(Self(Arc::new(Backend {
-            storage: Medium::Disk(dir),
-            io: Default::default(),
-            cache: std::sync::Mutex::new(cache::Shared::new(options.cache_bytes)),
-            rdf: reads::Reads::new(Default::default()),
-            options,
-        })))
+        Ok(Self(
+            Arc::new(Backend {
+                storage: Medium::Disk(dir),
+                io: Default::default(),
+                cache: std::sync::Mutex::new(cache::Shared::new(options.cache_bytes)),
+                rdf: reads::Reads::new(Default::default()),
+                options,
+            }),
+            None,
+        ))
     }
     pub fn s3(client: S3) -> Result<Self> {
         Self::s3_with_options(client, Options::default())
     }
     pub fn s3_with_options(client: S3, options: Options) -> Result<Self> {
         ensure!(!client.prefix.is_empty(), "dedicated S3 prefix required");
-        Ok(Self(Arc::new(Backend {
-            storage: Medium::S3(client),
-            io: Default::default(),
-            cache: std::sync::Mutex::new(cache::Shared::new(options.cache_bytes)),
-            rdf: reads::Reads::new(Default::default()),
-            options,
-        })))
+        Ok(Self(
+            Arc::new(Backend {
+                storage: Medium::S3(client),
+                io: Default::default(),
+                cache: std::sync::Mutex::new(cache::Shared::new(options.cache_bytes)),
+                rdf: reads::Reads::new(ReadOptions {
+                    rdf_cache_bytes: DEFAULT_RDF_CACHE_MIB << 20,
+                    ..Default::default()
+                }),
+                options,
+            }),
+            Some(query_pin::Pool::new(std::time::Duration::from_millis(
+                DEFAULT_READ_PIN_IDLE_MS,
+            ))),
+        ))
     }
     /// Drop cross-snapshot metadata buffers without affecting pinned readers.
     pub fn clear_metadata_cache(&self) {
@@ -208,19 +224,20 @@ impl Database {
     }
     /// The source owns the lease, including when the Reader is moved out.
     pub fn snapshot(&self, version: Option<u64>) -> Result<Snapshot> {
-        let lease = self.0.lease()?;
-        let (head, _) = Head::read(&self.0)?;
-        self.read_snapshot(
-            lease,
-            &head,
-            history::Target::Version(version.unwrap_or(head.version)),
-        )
+        self.open_snapshot(version.map(history::Target::Version))
     }
     /// Last retained commit at or before a Unix timestamp in microseconds.
     pub fn snapshot_at(&self, timestamp_micros: u64) -> Result<Snapshot> {
-        let lease = self.0.lease()?;
-        let (head, _) = Head::read(&self.0)?;
-        self.read_snapshot(lease, &head, history::Target::Time(timestamp_micros))
+        self.open_snapshot(Some(history::Target::Time(timestamp_micros)))
+    }
+    fn open_snapshot(&self, target: Option<history::Target>) -> Result<Snapshot> {
+        let mut cache = tree::Cache::reader(&self.0);
+        let view = self.open_view(target, &mut cache, false)?;
+        Ok(Snapshot {
+            version: view.version,
+            timestamp_micros: view.time,
+            reader: view.selected.reader(view.lease, &mut cache)?,
+        })
     }
     fn read_snapshot(
         &self,
@@ -323,12 +340,12 @@ impl Database {
         ensure!(self.0.remote() && matches_key(name, PIN), "invalid S3 pin");
         self.0.remove(name)
     }
-    /// Keep the newest N versions, including HEAD. A registered client
-    /// prevents sweeping. A retired version cannot be resurrected.
+    /// Keep the newest N versions and the interval back to the oldest S3
+    /// reader. Writers and unversioned pins prevent sweeping.
     pub fn gc(&self, keep: u64) -> Result<Collection> {
         ensure!(keep > 0, "keep must be positive");
         let _guard = self.0.exclusive()?;
-        ensure!(self.pins()?.is_empty(), "active reader or transaction");
+        let pinned = query_pin::floor(&self.0)?;
         let (mut head, tag) = Head::read(&self.0)?;
         let mut candidates: HashSet<_> = self
             .0
@@ -336,7 +353,9 @@ impl Database {
             .into_iter()
             .filter(|k| matches_key(k, DATA) || matches_key(k, VERSION))
             .collect();
-        head.oldest = head.oldest.max(head.version.saturating_sub(keep - 1));
+        head.oldest = head
+            .oldest
+            .max(head.version.saturating_sub(keep - 1).min(pinned));
         history::mark(&self.0, &head, &mut candidates)?;
         // Fence any delayed publication based on an older HEAD. Only
         // pre-fence keys can be swept, and new writers never reuse names.
@@ -345,8 +364,8 @@ impl Database {
             return Err(Conflict.into());
         }
         ensure!(
-            self.pins()?.is_empty(),
-            "active client: retention updated, sweep deferred"
+            query_pin::floor(&self.0)? >= head.oldest,
+            "older reader registered during collection: retention updated, sweep deferred"
         );
         ensure!(
             Head::read(&self.0)?.0.fence == head.fence,

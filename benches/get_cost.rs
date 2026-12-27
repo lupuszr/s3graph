@@ -119,7 +119,12 @@ impl Trial<'_> {
         self.measure("advance", 130, "total", || db.update("next", &append(130)))?;
         self.read("newer", 130, HOT, false)?;
         check(old.execute()?, HOT, 129)?;
-        ensure!(db.gc(3).is_err());
+        if self.backend == "disk" {
+            ensure!(db.gc(3).is_err());
+        } else {
+            ensure!(db.gc(3)?.oldest == 128);
+            check(old.execute()?, HOT, 129)?;
+        }
         drop(old);
         let delta = db.diff(128, 129)?;
         ensure!(delta.added.len() == 1 && delta.removed.is_empty());

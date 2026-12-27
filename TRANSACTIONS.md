@@ -125,7 +125,8 @@ For S3, set up the [HTTPS client environment](README.md#s3-reads). Use
 and the same database arguments for every operation. Use a nonempty prefix
 ending in `/`. The client needs GET and PUT, including conditional PUT.
 Every remote reader also needs create and delete access to its own pins.
-Collection needs LIST and DELETE. Trust the bucket, writers and summaries.
+Collection needs LIST, GET on all pins and retained data, conditional PUT
+on HEAD, and DELETE. Trust the bucket, writers and summaries.
 No client should overwrite immutable keys or expire pins via lifecycle rules.
 
 ## Time travel
@@ -453,8 +454,20 @@ Readers also support full `R226TXN1` and earlier JSON manifests by parent
 traversal. The first new commit over these scans retained history once,
 indexes legacy references with a zero date, and converts the active catalog
 and receipts. This one-time conversion must fit in a pack. A legacy restore
-re-encodes the selected metadata. Reader and writer pins use separate
-`tx-pin-…` keys containing the six bytes `active`.
+re-encodes the selected metadata. Each S3 registration owns a unique immutable
+`tx-pin-<32 hex digits>` key. Writers, administrative reads, historical
+resolution guards and older clients use the six bytes `active`. A resolved
+reader stores a 24-byte record without padding.
+
+| Offset | Bytes | Value |
+|---:|---:|---|
+| 0 | 8 | ASCII `S3GRPIN1` |
+| 8 | 8 | Snapshot version, unsigned little-endian |
+| 16 | 8 | Bitwise complement of the version, unsigned little-endian |
+
+The complement catches inconsistent version bytes. Unknown or damaged pins
+stop collection. A pin deleted between LIST and GET no longer protects a
+reader. A transport failure stops collection. The key is never reused.
 
 ## Publication and recovery
 
@@ -673,12 +686,35 @@ it needs an exclusive `.tx-readers` lock. Every local reader or transaction
 has a shared lock. Dropping the final reference to a lease explicitly
 unlocks its file so a transient duplicate descriptor from a concurrent
 process launch cannot prolong the lease. Other leases keep their own locks.
-On S3 it checks for pins, lists
-candidates, conditionally advances the retention fence, then checks pins
-and the fence again before deletion. New writers use fresh names. A race
-can leave the newer retention bound in effect with deletion deferred.
-Rerunning GC safely completes interrupted cleanup. Collection can starve
-under continuous load.
+
+S3 readers publish the version they need. The collector takes the minimum
+across all owners. With HEAD at v1000, a ten-version retention window and
+a reader at v980, GC keeps v980 through v1000. After that reader finishes,
+the next collection can advance to v991. The bound never moves backward.
+
+1. Read the existing pins and HEAD. A writer or other `active` pin stops
+   collection because it can depend on objects outside the retained roots.
+2. List candidates and mark all objects reachable from the retained range.
+   Conditionally publish the new retention bound and a fresh fence on HEAD.
+3. Read the pins again. An older registration that appeared during the
+   first scan, or a new unversioned pin, defers deletion. Check the fence
+   again before sweeping. A conflicting publication can also defer deletion.
+   In either case the retention change can already be visible. Rerun GC
+   after the conflicting operation finishes. All writers use fresh keys.
+
+A new latest-version reader observes HEAD, registers its version, then
+checks HEAD again before accessing the catalog. If GC retired the observed
+version in the gap, the reader retries on the latest HEAD. Reuse requires
+the same registration to exist before the fresh HEAD read. This ordering
+also covers a reader registering after the collector's second scan.
+Historical reads protect the history traversal with an unversioned pin
+until the exact version has its own verified registration.
+
+[Prepared queries](HTTP.md#sharing-s3-reader-pins) share one pin per
+distinct active version on the same S3 database handle by default.
+At most one idle pin remains for reuse, for one second after its last
+reader. Moving to a later version retires an idle older pin immediately.
+The server can therefore collect old objects during continuous reads.
 
 S3 pins never time out. A crashed process or a failed pin DELETE can leave
 a pin indefinitely. Stop all clients for that prefix and verify there are

@@ -1,0 +1,2047 @@
+{
+  "agents": {
+    "input_sha256": "53a2fd77dff219730fcb5556825cce2d39221c72c66e49dd13b34ef4a8244bbc",
+    "arms": {
+      "rustfs": {
+        "first": {
+          "ms": 2017.276,
+          "rss": 347.46875,
+          "cpu": 1.994801,
+          "gets": 571,
+          "by_process": {
+            "s3graph": 208.015625,
+            "rustfs": 139.453125
+          },
+          "queries": {
+            "full": {
+              "ms": 1041.817,
+              "rows": 203882,
+              "gets": 172
+            },
+            "count": {
+              "ms": 450.521,
+              "rows": 1,
+              "gets": 168
+            },
+            "by_predicate": {
+              "ms": 443.697,
+              "rows": 23,
+              "gets": 168
+            },
+            "type": {
+              "ms": 81.241,
+              "rows": 10141,
+              "gets": 63
+            }
+          }
+        },
+        "warm": {
+          "ms": 1966.312,
+          "rss": 360.90625,
+          "cpu": 1.939346,
+          "gets": 567,
+          "by_process": {
+            "s3graph": 216.234375,
+            "rustfs": 146.828125
+          },
+          "queries": {
+            "full": {
+              "ms": 978.155,
+              "rows": 203882,
+              "gets": 168
+            },
+            "count": {
+              "ms": 448.465,
+              "rows": 1,
+              "gets": 168
+            },
+            "by_predicate": {
+              "ms": 454.236,
+              "rows": 23,
+              "gets": 168
+            },
+            "type": {
+              "ms": 79.939,
+              "rows": 10141,
+              "gets": 63
+            }
+          }
+        },
+        "disk": 16.98828125
+      },
+      "oxigraph": {
+        "first": {
+          "ms": 841.281,
+          "rss": 152.234375,
+          "cpu": 0.962428,
+          "gets": null,
+          "by_process": {
+            "oxigraph": 152.234375
+          },
+          "queries": {
+            "full": {
+              "ms": 742.861,
+              "rows": 203882,
+              "gets": null
+            },
+            "count": {
+              "ms": 34.243,
+              "rows": 1,
+              "gets": null
+            },
+            "by_predicate": {
+              "ms": 40.961,
+              "rows": 23,
+              "gets": null
+            },
+            "type": {
+              "ms": 23.216,
+              "rows": 10141,
+              "gets": null
+            }
+          }
+        },
+        "warm": {
+          "ms": 725.766,
+          "rss": 245.34375,
+          "cpu": 0.723156,
+          "gets": null,
+          "by_process": {
+            "oxigraph": 245.34375
+          },
+          "queries": {
+            "full": {
+              "ms": 631.614,
+              "rows": 203882,
+              "gets": null
+            },
+            "count": {
+              "ms": 30.864,
+              "rows": 1,
+              "gets": null
+            },
+            "by_predicate": {
+              "ms": 39.215,
+              "rows": 23,
+              "gets": null
+            },
+            "type": {
+              "ms": 23.167,
+              "rows": 10141,
+              "gets": null
+            }
+          }
+        },
+        "disk": 83.75
+      },
+      "blazegraph": {
+        "first": {
+          "ms": 1266.254,
+          "rss": 342.65625,
+          "cpu": 6.308442,
+          "gets": null,
+          "by_process": {
+            "blazegraph": 342.65625
+          },
+          "queries": {
+            "full": {
+              "ms": 1114.714,
+              "rows": 203882,
+              "gets": null
+            },
+            "count": {
+              "ms": 21.945,
+              "rows": 1,
+              "gets": null
+            },
+            "by_predicate": {
+              "ms": 113.537,
+              "rows": 23,
+              "gets": null
+            },
+            "type": {
+              "ms": 16.058,
+              "rows": 10141,
+              "gets": null
+            }
+          }
+        },
+        "warm": {
+          "ms": 282.096,
+          "rss": 389.296875,
+          "cpu": 1.393753,
+          "gets": null,
+          "by_process": {
+            "blazegraph": 389.296875
+          },
+          "queries": {
+            "full": {
+              "ms": 215.407,
+              "rows": 203882,
+              "gets": null
+            },
+            "count": {
+              "ms": 15.372,
+              "rows": 1,
+              "gets": null
+            },
+            "by_predicate": {
+              "ms": 41.429,
+              "rows": 23,
+              "gets": null
+            },
+            "type": {
+              "ms": 10.011,
+              "rows": 10141,
+              "gets": null
+            }
+          }
+        },
+        "disk": 82.640625
+      },
+      "current": {
+        "first": {
+          "ms": 1862.26,
+          "rss": 191.875,
+          "cpu": 1.843108,
+          "gets": 404,
+          "by_process": {
+            "s3graph": 61.109375,
+            "rustfs": 130.53125
+          },
+          "queries": {
+            "full": {
+              "ms": 1213.973,
+              "rows": 203882,
+              "gets": 172
+            },
+            "count": {
+              "ms": 54.569,
+              "rows": 1,
+              "gets": 1
+            },
+            "by_predicate": {
+              "ms": 500.443,
+              "rows": 23,
+              "gets": 168
+            },
+            "type": {
+              "ms": 86.842,
+              "rows": 10141,
+              "gets": 63
+            }
+          }
+        },
+        "warm": {
+          "ms": 1269.026,
+          "rss": 212.671875,
+          "cpu": 1.213108,
+          "gets": 400,
+          "by_process": {
+            "s3graph": 68.578125,
+            "rustfs": 139.125
+          },
+          "queries": {
+            "full": {
+              "ms": 819.545,
+              "rows": 203882,
+              "gets": 168
+            },
+            "count": {
+              "ms": 36.967,
+              "rows": 1,
+              "gets": 1
+            },
+            "by_predicate": {
+              "ms": 342.664,
+              "rows": 23,
+              "gets": 168
+            },
+            "type": {
+              "ms": 87.339,
+              "rows": 10141,
+              "gets": 63
+            }
+          }
+        },
+        "disk": 17.41015625
+      }
+    },
+    "trials": [
+      [
+        {
+          "ms": 1279.244,
+          "rss": 192.171875,
+          "cpu": 1.245042,
+          "gets": 404,
+          "by_process": {
+            "s3graph": 53.4375,
+            "rustfs": 138.734375
+          }
+        },
+        {
+          "ms": 1261.281,
+          "rss": 212.671875,
+          "cpu": 1.213108,
+          "gets": 400,
+          "by_process": {
+            "s3graph": 68.578125,
+            "rustfs": 144.09375
+          }
+        },
+        {
+          "ms": 1307.287,
+          "rss": 213.625,
+          "cpu": 1.248032,
+          "gets": 400,
+          "by_process": {
+            "s3graph": 68.609375,
+            "rustfs": 145.015625
+          }
+        },
+        {
+          "ms": 1269.026,
+          "rss": 198.375,
+          "cpu": 1.206477,
+          "gets": 400,
+          "by_process": {
+            "s3graph": 58.90625,
+            "rustfs": 139.46875
+          }
+        }
+      ],
+      [
+        {
+          "ms": 2392.036,
+          "rss": 188.625,
+          "cpu": 1.929667,
+          "gets": 404,
+          "by_process": {
+            "s3graph": 61.109375,
+            "rustfs": 127.515625
+          }
+        },
+        {
+          "ms": 2050.136,
+          "rss": 203.75,
+          "cpu": 1.851148,
+          "gets": 400,
+          "by_process": {
+            "s3graph": 71.59375,
+            "rustfs": 132.15625
+          }
+        },
+        {
+          "ms": 2284.722,
+          "rss": 196.453125,
+          "cpu": 1.90099,
+          "gets": 400,
+          "by_process": {
+            "s3graph": 63.828125,
+            "rustfs": 132.625
+          }
+        },
+        {
+          "ms": 1929.428,
+          "rss": 188.625,
+          "cpu": 1.710727,
+          "gets": 400,
+          "by_process": {
+            "s3graph": 56.9375,
+            "rustfs": 131.6875
+          }
+        }
+      ],
+      [
+        {
+          "ms": 1862.26,
+          "rss": 191.875,
+          "cpu": 1.843108,
+          "gets": 404,
+          "by_process": {
+            "s3graph": 61.34375,
+            "rustfs": 130.53125
+          }
+        },
+        {
+          "ms": 1226.139,
+          "rss": 225.21875,
+          "cpu": 1.188911,
+          "gets": 400,
+          "by_process": {
+            "s3graph": 87.078125,
+            "rustfs": 138.140625
+          }
+        },
+        {
+          "ms": 1335.276,
+          "rss": 237.53125,
+          "cpu": 1.238111,
+          "gets": 400,
+          "by_process": {
+            "s3graph": 97.1875,
+            "rustfs": 140.34375
+          }
+        },
+        {
+          "ms": 1212.62,
+          "rss": 233.984375,
+          "cpu": 1.163445,
+          "gets": 400,
+          "by_process": {
+            "s3graph": 94.859375,
+            "rustfs": 139.125
+          }
+        }
+      ]
+    ],
+    "native": [
+      {
+        "ms": 1788.868,
+        "gets": 404
+      },
+      {
+        "ms": 1373.049,
+        "gets": 400
+      },
+      {
+        "ms": 1227.265,
+        "gets": 400
+      },
+      {
+        "ms": 1193.509,
+        "gets": 400
+      }
+    ]
+  },
+  "lubm1": {
+    "input_sha256": "74d9db57a49d530c57bd5b16a776d8bc6841558896fa10f8849ef7790f29b7bd",
+    "arms": {
+      "rustfs": {
+        "first": {
+          "ms": 761.572,
+          "rss": 163.203125,
+          "cpu": 0.216472,
+          "gets": 163,
+          "by_process": {
+            "s3graph": 15.1875,
+            "rustfs": 148.015625
+          },
+          "queries": {
+            "q01": {
+              "ms": 48.574,
+              "rows": 4,
+              "gets": 12
+            },
+            "q02": {
+              "ms": 78.473,
+              "rows": 0,
+              "gets": 9
+            },
+            "q03": {
+              "ms": 36.402,
+              "rows": 6,
+              "gets": 9
+            },
+            "q04": {
+              "ms": 38.313,
+              "rows": 34,
+              "gets": 18
+            },
+            "q05": {
+              "ms": 44.41,
+              "rows": 719,
+              "gets": 12
+            },
+            "q06": {
+              "ms": 53.963,
+              "rows": 7790,
+              "gets": 10
+            },
+            "q07": {
+              "ms": 43.144,
+              "rows": 67,
+              "gets": 14
+            },
+            "q08": {
+              "ms": 74.763,
+              "rows": 7790,
+              "gets": 18
+            },
+            "q09": {
+              "ms": 48.691,
+              "rows": 208,
+              "gets": 12
+            },
+            "q10": {
+              "ms": 46.931,
+              "rows": 4,
+              "gets": 11
+            },
+            "q11": {
+              "ms": 45.157,
+              "rows": 224,
+              "gets": 9
+            },
+            "q12": {
+              "ms": 46.088,
+              "rows": 15,
+              "gets": 12
+            },
+            "q13": {
+              "ms": 55.989,
+              "rows": 1,
+              "gets": 8
+            },
+            "q14": {
+              "ms": 100.674,
+              "rows": 5916,
+              "gets": 9
+            }
+          }
+        },
+        "warm": {
+          "ms": 915.365,
+          "rss": 168.21875,
+          "cpu": 0.268979,
+          "gets": 162,
+          "by_process": {
+            "s3graph": 17.921875,
+            "rustfs": 150.296875
+          },
+          "queries": {
+            "q01": {
+              "ms": 45.23,
+              "rows": 4,
+              "gets": 11
+            },
+            "q02": {
+              "ms": 64.912,
+              "rows": 0,
+              "gets": 9
+            },
+            "q03": {
+              "ms": 75.863,
+              "rows": 6,
+              "gets": 9
+            },
+            "q04": {
+              "ms": 82.827,
+              "rows": 34,
+              "gets": 18
+            },
+            "q05": {
+              "ms": 56.895,
+              "rows": 719,
+              "gets": 12
+            },
+            "q06": {
+              "ms": 80.234,
+              "rows": 7790,
+              "gets": 10
+            },
+            "q07": {
+              "ms": 54.503,
+              "rows": 67,
+              "gets": 14
+            },
+            "q08": {
+              "ms": 82.4,
+              "rows": 7790,
+              "gets": 18
+            },
+            "q09": {
+              "ms": 45.058,
+              "rows": 208,
+              "gets": 12
+            },
+            "q10": {
+              "ms": 43.925,
+              "rows": 4,
+              "gets": 11
+            },
+            "q11": {
+              "ms": 43.445,
+              "rows": 224,
+              "gets": 9
+            },
+            "q12": {
+              "ms": 46.847,
+              "rows": 15,
+              "gets": 12
+            },
+            "q13": {
+              "ms": 45.214,
+              "rows": 1,
+              "gets": 8
+            },
+            "q14": {
+              "ms": 60.293,
+              "rows": 5916,
+              "gets": 9
+            }
+          }
+        },
+        "disk": 10.578125
+      },
+      "oxigraph": {
+        "first": {
+          "ms": 158.711,
+          "rss": 43.578125,
+          "cpu": 0.187852,
+          "gets": null,
+          "by_process": {
+            "oxigraph": 43.578125
+          },
+          "queries": {
+            "q01": {
+              "ms": 0.599,
+              "rows": 4,
+              "gets": null
+            },
+            "q02": {
+              "ms": 18.682,
+              "rows": 0,
+              "gets": null
+            },
+            "q03": {
+              "ms": 0.337,
+              "rows": 6,
+              "gets": null
+            },
+            "q04": {
+              "ms": 1.058,
+              "rows": 34,
+              "gets": null
+            },
+            "q05": {
+              "ms": 3.751,
+              "rows": 719,
+              "gets": null
+            },
+            "q06": {
+              "ms": 10.307,
+              "rows": 7790,
+              "gets": null
+            },
+            "q07": {
+              "ms": 0.755,
+              "rows": 67,
+              "gets": null
+            },
+            "q08": {
+              "ms": 60.956,
+              "rows": 7790,
+              "gets": null
+            },
+            "q09": {
+              "ms": 50.996,
+              "rows": 208,
+              "gets": null
+            },
+            "q10": {
+              "ms": 0.337,
+              "rows": 4,
+              "gets": null
+            },
+            "q11": {
+              "ms": 1.12,
+              "rows": 224,
+              "gets": null
+            },
+            "q12": {
+              "ms": 1.962,
+              "rows": 15,
+              "gets": null
+            },
+            "q13": {
+              "ms": 0.195,
+              "rows": 1,
+              "gets": null
+            },
+            "q14": {
+              "ms": 7.656,
+              "rows": 5916,
+              "gets": null
+            }
+          }
+        },
+        "warm": {
+          "ms": 149.022,
+          "rss": 48.0625,
+          "cpu": 0.147357,
+          "gets": null,
+          "by_process": {
+            "oxigraph": 48.0625
+          },
+          "queries": {
+            "q01": {
+              "ms": 0.229,
+              "rows": 4,
+              "gets": null
+            },
+            "q02": {
+              "ms": 15.541,
+              "rows": 0,
+              "gets": null
+            },
+            "q03": {
+              "ms": 0.213,
+              "rows": 6,
+              "gets": null
+            },
+            "q04": {
+              "ms": 0.639,
+              "rows": 34,
+              "gets": null
+            },
+            "q05": {
+              "ms": 2.633,
+              "rows": 719,
+              "gets": null
+            },
+            "q06": {
+              "ms": 9.423,
+              "rows": 7790,
+              "gets": null
+            },
+            "q07": {
+              "ms": 0.576,
+              "rows": 67,
+              "gets": null
+            },
+            "q08": {
+              "ms": 59.746,
+              "rows": 7790,
+              "gets": null
+            },
+            "q09": {
+              "ms": 48.74,
+              "rows": 208,
+              "gets": null
+            },
+            "q10": {
+              "ms": 0.254,
+              "rows": 4,
+              "gets": null
+            },
+            "q11": {
+              "ms": 1.003,
+              "rows": 224,
+              "gets": null
+            },
+            "q12": {
+              "ms": 1.896,
+              "rows": 15,
+              "gets": null
+            },
+            "q13": {
+              "ms": 0.187,
+              "rows": 1,
+              "gets": null
+            },
+            "q14": {
+              "ms": 7.211,
+              "rows": 5916,
+              "gets": null
+            }
+          }
+        },
+        "disk": 22.65234375
+      },
+      "blazegraph": {
+        "first": {
+          "ms": 546.152,
+          "rss": 220.875,
+          "cpu": 2.727809,
+          "gets": null,
+          "by_process": {
+            "blazegraph": 220.875
+          },
+          "queries": {
+            "q01": {
+              "ms": 93.66,
+              "rows": 4,
+              "gets": null
+            },
+            "q02": {
+              "ms": 18.569,
+              "rows": 0,
+              "gets": null
+            },
+            "q03": {
+              "ms": 17.489,
+              "rows": 6,
+              "gets": null
+            },
+            "q04": {
+              "ms": 30.693,
+              "rows": 34,
+              "gets": null
+            },
+            "q05": {
+              "ms": 28.096,
+              "rows": 719,
+              "gets": null
+            },
+            "q06": {
+              "ms": 48.893,
+              "rows": 7790,
+              "gets": null
+            },
+            "q07": {
+              "ms": 18.248,
+              "rows": 67,
+              "gets": null
+            },
+            "q08": {
+              "ms": 133.24,
+              "rows": 7790,
+              "gets": null
+            },
+            "q09": {
+              "ms": 84.82,
+              "rows": 208,
+              "gets": null
+            },
+            "q10": {
+              "ms": 15.724,
+              "rows": 4,
+              "gets": null
+            },
+            "q11": {
+              "ms": 6.755,
+              "rows": 224,
+              "gets": null
+            },
+            "q12": {
+              "ms": 20.479,
+              "rows": 15,
+              "gets": null
+            },
+            "q13": {
+              "ms": 15.348,
+              "rows": 1,
+              "gets": null
+            },
+            "q14": {
+              "ms": 14.138,
+              "rows": 5916,
+              "gets": null
+            }
+          }
+        },
+        "warm": {
+          "ms": 247.244,
+          "rss": 270.84375,
+          "cpu": 0.858047,
+          "gets": null,
+          "by_process": {
+            "blazegraph": 270.84375
+          },
+          "queries": {
+            "q01": {
+              "ms": 15.359,
+              "rows": 4,
+              "gets": null
+            },
+            "q02": {
+              "ms": 14.258,
+              "rows": 0,
+              "gets": null
+            },
+            "q03": {
+              "ms": 14.471,
+              "rows": 6,
+              "gets": null
+            },
+            "q04": {
+              "ms": 15.892,
+              "rows": 34,
+              "gets": null
+            },
+            "q05": {
+              "ms": 7.745,
+              "rows": 719,
+              "gets": null
+            },
+            "q06": {
+              "ms": 13.235,
+              "rows": 7790,
+              "gets": null
+            },
+            "q07": {
+              "ms": 15.451,
+              "rows": 67,
+              "gets": null
+            },
+            "q08": {
+              "ms": 43.184,
+              "rows": 7790,
+              "gets": null
+            },
+            "q09": {
+              "ms": 37.225,
+              "rows": 208,
+              "gets": null
+            },
+            "q10": {
+              "ms": 14.405,
+              "rows": 4,
+              "gets": null
+            },
+            "q11": {
+              "ms": 2.508,
+              "rows": 224,
+              "gets": null
+            },
+            "q12": {
+              "ms": 14.77,
+              "rows": 15,
+              "gets": null
+            },
+            "q13": {
+              "ms": 14.568,
+              "rows": 1,
+              "gets": null
+            },
+            "q14": {
+              "ms": 9.151,
+              "rows": 5916,
+              "gets": null
+            }
+          }
+        },
+        "disk": 27.359375
+      },
+      "current": {
+        "first": {
+          "ms": 703.76,
+          "rss": 163.265625,
+          "cpu": 0.227996,
+          "gets": 163,
+          "by_process": {
+            "s3graph": 18.0,
+            "rustfs": 145.625
+          },
+          "queries": {
+            "q01": {
+              "ms": 61.981,
+              "rows": 4,
+              "gets": 12
+            },
+            "q02": {
+              "ms": 38.832,
+              "rows": 0,
+              "gets": 9
+            },
+            "q03": {
+              "ms": 58.804,
+              "rows": 6,
+              "gets": 9
+            },
+            "q04": {
+              "ms": 46.24,
+              "rows": 34,
+              "gets": 18
+            },
+            "q05": {
+              "ms": 44.938,
+              "rows": 719,
+              "gets": 12
+            },
+            "q06": {
+              "ms": 66.152,
+              "rows": 7790,
+              "gets": 10
+            },
+            "q07": {
+              "ms": 38.61,
+              "rows": 67,
+              "gets": 14
+            },
+            "q08": {
+              "ms": 71.998,
+              "rows": 7790,
+              "gets": 18
+            },
+            "q09": {
+              "ms": 48.391,
+              "rows": 208,
+              "gets": 12
+            },
+            "q10": {
+              "ms": 40.373,
+              "rows": 4,
+              "gets": 11
+            },
+            "q11": {
+              "ms": 52.562,
+              "rows": 224,
+              "gets": 9
+            },
+            "q12": {
+              "ms": 38.933,
+              "rows": 15,
+              "gets": 12
+            },
+            "q13": {
+              "ms": 37.411,
+              "rows": 1,
+              "gets": 8
+            },
+            "q14": {
+              "ms": 74.895,
+              "rows": 5916,
+              "gets": 9
+            }
+          }
+        },
+        "warm": {
+          "ms": 659.879,
+          "rss": 174.046875,
+          "cpu": 0.22102,
+          "gets": 162,
+          "by_process": {
+            "s3graph": 19.375,
+            "rustfs": 154.328125
+          },
+          "queries": {
+            "q01": {
+              "ms": 36.986,
+              "rows": 4,
+              "gets": 11
+            },
+            "q02": {
+              "ms": 40.853,
+              "rows": 0,
+              "gets": 9
+            },
+            "q03": {
+              "ms": 37.87,
+              "rows": 6,
+              "gets": 9
+            },
+            "q04": {
+              "ms": 43.894,
+              "rows": 34,
+              "gets": 18
+            },
+            "q05": {
+              "ms": 44.003,
+              "rows": 719,
+              "gets": 12
+            },
+            "q06": {
+              "ms": 61.62,
+              "rows": 7790,
+              "gets": 10
+            },
+            "q07": {
+              "ms": 41.42,
+              "rows": 67,
+              "gets": 14
+            },
+            "q08": {
+              "ms": 80.829,
+              "rows": 7790,
+              "gets": 18
+            },
+            "q09": {
+              "ms": 68.381,
+              "rows": 208,
+              "gets": 12
+            },
+            "q10": {
+              "ms": 36.878,
+              "rows": 4,
+              "gets": 11
+            },
+            "q11": {
+              "ms": 40.288,
+              "rows": 224,
+              "gets": 9
+            },
+            "q12": {
+              "ms": 45.184,
+              "rows": 15,
+              "gets": 12
+            },
+            "q13": {
+              "ms": 36.934,
+              "rows": 1,
+              "gets": 8
+            },
+            "q14": {
+              "ms": 53.528,
+              "rows": 5916,
+              "gets": 9
+            }
+          }
+        },
+        "disk": 10.6484375
+      }
+    },
+    "trials": [
+      [
+        {
+          "ms": 703.76,
+          "rss": 163.265625,
+          "cpu": 0.227996,
+          "gets": 163,
+          "by_process": {
+            "s3graph": 18.0,
+            "rustfs": 145.265625
+          }
+        },
+        {
+          "ms": 649.869,
+          "rss": 171.0625,
+          "cpu": 0.21532,
+          "gets": 162,
+          "by_process": {
+            "s3graph": 18.75,
+            "rustfs": 152.3125
+          }
+        },
+        {
+          "ms": 708.521,
+          "rss": 174.046875,
+          "cpu": 0.212586,
+          "gets": 162,
+          "by_process": {
+            "s3graph": 19.375,
+            "rustfs": 154.671875
+          }
+        },
+        {
+          "ms": 638.355,
+          "rss": 175.40625,
+          "cpu": 0.213034,
+          "gets": 162,
+          "by_process": {
+            "s3graph": 20.546875,
+            "rustfs": 154.859375
+          }
+        }
+      ],
+      [
+        {
+          "ms": 1010.954,
+          "rss": 167.171875,
+          "cpu": 0.414069,
+          "gets": 163,
+          "by_process": {
+            "s3graph": 19.296875,
+            "rustfs": 147.875
+          }
+        },
+        {
+          "ms": 968.266,
+          "rss": 173.484375,
+          "cpu": 0.387383,
+          "gets": 162,
+          "by_process": {
+            "s3graph": 21.0,
+            "rustfs": 152.484375
+          }
+        },
+        {
+          "ms": 857.06,
+          "rss": 175.953125,
+          "cpu": 0.361617,
+          "gets": 162,
+          "by_process": {
+            "s3graph": 21.625,
+            "rustfs": 154.328125
+          }
+        },
+        {
+          "ms": 859.115,
+          "rss": 178.546875,
+          "cpu": 0.380661,
+          "gets": 162,
+          "by_process": {
+            "s3graph": 21.765625,
+            "rustfs": 156.78125
+          }
+        }
+      ],
+      [
+        {
+          "ms": 642.865,
+          "rss": 162.65625,
+          "cpu": 0.218147,
+          "gets": 163,
+          "by_process": {
+            "s3graph": 17.03125,
+            "rustfs": 145.625
+          }
+        },
+        {
+          "ms": 659.879,
+          "rss": 167.0,
+          "cpu": 0.229306,
+          "gets": 162,
+          "by_process": {
+            "s3graph": 18.4375,
+            "rustfs": 148.5625
+          }
+        },
+        {
+          "ms": 617.876,
+          "rss": 168.859375,
+          "cpu": 0.20028,
+          "gets": 162,
+          "by_process": {
+            "s3graph": 18.9375,
+            "rustfs": 149.921875
+          }
+        },
+        {
+          "ms": 770.376,
+          "rss": 170.109375,
+          "cpu": 0.22102,
+          "gets": 162,
+          "by_process": {
+            "s3graph": 20.015625,
+            "rustfs": 150.09375
+          }
+        }
+      ]
+    ],
+    "native": [
+      {
+        "ms": 720.556,
+        "gets": 163
+      },
+      {
+        "ms": 757.674,
+        "gets": 162
+      },
+      {
+        "ms": 696.635,
+        "gets": 162
+      },
+      {
+        "ms": 666.647,
+        "gets": 162
+      }
+    ]
+  },
+  "lubm10": {
+    "input_sha256": "3f0221e7a32c56cafb21da73177122f82e06542ec852742f63c46c52599d553f",
+    "arms": {
+      "rustfs": {
+        "first": {
+          "ms": 2133.742,
+          "rss": 268.671875,
+          "cpu": 1.589195,
+          "gets": 1501,
+          "by_process": {
+            "s3graph": 132.125,
+            "rustfs": 136.546875
+          },
+          "queries": {
+            "q01": {
+              "ms": 58.235,
+              "rows": 4,
+              "gets": 39
+            },
+            "q02": {
+              "ms": 155.705,
+              "rows": 28,
+              "gets": 121
+            },
+            "q03": {
+              "ms": 44.412,
+              "rows": 6,
+              "gets": 37
+            },
+            "q04": {
+              "ms": 79.193,
+              "rows": 34,
+              "gets": 41
+            },
+            "q05": {
+              "ms": 134.902,
+              "rows": 719,
+              "gets": 41
+            },
+            "q06": {
+              "ms": 343.695,
+              "rows": 99566,
+              "gets": 115
+            },
+            "q07": {
+              "ms": 53.812,
+              "rows": 67,
+              "gets": 42
+            },
+            "q08": {
+              "ms": 313.684,
+              "rows": 7790,
+              "gets": 317
+            },
+            "q09": {
+              "ms": 234.149,
+              "rows": 2540,
+              "gets": 131
+            },
+            "q10": {
+              "ms": 84.486,
+              "rows": 4,
+              "gets": 37
+            },
+            "q11": {
+              "ms": 94.771,
+              "rows": 224,
+              "gets": 132
+            },
+            "q12": {
+              "ms": 141.508,
+              "rows": 15,
+              "gets": 208
+            },
+            "q13": {
+              "ms": 85.407,
+              "rows": 33,
+              "gets": 134
+            },
+            "q14": {
+              "ms": 309.783,
+              "rows": 75547,
+              "gets": 106
+            }
+          }
+        },
+        "warm": {
+          "ms": 2109.391,
+          "rss": 289.9375,
+          "cpu": 1.529089,
+          "gets": 1499,
+          "by_process": {
+            "s3graph": 147.765625,
+            "rustfs": 142.171875
+          },
+          "queries": {
+            "q01": {
+              "ms": 49.087,
+              "rows": 4,
+              "gets": 37
+            },
+            "q02": {
+              "ms": 171.586,
+              "rows": 28,
+              "gets": 121
+            },
+            "q03": {
+              "ms": 58.285,
+              "rows": 6,
+              "gets": 37
+            },
+            "q04": {
+              "ms": 66.248,
+              "rows": 34,
+              "gets": 41
+            },
+            "q05": {
+              "ms": 126.523,
+              "rows": 719,
+              "gets": 41
+            },
+            "q06": {
+              "ms": 321.981,
+              "rows": 99566,
+              "gets": 115
+            },
+            "q07": {
+              "ms": 62.841,
+              "rows": 67,
+              "gets": 42
+            },
+            "q08": {
+              "ms": 332.388,
+              "rows": 7790,
+              "gets": 317
+            },
+            "q09": {
+              "ms": 238.562,
+              "rows": 2540,
+              "gets": 131
+            },
+            "q10": {
+              "ms": 49.426,
+              "rows": 4,
+              "gets": 37
+            },
+            "q11": {
+              "ms": 80.037,
+              "rows": 224,
+              "gets": 132
+            },
+            "q12": {
+              "ms": 138.687,
+              "rows": 15,
+              "gets": 208
+            },
+            "q13": {
+              "ms": 83.244,
+              "rows": 33,
+              "gets": 134
+            },
+            "q14": {
+              "ms": 275.381,
+              "rows": 75547,
+              "gets": 106
+            }
+          }
+        },
+        "disk": 38.60546875
+      },
+      "oxigraph": {
+        "first": {
+          "ms": 1271.209,
+          "rss": 160.9375,
+          "cpu": 1.650038,
+          "gets": null,
+          "by_process": {
+            "oxigraph": 160.9375
+          },
+          "queries": {
+            "q01": {
+              "ms": 1.956,
+              "rows": 4,
+              "gets": null
+            },
+            "q02": {
+              "ms": 239.563,
+              "rows": 28,
+              "gets": null
+            },
+            "q03": {
+              "ms": 0.411,
+              "rows": 6,
+              "gets": null
+            },
+            "q04": {
+              "ms": 0.994,
+              "rows": 34,
+              "gets": null
+            },
+            "q05": {
+              "ms": 5.421,
+              "rows": 719,
+              "gets": null
+            },
+            "q06": {
+              "ms": 147.677,
+              "rows": 99566,
+              "gets": null
+            },
+            "q07": {
+              "ms": 1.09,
+              "rows": 67,
+              "gets": null
+            },
+            "q08": {
+              "ms": 83.554,
+              "rows": 7790,
+              "gets": null
+            },
+            "q09": {
+              "ms": 683.503,
+              "rows": 2540,
+              "gets": null
+            },
+            "q10": {
+              "ms": 0.338,
+              "rows": 4,
+              "gets": null
+            },
+            "q11": {
+              "ms": 1.629,
+              "rows": 224,
+              "gets": null
+            },
+            "q12": {
+              "ms": 2.432,
+              "rows": 15,
+              "gets": null
+            },
+            "q13": {
+              "ms": 0.407,
+              "rows": 33,
+              "gets": null
+            },
+            "q14": {
+              "ms": 102.234,
+              "rows": 75547,
+              "gets": null
+            }
+          }
+        },
+        "warm": {
+          "ms": 1239.656,
+          "rss": 181.703125,
+          "cpu": 1.238574,
+          "gets": null,
+          "by_process": {
+            "oxigraph": 181.703125
+          },
+          "queries": {
+            "q01": {
+              "ms": 0.424,
+              "rows": 4,
+              "gets": null
+            },
+            "q02": {
+              "ms": 227.973,
+              "rows": 28,
+              "gets": null
+            },
+            "q03": {
+              "ms": 0.31,
+              "rows": 6,
+              "gets": null
+            },
+            "q04": {
+              "ms": 0.78,
+              "rows": 34,
+              "gets": null
+            },
+            "q05": {
+              "ms": 4.243,
+              "rows": 719,
+              "gets": null
+            },
+            "q06": {
+              "ms": 132.159,
+              "rows": 99566,
+              "gets": null
+            },
+            "q07": {
+              "ms": 0.91,
+              "rows": 67,
+              "gets": null
+            },
+            "q08": {
+              "ms": 81.417,
+              "rows": 7790,
+              "gets": null
+            },
+            "q09": {
+              "ms": 682.367,
+              "rows": 2540,
+              "gets": null
+            },
+            "q10": {
+              "ms": 0.369,
+              "rows": 4,
+              "gets": null
+            },
+            "q11": {
+              "ms": 1.521,
+              "rows": 224,
+              "gets": null
+            },
+            "q12": {
+              "ms": 2.306,
+              "rows": 15,
+              "gets": null
+            },
+            "q13": {
+              "ms": 0.422,
+              "rows": 33,
+              "gets": null
+            },
+            "q14": {
+              "ms": 103.236,
+              "rows": 75547,
+              "gets": null
+            }
+          }
+        },
+        "disk": 274.0546875
+      },
+      "blazegraph": {
+        "first": {
+          "ms": 1376.488,
+          "rss": 437.296875,
+          "cpu": 8.181054,
+          "gets": null,
+          "by_process": {
+            "blazegraph": 437.296875
+          },
+          "queries": {
+            "q01": {
+              "ms": 91.307,
+              "rows": 4,
+              "gets": null
+            },
+            "q02": {
+              "ms": 80.778,
+              "rows": 28,
+              "gets": null
+            },
+            "q03": {
+              "ms": 18.293,
+              "rows": 6,
+              "gets": null
+            },
+            "q04": {
+              "ms": 26.426,
+              "rows": 34,
+              "gets": null
+            },
+            "q05": {
+              "ms": 23.935,
+              "rows": 719,
+              "gets": null
+            },
+            "q06": {
+              "ms": 500.261,
+              "rows": 99566,
+              "gets": null
+            },
+            "q07": {
+              "ms": 19.829,
+              "rows": 67,
+              "gets": null
+            },
+            "q08": {
+              "ms": 114.077,
+              "rows": 7790,
+              "gets": null
+            },
+            "q09": {
+              "ms": 380.392,
+              "rows": 2540,
+              "gets": null
+            },
+            "q10": {
+              "ms": 15.834,
+              "rows": 4,
+              "gets": null
+            },
+            "q11": {
+              "ms": 4.787,
+              "rows": 224,
+              "gets": null
+            },
+            "q12": {
+              "ms": 18.331,
+              "rows": 15,
+              "gets": null
+            },
+            "q13": {
+              "ms": 15.455,
+              "rows": 33,
+              "gets": null
+            },
+            "q14": {
+              "ms": 66.783,
+              "rows": 75547,
+              "gets": null
+            }
+          }
+        },
+        "warm": {
+          "ms": 494.591,
+          "rss": 508.96875,
+          "cpu": 2.218694,
+          "gets": null,
+          "by_process": {
+            "blazegraph": 508.96875
+          },
+          "queries": {
+            "q01": {
+              "ms": 14.987,
+              "rows": 4,
+              "gets": null
+            },
+            "q02": {
+              "ms": 16.17,
+              "rows": 28,
+              "gets": null
+            },
+            "q03": {
+              "ms": 14.34,
+              "rows": 6,
+              "gets": null
+            },
+            "q04": {
+              "ms": 15.129,
+              "rows": 34,
+              "gets": null
+            },
+            "q05": {
+              "ms": 3.079,
+              "rows": 719,
+              "gets": null
+            },
+            "q06": {
+              "ms": 62.12,
+              "rows": 99566,
+              "gets": null
+            },
+            "q07": {
+              "ms": 15.186,
+              "rows": 67,
+              "gets": null
+            },
+            "q08": {
+              "ms": 29.777,
+              "rows": 7790,
+              "gets": null
+            },
+            "q09": {
+              "ms": 219.531,
+              "rows": 2540,
+              "gets": null
+            },
+            "q10": {
+              "ms": 14.763,
+              "rows": 4,
+              "gets": null
+            },
+            "q11": {
+              "ms": 3.077,
+              "rows": 224,
+              "gets": null
+            },
+            "q12": {
+              "ms": 14.419,
+              "rows": 15,
+              "gets": null
+            },
+            "q13": {
+              "ms": 14.331,
+              "rows": 33,
+              "gets": null
+            },
+            "q14": {
+              "ms": 42.965,
+              "rows": 75547,
+              "gets": null
+            }
+          }
+        },
+        "disk": 391.34375
+      },
+      "current": {
+        "first": {
+          "ms": 2325.382,
+          "rss": 218.140625,
+          "cpu": 1.732756,
+          "gets": 1527,
+          "by_process": {
+            "s3graph": 73.96875,
+            "rustfs": 144.171875
+          },
+          "queries": {
+            "q01": {
+              "ms": 66.791,
+              "rows": 4,
+              "gets": 39
+            },
+            "q02": {
+              "ms": 211.17,
+              "rows": 28,
+              "gets": 121
+            },
+            "q03": {
+              "ms": 82.827,
+              "rows": 6,
+              "gets": 37
+            },
+            "q04": {
+              "ms": 112.156,
+              "rows": 34,
+              "gets": 41
+            },
+            "q05": {
+              "ms": 138.556,
+              "rows": 719,
+              "gets": 41
+            },
+            "q06": {
+              "ms": 275.932,
+              "rows": 99566,
+              "gets": 128
+            },
+            "q07": {
+              "ms": 59.826,
+              "rows": 67,
+              "gets": 42
+            },
+            "q08": {
+              "ms": 360.051,
+              "rows": 7790,
+              "gets": 317
+            },
+            "q09": {
+              "ms": 254.079,
+              "rows": 2540,
+              "gets": 131
+            },
+            "q10": {
+              "ms": 84.764,
+              "rows": 4,
+              "gets": 37
+            },
+            "q11": {
+              "ms": 106.425,
+              "rows": 224,
+              "gets": 132
+            },
+            "q12": {
+              "ms": 167.83,
+              "rows": 15,
+              "gets": 208
+            },
+            "q13": {
+              "ms": 107.738,
+              "rows": 33,
+              "gets": 134
+            },
+            "q14": {
+              "ms": 296.847,
+              "rows": 75547,
+              "gets": 119
+            }
+          }
+        },
+        "warm": {
+          "ms": 2435.557,
+          "rss": 235.984375,
+          "cpu": 1.873082,
+          "gets": 1525,
+          "by_process": {
+            "s3graph": 88.71875,
+            "rustfs": 134.015625
+          },
+          "queries": {
+            "q01": {
+              "ms": 51.13,
+              "rows": 4,
+              "gets": 37
+            },
+            "q02": {
+              "ms": 179.17,
+              "rows": 28,
+              "gets": 121
+            },
+            "q03": {
+              "ms": 45.651,
+              "rows": 6,
+              "gets": 37
+            },
+            "q04": {
+              "ms": 83.018,
+              "rows": 34,
+              "gets": 41
+            },
+            "q05": {
+              "ms": 131.057,
+              "rows": 719,
+              "gets": 41
+            },
+            "q06": {
+              "ms": 329.449,
+              "rows": 99566,
+              "gets": 128
+            },
+            "q07": {
+              "ms": 60.065,
+              "rows": 67,
+              "gets": 42
+            },
+            "q08": {
+              "ms": 433.447,
+              "rows": 7790,
+              "gets": 317
+            },
+            "q09": {
+              "ms": 298.186,
+              "rows": 2540,
+              "gets": 131
+            },
+            "q10": {
+              "ms": 70.629,
+              "rows": 4,
+              "gets": 37
+            },
+            "q11": {
+              "ms": 172.417,
+              "rows": 224,
+              "gets": 132
+            },
+            "q12": {
+              "ms": 171.793,
+              "rows": 15,
+              "gets": 208
+            },
+            "q13": {
+              "ms": 87.855,
+              "rows": 33,
+              "gets": 134
+            },
+            "q14": {
+              "ms": 284.559,
+              "rows": 75547,
+              "gets": 119
+            }
+          }
+        },
+        "disk": 39.5234375
+      }
+    },
+    "trials": [
+      [
+        {
+          "ms": 2325.382,
+          "rss": 210.171875,
+          "cpu": 1.732756,
+          "gets": 1527,
+          "by_process": {
+            "s3graph": 66.453125,
+            "rustfs": 143.71875
+          }
+        },
+        {
+          "ms": 2129.651,
+          "rss": 196.71875,
+          "cpu": 1.702507,
+          "gets": 1525,
+          "by_process": {
+            "s3graph": 69.5,
+            "rustfs": 127.21875
+          }
+        },
+        {
+          "ms": 2435.557,
+          "rss": 179.515625,
+          "cpu": 1.873082,
+          "gets": 1525,
+          "by_process": {
+            "s3graph": 67.515625,
+            "rustfs": 112.0
+          }
+        },
+        {
+          "ms": 3681.718,
+          "rss": 188.375,
+          "cpu": 2.691462,
+          "gets": 1525,
+          "by_process": {
+            "s3graph": 72.734375,
+            "rustfs": 115.640625
+          }
+        }
+      ],
+      [
+        {
+          "ms": 3935.615,
+          "rss": 231.34375,
+          "cpu": 3.178899,
+          "gets": 1527,
+          "by_process": {
+            "s3graph": 84.984375,
+            "rustfs": 146.359375
+          }
+        },
+        {
+          "ms": 4196.517,
+          "rss": 216.78125,
+          "cpu": 3.196669,
+          "gets": 1525,
+          "by_process": {
+            "s3graph": 82.765625,
+            "rustfs": 134.015625
+          }
+        },
+        {
+          "ms": 3261.976,
+          "rss": 243.125,
+          "cpu": 2.678981,
+          "gets": 1525,
+          "by_process": {
+            "s3graph": 108.359375,
+            "rustfs": 134.765625
+          }
+        },
+        {
+          "ms": 4070.496,
+          "rss": 237.640625,
+          "cpu": 3.208983,
+          "gets": 1525,
+          "by_process": {
+            "s3graph": 104.984375,
+            "rustfs": 132.65625
+          }
+        }
+      ],
+      [
+        {
+          "ms": 2012.663,
+          "rss": 218.140625,
+          "cpu": 1.459339,
+          "gets": 1527,
+          "by_process": {
+            "s3graph": 73.96875,
+            "rustfs": 144.171875
+          }
+        },
+        {
+          "ms": 1856.538,
+          "rss": 223.171875,
+          "cpu": 1.408474,
+          "gets": 1525,
+          "by_process": {
+            "s3graph": 77.125,
+            "rustfs": 146.046875
+          }
+        },
+        {
+          "ms": 1884.51,
+          "rss": 235.984375,
+          "cpu": 1.408458,
+          "gets": 1525,
+          "by_process": {
+            "s3graph": 88.71875,
+            "rustfs": 147.265625
+          }
+        },
+        {
+          "ms": 1844.547,
+          "rss": 241.375,
+          "cpu": 1.384344,
+          "gets": 1525,
+          "by_process": {
+            "s3graph": 93.796875,
+            "rustfs": 147.578125
+          }
+        }
+      ]
+    ],
+    "native": [
+      {
+        "ms": 2168.619,
+        "gets": 1527
+      },
+      {
+        "ms": 1922.728,
+        "gets": 1525
+      },
+      {
+        "ms": 1896.227,
+        "gets": 1525
+      },
+      {
+        "ms": 1834.333,
+        "gets": 1525
+      }
+    ]
+  }
+}

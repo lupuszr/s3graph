@@ -60,8 +60,11 @@ pub struct Options {
     /// Override the membership tree. Zero selects whole segments, positive MiB a shared one-graph RAM cache.
     #[arg(long)]
     insert_filter_mib: Option<u32>,
+    /// Keep one shared S3 query pin for this many idle milliseconds. Zero disables reuse.
+    #[arg(long, default_value_t = s3graph::tx::DEFAULT_READ_PIN_IDLE_MS)]
+    read_pin_idle_ms: u64,
     /// Shared LRU of immutable RDF ranges in MiB. Zero disables retention.
-    #[arg(long, default_value_t = 0)]
+    #[arg(long, default_value_t = s3graph::tx::DEFAULT_RDF_CACHE_MIB)]
     rdf_cache_mib: usize,
     /// Join simultaneous reads of an identical immutable RDF range.
     #[arg(long)]
@@ -216,6 +219,7 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         decoded_bytes: mib(options.decoded_cache_mib)?,
         workspace_bytes: mib(options.workspace_mib)?,
     })?;
+    let db = db.with_query_pin_idle(Duration::from_millis(options.read_pin_idle_ms))?;
     let group_limit = options.group_commit.min(capacity);
     let (sender, receiver) = std::sync::mpsc::channel();
     // Keep the last blocking client reference outside the Tokio runtime.

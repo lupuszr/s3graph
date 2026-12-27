@@ -328,6 +328,7 @@ impl Selected {
         }
     }
 }
+#[derive(Clone, Copy)]
 pub(super) enum Target {
     Version(u64),
     Time(u64),

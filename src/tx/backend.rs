@@ -124,6 +124,12 @@ impl Backend {
         matches!(self.storage, Medium::S3(_))
     }
     pub fn lease(self: &Arc<Self>) -> Result<Arc<Lease>> {
+        self.register(Bytes::from_static(b"active"))
+    }
+    pub(super) fn reader_lease(self: &Arc<Self>, version: u64) -> Result<Arc<Lease>> {
+        self.register(super::query_pin::encode(version))
+    }
+    fn register(self: &Arc<Self>, body: Bytes) -> Result<Arc<Lease>> {
         let mut guard = Lease {
             backend: self.clone(),
             reader_lock: None,
@@ -137,10 +143,7 @@ impl Backend {
             }
             Medium::S3(_) => {
                 let pin = unique(PIN);
-                ensure!(
-                    self.put(&pin, Bytes::from_static(b"active"), None)?,
-                    "pin already exists"
-                );
+                ensure!(self.put(&pin, body, None)?, "pin already exists");
                 guard.pin = Some(pin);
             }
         }

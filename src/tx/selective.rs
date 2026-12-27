@@ -1,7 +1,7 @@
 //! Conservative routing for a single parsed query. A filtered reader never
 //! escapes the prepared query. Unsupported algebra uses the full snapshot.
 use super::{
-    Database, Head,
+    Database,
     history::{self, Target},
     tree::Cache,
 };
@@ -203,6 +203,8 @@ pub struct PreparedSnapshot {
     pub timestamp_micros: Option<u64>,
     reader: Reader,
     query: Query,
+    // Drop the reader and its leases before starting the idle timer.
+    _pin_usage: Option<super::query_pin::Usage>,
 }
 impl PreparedSnapshot {
     pub fn set_planner(&mut self, planner: crate::planner::Planner) -> Result<()> {
@@ -256,22 +258,18 @@ impl Database {
         } else {
             None
         };
-        let lease = self.0.lease()?;
-        let (head, _) = Head::read(&self.0)?;
         let mut cache = Cache::reader(&self.0);
-        let (version, timestamp_micros, sel) = history::select(
-            &self.0,
-            &head,
-            target.unwrap_or(Target::Version(head.version)),
-            &mut cache,
-        )?;
-        let mut reader = sel.filtered(lease, &mut cache, filter.as_ref())?;
+        let view = self.open_view(target, &mut cache, true)?;
+        let mut reader = view
+            .selected
+            .filtered(view.lease, &mut cache, filter.as_ref())?;
         reader.policy.union = union;
         Ok(PreparedSnapshot {
-            version,
-            timestamp_micros,
+            version: view.version,
+            timestamp_micros: view.time,
             reader,
             query,
+            _pin_usage: view.usage,
         })
     }
 }
