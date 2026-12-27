@@ -1,0 +1,25 @@
+PREFIX ex:     <https://example.org/>
+PREFIX schema: <https://schema.org/>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX vec:    <urn:s3graph:vector:>
+
+SELECT ?name ?date ?office ?score WHERE {
+  SERVICE vec:search {
+    ?hit vec:projection <urn:trips> ;
+         vec:query "Pera went to work" ;
+         vec:topK 10 ;
+         vec:subject ?trip ;
+         vec:predicate ?property ;
+         vec:object ?place ;
+         vec:graph ?g ;
+         vec:score ?score .
+  }
+  FILTER(?property = ex:destination)
+  GRAPH ?g {
+    ?trip ex:traveller ?person ; ex:date ?date .
+    ?person rdfs:label ?name ; schema:worksFor ?employer .
+    ?employer schema:location ?place .
+    ?place rdfs:label ?office .
+  }
+}
+ORDER BY DESC(?score) ?name

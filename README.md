@@ -93,10 +93,25 @@ the server rejects the restore so you can review the new changes.
 
 ## Vector search
 
-**Which trip took Pera to his employer?** In the [sample graph](examples/projection/people.ru),
-Pera visits both Acme and Red Oak. Search for “Pera went to work” to rank
-triples by meaning, then check the destination against the employer recorded
-in RDF. The matching trip is **`urn:e1` → Acme**.
+**Find a trip to work.** Pera and Mira both work for Acme. Pera went to
+the bakery on Monday and to the office on Tuesday. Which trip best matches
+“Pera went to work”?
+
+Here is part of the [travel graph](examples/projection/commute.ru).
+
+```turtle
+@prefix ex:     <https://example.org/> .
+@prefix schema: <https://schema.org/> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+
+ex:pera a schema:Person ; schema:worksFor ex:acme .
+ex:acme a schema:Organization ; schema:location ex:acmeOffice .
+
+ex:peraTuesday a ex:Trip ;
+    ex:traveller ex:pera ;
+    ex:destination ex:acmeOffice ;
+    ex:date "2026-06-02"^^xsd:date .
+```
 
 ### Create a projection and search it
 
@@ -110,69 +125,80 @@ cargo build --locked
 bin=target/debug/s3graph
 demo=$(mktemp -d)
 db="$demo/graphs"
-"$bin" tx "$db" update --id seed examples/projection/people.ru
+"$bin" tx "$db" update --id seed examples/projection/commute.ru
 
 swiftc -O examples/projection/model.swift -o "$demo/embed"
 "$bin" tx "$db" --embedder "$demo/embed" projection create urn:trips \
-  --graph urn:people --ontology urn:movement --ontology-version 1 \
+  --graph urn:travel --ontology urn:travel-schema --ontology-version 1 \
   --model apple.nl.sentence.en.r1 --id build
 
 "$bin" tx "$db" --embedder "$demo/embed" projection search urn:trips \
   'Pera went to work' --top-k 10
 ```
 
-`urn:trips` names the **projection**. It indexes triples from `urn:people`
-using the vocabulary and relationships in `urn:movement` at version 1.
-s3graph embeds each distinct context once. For the destination triple
-`<urn:e1> <urn:R3> <urn:f0>`, it generates the following text.
+`urn:trips` is the **projection name**. It indexes `urn:travel` using the
+ontology in `urn:travel-schema` at version 1. The ontology connects each
+trip to its traveller's employer through `ex:traveller` and `schema:worksFor`.
+For `ex:peraTuesday ex:destination ex:acmeOffice`, s3graph embeds this text.
 
-> Pera went to Acme. Pera's employer is Acme.
+> Pera went to Acme HQ. Pera works for Acme.
 
 ### Combine vector hits with SPARQL
 
-Run the [query file](examples/projection/trips.rq) from the CLI or start
-the server against the same database and model.
+The bakery visit ranks second in the raw vector search. The [SPARQL query](examples/projection/commute.rq)
+checks that the destination is a location of the traveller's employer.
+That removes the bakery visit and keeps both office trips.
 
 ```sh
-"$bin" tx "$db" --embedder "$demo/embed" query examples/projection/trips.rq
+"$bin" tx "$db" --embedder "$demo/embed" query examples/projection/commute.rq
 "$bin" serve "$db" --embedder "$demo/embed" --bind 127.0.0.1:7879
 ```
 
-Open the [dashboard](http://127.0.0.1:7879/), paste this query into the
-SPARQL editor and click **Run query**. It also resolves the company name.
+Open the [dashboard](http://127.0.0.1:7879/), paste the same query into
+the SPARQL editor and click **Run query**.
 
 ```sparql
-PREFIX vec: <urn:s3graph:vector:>
-PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-SELECT ?trip ?company ?score WHERE {
+PREFIX ex:     <https://example.org/>
+PREFIX schema: <https://schema.org/>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX vec:    <urn:s3graph:vector:>
+
+SELECT ?name ?date ?office ?score WHERE {
   SERVICE vec:search {
     ?hit vec:projection <urn:trips> ;
          vec:query "Pera went to work" ;
          vec:topK 10 ;
-         vec:subject ?trip ; vec:predicate ?predicate ; vec:object ?destination ;
-         vec:graph ?g ; vec:score ?score .
+         vec:subject ?trip ;
+         vec:predicate ?property ;
+         vec:object ?place ;
+         vec:graph ?g ;
+         vec:score ?score .
   }
-  FILTER(?predicate = <urn:R3>)
+  FILTER(?property = ex:destination)
   GRAPH ?g {
-    ?trip <urn:R2> ?person .
-    ?person rdfs:label "Pera" ; <urn:R1> ?destination .
-    ?destination rdfs:label ?company .
+    ?trip ex:traveller ?person ; ex:date ?date .
+    ?person rdfs:label ?name ; schema:worksFor ?employer .
+    ?employer schema:location ?place .
+    ?place rdfs:label ?office .
   }
 }
-ORDER BY DESC(?score)
+ORDER BY DESC(?score) ?name
 ```
 
-With the example model, the query returns one row. The score is cosine
-similarity, rounded here to four decimal places.
+The example model returns these rows, ordered by cosine similarity.
 
-| Trip | Company | Score |
-| --- | --- | ---: |
-| `urn:e1` | Acme | 0.5325 |
+| Traveller | Date | Office | Score |
+| --- | --- | --- | ---: |
+| Pera | 2026-06-02 | Acme HQ | 0.5973 |
+| Mira | 2026-06-02 | Acme HQ | 0.4812 |
 
-`vec:topK 10` selects the ten closest triples. The outer SPARQL patterns
-keep only destinations (`urn:R3`) where the traveller (`urn:R2`) is Pera
-and the destination is his employer (`urn:R1`). To restrict candidates
-**before** selecting the top ten, put [`FILTER EXISTS` inside the service](TRIPLE_PROJECTIONS.md#rank-within-an-rdf-set).
+Change only `vec:query` to `"Mira went to work"` and Mira ranks first.
+The graph checks stay the same. They verify the destination. The purpose of
+the trip remains unknown.
+
+Here SPARQL filters the ten closest triples **after** ranking. To restrict
+the candidates **before** selecting the top ten, put
+[`FILTER EXISTS` inside the service](TRIPLE_PROJECTIONS.md#rank-within-an-rdf-set).
 
 ### Use your own graph or model
 
@@ -181,8 +207,8 @@ containing that ontology. Preview the text for each triple without running
 a model by substituting your graph IRIs and version in this command.
 
 ```sh
-"$bin" tx "$db" projection contexts --graph urn:people \
-  --ontology urn:movement --ontology-version 1
+"$bin" tx "$db" projection contexts --graph urn:travel \
+  --ontology urn:travel-schema --ontology-version 1
 ```
 
 - **New questions.** Pass a [trusted local executable](TRIPLE_PROJECTIONS.md#rust-and-local-models)
