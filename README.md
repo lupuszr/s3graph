@@ -93,36 +93,109 @@ the server rejects the restore so you can review the new changes.
 
 ## Vector search
 
-Rank RDF triples by the meaning of their context, then use SPARQL to
-check the facts. A named projection binds one graph to a pinned ontology
-and an embedding model. Each hit identifies an asserted triple in the
-selected snapshot.
+**Which trip took Pera to his employer?** In the [sample graph](examples/projection/people.ru),
+Pera visits both Acme and Red Oak. Search for “Pera went to work” to rank
+triples by meaning, then check the destination against the employer recorded
+in RDF. The matching trip is **`urn:e1` → Acme**.
 
-[Create a projection](TRIPLE_PROJECTIONS.md#try-it) with a trusted local
-model or precomputed vectors. Run the same query via the CLI, HTTP or
-the dashboard. This example uses the `urn:trips` projection from the guide.
+### Create a projection and search it
+
+Use the **[source build](#build-from-source)** for vector search. Run the
+commands from the repository root in one shell. This example uses Swift
+and Apple's English sentence embedding (revision 1) on macOS. For other
+platforms, see [precomputed vectors and local models](#use-your-own-graph-or-model).
+
+```sh
+cargo build --locked
+bin=target/debug/s3graph
+demo=$(mktemp -d)
+db="$demo/graphs"
+"$bin" tx "$db" update --id seed examples/projection/people.ru
+
+swiftc -O examples/projection/model.swift -o "$demo/embed"
+"$bin" tx "$db" --embedder "$demo/embed" projection create urn:trips \
+  --graph urn:people --ontology urn:movement --ontology-version 1 \
+  --model apple.nl.sentence.en.r1 --id build
+
+"$bin" tx "$db" --embedder "$demo/embed" projection search urn:trips \
+  'Pera went to work' --top-k 10
+```
+
+`urn:trips` names the **projection**. It indexes triples from `urn:people`
+using the vocabulary and relationships in `urn:movement` at version 1.
+s3graph embeds each distinct context once. For the destination triple
+`<urn:e1> <urn:R3> <urn:f0>`, it generates the following text.
+
+> Pera went to Acme. Pera's employer is Acme.
+
+### Combine vector hits with SPARQL
+
+Run the [query file](examples/projection/trips.rq) from the CLI or start
+the server against the same database and model.
+
+```sh
+"$bin" tx "$db" --embedder "$demo/embed" query examples/projection/trips.rq
+"$bin" serve "$db" --embedder "$demo/embed" --bind 127.0.0.1:7879
+```
+
+Open the [dashboard](http://127.0.0.1:7879/), paste this query into the
+SPARQL editor and click **Run query**. It also resolves the company name.
 
 ```sparql
 PREFIX vec: <urn:s3graph:vector:>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?trip ?company ?score WHERE {
   SERVICE vec:search {
     ?hit vec:projection <urn:trips> ;
          vec:query "Pera went to work" ;
          vec:topK 10 ;
-         vec:subject ?trip ; vec:predicate ?predicate ; vec:object ?company ;
+         vec:subject ?trip ; vec:predicate ?predicate ; vec:object ?destination ;
          vec:graph ?g ; vec:score ?score .
   }
   FILTER(?predicate = <urn:R3>)
-  GRAPH ?g { ?trip <urn:R2> ?person . ?person <urn:R1> ?company }
+  GRAPH ?g {
+    ?trip <urn:R2> ?person .
+    ?person rdfs:label "Pera" ; <urn:R1> ?destination .
+    ?destination rdfs:label ?company .
+  }
 }
 ORDER BY DESC(?score)
 ```
 
-Here the graph join checks that the destination is the traveller's
-employer. To rank only trips that pass this check, put a
-[correlated `FILTER EXISTS` inside the service](TRIPLE_PROJECTIONS.md#rank-within-an-rdf-set).
-The first search loads that projection into memory. Ordinary SPARQL reads
-require neither a model nor a vector index.
+With the example model, the query returns one row. The score is cosine
+similarity, rounded here to four decimal places.
+
+| Trip | Company | Score |
+| --- | --- | ---: |
+| `urn:e1` | Acme | 0.5325 |
+
+`vec:topK 10` selects the ten closest triples. The outer SPARQL patterns
+keep only destinations (`urn:R3`) where the traveller (`urn:R2`) is Pera
+and the destination is his employer (`urn:R1`). To restrict candidates
+**before** selecting the top ten, put [`FILTER EXISTS` inside the service](TRIPLE_PROJECTIONS.md#rank-within-an-rdf-set).
+
+### Use your own graph or model
+
+Choose a named source graph, an ontology graph and a retained version
+containing that ontology. Preview the text for each triple without running
+a model by substituting your graph IRIs and version in this command.
+
+```sh
+"$bin" tx "$db" projection contexts --graph urn:people \
+  --ontology urn:movement --ontology-version 1
+```
+
+- **New questions.** Pass a [trusted local executable](TRIPLE_PROJECTIONS.md#rust-and-local-models)
+  to `--embedder`. Use the model ID it reports for `--model` during creation.
+- **Precomputed vectors.** Skip the Swift step and replace `--embedder "$demo/embed"`
+  with `--vectors vectors.json` in the commands above. The [JSON file](TRIPLE_PROJECTIONS.md#rust-and-local-models)
+  must include each distinct `text` from the preview and every exact query
+  string. Set `--model` to the file's model ID.
+- **Updates.** Create or refresh projections through the CLI or Rust API.
+  Repeat `projection create` with a fresh `--id` to persist changes. Vector
+  hits and SPARQL joins read the [same snapshot](TRIPLE_PROJECTIONS.md#visibility-and-recovery).
+  The first search loads the projection into memory. Ordinary SPARQL queries
+  skip the vector index.
 
 ## Architecture
 
