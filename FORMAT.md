@@ -337,16 +337,16 @@ original row bytes before storing it.
 | Offset | Bytes | Field |
 | ---: | ---: | --- |
 | 0 | 8 | ASCII `R226DIC1` |
-| 8 | 1 | Flags, mask 1 namespace, 2 front coding, 4 Zstd. Bits 3–5 select frame width. Bits 6–7 are zero |
+| 8 | 1 | Flags, mask 1 namespace, 2 front coding, 4 Zstd. Bits 3–5 select frame width. Bit 6 selects wide cells and sparse separators. Bit 7 is zero |
 | 9 | 4 | Term count T |
 | 13 | 2 | Graph IRI byte length G |
 | 15 | G | Raw UTF-8 graph IRI, empty for default |
 | 15+G | 1 | Prefix count P, at most 63 |
 | 16+G | variable | P cells, one per namespace in ID order |
-| following | variable | ceil(T / 512) pairs of first full term cell and PageRef |
+| following | variable | ceil(T / 512) pairs of sparse key cell and PageRef |
 
-A cell is a u16 byte length followed by exactly that many bytes. The
-sparse keys are complete serialized RDF terms, independent of compression.
+In a standard section a cell is a u16 byte length followed by exactly that
+many bytes. Its sparse keys are complete serialized RDF terms.
 ID lookup uses page id/512 and within-page position id%512. Reverse lookup
 binary-searches sparse keys, then the selected page. The prefix table
 arrives with the root. It never needs a separate read.
@@ -365,7 +365,7 @@ character boundary until reconstruction finishes.
 
 The default Zstd writer uses code 3 (64 terms, flags 31 with all features).
 It stores up to eight independent frames per 512-term page. Frame code
-`flags >> 3 == 0` preserves the original eight modes and remains the
+`(flags & 0x38) >> 3 == 0` preserves the original eight modes and remains the
 only encoding without Zstd.
 Codes 1, 2, 3 and 4 require Zstd and select F = 16, 32, 64 and 128 terms
 respectively. With all three original features enabled the new flag bytes
@@ -397,9 +397,26 @@ binary searches the first keys of frames before searching one frame.
 The compressed input is borrowed. The Zstd output requires a buffer.
 A direct GET of one isolated frame would require finer integrity pins.
 
+### Wide dictionary sections
+
+The offline writer sets bit 6 (`0x40`) when a serialized term occupies at
+least 65,535 bytes. The default flag byte then becomes 95. In word, suffix
+and sparse key cells only, lengths below 65,535 retain their original u16.
+For larger lengths write `ff ff`, a little-endian u32 length and exactly
+that many bytes. No alignment bytes are inserted. An extended length below
+65,535 is invalid. Graph names and namespace cells retain the original u16.
+Sections with bit 6 clear still interpret `ff ff` as a regular u16 length.
+
+To avoid duplicating large literals in the root, a wide sparse key is the
+shortest byte prefix of the page's first term strictly greater than the
+previous page's last term. For the first page use its first byte. The
+separator can end inside a UTF-8 character. The reader compares raw bytes,
+checks the prefix against frame zero and verifies equality using the full
+term inside the selected page. A separator is never returned as RDF.
+
 ### Dictionary size limits
 
-For the actual page count C, let R = ceil(C / 16). The maximum decoded
+For the actual page count C, let R = ceil(C / 16). In standard sections the maximum decoded
 length is `4*R + C*(2 + 65535) + (front ? C-R : 0)` bytes. A prefix tag
 is part of its cell. The maximum for 512 terms with front coding is
 33,555,552 bytes. The reader checks this bound using the actual term
@@ -412,8 +429,11 @@ Frame width does not change the 512-term ID mapping.
 With flag 1, each reconstructed word begins with prefix ID 0 for a complete
 term or 1..P for a namespace followed by its suffix. Namespace matching uses
 the last slash, hash or colon of an IRI including its initial angle bracket.
-The source importer caps a serialized term at 65,534 bytes to leave room
-for that tag. The prefix counter accepts candidates up to 1,024 bytes and
+Wide sections allow a single cell to use more of the page. The same
+33,555,552-byte ceiling applies to every decoded wide page, including its
+restart table and the final partial page. The offline extension does not
+change the transaction staging format or its term limit.
+The prefix counter accepts candidates up to 1,024 bytes and
 retains at most 4,096 after each update. A miss always has the full-term
 escape. Blank nodes are consistently relabeled per imported document.
 Shared blank identity across different input documents is outside this API.

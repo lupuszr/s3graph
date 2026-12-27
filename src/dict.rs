@@ -48,12 +48,40 @@ impl Names {
         a.into_iter().take(63).map(|x| x.2).collect()
     }
 }
+fn put_word(out: &mut Vec<u8>, flags: u8, word: &[u8]) -> Result<()> {
+    if flags & WIDE != 0 && word.len() >= u16::MAX as usize {
+        out.extend(u16::MAX.to_le_bytes());
+        out.extend(u32::try_from(word.len())?.to_le_bytes());
+        out.extend(word);
+        Ok(())
+    } else {
+        put_cell(out, word)
+    }
+}
+
+fn word_cell<'a>(b: &mut &'a [u8], flags: u8) -> Result<&'a [u8]> {
+    if flags & WIDE != 0 && b.starts_with(&u16::MAX.to_le_bytes()) {
+        take::<2>(b)?;
+        let n = u32::from_le_bytes(take(b)?) as usize;
+        ensure!(n >= u16::MAX as usize, "noncanonical extended cell");
+        b.split_off(..n).context("short extended cell")
+    } else {
+        cell(b)
+    }
+}
+
+/// In wide sections the shortest separating prefix avoids copying a large
+/// literal into the root. The key is compared as bytes, never as UTF-8.
+pub(crate) fn separator(out: &mut Vec<u8>, flags: u8, prev: &[u8], key: &[u8]) -> Result<()> {
+    if flags & WIDE == 0 {
+        return put_cell(out, key);
+    }
+    let common = prev.iter().zip(key).take_while(|(a, b)| a == b).count();
+    put_word(out, flags, &key[..=common])
+}
+
 pub fn encode(words: &[impl AsRef<str>], flags: u8, table: &[Vec<u8>]) -> Result<Vec<u8>> {
-    ensure!((1..=TERMS).contains(&words.len()) && flags <= 7);
-    ensure!(
-        words.iter().all(|w| w.as_ref().len() <= u16::MAX as usize),
-        "term exceeds dictionary cell"
-    );
+    ensure!((1..=TERMS).contains(&words.len()) && flags & !WIDE <= 7);
     let base = 4 * words.len().div_ceil(RESTART);
     let mut out = vec![0; base];
     let mut prev = Vec::new();
@@ -87,7 +115,7 @@ pub fn encode(words: &[impl AsRef<str>], flags: u8, table: &[Vec<u8>]) -> Result
                 .count();
             out.push(common as u8)
         }
-        put_cell(&mut out, &sub[common..])?;
+        put_word(&mut out, flags, &sub[common..])?;
         std::mem::swap(&mut prev, &mut sub)
     }
     Ok(out)
@@ -140,7 +168,7 @@ impl Dict {
         let mut pages = vec![];
         let mut next = lo;
         for i in 0..n.div_ceil(TERMS) {
-            let k = cell(&mut b)?.to_vec();
+            let k = word_cell(&mut b, flags)?.to_vec();
             ensure!(
                 !k.is_empty() && keys.last().is_none_or(|p| p < &k),
                 "invalid sparse key"
@@ -209,10 +237,19 @@ impl Dict {
             body,
             count,
         };
-        ensure!(
-            page.offset(0)? == 0 && (frame != 0 || page.word(0)?.as_ref() == self.keys[i]),
-            "wrong dictionary first key"
-        );
+        ensure!(page.offset(0)? == 0);
+        if frame == 0 {
+            let first = page.word(0)?;
+            let key = self.keys[i].as_slice();
+            ensure!(
+                if self.flags & WIDE != 0 {
+                    first.starts_with(key)
+                } else {
+                    first.as_ref() == key
+                },
+                "wrong dictionary first key"
+            );
+        }
         Ok(page)
     }
 }
@@ -263,13 +300,13 @@ impl<'a> Page<'a> {
             .body
             .get(self.offset(g)?..self.offset(g + 1)?)
             .context("bad restart")?;
-        let mut w = Cow::Borrowed(cell(&mut b)?);
+        let mut w = Cow::Borrowed(word_cell(&mut b, self.dict.flags)?);
         for _ in 0..i % RESTART {
             if self.dict.flags & FRONT != 0 {
                 let [k] = take(&mut b)?;
                 let n = k as usize;
                 ensure!(n <= w.len(), "invalid front code");
-                let tail = cell(&mut b)?;
+                let tail = word_cell(&mut b, self.dict.flags)?;
                 if n == 0 {
                     w = Cow::Borrowed(tail)
                 } else {
@@ -278,7 +315,7 @@ impl<'a> Page<'a> {
                     v.extend(tail)
                 }
             } else {
-                w = Cow::Borrowed(cell(&mut b)?)
+                w = Cow::Borrowed(word_cell(&mut b, self.dict.flags)?)
             }
         }
         if i + 1 == self.count || (i + 1).is_multiple_of(RESTART) {

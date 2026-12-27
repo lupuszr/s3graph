@@ -219,8 +219,9 @@ impl<'a, W: Write> Writer<'a, W> {
         n: u32,
         graph: &str,
         table: &[Vec<u8>],
+        wide: bool,
     ) -> Result<Pin> {
-        let flags = self.opts.flags;
+        let flags = self.opts.flags | if wide { WIDE } else { 0 };
         let mut root = dict::header(flags, n, graph, table)?;
         let mut words = words;
         let mut total = 0;
@@ -247,7 +248,12 @@ impl<'a, W: Write> Writer<'a, W> {
             }
             let (stored, len) = crate::frames::encode(&block, flags, table, &mut compressor)?;
             self.sizes.dictionary_payload += stored.len() as u64;
-            put_cell(&mut root, block[0].as_ref().as_bytes())?;
+            dict::separator(
+                &mut root,
+                flags,
+                last.as_ref().map_or(&[][..], |t| t.as_ref().as_bytes()),
+                block[0].as_ref().as_bytes(),
+            )?;
             last = block.pop();
             self.page(&stored, len)?.write(&mut root)?;
         }
@@ -274,7 +280,13 @@ impl<'a, W: Write> Writer<'a, W> {
                 names.add(t?.as_bytes(), i)
             }
         }
-        let root = self.dictionary(prepare::terms(dir)?, st.terms, graph, &names.table())?;
+        let root = self.dictionary(
+            prepare::terms(dir)?,
+            st.terms,
+            graph,
+            &names.table(),
+            st.max_bytes >= u16::MAX as usize,
+        )?;
         self.sizes.triples += st.triples;
         Ok(Section {
             start,
@@ -322,6 +334,7 @@ impl<'a, W: Write> Writer<'a, W> {
             terms.len().try_into()?,
             graph,
             &names.table(),
+            terms.iter().any(|w| w.as_ref().len() >= u16::MAX as usize),
         )?;
         self.sizes.triples += triples;
         Ok(Section {

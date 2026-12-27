@@ -40,6 +40,7 @@ pub(crate) struct Counters {
 }
 
 pub(crate) struct Memory {
+    pub(crate) ibf: crate::reader::adaptive::Shared,
     pub options: MemoryOptions,
     pub counters: Arc<Counters>,
     pages: Mutex<Pages>,
@@ -49,6 +50,7 @@ impl Memory {
         Self {
             options,
             counters: Arc::default(),
+            ibf: Default::default(),
             pages: Mutex::new(Pages {
                 entries: LruCache::unbounded(),
                 used: 0,

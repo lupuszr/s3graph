@@ -120,6 +120,48 @@ uses a fresh process per method and verifies the final graph.
 "$BENCH_RUN" report work/overlap.jsonl work/paired-overlap.jsonl work/remote.jsonl
 ```
 
+## Plain SPARQL with interleaved Bloom filters
+
+See the [paired RustFS results and fixture layouts](IBF.md).
+
+Use a snapshot from `s3graph build` or `s3graph compact` and a directory of
+SELECT or ASK files ending in `.rq`. No embeddings, vector service, question
+planner, or network service outside the temporary loopback RustFS is involved.
+
+```sh
+cargo build --release --locked --manifest-path benches/native/Cargo.toml
+"$BENCH_RUN" ibf work/lubm10-snapshot work/lubm/ten/queries work/ibf.jsonl \
+  --rustfs "$RUSTFS_BIN" --rounds 6 --oracle work/lubm/ten/answers.json
+```
+
+The optional oracle is a JSON map from query stem to columns, row count and
+SHA-256 of the sorted binding multiset. Without an oracle the first successful
+answer establishes the reference. This checks consistency across workers.
+ASK compares the boolean. Use deterministic
+queries, especially with LIMIT. Use `--union` for a union default graph.
+The default is to fail on any query error. For a compatibility audit,
+`--record-errors` records errors separately and checks each successful
+answer against the first success. Compare only queries that completed in
+both arms across all passes and report failures separately for each arm.
+
+The first JSONL record pins the catalog, server binary and query files.
+Add `--adaptive` to compare the reader default against disabled routing,
+including learning in query latency and I/O. This mode needs no scratch
+files or setup scan. The `builds`, `built_bytes` and `build_decoded` counters
+track filter construction separately from ordinary query decoding.
+
+Without `--adaptive`, the second record measures one scan over S3 and
+local scratch creation for an explicitly attached filter. The trial
+records alternate off/on and on/off, with a new worker and reader per arm.
+Attachment verifies scratch files, builds the bit planes and checks their
+snapshot. Each worker runs the full set twice in filename order, resetting
+counters between queries. The RustFS process and OS cache persist. Each
+query timer includes parsing, planning, evaluation and collecting all rows.
+Hashing, catalog open and attachment are outside that timer. Memory samples
+include resident result buffers and any retained allocator pages. The last
+record confirms cleanup. For a complete run check both the number of
+finished pairs and zero remaining objects.
+
 ## Reading results
 
 `report FILE...` accepts JSONL or gzip JSONL. It checks repeated fingerprints,

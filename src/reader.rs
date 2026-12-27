@@ -1,4 +1,7 @@
 //! Verified ranges, coalescing, bounded decoded-page and small-section cache.
+pub(crate) mod adaptive;
+mod dictionary;
+mod interleaved;
 use crate::{
     catalog::{CatalogView, SectionRef},
     dict::Dict,
@@ -9,6 +12,8 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use bytes::Bytes;
+pub use dictionary::DictionaryFilter;
+pub use interleaved::{Interleaved, SectionFilters};
 use lru::LruCache;
 use rayon::prelude::*;
 use serde::Serialize;
@@ -63,6 +68,11 @@ pub struct Metrics {
     pub joins: Vec<JoinDecision>,
     pub joins_truncated: bool,
     pub segment_checks: u64,
+    pub ibf_builds: u64,
+    pub ibf_bytes: usize,
+    pub ibf_build_decoded: u64,
+    pub ibf_probes: u64,
+    pub ibf_candidates: u64,
     pub subject_hits: u64,
     pub subject_misses: u64,
     pub subject_ranges: u64,
@@ -226,7 +236,30 @@ struct SubjectRange {
 pub(crate) type PrefetchPool =
     std::sync::OnceLock<Result<rayon::ThreadPool, rayon::ThreadPoolBuildError>>;
 type CountLookup = Box<dyn Fn(&str) -> Result<u64>>;
+/// Per-query cumulative I/O work. This does not allocate memory or resize the cache.
+#[derive(Clone, Copy)]
+pub struct ReadLimits {
+    pub reads: u64,
+    pub bytes: u64,
+    pub decoded: u64,
+    pub seconds: u64,
+}
+impl Default for ReadLimits {
+    fn default() -> Self {
+        Self {
+            reads: 32768,
+            bytes: 128 << 20,
+            decoded: 512 << 20,
+            seconds: 180,
+        }
+    }
+}
 pub struct Reader {
+    auto_ibf: adaptive::Adaptive,
+    filters: std::collections::HashMap<[u8; 32], std::sync::Arc<DictionaryFilter>>,
+    pub(crate) interleaved: Option<std::sync::Arc<Interleaved>>,
+
+    limits: ReadLimits,
     pub(crate) count_lookup: Option<CountLookup>,
     pub(crate) memory: std::sync::Arc<crate::memory::Memory>,
     pub(crate) planner: crate::planner::Planner,
@@ -277,6 +310,10 @@ impl Reader {
     ) -> Result<Self> {
         let catalog = catalog.into();
         Ok(Self {
+            filters: Default::default(),
+            interleaved: None,
+            auto_ibf: Default::default(),
+            limits: Default::default(),
             count_lookup: None,
             // Standalone readers have no other snapshot to share decoded pages with.
             // Database readers install their shared cache in set_memory.
@@ -330,6 +367,9 @@ impl Reader {
         cache.trim();
         Ok(())
     }
+    pub fn set_read_limits(&mut self, limits: ReadLimits) {
+        self.limits = limits;
+    }
     pub fn replay(&mut self) {
         self.start = Instant::now();
         self.stats.replace(Metrics::default());
@@ -358,9 +398,9 @@ impl Reader {
     fn account(&self, i: Option<usize>, n: usize) -> Result<()> {
         let mut s = self.stats.borrow_mut();
         ensure!(
-            s.reads < 32768
-                && s.bytes + n as u64 <= 128 << 20
-                && self.start.elapsed().as_secs() < 180,
+            s.reads < self.limits.reads
+                && s.bytes + n as u64 <= self.limits.bytes
+                && self.start.elapsed().as_secs() < self.limits.seconds,
             "query I/O budget exhausted"
         );
         s.bytes += n as u64;
@@ -390,6 +430,18 @@ impl Reader {
     /// Plan at most BATCH physical reads at a time. Catalog order is
     /// physical order, so adjacent segments can share one response.
     pub(crate) fn prefetch_batch(&self, batch: &[(usize, SectionRef<'_>)]) -> Result<usize> {
+        self.prefetch_for_scan(batch, false)
+    }
+    pub(crate) fn prefetch_for_scan(
+        &self,
+        batch: &[(usize, SectionRef<'_>)],
+        learning: bool,
+    ) -> Result<usize> {
+        let cutoff = if learning {
+            self.policy.max_range_bytes.min(DEFAULT_RANGE)
+        } else {
+            SMALL
+        };
         if self.policy.single {
             return Ok(batch.len());
         }
@@ -403,7 +455,7 @@ impl Reader {
                 .checked_sub(s.start)
                 .context("section bounds")?;
             let key = (i, s.start, 0);
-            if len <= SMALL && !self.cache.borrow().items.contains(&key) {
+            if len <= cutoff && !self.cache.borrow().items.contains(&key) {
                 let next = self.catalog.range(i, s.start, len)?;
                 if let Some(job) = jobs.last_mut()
                     && job.range.id == next.id
@@ -501,6 +553,7 @@ impl Reader {
         let small = self.cache.borrow_mut().get((i, s.start, 0));
         View {
             rd: self,
+            graph_override: None,
             i,
             s,
             small,
@@ -513,6 +566,7 @@ pub struct View<'a> {
     pub rd: &'a Reader,
     pub i: usize,
     pub s: SectionRef<'a>,
+    graph_override: Option<&'a str>,
     small: Option<Bytes>,
     validated_frames: RefCell<HashSet<usize>>,
     // Keep one transient page if it exceeds the configured LRU budget.
@@ -581,6 +635,9 @@ impl View<'_> {
         self.rd.record(|m| m.subject_ranges += 1);
     }
     pub fn graph(&self) -> &str {
+        if let Some(graph) = self.graph_override {
+            return graph;
+        }
         self.rd
             .catalog
             .segment_graph(self.i)
@@ -597,7 +654,10 @@ impl View<'_> {
         if self.rd.diagnostics && matches!(kind, Kind::Dictionary(_)) {
             stats.dictionary_decoded += n as u64;
         }
-        ensure!(stats.decoded <= 512 << 20, "decoded byte budget exceeded");
+        ensure!(
+            stats.decoded <= self.rd.limits.decoded,
+            "decoded byte budget exceeded"
+        );
         let out = match kind {
             Kind::Dictionary(true) => {
                 ensure!(crate::frames::decoded_len(&b)? == n);
@@ -816,7 +876,10 @@ impl View<'_> {
             stats.dictionary_decoded += n as u64;
         }
         stats.decoded += n as u64;
-        ensure!(stats.decoded <= 512 << 20, "decoded byte budget exceeded");
+        ensure!(
+            stats.decoded <= self.rd.limits.decoded,
+            "decoded byte budget exceeded"
+        );
         let data = self.rd.memory.decoded(
             crate::memory::PageKey {
                 digest: p.3,

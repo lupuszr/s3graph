@@ -218,6 +218,9 @@ impl Store {
         }
         cmd.envs(&self.vars);
     }
+    pub fn stage(&self, path: &Path) -> Result<Value> {
+        self.admin(&format!("stage={}", path.canonicalize()?.display()))
+    }
     fn admin(&self, action: &str) -> Result<Value> {
         let mut cmd = Command::new(env::current_exe()?);
         self.env(&mut cmd);

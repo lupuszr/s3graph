@@ -1,0 +1,1348 @@
+{
+  "lubm1": {
+    "pairs": 6,
+    "questions": 14,
+    "errors": [],
+    "errors_by_arm": {
+      "off": {},
+      "on": {}
+    },
+    "successful": 14,
+    "select_empty": 1,
+    "ask": 0,
+    "rows": 22778,
+    "storage_bytes": 1639339,
+    "catalog_bytes": 3811,
+    "build": {
+      "ms": 11.988,
+      "gets": 6,
+      "bytes": 774952,
+      "decoded": 2475363,
+      "sections": 1,
+      "bits_bytes": 57384,
+      "attach_ms": 0.5275,
+      "rss_mib": 14.219
+    },
+    "first": {
+      "off": {
+        "ms": 58.1295,
+        "checks": 2.0,
+        "probes": 0.0,
+        "candidates": 0.0,
+        "gets": 38.0,
+        "bytes": 412497.0,
+        "decoded": 1721940.0,
+        "calls": 236.0,
+        "reader_cpu_ms": 48.2015,
+        "reader_rss_mib": 19.4141,
+        "rustfs_cpu_ms": 9.1795,
+        "rustfs_rss_mib": 116.1094,
+        "combined_cpu_ms": 57.381,
+        "combined_rss_mib": 135.6562,
+        "times_ms": [
+          59.593,
+          58.24,
+          60.766,
+          58.019,
+          57.724,
+          57.569
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 58.7855,
+        "checks": 2.0,
+        "probes": 2.0,
+        "candidates": 2.0,
+        "gets": 38.0,
+        "bytes": 412497.0,
+        "decoded": 1721940.0,
+        "calls": 236.0,
+        "reader_cpu_ms": 48.517,
+        "reader_rss_mib": 20.3516,
+        "rustfs_cpu_ms": 9.403,
+        "rustfs_rss_mib": 116.1094,
+        "combined_cpu_ms": 57.9355,
+        "combined_rss_mib": 136.3047,
+        "times_ms": [
+          58.222,
+          57.604,
+          60.214,
+          58.186,
+          61.134,
+          59.349
+        ],
+        "probe_queries": 2
+      },
+      "speedup": 0.989,
+      "delta_percent": 1.13,
+      "wins": 3
+    },
+    "repeat": {
+      "off": {
+        "ms": 42.6615,
+        "checks": 2.0,
+        "probes": 0.0,
+        "candidates": 0.0,
+        "gets": 0.0,
+        "bytes": 0.0,
+        "decoded": 0.0,
+        "calls": 236.0,
+        "reader_cpu_ms": 43.0935,
+        "reader_rss_mib": 21.4922,
+        "rustfs_cpu_ms": 0.0,
+        "rustfs_rss_mib": 116.1094,
+        "combined_cpu_ms": 43.0955,
+        "combined_rss_mib": 137.4141,
+        "times_ms": [
+          43.006,
+          42.729,
+          42.594,
+          42.44,
+          42.328,
+          42.753
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 42.8645,
+        "checks": 2.0,
+        "probes": 2.0,
+        "candidates": 2.0,
+        "gets": 0.0,
+        "bytes": 0.0,
+        "decoded": 0.0,
+        "calls": 236.0,
+        "reader_cpu_ms": 43.311,
+        "reader_rss_mib": 22.0859,
+        "rustfs_cpu_ms": 0.0,
+        "rustfs_rss_mib": 116.1094,
+        "combined_cpu_ms": 43.324,
+        "combined_rss_mib": 137.8281,
+        "times_ms": [
+          42.378,
+          42.697,
+          43.032,
+          42.541,
+          43.078,
+          43.159
+        ],
+        "probe_queries": 2
+      },
+      "speedup": 0.995,
+      "delta_percent": 0.48,
+      "wins": 2
+    }
+  },
+  "lubm10": {
+    "pairs": 6,
+    "questions": 14,
+    "errors": [],
+    "errors_by_arm": {
+      "off": {},
+      "on": {}
+    },
+    "successful": 14,
+    "select_empty": 0,
+    "ask": 0,
+    "rows": 186577,
+    "storage_bytes": 21456790,
+    "catalog_bytes": 3881,
+    "build": {
+      "ms": 129.878,
+      "gets": 36,
+      "bytes": 11482703,
+      "decoded": 29545680,
+      "sections": 1,
+      "bits_bytes": 671784,
+      "attach_ms": 5.2535,
+      "rss_mib": 48.422
+    },
+    "first": {
+      "off": {
+        "ms": 436.501,
+        "checks": 2.0,
+        "probes": 0.0,
+        "candidates": 0.0,
+        "gets": 240.0,
+        "bytes": 4389189.0,
+        "decoded": 16625184.0,
+        "calls": 2073.0,
+        "reader_cpu_ms": 367.28,
+        "reader_rss_mib": 57.4766,
+        "rustfs_cpu_ms": 63.5955,
+        "rustfs_rss_mib": 180.3281,
+        "combined_cpu_ms": 430.7905,
+        "combined_rss_mib": 238.0938,
+        "times_ms": [
+          435.512,
+          433.024,
+          437.937,
+          435.628,
+          437.374,
+          441.656
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 435.168,
+        "checks": 2.0,
+        "probes": 2.0,
+        "candidates": 2.0,
+        "gets": 240.0,
+        "bytes": 4389189.0,
+        "decoded": 16625184.0,
+        "calls": 2073.0,
+        "reader_cpu_ms": 366.263,
+        "reader_rss_mib": 61.2656,
+        "rustfs_cpu_ms": 62.821,
+        "rustfs_rss_mib": 180.5469,
+        "combined_cpu_ms": 429.0385,
+        "combined_rss_mib": 240.9531,
+        "times_ms": [
+          433.365,
+          436.971,
+          431.385,
+          450.875,
+          431.344,
+          440.47
+        ],
+        "probe_queries": 2
+      },
+      "speedup": 1.003,
+      "delta_percent": -0.31,
+      "wins": 4
+    },
+    "repeat": {
+      "off": {
+        "ms": 321.4415,
+        "checks": 2.0,
+        "probes": 0.0,
+        "candidates": 0.0,
+        "gets": 0.0,
+        "bytes": 0.0,
+        "decoded": 0.0,
+        "calls": 2073.0,
+        "reader_cpu_ms": 321.832,
+        "reader_rss_mib": 70.2422,
+        "rustfs_cpu_ms": 0.1275,
+        "rustfs_rss_mib": 180.3281,
+        "combined_cpu_ms": 322.0815,
+        "combined_rss_mib": 248.1328,
+        "times_ms": [
+          321.04,
+          322.537,
+          320.203,
+          321.737,
+          326.305,
+          321.146
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 320.2885,
+        "checks": 2.0,
+        "probes": 2.0,
+        "candidates": 2.0,
+        "gets": 0.0,
+        "bytes": 0.0,
+        "decoded": 0.0,
+        "calls": 2073.0,
+        "reader_cpu_ms": 320.8955,
+        "reader_rss_mib": 72.2969,
+        "rustfs_cpu_ms": 0.032,
+        "rustfs_rss_mib": 180.5469,
+        "combined_cpu_ms": 321.075,
+        "combined_rss_mib": 252.1172,
+        "times_ms": [
+          318.557,
+          319.564,
+          330.535,
+          325.903,
+          320.942,
+          319.635
+        ],
+        "probe_queries": 2
+      },
+      "speedup": 1.004,
+      "delta_percent": -0.36,
+      "wins": 4
+    }
+  },
+  "lubm10-16": {
+    "pairs": 6,
+    "questions": 14,
+    "errors": [],
+    "errors_by_arm": {
+      "off": {},
+      "on": {}
+    },
+    "successful": 14,
+    "select_empty": 0,
+    "ask": 0,
+    "rows": 186577,
+    "storage_bytes": 19640427,
+    "catalog_bytes": 44690,
+    "build": {
+      "ms": 161.684,
+      "gets": 97,
+      "bytes": 9625899,
+      "decoded": 30329747,
+      "sections": 16,
+      "bits_bytes": 750600,
+      "attach_ms": 6.8075,
+      "rss_mib": 47.281
+    },
+    "first": {
+      "off": {
+        "ms": 905.372,
+        "checks": 224.0,
+        "probes": 0.0,
+        "candidates": 0.0,
+        "gets": 363.0,
+        "bytes": 5136426.0,
+        "decoded": 19056271.0,
+        "calls": 1499.0,
+        "reader_cpu_ms": 796.11,
+        "reader_rss_mib": 98.4141,
+        "rustfs_cpu_ms": 98.3305,
+        "rustfs_rss_mib": 130.2656,
+        "combined_cpu_ms": 895.323,
+        "combined_rss_mib": 228.9297,
+        "times_ms": [
+          908.236,
+          906.41,
+          910.647,
+          904.334,
+          902.261,
+          901.453
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 917.511,
+        "checks": 224.0,
+        "probes": 2.0,
+        "candidates": 32.0,
+        "gets": 363.0,
+        "bytes": 5136426.0,
+        "decoded": 19056271.0,
+        "calls": 1499.0,
+        "reader_cpu_ms": 806.6705,
+        "reader_rss_mib": 91.3828,
+        "rustfs_cpu_ms": 100.4735,
+        "rustfs_rss_mib": 130.0938,
+        "combined_cpu_ms": 907.1495,
+        "combined_rss_mib": 221.5703,
+        "times_ms": [
+          909.872,
+          940.562,
+          917.957,
+          922.474,
+          897.63,
+          917.065
+        ],
+        "probe_queries": 2
+      },
+      "speedup": 0.987,
+      "delta_percent": 1.34,
+      "wins": 1
+    },
+    "repeat": {
+      "off": {
+        "ms": 742.5575,
+        "checks": 224.0,
+        "probes": 0.0,
+        "candidates": 0.0,
+        "gets": 0.0,
+        "bytes": 0.0,
+        "decoded": 0.0,
+        "calls": 1499.0,
+        "reader_cpu_ms": 742.5785,
+        "reader_rss_mib": 120.1406,
+        "rustfs_cpu_ms": 0.137,
+        "rustfs_rss_mib": 130.25,
+        "combined_cpu_ms": 742.659,
+        "combined_rss_mib": 253.1016,
+        "times_ms": [
+          773.026,
+          755.606,
+          729.509,
+          719.311,
+          761.986,
+          722.032
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 732.148,
+        "checks": 224.0,
+        "probes": 2.0,
+        "candidates": 32.0,
+        "gets": 0.0,
+        "bytes": 0.0,
+        "decoded": 0.0,
+        "calls": 1499.0,
+        "reader_cpu_ms": 731.95,
+        "reader_rss_mib": 116.6641,
+        "rustfs_cpu_ms": 0.6445,
+        "rustfs_rss_mib": 130.0859,
+        "combined_cpu_ms": 732.495,
+        "combined_rss_mib": 246.7422,
+        "times_ms": [
+          749.504,
+          733.128,
+          731.168,
+          735.568,
+          731.031,
+          730.415
+        ],
+        "probe_queries": 2
+      },
+      "speedup": 1.014,
+      "delta_percent": -1.4,
+      "wins": 3
+    }
+  },
+  "names": {
+    "pairs": 6,
+    "questions": 2,
+    "errors": [],
+    "errors_by_arm": {
+      "off": {},
+      "on": {}
+    },
+    "successful": 2,
+    "select_empty": 0,
+    "ask": 0,
+    "rows": 1746,
+    "storage_bytes": 26016650,
+    "catalog_bytes": 91006,
+    "build": {
+      "ms": 1585.494,
+      "gets": 2818,
+      "bytes": 21865513,
+      "decoded": 298497649,
+      "sections": 544,
+      "bits_bytes": 3540432,
+      "attach_ms": 58.3095,
+      "rss_mib": 128.375
+    },
+    "first": {
+      "off": {
+        "ms": 81.647,
+        "checks": 545.0,
+        "probes": 0.0,
+        "candidates": 0.0,
+        "gets": 191.0,
+        "bytes": 1276608.0,
+        "decoded": 34222985.0,
+        "calls": 2.0,
+        "reader_cpu_ms": 57.327,
+        "reader_rss_mib": 52.5547,
+        "rustfs_cpu_ms": 94.611,
+        "rustfs_rss_mib": 179.0625,
+        "combined_cpu_ms": 152.275,
+        "combined_rss_mib": 231.6484,
+        "times_ms": [
+          84.639,
+          80.436,
+          93.363,
+          82.858,
+          75.405,
+          75.04
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 75.6625,
+        "checks": 546.0,
+        "probes": 2.0,
+        "candidates": 546.0,
+        "gets": 191.0,
+        "bytes": 1276608.0,
+        "decoded": 34222985.0,
+        "calls": 2.0,
+        "reader_cpu_ms": 57.567,
+        "reader_rss_mib": 57.375,
+        "rustfs_cpu_ms": 89.707,
+        "rustfs_rss_mib": 178.625,
+        "combined_cpu_ms": 147.274,
+        "combined_rss_mib": 236.25,
+        "times_ms": [
+          75.276,
+          96.16,
+          105.273,
+          76.049,
+          74.73,
+          75.19
+        ],
+        "probe_queries": 2
+      },
+      "speedup": 1.079,
+      "delta_percent": -7.33,
+      "wins": 3
+    },
+    "repeat": {
+      "off": {
+        "ms": 7.364,
+        "checks": 545.0,
+        "probes": 0.0,
+        "candidates": 0.0,
+        "gets": 0.0,
+        "bytes": 0.0,
+        "decoded": 125864.0,
+        "calls": 2.0,
+        "reader_cpu_ms": 7.4655,
+        "reader_rss_mib": 53.8672,
+        "rustfs_cpu_ms": 0.0,
+        "rustfs_rss_mib": 179.0625,
+        "combined_cpu_ms": 7.4655,
+        "combined_rss_mib": 233.2344,
+        "times_ms": [
+          6.655,
+          7.294,
+          11.531,
+          7.434,
+          6.207,
+          7.679
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 6.992,
+        "checks": 546.0,
+        "probes": 2.0,
+        "candidates": 546.0,
+        "gets": 0.0,
+        "bytes": 0.0,
+        "decoded": 125864.0,
+        "calls": 2.0,
+        "reader_cpu_ms": 7.0975,
+        "reader_rss_mib": 58.5078,
+        "rustfs_cpu_ms": 0.0,
+        "rustfs_rss_mib": 178.625,
+        "combined_cpu_ms": 7.0975,
+        "combined_rss_mib": 237.6562,
+        "times_ms": [
+          6.351,
+          6.801,
+          7.628,
+          7.464,
+          6.804,
+          7.18
+        ],
+        "probe_queries": 2
+      },
+      "speedup": 1.053,
+      "delta_percent": -5.05,
+      "wins": 4
+    }
+  },
+  "subjects": {
+    "pairs": 6,
+    "questions": 16,
+    "errors": [],
+    "errors_by_arm": {
+      "off": {},
+      "on": {}
+    },
+    "successful": 16,
+    "select_empty": 0,
+    "ask": 0,
+    "rows": 590,
+    "storage_bytes": 26016650,
+    "catalog_bytes": 91006,
+    "build": {
+      "ms": 1578.095,
+      "gets": 2818,
+      "bytes": 21865513,
+      "decoded": 298497649,
+      "sections": 544,
+      "bits_bytes": 3540432,
+      "attach_ms": 99.2315,
+      "rss_mib": 131.094
+    },
+    "first": {
+      "off": {
+        "ms": 2384.737,
+        "checks": 8704.0,
+        "probes": 0.0,
+        "candidates": 0.0,
+        "gets": 5837.0,
+        "bytes": 124453268.0,
+        "decoded": 1951872787.0,
+        "calls": 16.0,
+        "reader_cpu_ms": 1277.2015,
+        "reader_rss_mib": 216.6094,
+        "rustfs_cpu_ms": 1981.717,
+        "rustfs_rss_mib": 211.9219,
+        "combined_cpu_ms": 3258.9185,
+        "combined_rss_mib": 421.8125,
+        "times_ms": [
+          2329.116,
+          2382.323,
+          2741.33,
+          2407.331,
+          2387.151,
+          2339.862
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 140.9805,
+        "checks": 45.0,
+        "probes": 16.0,
+        "candidates": 45.0,
+        "gets": 73.0,
+        "bytes": 609696.0,
+        "decoded": 7750815.0,
+        "calls": 16.0,
+        "reader_cpu_ms": 119.8415,
+        "reader_rss_mib": 66.125,
+        "rustfs_cpu_ms": 24.7675,
+        "rustfs_rss_mib": 207.5703,
+        "combined_cpu_ms": 144.683,
+        "combined_rss_mib": 274.7656,
+        "times_ms": [
+          141.581,
+          139.936,
+          141.486,
+          140.475,
+          154.846,
+          139.36
+        ],
+        "probe_queries": 16
+      },
+      "speedup": 16.915,
+      "delta_percent": -94.09,
+      "wins": 6
+    },
+    "repeat": {
+      "off": {
+        "ms": 2355.811,
+        "checks": 8704.0,
+        "probes": 0.0,
+        "candidates": 0.0,
+        "gets": 5837.0,
+        "bytes": 124453268.0,
+        "decoded": 1951872787.0,
+        "calls": 16.0,
+        "reader_cpu_ms": 1265.9325,
+        "reader_rss_mib": 232.0781,
+        "rustfs_cpu_ms": 1952.2255,
+        "rustfs_rss_mib": 203.0625,
+        "combined_cpu_ms": 3218.158,
+        "combined_rss_mib": 431.7969,
+        "times_ms": [
+          2378.336,
+          2669.761,
+          2333.286,
+          2653.305,
+          2327.44,
+          2311.309
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 106.041,
+        "checks": 45.0,
+        "probes": 16.0,
+        "candidates": 45.0,
+        "gets": 0.0,
+        "bytes": 0.0,
+        "decoded": 354312.0,
+        "calls": 16.0,
+        "reader_cpu_ms": 106.7555,
+        "reader_rss_mib": 77.6094,
+        "rustfs_cpu_ms": 0.0,
+        "rustfs_rss_mib": 207.5703,
+        "combined_cpu_ms": 106.81,
+        "combined_rss_mib": 280.7188,
+        "times_ms": [
+          107.98,
+          105.115,
+          106.244,
+          106.817,
+          105.838,
+          105.269
+        ],
+        "probe_queries": 16
+      },
+      "speedup": 22.216,
+      "delta_percent": -95.5,
+      "wins": 6
+    }
+  },
+  "distinct": {
+    "pairs": 6,
+    "questions": 24,
+    "errors": [],
+    "errors_by_arm": {
+      "off": {},
+      "on": {}
+    },
+    "successful": 24,
+    "select_empty": 0,
+    "ask": 0,
+    "rows": 1121133,
+    "storage_bytes": 26016650,
+    "catalog_bytes": 91006,
+    "build": {
+      "ms": 1656.525,
+      "gets": 2818,
+      "bytes": 21865513,
+      "decoded": 298497649,
+      "sections": 544,
+      "bits_bytes": 3540432,
+      "attach_ms": 138.622,
+      "rss_mib": 131.312
+    },
+    "first": {
+      "off": {
+        "ms": 5789.941,
+        "checks": 13056.0,
+        "probes": 0.0,
+        "candidates": 0.0,
+        "gets": 9610.0,
+        "bytes": 190769552.0,
+        "decoded": 2905766645.0,
+        "calls": 24.0,
+        "reader_cpu_ms": 3858.0935,
+        "reader_rss_mib": 704.9375,
+        "rustfs_cpu_ms": 3207.1655,
+        "rustfs_rss_mib": 169.8047,
+        "combined_cpu_ms": 7082.132,
+        "combined_rss_mib": 859.8438,
+        "times_ms": [
+          5794.323,
+          5785.559,
+          5640.529,
+          5684.547,
+          6691.238,
+          5798.084
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 2527.5045,
+        "checks": 540.0,
+        "probes": 24.0,
+        "candidates": 540.0,
+        "gets": 1300.0,
+        "bytes": 6284840.0,
+        "decoded": 62948556.0,
+        "calls": 24.0,
+        "reader_cpu_ms": 2182.616,
+        "reader_rss_mib": 662.3125,
+        "rustfs_cpu_ms": 420.642,
+        "rustfs_rss_mib": 165.4297,
+        "combined_cpu_ms": 2603.258,
+        "combined_rss_mib": 822.5469,
+        "times_ms": [
+          2526.482,
+          2528.527,
+          2488.087,
+          2506.003,
+          3124.94,
+          2544.353
+        ],
+        "probe_queries": 24
+      },
+      "speedup": 2.291,
+      "delta_percent": -56.35,
+      "wins": 6
+    },
+    "repeat": {
+      "off": {
+        "ms": 5709.982,
+        "checks": 13056.0,
+        "probes": 0.0,
+        "candidates": 0.0,
+        "gets": 9610.0,
+        "bytes": 190769552.0,
+        "decoded": 2905766645.0,
+        "calls": 24.0,
+        "reader_cpu_ms": 3807.095,
+        "reader_rss_mib": 686.4922,
+        "rustfs_cpu_ms": 3174.856,
+        "rustfs_rss_mib": 166.8828,
+        "combined_cpu_ms": 6981.951,
+        "combined_rss_mib": 841.3984,
+        "times_ms": [
+          5667.834,
+          5914.784,
+          5526.441,
+          5575.742,
+          6176.132,
+          5752.13
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 2004.3315,
+        "checks": 540.0,
+        "probes": 24.0,
+        "candidates": 540.0,
+        "gets": 0.0,
+        "bytes": 0.0,
+        "decoded": 577140.0,
+        "calls": 24.0,
+        "reader_cpu_ms": 1999.592,
+        "reader_rss_mib": 696.5938,
+        "rustfs_cpu_ms": 0.885,
+        "rustfs_rss_mib": 165.8672,
+        "combined_cpu_ms": 2000.438,
+        "combined_rss_mib": 849.1953,
+        "times_ms": [
+          1987.36,
+          1996.83,
+          2021.728,
+          1976.722,
+          2011.833,
+          2030.815
+        ],
+        "probe_queries": 24
+      },
+      "speedup": 2.849,
+      "delta_percent": -64.9,
+      "wins": 6
+    }
+  },
+  "qald": {
+    "pairs": 6,
+    "questions": 150,
+    "errors": [
+      "050-125",
+      "051-124",
+      "075-102",
+      "111-82",
+      "113-201",
+      "120-175",
+      "130-78",
+      "136-94"
+    ],
+    "errors_by_arm": {
+      "off": {
+        "050-125": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "051-124": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "075-102": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "111-82": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "113-201": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "120-175": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "130-78": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "136-94": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported"
+      },
+      "on": {
+        "050-125": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "051-124": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "075-102": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "111-82": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "113-201": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "120-175": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "130-78": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "136-94": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported"
+      }
+    },
+    "successful": 142,
+    "select_empty": 94,
+    "ask": 4,
+    "rows": 97,
+    "storage_bytes": 18914844,
+    "catalog_bytes": 45375,
+    "build": {
+      "ms": 282.734,
+      "gets": 756,
+      "bytes": 18529448,
+      "decoded": 52356685,
+      "sections": 151,
+      "bits_bytes": 67960,
+      "attach_ms": 8.7955,
+      "rss_mib": 85.219
+    },
+    "first": {
+      "off": {
+        "ms": 211.528,
+        "checks": 44092.0,
+        "probes": 0.0,
+        "candidates": 0.0,
+        "gets": 277.0,
+        "bytes": 18339594.0,
+        "decoded": 36126172.0,
+        "calls": 292.0,
+        "reader_cpu_ms": 187.8625,
+        "reader_rss_mib": 70.125,
+        "rustfs_cpu_ms": 65.5715,
+        "rustfs_rss_mib": 145.1953,
+        "combined_cpu_ms": 253.5955,
+        "combined_rss_mib": 215.1719,
+        "times_ms": [
+          211.499,
+          215.21,
+          208.695,
+          211.557,
+          207.107,
+          237.99
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 106.3255,
+        "checks": 210.0,
+        "probes": 292.0,
+        "candidates": 210.0,
+        "gets": 195.0,
+        "bytes": 8488818.0,
+        "decoded": 12355789.0,
+        "calls": 292.0,
+        "reader_cpu_ms": 82.7005,
+        "reader_rss_mib": 39.2344,
+        "rustfs_cpu_ms": 40.575,
+        "rustfs_rss_mib": 146.875,
+        "combined_cpu_ms": 123.2755,
+        "combined_rss_mib": 185.4688,
+        "times_ms": [
+          106.107,
+          104.806,
+          112.475,
+          106.027,
+          106.544,
+          123.49
+        ],
+        "probe_queries": 142
+      },
+      "speedup": 1.989,
+      "delta_percent": -49.73,
+      "wins": 6
+    },
+    "repeat": {
+      "off": {
+        "ms": 49.567,
+        "checks": 44092.0,
+        "probes": 0.0,
+        "candidates": 0.0,
+        "gets": 0.0,
+        "bytes": 0.0,
+        "decoded": 4531471.0,
+        "calls": 292.0,
+        "reader_cpu_ms": 54.0335,
+        "reader_rss_mib": 71.2656,
+        "rustfs_cpu_ms": 0.38,
+        "rustfs_rss_mib": 145.1719,
+        "combined_cpu_ms": 54.444,
+        "combined_rss_mib": 216.3984,
+        "times_ms": [
+          50.148,
+          51.928,
+          49.84,
+          49.088,
+          49.294,
+          48.509
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 6.0345,
+        "checks": 210.0,
+        "probes": 292.0,
+        "candidates": 210.0,
+        "gets": 0.0,
+        "bytes": 0.0,
+        "decoded": 93163.0,
+        "calls": 292.0,
+        "reader_cpu_ms": 10.4065,
+        "reader_rss_mib": 40.3438,
+        "rustfs_cpu_ms": 0.011,
+        "rustfs_rss_mib": 146.875,
+        "combined_cpu_ms": 10.4505,
+        "combined_rss_mib": 186.6172,
+        "times_ms": [
+          6.022,
+          6.027,
+          5.919,
+          6.12,
+          6.042,
+          6.325
+        ],
+        "probe_queries": 142
+      },
+      "speedup": 8.214,
+      "delta_percent": -87.83,
+      "wins": 6
+    }
+  },
+  "db355-1": {
+    "pairs": 2,
+    "questions": 150,
+    "errors": [
+      "050-125",
+      "051-124",
+      "075-102",
+      "111-82",
+      "113-201",
+      "120-175",
+      "130-78",
+      "136-94"
+    ],
+    "errors_by_arm": {
+      "off": {
+        "050-125": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "051-124": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "075-102": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "111-82": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "113-201": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "120-175": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "130-78": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "136-94": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported"
+      },
+      "on": {
+        "050-125": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "051-124": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "075-102": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "111-82": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "113-201": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "120-175": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "130-78": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "136-94": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported"
+      }
+    },
+    "successful": 142,
+    "select_empty": 17,
+    "ask": 4,
+    "rows": 4520,
+    "storage_bytes": 7555564,
+    "catalog_bytes": 5542,
+    "build": {
+      "ms": 127.548,
+      "gets": 27,
+      "bytes": 5133211,
+      "decoded": 10238117,
+      "sections": 1,
+      "bits_bytes": 438416,
+      "attach_ms": 4.498,
+      "rss_mib": 31.078
+    },
+    "first": {
+      "off": {
+        "ms": 24370.9,
+        "checks": 3870098.0,
+        "probes": 0.0,
+        "candidates": 0.0,
+        "gets": 596.0,
+        "bytes": 6010785.0,
+        "decoded": 13235271.0,
+        "calls": 3870163.0,
+        "reader_cpu_ms": 24063.5335,
+        "reader_rss_mib": 169.2109,
+        "rustfs_cpu_ms": 176.856,
+        "rustfs_rss_mib": 132.9375,
+        "combined_cpu_ms": 24240.3895,
+        "combined_rss_mib": 280.0,
+        "times_ms": [
+          24204.72,
+          24537.08
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 16255.7235,
+        "checks": 942694.0,
+        "probes": 3870098.0,
+        "candidates": 942694.0,
+        "gets": 596.0,
+        "bytes": 6010785.0,
+        "decoded": 13235271.0,
+        "calls": 3870163.0,
+        "reader_cpu_ms": 16053.633,
+        "reader_rss_mib": 169.1719,
+        "rustfs_cpu_ms": 180.346,
+        "rustfs_rss_mib": 118.0781,
+        "combined_cpu_ms": 16233.979,
+        "combined_rss_mib": 286.5391,
+        "times_ms": [
+          16291.062,
+          16220.385
+        ],
+        "probe_queries": 136
+      },
+      "speedup": 1.499,
+      "delta_percent": -33.3,
+      "wins": 2
+    },
+    "repeat": {
+      "off": {
+        "ms": 24106.0145,
+        "checks": 3870098.0,
+        "probes": 0.0,
+        "candidates": 0.0,
+        "gets": 0.0,
+        "bytes": 0.0,
+        "decoded": 0.0,
+        "calls": 3870163.0,
+        "reader_cpu_ms": 24041.214,
+        "reader_rss_mib": 168.0391,
+        "rustfs_cpu_ms": 9.1215,
+        "rustfs_rss_mib": 111.2266,
+        "combined_cpu_ms": 24050.3355,
+        "combined_rss_mib": 274.7266,
+        "times_ms": [
+          24044.427,
+          24167.602
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 15927.995,
+        "checks": 942694.0,
+        "probes": 3870098.0,
+        "candidates": 942694.0,
+        "gets": 0.0,
+        "bytes": 0.0,
+        "decoded": 0.0,
+        "calls": 3870163.0,
+        "reader_cpu_ms": 15917.6665,
+        "reader_rss_mib": 169.2031,
+        "rustfs_cpu_ms": 5.559,
+        "rustfs_rss_mib": 117.7344,
+        "combined_cpu_ms": 15923.2255,
+        "combined_rss_mib": 271.25,
+        "times_ms": [
+          15893.289,
+          15962.701
+        ],
+        "probe_queries": 136
+      },
+      "speedup": 1.513,
+      "delta_percent": -33.93,
+      "wins": 2
+    }
+  },
+  "db355-matched": {
+    "pairs": 1,
+    "questions": 150,
+    "errors": [
+      "013-4",
+      "050-125",
+      "051-124",
+      "057-113",
+      "065-7",
+      "071-213",
+      "075-102",
+      "111-82",
+      "113-201",
+      "116-13",
+      "120-175",
+      "130-78",
+      "136-94",
+      "138-95",
+      "146-87"
+    ],
+    "errors_by_arm": {
+      "off": {
+        "013-4": "decoded byte budget exceeded",
+        "050-125": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "051-124": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "057-113": "decoded byte budget exceeded",
+        "065-7": "decoded byte budget exceeded",
+        "071-213": "decoded byte budget exceeded",
+        "075-102": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "111-82": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "113-201": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "116-13": "decoded byte budget exceeded",
+        "120-175": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "130-78": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "136-94": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "138-95": "decoded byte budget exceeded",
+        "146-87": "decoded byte budget exceeded"
+      },
+      "on": {
+        "050-125": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "051-124": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "075-102": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "111-82": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "113-201": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "120-175": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "130-78": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported",
+        "136-94": "The custom function <http://www.w3.org/2001/XMLSchema#date> is not supported"
+      }
+    },
+    "successful": 135,
+    "select_empty": 17,
+    "ask": 4,
+    "rows": 3755,
+    "storage_bytes": 8283275,
+    "catalog_bytes": 33463,
+    "build": {
+      "ms": 273.942,
+      "gets": 755,
+      "bytes": 5253986,
+      "decoded": 12804265,
+      "sections": 151,
+      "bits_bytes": 511512,
+      "attach_ms": 35.208,
+      "rss_mib": 33.156
+    },
+    "first": {
+      "off": {
+        "ms": 24623.741,
+        "checks": 6303646,
+        "probes": 0,
+        "candidates": 0,
+        "gets": 151,
+        "bytes": 8249812,
+        "decoded": 3961839324,
+        "calls": 41746,
+        "reader_cpu_ms": 24634.704,
+        "reader_rss_mib": 53.8438,
+        "rustfs_cpu_ms": 104.224,
+        "rustfs_rss_mib": 156.5469,
+        "combined_cpu_ms": 24738.928,
+        "combined_rss_mib": 207.25,
+        "times_ms": [
+          24623.741
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 807.272,
+        "checks": 46613,
+        "probes": 41746,
+        "candidates": 46613,
+        "gets": 151,
+        "bytes": 8249812,
+        "decoded": 35161224,
+        "calls": 41746,
+        "reader_cpu_ms": 770.138,
+        "reader_rss_mib": 92.3438,
+        "rustfs_cpu_ms": 41.314,
+        "rustfs_rss_mib": 134.7188,
+        "combined_cpu_ms": 811.452,
+        "combined_rss_mib": 223.2656,
+        "times_ms": [
+          807.272
+        ],
+        "probe_queries": 135
+      },
+      "speedup": 30.502,
+      "delta_percent": -96.72,
+      "wins": 1
+    },
+    "all_attempts": {
+      "first": {
+        "off": {
+          "ms": 47651.753,
+          "checks": 13041417,
+          "probes": 0,
+          "candidates": 0,
+          "gets": 151,
+          "bytes": 8249812,
+          "decoded": 7720111943,
+          "calls": 86367,
+          "reader_cpu_ms": 47658.468,
+          "reader_rss_mib": 53.84375,
+          "rustfs_cpu_ms": 134.889,
+          "rustfs_rss_mib": 156.546875,
+          "combined_cpu_ms": 47793.357,
+          "combined_rss_mib": 207.25
+        },
+        "on": {
+          "ms": 24868.469,
+          "checks": 1587579,
+          "probes": 3870433,
+          "candidates": 1587579,
+          "gets": 151,
+          "bytes": 8249812,
+          "decoded": 729105796,
+          "calls": 3870433,
+          "reader_cpu_ms": 24817.251,
+          "reader_rss_mib": 174.609375,
+          "rustfs_cpu_ms": 50.35,
+          "rustfs_rss_mib": 134.71875,
+          "combined_cpu_ms": 24867.601,
+          "combined_rss_mib": 305.53125
+        },
+        "delta_percent": -47.81
+      },
+      "repeat": {
+        "off": {
+          "ms": 47740.408,
+          "checks": 13042172,
+          "probes": 0,
+          "candidates": 0,
+          "gets": 0,
+          "bytes": 0,
+          "decoded": 7703976074,
+          "calls": 86372,
+          "reader_cpu_ms": 47649.497,
+          "reader_rss_mib": 53.859375,
+          "rustfs_cpu_ms": 68.719,
+          "rustfs_rss_mib": 126.25,
+          "combined_cpu_ms": 47718.216,
+          "combined_rss_mib": 178.6875
+        },
+        "on": {
+          "ms": 24833.237,
+          "checks": 1587579,
+          "probes": 3870433,
+          "candidates": 1587579,
+          "gets": 0,
+          "bytes": 0,
+          "decoded": 712322526,
+          "calls": 3870433,
+          "reader_cpu_ms": 24814.223,
+          "reader_rss_mib": 168.609375,
+          "rustfs_cpu_ms": 8.648,
+          "rustfs_rss_mib": 130.953125,
+          "combined_cpu_ms": 24822.871,
+          "combined_rss_mib": 270.25
+        },
+        "delta_percent": -47.98
+      }
+    },
+    "repeat": {
+      "off": {
+        "ms": 24720.272,
+        "checks": 6303646,
+        "probes": 0,
+        "candidates": 0,
+        "gets": 0,
+        "bytes": 0,
+        "decoded": 3945705103,
+        "calls": 41746,
+        "reader_cpu_ms": 24651.067,
+        "reader_rss_mib": 53.8594,
+        "rustfs_cpu_ms": 45.713,
+        "rustfs_rss_mib": 126.25,
+        "combined_cpu_ms": 24696.78,
+        "combined_rss_mib": 178.6875,
+        "times_ms": [
+          24720.272
+        ],
+        "probe_queries": 0
+      },
+      "on": {
+        "ms": 630.288,
+        "checks": 46613,
+        "probes": 41746,
+        "candidates": 46613,
+        "gets": 0,
+        "bytes": 0,
+        "decoded": 19813077,
+        "calls": 41746,
+        "reader_cpu_ms": 635.134,
+        "reader_rss_mib": 83.8594,
+        "rustfs_cpu_ms": 0.431,
+        "rustfs_rss_mib": 130.9375,
+        "combined_cpu_ms": 635.565,
+        "combined_rss_mib": 197.2344,
+        "times_ms": [
+          630.288
+        ],
+        "probe_queries": 135
+      },
+      "speedup": 39.221,
+      "delta_percent": -97.45,
+      "wins": 1
+    }
+  }
+}

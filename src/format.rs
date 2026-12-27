@@ -16,9 +16,15 @@ pub const MAX_CATALOG_BYTES: usize = 16 << 20;
 pub const PREFIX: u8 = 1;
 pub const FRONT: u8 = 2;
 pub const ZSTD: u8 = 4;
+/// Section-local option for extended dictionary cells and sparse separators.
+pub const WIDE: u8 = 0x40;
 /// One u32 per restart, one u16 cell per word, and an optional common
 /// length byte on non-restarts. A prefix tag is already inside the cell.
 pub const fn dictionary_bound(count: usize, flags: u8) -> usize {
+    if flags & WIDE != 0 {
+        // Larger individual cells still share the original page budget.
+        return MAX_DECODED_BYTES;
+    }
     let restarts = count.div_ceil(RESTART);
     4 * restarts
         + count * (2 + u16::MAX as usize)
@@ -28,7 +34,8 @@ pub const fn dictionary_bound(count: usize, flags: u8) -> usize {
             0
         }
 }
-pub const MAX_DECODED_BYTES: usize = dictionary_bound(TERMS, FRONT);
+pub const MAX_DECODED_BYTES: usize =
+    4 * (TERMS / RESTART) + TERMS * (3 + u16::MAX as usize) - TERMS / RESTART;
 pub fn max_stored_bytes() -> usize {
     crate::frames::stored_bound(MAX_DECODED_BYTES, TERMS / RESTART)
 }

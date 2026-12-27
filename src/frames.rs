@@ -5,7 +5,7 @@ use anyhow::{Result, ensure};
 use std::ops::Range;
 
 pub fn frame_terms(flags: u8) -> Result<usize> {
-    match flags >> 3 {
+    match (flags & !WIDE) >> 3 {
         0 => Ok(TERMS),
         code @ 1..=4 if flags & ZSTD != 0 => Ok(RESTART << (code - 1)),
         _ => anyhow::bail!("invalid dictionary frame flags"),
@@ -55,7 +55,7 @@ pub fn encode(
     for (i, chunk) in words.chunks(width).enumerate() {
         let offset = u32::try_from(out.len() - header)?;
         out[4 * i..4 * i + 4].copy_from_slice(&offset.to_le_bytes());
-        let raw = crate::dict::encode(chunk, flags & 7, table)?;
+        let raw = crate::dict::encode(chunk, flags & (7 | WIDE), table)?;
         // The first decoded restart is always zero. Its slot moves
         // outside the frame and now addresses compressed bytes instead.
         decoded += raw.len();

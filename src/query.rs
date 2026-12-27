@@ -31,6 +31,11 @@ pub use stream::{Answer, Binding, QueryStream};
 pub(crate) use terms::TermCache;
 
 pub(crate) const MAX_SEEN: usize = 250_000;
+type CandidateList<'a> = (
+    Vec<(usize, crate::catalog::SectionRef<'a>)>,
+    Vec<Option<u32>>,
+);
+
 type Item = io::Result<InternalQuad<Term>>;
 type Scope = Option<Option<Term>>;
 type Pattern = [Option<String>; 3];
@@ -160,34 +165,104 @@ impl Reader {
             },
             None => GraphScope::Named,
         };
-        let postings = pat[1].as_deref().and_then(|p| self.catalog.lookup(p));
         let mut candidates = vec![];
         let mut local_ids = vec![];
-        for (i, first) in self.segments_for(graph, false) {
-            self.check_cancelled()?;
-            if let Some(ids) = from
-                && !self
-                    .catalog
+        self.visit_candidates(&pat, graph, from, |i, _, s, id| {
+            local_ids.push(id);
+            candidates.push((i, s));
+            Ok(())
+        })?;
+        self.scan_candidates(
+            &pat,
+            predicate.as_ref(),
+            graph,
+            default,
+            (candidates, local_ids),
+            co,
+        )
+        .await
+    }
+
+    fn visit_candidates<'a>(
+        &'a self,
+        pat: &Pattern,
+        graph: GraphScope,
+        from: Option<&BTreeSet<u32>>,
+        mut visit: impl FnMut(usize, usize, crate::catalog::SectionRef<'a>, Option<u32>) -> Result<()>,
+    ) -> Result<()> {
+        let postings = pat[1].as_deref().and_then(|p| self.catalog.lookup(p));
+        let mut consider = |i, ordinal, s: crate::catalog::SectionRef<'a>| -> Result<()> {
+            if !s.matches(pat, self.policy.full) || !self.may_match_terms(s, pat) {
+                return Ok(());
+            }
+            let id = match postings.as_ref().map(|p| p.section(ordinal)) {
+                Some(Match::Absent) => {
+                    self.record(|m| m.predicate_skips += 1);
+                    return Ok(());
+                }
+                Some(Match::Local(id)) => Some(id),
+                _ => None,
+            };
+            visit(i, ordinal, s, id)
+        };
+        let included = |i| {
+            from.is_none_or(|ids| {
+                self.catalog
                     .segment_graph(i)
                     .is_some_and(|id| ids.contains(&id))
-            {
-                continue;
+            })
+        };
+        if let Some(hits) = self.ibf_hits(pat, graph, from) {
+            self.record(|m| {
+                m.ibf_probes += 1;
+                m.ibf_candidates += hits.len() as u64;
+            });
+            let mut previous = None;
+            for (i, j, ordinal) in hits {
+                self.check_cancelled()?;
+                if previous != Some(i) {
+                    self.record(|m| m.segment_checks += 1);
+                    previous = Some(i);
+                }
+                let g = self.catalog.segment_graph(i);
+                let allowed = match graph {
+                    GraphScope::All => true,
+                    GraphScope::Named => g.is_some(),
+                    GraphScope::One(name) => g == name,
+                };
+                if allowed && included(i) {
+                    consider(
+                        i,
+                        ordinal,
+                        self.catalog
+                            .sections(i)
+                            .nth(j)
+                            .context("missing filter section")?,
+                    )?;
+                }
             }
-            for (j, s) in self.catalog.sections(i).enumerate() {
-                if s.matches(&pat, self.policy.full) {
-                    let id = match postings.as_ref().map(|p| p.section(first + j)) {
-                        Some(Match::Absent) => {
-                            self.record(|m| m.predicate_skips += 1);
-                            continue;
-                        }
-                        Some(Match::Local(id)) => Some(id),
-                        _ => None,
-                    };
-                    local_ids.push(id);
-                    candidates.push((i, s))
+        } else {
+            for (i, first) in self.segments_for(graph, false) {
+                self.check_cancelled()?;
+                if included(i) {
+                    for (j, s) in self.catalog.sections(i).enumerate() {
+                        consider(i, first + j, s)?;
+                    }
                 }
             }
         }
+        Ok(())
+    }
+
+    async fn scan_candidates(
+        &self,
+        pat: &Pattern,
+        predicate: Option<&Term>,
+        graph: GraphScope,
+        default: bool,
+        (candidates, local_ids): CandidateList<'_>,
+        co: &Co<Item>,
+    ) -> Result<()> {
         // A section is already a set. GRAPH ?g keeps each graph distinct,
         // while the union default graph collapses all names into one.
         let multiple = candidates.len() > 1;
@@ -203,10 +278,15 @@ impl Reader {
         let reuse = self.policy.share_terms && (multiple || self.catalog.segment_count() > 1);
         let mut window = terms::ReuseWindow::default();
         let mut local_ids = local_ids.into_iter();
+        let learning = self.learn_ibf(pat, candidates.len());
+        let mut captured = Vec::new();
         let mut remaining = candidates.as_slice();
         while !remaining.is_empty() {
             self.check_cancelled()?;
-            let (batch, rest) = remaining.split_at(self.prefetch_batch(remaining)?);
+            let (batch, rest) = remaining.split_at(self.prefetch_for_scan(remaining, learning)?);
+            if learning {
+                self.capture_ibf(batch, &mut captured);
+            }
             remaining = rest;
             for (j, &(i, s)) in batch.iter().enumerate() {
                 let part = candidates.len() - rest.len() - batch.len() + j;
@@ -290,7 +370,7 @@ impl Reader {
                         }
                         let mut term = |id: u32| -> Result<Term> {
                             if Some(id) == predicate_id {
-                                return predicate.clone().context("missing bound predicate");
+                                return predicate.cloned().context("missing bound predicate");
                             }
                             if share {
                                 if let Some(v) = shared.get(&id) {
@@ -343,6 +423,9 @@ impl Reader {
                     }
                 }
             }
+        }
+        if learning {
+            self.finish_ibf(captured);
         }
         Ok(())
     }

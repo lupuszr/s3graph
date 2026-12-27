@@ -104,6 +104,9 @@ The unchanged segment B stays in place and both versions share it.
 1. **Choose the data.** The reader follows `HEAD` into a [persistent B+ tree](TRANSACTIONS.md#persistent-catalog-pack).
    Graph and predicate summaries let it skip unrelated parts of the catalog
    for [selective queries](TRANSACTIONS.md#selective-snapshots-and-shared-metadata).
+   Repeated broad scans with a bound subject or object can learn an
+   [interleaved Bloom filter](benches/native/IBF.md#adaptive-routing)
+   to rule out sections before requesting their bytes.
 2. **Plan the joins.** [Hypergraph](HYPERGRAPH.md) chooses a join order for
    eligible `SELECT` patterns. Other queries use the [adaptive planner](ADAPTIVE.md)
    or the general SPARQL evaluator.

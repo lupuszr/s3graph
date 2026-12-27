@@ -126,7 +126,7 @@ impl Sorter<'_> {
                     .clone()
             }
             ensure!(
-                s.len() < 65535 && !s.contains(['\n', '\r']),
+                s.len() < crate::format::MAX_DECODED_BYTES && !s.contains(['\n', '\r']),
                 "term exceeds dictionary contract"
             );
             self.bytes += s.len();
