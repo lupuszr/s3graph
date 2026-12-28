@@ -1,0 +1,10 @@
+birthPlace	Where was @ born?	Koje je mesto rođenja osobe @?	{subject} was born in {object}.
+deathPlace	Where did @ die?	Gde je osoba @ preminula?	{subject} died in {object}.
+spouse	Who was married to @?	S kim je osoba @ bila u braku?	{subject} was married to {object}.
+occupation	What did @ do for a living?	Koje je bilo zanimanje osobe @?	The occupation of {subject} was {object}.
+capital	What is the capital of @?	Koji je glavni grad za @?	{object} is the capital of {subject}.
+country	Which country is @ in?	U kojoj državi se nalazi @?	{subject} is in the country of {object}.
+director	Who directed @?	Ko je režirao delo „@“?	{object} directed {subject}.
+author	Who wrote @?	Ko je napisao delo „@“?	{object} wrote {subject}.
+publisher	Which publisher released @?	Ko je izdavač dela „@“?	{object} published {subject}.
+genre	Which genre does @ belong to?	Kojem žanru pripada „@“?	The genre of {subject} is {object}.

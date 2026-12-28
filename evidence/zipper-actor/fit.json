@@ -1,0 +1,87 @@
+{
+  "agent": "a2ea46ee5e6c906e0eb2283ad98255d25bd9da415dda715c0b7d1a9e215324ee",
+  "changed": 832,
+  "context": {
+    "memory": 768,
+    "neighborhood": 992,
+    "offered_vectors": 7091,
+    "question": 992
+  },
+  "fit": 268,
+  "holdout": 78,
+  "inputs": {
+    "covered": 346,
+    "eligible": 354,
+    "encoded": "2d1f6d0aa3421a73c20b7d2b2b4f73cda2c277986a93bf490f8a382810a765c6",
+    "index": "2999beed57eca460327572d68583d8c73126adbcd8cd7febd3233517776ef40e",
+    "literals": "0d0d6b55b240758075bb74b6c0f5144e2319f3dbf17a452f780fd43356f5d518",
+    "neighbors": 2038,
+    "objects": "2a67065e8765556dff529e1ddd8bfeec467cf19a75c27b54303d0ece97e40e44",
+    "roots": 311,
+    "slice": "dbf54e3e2a4c9e0dd974fab2d1082c0601ce481801fd4668d978b4660c90da36",
+    "training": "1f85913e6d62a0a55d52b6b70ccb3e828aeaa5e79cd888d270d2a251417bdb9c",
+    "triples": 62024
+  },
+  "margins": [
+    0.0,
+    0.005,
+    0.01,
+    0.025,
+    0.05,
+    0.1,
+    2.0
+  ],
+  "names": "7027c8646b4c8145c6dcbe696fb043cfdb3c973169b9cd89843d08f2d67f7564",
+  "policy": "af791a4a733eff8e0789652b6b7b0da3864f2c69f35c592c5ce33781bde0e367",
+  "rewards": "d48350d69994a8b08ba0e51bfd40be71b220252358a58193609a38a7dd88d619",
+  "samples": 5610,
+  "selected": 4,
+  "states": 992,
+  "transition": "58f7b6dc135ccf1ab6762bb19c772fd322a76c4e9f1e279f444eb708c8efe903",
+  "validation_sums": [
+    {
+      "f1": 23.630917874396133,
+      "probes": 2460,
+      "reads": 3378,
+      "reward": 21.94998037439613
+    },
+    {
+      "f1": 23.678536922015184,
+      "probes": 2462,
+      "reads": 3351,
+      "reward": 22.000880672015178
+    },
+    {
+      "f1": 23.630917874396133,
+      "probes": 2525,
+      "reads": 3411,
+      "reward": 21.914355374396127
+    },
+    {
+      "f1": 24.678536922015184,
+      "probes": 2482,
+      "reads": 3385,
+      "reward": 22.986193172015177
+    },
+    {
+      "f1": 26.678536922015184,
+      "probes": 2617,
+      "reads": 3531,
+      "reward": 24.900099422015185
+    },
+    {
+      "f1": 25.630917874396133,
+      "probes": 2793,
+      "reads": 3617,
+      "reward": 23.756542874396132
+    },
+    {
+      "f1": 20.363175938912264,
+      "probes": 4622,
+      "reads": 5492,
+      "reward": 17.338488438912265
+    }
+  ],
+  "walks": 6669,
+  "weights": "5ef7c59f579185b98058138703e2f5323ead7372a36e78abef4e8f43ebb8d226"
+}

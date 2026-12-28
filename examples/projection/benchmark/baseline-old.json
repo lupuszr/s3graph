@@ -1,0 +1,21 @@
+[
+["<urn:e0>", "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>", "<urn:T3>", "Trip\ntype: Trip\nAcme type: Company\nDerived Traveller employer: Acme\nDestination: Red Oak\nEmployer: The company a person works for.\nPera Employer: Acme\nPera type: Person\nRed Oak type: Company\nTraveller: Pera\nTrip: A person went to a destination."],
+["<urn:e0>", "<urn:R2>", "<urn:p0>", "Trip\nTraveller: Pera\nAcme type: Company\nDerived Traveller employer: Acme\nDestination: Red Oak\nEmployer: The company a person works for.\nPera Employer: Acme\nPera type: Person\nRed Oak type: Company\nTrip: A person went to a destination."],
+["<urn:e0>", "<urn:R3>", "<urn:f1>", "Trip\nDestination: Red Oak\nAcme type: Company\nDerived Traveller employer: Acme\nEmployer: The company a person works for.\nPera Employer: Acme\nPera type: Person\nRed Oak type: Company\nTraveller: Pera\nTrip: A person went to a destination."],
+["<urn:e1>", "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>", "<urn:T3>", "Trip\ntype: Trip\nAcme type: Company\nDerived Traveller employer: Acme\nDestination: Acme\nEmployer: The company a person works for.\nPera Employer: Acme\nPera type: Person\nTraveller: Pera\nTrip: A person went to a destination."],
+["<urn:e1>", "<urn:R2>", "<urn:p0>", "Trip\nTraveller: Pera\nAcme type: Company\nDerived Traveller employer: Acme\nDestination: Acme\nEmployer: The company a person works for.\nPera Employer: Acme\nPera type: Person\nTrip: A person went to a destination."],
+["<urn:e1>", "<urn:R3>", "<urn:f0>", "Trip\nDestination: Acme\nAcme type: Company\nDerived Traveller employer: Acme\nEmployer: The company a person works for.\nPera Employer: Acme\nPera type: Person\nTraveller: Pera\nTrip: A person went to a destination."],
+["<urn:e2>", "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>", "<urn:T3>", "Trip\ntype: Trip\nAcme type: Company\nDerived Traveller employer: Red Oak\nDestination: Acme\nEmployer: The company a person works for.\nMira Employer: Red Oak\nMira type: Person\nRed Oak type: Company\nTraveller: Mira\nTrip: A person went to a destination."],
+["<urn:e2>", "<urn:R2>", "<urn:p1>", "Trip\nTraveller: Mira\nAcme type: Company\nDerived Traveller employer: Red Oak\nDestination: Acme\nEmployer: The company a person works for.\nMira Employer: Red Oak\nMira type: Person\nRed Oak type: Company\nTrip: A person went to a destination."],
+["<urn:e2>", "<urn:R3>", "<urn:f0>", "Trip\nDestination: Acme\nAcme type: Company\nDerived Traveller employer: Red Oak\nEmployer: The company a person works for.\nMira Employer: Red Oak\nMira type: Person\nRed Oak type: Company\nTraveller: Mira\nTrip: A person went to a destination."],
+["<urn:f0>", "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>", "<urn:T2>", "Acme\ntype: Company\nAcme type: Company"],
+["<urn:f0>", "<http://www.w3.org/2000/01/rdf-schema#label>", "\"Acme\"", "Acme\nlabel: \"Acme\"\nAcme type: Company"],
+["<urn:f1>", "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>", "<urn:T2>", "Red Oak\ntype: Company\nRed Oak type: Company"],
+["<urn:f1>", "<http://www.w3.org/2000/01/rdf-schema#label>", "\"Red Oak\"", "Red Oak\nlabel: \"Red Oak\"\nRed Oak type: Company"],
+["<urn:p0>", "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>", "<urn:T1>", "Pera\ntype: Person\nAcme type: Company\nEmployer: Acme\nEmployer: The company a person works for.\nPera type: Person"],
+["<urn:p0>", "<http://www.w3.org/2000/01/rdf-schema#label>", "\"Pera\"", "Pera\nlabel: \"Pera\"\nAcme type: Company\nEmployer: Acme\nEmployer: The company a person works for.\nPera type: Person"],
+["<urn:p0>", "<urn:R1>", "<urn:f0>", "Pera\nEmployer: Acme\nAcme type: Company\nEmployer: The company a person works for.\nPera type: Person"],
+["<urn:p1>", "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>", "<urn:T1>", "Mira\ntype: Person\nEmployer: Red Oak\nEmployer: The company a person works for.\nMira type: Person\nRed Oak type: Company"],
+["<urn:p1>", "<http://www.w3.org/2000/01/rdf-schema#label>", "\"Mira\"", "Mira\nlabel: \"Mira\"\nEmployer: Red Oak\nEmployer: The company a person works for.\nMira type: Person\nRed Oak type: Company"],
+["<urn:p1>", "<urn:R1>", "<urn:f1>", "Mira\nEmployer: Red Oak\nEmployer: The company a person works for.\nMira type: Person\nRed Oak type: Company"]
+]

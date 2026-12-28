@@ -234,6 +234,14 @@ impl Session<'_> {
     }
 }
 impl DecisionModel for Session<'_> {
+    fn cursor_memory(&self) -> Result<s3graph::policy::steering::neural::Memory<'_>> {
+        Ok(self
+            .agent
+            .as_ref()
+            .map(DecisionModel::cursor_memory)
+            .transpose()?
+            .unwrap_or_default())
+    }
     fn decide(&self, req: &Request, remaining: Duration) -> Result<Decision> {
         let key = hex::encode(Sha256::digest(serde_json::to_vec(req)?));
         let start = Instant::now();

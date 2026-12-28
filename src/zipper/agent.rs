@@ -5,6 +5,7 @@ mod decide;
 mod deliberation;
 pub use deliberation::{Deliberation, DeliberationTrace, RelationRanker};
 mod directions;
+mod recall;
 use super::*;
 use crate::tx::projection::iri_words;
 pub use directions::{
@@ -12,6 +13,7 @@ pub use directions::{
     FactSelection, FactVote, OnDefer, Routing,
 };
 use oxrdf::NamedNodeRef;
+pub use recall::RecallTrace;
 
 pub(super) const MAX_VALUES: usize = 512;
 const INVERSE: &str = "http://www.w3.org/2002/07/owl#inverseOf";
@@ -135,6 +137,7 @@ pub struct Navigation {
     pub shape_unknown: usize,
     pub shape_queries: usize,
 }
+#[derive(Clone)]
 struct Proposal {
     source: usize,
     query: String,
@@ -217,6 +220,7 @@ fn pattern(z: &SemanticZipper<'_>, path: &Path) -> Option<(String, bool)> {
 }
 
 pub(super) struct Explorer<'a> {
+    recall: Option<Box<recall::Recall>>,
     directions: Option<directions::Directions<'a>>,
     guide: Option<decide::Guide<'a>>,
     schema: &'a Ontology<'a>,
@@ -235,6 +239,7 @@ impl<'a> Explorer<'a> {
     pub(super) fn new(schema: &'a Ontology<'a>) -> Self {
         Self {
             schema,
+            recall: None,
             shapes: None,
             stats: Navigation::default(),
             queue: vec![],
@@ -258,6 +263,7 @@ impl<'a> Explorer<'a> {
         let Some((query, split)) = pattern(z, path) else {
             return;
         };
+        let score = score + self.recall.as_ref().map_or(0., |r| r.preview(z, path));
         let source = path.trail.last().unwrap().source;
         let key = (source, query);
         if self.tried.contains(&key) {
@@ -712,7 +718,11 @@ impl<'a> Explorer<'a> {
             self.stats.rejected += 1;
             return Ok(());
         }
-        if !selected && self.winner.as_ref().is_some_and(|w| p.score <= w.score) {
+        if let Some(r) = &mut self.recall {
+            r.verified(z, &mut p, &values);
+        }
+        let loses = !selected && self.winner.as_ref().is_some_and(|w| p.score <= w.score);
+        if loses && !self.recall.as_ref().is_some_and(|r| r.keep || r.capture) {
             self.remember(z, p);
             return Ok(());
         }
@@ -732,12 +742,20 @@ impl<'a> Explorer<'a> {
                 trails.push(trail);
             }
         }
-        z.staged = Some(Arc::new(Answer {
+        let answer = Arc::new(Answer {
             values,
             score: p.score,
             sparql: Some(p.query.clone()),
             trails,
-        }));
+        });
+        if let Some(r) = &mut self.recall {
+            r.remember(z, &p, &answer);
+        }
+        if loses {
+            self.remember(z, p);
+            return Ok(());
+        }
+        z.staged = Some(answer);
         if let Some(old) = self.winner.replace(p)
             && !selected
         {
@@ -754,11 +772,16 @@ impl<'a> Explorer<'a> {
             self.rerank(z, deadline)?;
         } else if self.due(z) {
             self.decide(z, deadline)?;
+        } else if let Some(i) = self.challenger(z) {
+            self.verify_at(z, deadline, i, false)?;
+            self.recall.as_mut().unwrap().trace.extra_checks += 1;
         } else if self.verified_exit(z) {
             return Err(Stop::Verified.into());
         } else if let Some(i) = self.direct_candidate(z) {
             self.verify_at(z, deadline, i, false)?;
             self.stats.direct_attempts += 1;
+        } else if self.steer(z, deadline)? {
+            // A bounded, learned move consumed this turn.
         } else if self.ready(z) {
             self.verify(z, deadline)?;
         } else if let Some(d) = &mut self.directions {

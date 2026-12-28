@@ -1,0 +1,24 @@
+en	e2	R3	What was Mira's destination?
+sr	e2	R3	Kuda je putovala Mira?
+en	e1	R3	Which destination was also Pera's employer?
+sr	e1	R3	Koje odredište je ujedno firma za koju radi Pera?
+en	e0	R2	Who travelled to Red Oak?
+sr	e0	R2	Ko je išao u Red Oak?
+en	e1	R2	Who travelled to their own employer?
+sr	e1	R2	Ko je putovao do svog poslodavca?
+en	p1	R1	Which business pays Mira a salary?
+sr	p1	R1	Za koju firmu radi Mira?
+en	p0	R1	Pera's place of employment
+sr	p0	R1	Firma za koju Pera radi
+en	p0	R1	Who works for Acme?
+sr	p0	R1	Ko radi za Acme?
+en	p1	R1	Who is employed by Red Oak?
+sr	p1	R1	Ko je zaposlen u Red Oak?
+en	f0	type	What kind of entity is Acme?
+sr	f0	type	Kojeg je tipa Acme?
+en	p1	type	Is Mira a person?
+sr	p1	type	Da li je Mira osoba?
+en	f1	label	A business called Red Oak
+sr	f1	label	Preduzeće čiji je naziv Red Oak
+en	p0	label	Someone whose name is Pera
+sr	p0	label	Neko ko se zove Pera

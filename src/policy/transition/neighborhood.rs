@@ -30,6 +30,14 @@ fn pool<'a>(values: impl Iterator<Item = &'a [f32]>, dim: usize) -> Vec<f32> {
     v
 }
 impl Space {
+    pub(crate) fn name_vector(&self, name: &str) -> Option<&[f32]> {
+        self.names.get(&key(name)).map(Vec::as_slice)
+    }
+    pub(crate) fn endpoint_class(&self, predicate: &str, inverse: bool) -> Option<&[f32]> {
+        self.classes
+            .get(&(key(predicate), inverse))
+            .map(Vec::as_slice)
+    }
     pub fn new(vectors: Vectors, schema: &[Statement], ranker: &Ranker) -> Result<Self> {
         let dim = ranker.vocab.dimensions;
         ensure!(

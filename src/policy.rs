@@ -18,7 +18,9 @@ use std::{
     io::{Read, Write},
 };
 
+pub mod answer;
 mod fit;
+pub mod steering;
 pub mod transition;
 pub use fit::{Demonstration, FitReport};
 

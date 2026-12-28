@@ -445,3 +445,102 @@ fn a_large_answer_is_rejected_instead_of_returning_its_prefix() -> Result<()> {
     assert_eq!(r.cost.truncated, 1);
     Ok(())
 }
+
+#[test]
+fn retained_alternatives_never_return_unverified_anchors() -> Result<()> {
+    let (_dir, db) = setup()?;
+    let snap = db.snapshot(None)?;
+    let schema = Ontology::new(&[]);
+    let hits = [
+        hit("Acme", "founders", "Missing"),
+        hit("Acme", "unknown", "Other"),
+        hit("Acme", "founders", "Sam"),
+    ];
+    let mut z = SemanticZipper::new(
+        "Who founded Acme?",
+        &[],
+        &hits,
+        vec![Source::local(&snap.reader, "urn:g")?],
+        SearchBudget {
+            max_probes: 32,
+            ..Default::default()
+        },
+    )?
+    .autonomous(&schema)?
+    .with_predicates()?
+    .with_answer_selection(true, None)?;
+    assert_eq!(z.think(Duration::ZERO)?.stop, Stop::Time);
+    assert_eq!(z.stream(SLICE, |_, _| false)?.stop, Stop::Paused);
+    db.update("clear", "CLEAR GRAPH <urn:g>")?;
+    let result = z.think(SLICE)?;
+    let values = result.best.unwrap().values;
+    assert!(values.contains(&Term::from(node("Sam"))) && values.contains(&Term::from(node("Ana"))));
+    assert_eq!(values.len(), 2);
+    let stats = z.recall_trace().unwrap();
+    assert!(stats.supported > 0 && stats.rescored > 0);
+    assert!(result.cost.retained <= SearchBudget::default().max_memory);
+    Ok(())
+}
+
+#[test]
+fn beam_visits_competing_continuations_under_one_budget() -> Result<()> {
+    let (_dir, db) = setup()?;
+    let snap = db.snapshot(None)?;
+    let schema = Ontology::new(&[]);
+    let budget = SearchBudget {
+        max_probes: 42,
+        max_depth: 3,
+        ..Default::default()
+    };
+    let fresh = || {
+        SemanticZipper::new(
+            "Which country is home to a founder of Acme?",
+            &[],
+            &[],
+            vec![Source::local(&snap.reader, "urn:g")?],
+            budget,
+        )?
+        .autonomous(&schema)?
+        .with_predicates()
+    };
+    assert!(fresh()?.with_path_beam(1).is_err());
+    assert!(fresh()?.with_path_beam(17).is_err());
+    let mut z = fresh()?.with_path_beam(2)?;
+    z.focus(node("Acme"));
+    let answer = z.think(SLICE)?;
+    assert!(answer.cost.probes <= budget.max_probes);
+    let d = z.direction_stats().unwrap();
+    assert_eq!(d.beam_peak, 2);
+    assert!(d.beam_foci >= 2 && d.beam_pages >= 2);
+    assert!(d.beam_layers < budget.max_depth);
+    assert!(answer.best.is_some());
+    Ok(())
+}
+
+#[test]
+fn beam_drain_is_not_a_get_limit() -> Result<()> {
+    let (_dir, db) = setup()?;
+    let snap = db.snapshot(None)?;
+    let schema = Ontology::new(&[]);
+    for start in ["Club", "Acme", "Sam", "Belgrade", "Reed"] {
+        let mut z = SemanticZipper::new(
+            "What connections are there?",
+            &[],
+            &[],
+            vec![Source::local(&snap.reader, "urn:g")?],
+            SearchBudget {
+                max_probes: 512,
+                ..Default::default()
+            },
+        )?
+        .autonomous(&schema)?
+        .with_predicates()?
+        .with_path_beam(3)?;
+        z.focus(node(start));
+        let progress = z.think(SLICE)?;
+        assert_eq!(progress.cost.gets, 0);
+        assert_eq!(progress.stop, Stop::Drained, "{start}");
+        assert_eq!(progress.pending, 0);
+    }
+    Ok(())
+}

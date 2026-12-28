@@ -2,6 +2,8 @@
 
 The experiment holds the [learned walk](ZIPPER_LEARNING.md) fixed at `All`. It changes what the cursor can see at a focus, how it orders relations, and how much of the exploration budget one relation can use. The prepared predicate index is enabled by default for predicate walks. Cosine and the per-relation allowance remain opt-in. Normal SPARQL queries on a reader without an attached directory keep their previous path.
 
+The [follow-up recall experiment](ZIPPER_RECALL.md) keeps this index and tests answer retention, a path beam, a wider anchor pool and a trained answer evaluator.
+
 ## Default behavior
 
 Run `public_kb <snapshot> prepare-routes <routes-dir>` once for a new or existing prepared directory. It builds the directed lists on the local mirror and atomically publishes `predicates-<route-sha256>/pred.bin` with `build.json`. Later preparation verifies the cached bytes and can skip the RDF scan. Keep that local directory and its pins trusted.

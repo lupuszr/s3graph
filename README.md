@@ -563,6 +563,43 @@ compaction, garbage collection and recovery after interrupted commits.
 
 </details>
 
+<details>
+<summary>Graph projections, vector search, RDF Zipper, binary storage and native SPARQL services</summary>
+
+- [ ] **Generic projection engine.** Support multiple named, materialized
+  projections of one RDF dataset using the same or different ontologies.
+  Define each projection by its source graphs, ontology, selection (ontology
+  terms, entities, bounded neighborhoods or SPARQL `CONSTRUCT`) and index
+  configuration. Distinguish supplied vectors from embeddings derived with
+  a versioned model. Track dependencies so a machine update can refresh its
+  entity embedding while reusing an unchanged ontology index. Keep projection
+  roots consistent with each snapshot through time travel, restore and garbage
+  collection. Reuse this lifecycle for full-text, geospatial, columnar,
+  inference and graph algorithm projections.
+- [ ] **Vector search.** Version embeddings and model metadata alongside RDF.
+  Support exact cosine search through `SERVICE vec:search` and rank candidates
+  after applying RDF filters. Evaluate IVF and quantization against exact
+  results for recall, memory use and S3 requests.
+- [ ] **Ontology-first vector search.** Embed classes and predicates using
+  labels, definitions, hierarchy and axioms. Map questions to candidate
+  concepts, then use SPARQL to find instances in the same snapshot. Compare
+  this approach with embedding every entity and with selectively embedding
+  instance-specific details. Measure recall, latency, index size and embedding
+  cost on the same questions, including cases the ontology alone cannot answer.
+- [ ] **RDF Zipper.** Adapt [RdfZipper](https://github.com/lupuszr/RdfZipper)
+  to expose bounded, deterministically ordered incoming and outgoing edges
+  through `SERVICE zip:moves`. Keep the cursor and trail in the client and
+  bind each traversal to one retained snapshot.
+- [ ] **Binary storage.** Stream immutable files to object storage, deduplicate
+  by content digest and publish their references atomically with RDF changes.
+  Support range reads and preserve files reachable from pinned or retained
+  versions through restore and garbage collection.
+- [ ] **Native service registry.** Register local SPARQL `SERVICE` handlers
+  by IRI. Let the planner pass batches of bindings between RDF scans, vector
+  search and graph traversal within the same snapshot and query budget.
+
+</details>
+
 [Storage experiments](RESULTS.md) · [Join benchmarks](LUBM10.md) · [Tests and W3C fixtures](benches/README.md#optional-original-files-and-w3c-tests)
 
 ## License

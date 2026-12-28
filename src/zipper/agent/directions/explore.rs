@@ -162,6 +162,16 @@ struct Frame {
     samples: Vec<Sample>,
 }
 impl Frame {
+    fn child(&self, i: usize, node: &NamedNode) -> Move {
+        let mut child = self.origin.clone();
+        child.key.focus = node.clone();
+        child.key.inverse = false;
+        child.key.predicate = None;
+        child.path.trail.push(self.samples[i].edge.clone());
+        child.path.weight -= 0.074;
+        child.utility *= 0.85;
+        child
+    }
     fn new(origin: Move) -> Self {
         Self {
             origin,
@@ -228,6 +238,15 @@ pub(super) fn step_label(z: &SemanticZipper<'_>, e: &Edge) -> String {
 }
 
 impl Pilot<'_> {
+    pub(super) fn observed_focus(&self) -> Option<&NamedNode> {
+        self.stack.last().map(|f| &f.origin.key.focus)
+    }
+    pub(super) fn observed_edges(&self) -> impl Iterator<Item = &Edge> {
+        self.stack
+            .last()
+            .into_iter()
+            .flat_map(|frame| frame.samples.iter().map(|sample| sample.edge.as_ref()))
+    }
     pub(super) fn waiting(&self) -> bool {
         !self.finished && !self.stack.is_empty()
     }
@@ -257,6 +276,78 @@ impl Pilot<'_> {
             self.stack.last_mut().unwrap().samples[i].inspected = Some(inventory.clone());
         }
         self.trace.events.push(inventory);
+    }
+    fn idle(&self) -> bool {
+        self.active()
+            && self.peek.is_none()
+            && self.tools.as_ref().is_none_or(|t| t.pending.is_none())
+    }
+    pub(super) fn return_from(&self) -> Option<&Move> {
+        (self.idle() && self.options.backtrack && self.stack.len() > 1)
+            .then(|| &self.stack.last().unwrap().origin)
+    }
+    // Sampled edges are already visible to the cursor. Opening a child
+    // consumes the ordinary predicate inventory and page budgets.
+    pub(super) fn children(
+        &self,
+        d: &Directions<'_>,
+        z: &SemanticZipper<'_>,
+    ) -> Vec<(usize, Move)> {
+        let Some(frame) = self.stack.last() else {
+            return vec![];
+        };
+        if !self.idle()
+            || self.trace.calls + 1 >= self.options.turns
+            || frame.origin.path.trail.len() + 1 >= z.budget.max_depth
+        {
+            return vec![];
+        }
+        let mut nodes = HashSet::new();
+        let mut children = vec![];
+        for (i, s) in frame.samples.iter().enumerate() {
+            let Term::NamedNode(node) = s.edge.end() else {
+                continue;
+            };
+            let known = s.inspected.is_some();
+            if s.visited
+                || !nodes.insert(node)
+                || (!known && d.seen.contains(&(frame.origin.key.source, node.clone())))
+                || z.budget.max_probes.saturating_sub(z.cost.probes) < if known { 1 } else { 3 }
+            {
+                continue;
+            }
+            children.push((i, frame.child(i, node)));
+            if children.len() == 2 {
+                break;
+            }
+        }
+        children
+    }
+    pub(super) fn follow_sample(
+        &mut self,
+        z: &mut SemanticZipper<'_>,
+        d: &mut Directions<'_>,
+        i: usize,
+    ) -> Result<()> {
+        let frame = self.stack.last_mut().context("missing focus")?;
+        let sample = &frame.samples[i];
+        let Term::NamedNode(node) = sample.edge.end() else {
+            anyhow::bail!("invalid child")
+        };
+        let child = frame.child(i, node);
+        if sample.inspected.is_none() {
+            d.begin(z, child.clone())?;
+        }
+        frame.samples[i].visited = true;
+        self.stack.push(Frame::new(child));
+        self.trace.events.push("Followed sampled edge".into());
+        self.trace.follows += 1;
+        Ok(())
+    }
+    pub(super) fn return_to_parent(&mut self, z: &mut SemanticZipper<'_>) {
+        z.cost.retained -= self.stack.pop().unwrap().retained;
+        self.trace.returns += 1;
+        self.trace.events.push("Returned to parent".into());
     }
     fn active(&self) -> bool {
         !self.finished && self.trace.calls < self.options.turns
@@ -593,17 +684,12 @@ impl Pilot<'_> {
             }
             Action::Follow(k) | Action::Explore(k) => {
                 let frame = self.stack.last_mut().unwrap();
-                let s = &mut frame.samples[k];
+                let s = &frame.samples[k];
                 let Term::NamedNode(node) = s.edge.end() else {
                     unreachable!()
                 };
-                let mut child = frame.origin.clone();
-                child.key.focus = node.clone();
-                child.key.inverse = false;
-                child.key.predicate = None;
-                child.path.trail.push(s.edge.clone());
-                child.path.weight -= 0.074;
-                child.utility *= 0.85;
+                let child = frame.child(k, node);
+                let s = &mut frame.samples[k];
                 if s.inspected.is_none() {
                     d.begin(z, child.clone())?
                 }

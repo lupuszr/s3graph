@@ -416,6 +416,12 @@ impl Agent<'_> {
 }
 const TEMPERATURE: f32 = 1.5;
 impl DecisionModel for Agent<'_> {
+    fn cursor_memory(&self) -> Result<crate::policy::steering::neural::Memory<'_>> {
+        Ok(crate::policy::steering::neural::Memory {
+            hidden: self.state()?.hidden,
+            space: self.space,
+        })
+    }
     fn decide(&self, r: &Request, remaining: Duration) -> Result<Decision> {
         ensure!(!remaining.is_zero(), "exhausted budget");
         let (kind, rows) = menu(&self.base, self.space, r)?;

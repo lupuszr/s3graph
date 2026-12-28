@@ -1,8 +1,10 @@
 //! Enumerate predicates before spending any probes on their values.
 //! The search beam limits candidate nodes, not the predicate set of a focus.
+mod beam;
 mod explore;
 mod facts;
 mod routing;
+mod steer;
 use super::*;
 use crate::zipper::decision::{Decision, DecisionModel, Request};
 pub use explore::{Exploration, ExplorationTrace, OnDefer};
@@ -11,6 +13,10 @@ pub use routing::Routing;
 
 #[derive(Default, Debug, Clone, Serialize)]
 pub struct DirectionStats {
+    pub beam_peak: usize,
+    pub beam_layers: usize,
+    pub beam_foci: usize,
+    pub beam_pages: usize,
     pub anchor_scores: usize,
     pub semantic_scores: usize,
     pub semantic_reorders: usize,
@@ -63,6 +69,8 @@ struct Survey {
 }
 pub(super) struct Directions<'a> {
     pub(super) pilot: Option<Box<explore::Pilot<'a>>>,
+    steering: Option<Box<steer::Steering<'a>>>,
+    beam: Option<beam::Beam>,
     routing: Routing,
     semantic: bool,
     relation_limit: Option<u64>,
@@ -97,6 +105,8 @@ impl<'a> SemanticZipper<'a> {
             "expected a fresh autonomous cursor"
         );
         agent.directions = Some(Directions {
+            beam: None,
+            steering: None,
             routing: Routing::default(),
             semantic: false,
             relation_limit: None,
@@ -170,6 +180,7 @@ impl<'a> SemanticZipper<'a> {
 impl Directions<'_> {
     pub(super) fn waiting(&self) -> bool {
         self.pending.is_some()
+            || self.beam.as_ref().is_some_and(beam::Beam::waiting)
             || !self.ready.is_empty()
             || self.pilot.as_ref().is_some_and(|p| p.waiting())
     }
@@ -447,6 +458,14 @@ impl Directions<'_> {
             if result? {
                 return Ok(());
             }
+        }
+        if self.beam_step(z, deadline)? {
+            return Ok(());
+        }
+        // The last layer can consist entirely of foci already visited by
+        // the pilot. Let the cursor report Drained instead of a GET limit.
+        if self.beam.is_some() && z.frontier.is_empty() && !self.waiting() {
+            return Ok(());
         }
         let next = z.next();
         let best = self

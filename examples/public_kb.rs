@@ -100,6 +100,22 @@ enum Stage {
     PolicyPrepare(full_qa::policy::Prepare),
     /// Measure learned path ranking and zipper navigation independently or together.
     PolicyReplay(Box<full_qa::policy::Replay>),
+    /// Train a question-to-answer profile on the independent training walks.
+    FitAnswers {
+        training: std::path::PathBuf,
+        output: std::path::PathBuf,
+    },
+    /// Train and calibrate the incumbent-versus-alternative ranker on training RDF.
+    FitSelector(full_qa::policy::walks::selector::Train),
+    /// Compare legal cursor actions by executing alternative training walks.
+    FitSteering(full_qa::policy::walks::steer::Train),
+    /// Report overlap of training roots with reference query resources.
+    AuditRoots {
+        test: std::path::PathBuf,
+        output: std::path::PathBuf,
+    },
+    /// Select among complete replay streams in lockstep, without reference answers.
+    SelectAnswers(full_qa::policy::walks::selector::Select),
     /// Build a separate RDF neighborhood index for supervised training walks.
     TracePrepare(full_qa::policy::walks::PrepareWalks),
     /// Explore alternative actions and score the complete verified answer after each walk.
@@ -275,6 +291,13 @@ fn main() -> Result<()> {
             filters_only,
             no_predicate_index,
         } => full_qa::prepare_routes::run(output, filters_only, no_predicate_index),
+        Stage::FitAnswers { training, output } => {
+            full_qa::policy::walks::fit_answers(training, output)
+        }
+        Stage::AuditRoots { test, output } => full_qa::policy::walks::steer::audit(test, output),
+        Stage::FitSteering(r) => full_qa::policy::walks::steer::train(r),
+        Stage::FitSelector(r) => full_qa::policy::walks::selector::train(r),
+        Stage::SelectAnswers(r) => full_qa::policy::walks::selector::select(r),
         Stage::PolicyReplay(r) => full_qa::policy::run(*r),
         Stage::TracePrepare(r) => full_qa::policy::walks::prepare_walks(r),
         Stage::TraceRollouts(r) => full_qa::policy::walks::rollouts(r),

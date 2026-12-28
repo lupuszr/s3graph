@@ -1,0 +1,21 @@
+PREFIX vec: <urn:s3graph:vector:>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?subject ?relation ?object ?score WHERE {
+  SERVICE vec:search {
+    ?hit vec:projection <urn:trips> ;
+         vec:query "Gde radi Pera?" ;
+         vec:normalization vec:stripQuestionMark ;
+         vec:candidates vec:masked ;
+         vec:topK 5 ;
+         vec:subject ?s ; vec:predicate ?p ; vec:object ?o ;
+         vec:graph ?g ; vec:score ?score .
+  }
+  OPTIONAL { GRAPH ?g { ?s rdfs:label ?sn } }
+  OPTIONAL { GRAPH ?g { ?o rdfs:label ?on } }
+  OPTIONAL { GRAPH <urn:movement> { ?p rdfs:label ?pn } }
+  BIND(COALESCE(?sn, ?s) AS ?subject)
+  BIND(COALESCE(?pn, ?p) AS ?relation)
+  BIND(COALESCE(?on, ?o) AS ?object)
+}
+ORDER BY DESC(?score)

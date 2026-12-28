@@ -1,0 +1,24 @@
+en	e1	R3	Pera went to work
+sr	e1	R3	Pera je otišao na posao
+en	e1	R3	Pera went to Acme
+sr	e1	R3	Pera je otišao u Acme
+en	e0	R3	Pera went to Red Oak
+sr	e0	R3	Pera je otišao u Red Oak
+en	e2	R3	Mira visited Acme
+sr	e2	R3	Mira je posetila Acme
+en	p0	R1	Where does Pera work?
+sr	p0	R1	Gde radi Pera?
+en	p1	R1	Who employs Mira?
+sr	p1	R1	Ko je Mirin poslodavac?
+en	p0	R1	Pera works for Acme
+sr	p0	R1	Pera radi za Acme
+en	p1	R1	Mira works for Red Oak
+sr	p1	R1	Mira radi za Red Oak
+en	p0	label	The person named Pera
+sr	p0	label	Osoba po imenu Pera
+en	p1	label	The person named Mira
+sr	p1	label	Osoba po imenu Mira
+en	f0	label	The name of the company Acme
+sr	f0	label	Ime kompanije Acme
+en	f1	label	The company named Red Oak
+sr	f1	label	Kompanija po imenu Red Oak

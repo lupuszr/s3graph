@@ -1,0 +1,1192 @@
+{
+  "automatic": {
+    "after": {
+      "hit1": 13,
+      "hit10": 22,
+      "hit3": 20,
+      "mrr": 0.6805444147355911,
+      "questions": 24
+    },
+    "before": {
+      "hit1": 5,
+      "hit10": 23,
+      "hit3": 9,
+      "mrr": 0.37092427248677245,
+      "questions": 24
+    },
+    "documents": [
+      [
+        "<urn:e0>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<urn:T3>",
+        "This is a trip. Pera is the traveller. Red Oak is the destination. Pera's employer is Acme."
+      ],
+      [
+        "<urn:e0>",
+        "<urn:R2>",
+        "<urn:p0>",
+        "Pera is the traveller of the trip. Red Oak is the destination. Pera's employer is Acme."
+      ],
+      [
+        "<urn:e0>",
+        "<urn:R3>",
+        "<urn:f1>",
+        "Pera went to Red Oak. Pera's employer is Acme."
+      ],
+      [
+        "<urn:e1>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<urn:T3>",
+        "This is a trip. Acme is the destination. Pera is the traveller. Pera's employer is Acme."
+      ],
+      [
+        "<urn:e1>",
+        "<urn:R2>",
+        "<urn:p0>",
+        "Pera is the traveller of the trip. Acme is the destination. Pera's employer is Acme."
+      ],
+      [
+        "<urn:e1>",
+        "<urn:R3>",
+        "<urn:f0>",
+        "Pera went to Acme. Pera's employer is Acme."
+      ],
+      [
+        "<urn:e2>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<urn:T3>",
+        "This is a trip. Acme is the destination. Mira is the traveller. Mira's employer is Red Oak."
+      ],
+      [
+        "<urn:e2>",
+        "<urn:R2>",
+        "<urn:p1>",
+        "Mira is the traveller of the trip. Acme is the destination. Mira's employer is Red Oak."
+      ],
+      [
+        "<urn:e2>",
+        "<urn:R3>",
+        "<urn:f0>",
+        "Mira went to Acme. Mira's employer is Red Oak."
+      ],
+      [
+        "<urn:f0>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<urn:T2>",
+        "Acme is a company."
+      ],
+      [
+        "<urn:f0>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"Acme\"",
+        "The name is Acme. Acme is a company."
+      ],
+      [
+        "<urn:f1>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<urn:T2>",
+        "Red Oak is a company."
+      ],
+      [
+        "<urn:f1>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"Red Oak\"",
+        "The name is Red Oak. Red Oak is a company."
+      ],
+      [
+        "<urn:p0>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<urn:T1>",
+        "Pera is a person."
+      ],
+      [
+        "<urn:p0>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"Pera\"",
+        "The name is Pera. Pera is a person."
+      ],
+      [
+        "<urn:p0>",
+        "<urn:R1>",
+        "<urn:f0>",
+        "Pera's employer is Acme."
+      ],
+      [
+        "<urn:p1>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<urn:T1>",
+        "Mira is a person."
+      ],
+      [
+        "<urn:p1>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"Mira\"",
+        "The name is Mira. Mira is a person."
+      ],
+      [
+        "<urn:p1>",
+        "<urn:R1>",
+        "<urn:f1>",
+        "Mira's employer is Red Oak."
+      ]
+    ],
+    "projection_bytes": 42162,
+    "results": [
+      {
+        "after": {
+          "first": 5,
+          "rank": 1,
+          "score": 0.5325493270699168
+        },
+        "before": {
+          "first": 10,
+          "rank": 7,
+          "score": 0.21790116509138466
+        },
+        "language": "en",
+        "question": "Pera went to work",
+        "target": 5
+      },
+      {
+        "after": {
+          "first": 14,
+          "rank": 3,
+          "score": 0.2788830252172675
+        },
+        "before": {
+          "first": 10,
+          "rank": 8,
+          "score": 0.31571063934669596
+        },
+        "language": "sr",
+        "question": "Pera je otišao na posao",
+        "target": 5
+      },
+      {
+        "after": {
+          "first": 5,
+          "rank": 1,
+          "score": 0.6841675373679201
+        },
+        "before": {
+          "first": 10,
+          "rank": 6,
+          "score": 0.2383479538100527
+        },
+        "language": "en",
+        "question": "Pera went to Acme",
+        "target": 5
+      },
+      {
+        "after": {
+          "first": 5,
+          "rank": 1,
+          "score": 0.4614156132640979
+        },
+        "before": {
+          "first": 10,
+          "rank": 6,
+          "score": 0.3831952659852895
+        },
+        "language": "sr",
+        "question": "Pera je otišao u Acme",
+        "target": 5
+      },
+      {
+        "after": {
+          "first": 2,
+          "rank": 1,
+          "score": 0.6374408270427453
+        },
+        "before": {
+          "first": 12,
+          "rank": 9,
+          "score": 0.2449051773056956
+        },
+        "language": "en",
+        "question": "Pera went to Red Oak",
+        "target": 2
+      },
+      {
+        "after": {
+          "first": 2,
+          "rank": 1,
+          "score": 0.44122673722669464
+        },
+        "before": {
+          "first": 12,
+          "rank": 8,
+          "score": 0.42271631480465066
+        },
+        "language": "sr",
+        "question": "Pera je otišao u Red Oak",
+        "target": 2
+      },
+      {
+        "after": {
+          "first": 5,
+          "rank": 3,
+          "score": 0.4742993329085504
+        },
+        "before": {
+          "first": 10,
+          "rank": 10,
+          "score": 0.17150392681752286
+        },
+        "language": "en",
+        "question": "Mira visited Acme",
+        "target": 8
+      },
+      {
+        "after": {
+          "first": 15,
+          "rank": 10,
+          "score": 0.2934216690866234
+        },
+        "before": {
+          "first": 10,
+          "rank": 16,
+          "score": 0.3276745912015928
+        },
+        "language": "sr",
+        "question": "Mira je posetila Acme",
+        "target": 8
+      },
+      {
+        "after": {
+          "first": 13,
+          "rank": 2,
+          "score": 0.3993663029783406
+        },
+        "before": {
+          "first": 15,
+          "rank": 1,
+          "score": 0.45014485315241215
+        },
+        "language": "en",
+        "question": "Where does Pera work?",
+        "target": 15
+      },
+      {
+        "after": {
+          "first": 14,
+          "rank": 3,
+          "score": 0.4902319580713936
+        },
+        "before": {
+          "first": 10,
+          "rank": 4,
+          "score": 0.4271219423568622
+        },
+        "language": "sr",
+        "question": "Gde radi Pera?",
+        "target": 15
+      },
+      {
+        "after": {
+          "first": 16,
+          "rank": 11,
+          "score": 0.1755111856077105
+        },
+        "before": {
+          "first": 15,
+          "rank": 7,
+          "score": 0.3004189316643558
+        },
+        "language": "en",
+        "question": "Who employs Mira?",
+        "target": 18
+      },
+      {
+        "after": {
+          "first": 5,
+          "rank": 17,
+          "score": 0.1990086576766949
+        },
+        "before": {
+          "first": 10,
+          "rank": 7,
+          "score": 0.31521941830655553
+        },
+        "language": "sr",
+        "question": "Ko je Mirin poslodavac?",
+        "target": 18
+      },
+      {
+        "after": {
+          "first": 15,
+          "rank": 1,
+          "score": 0.5229292372245125
+        },
+        "before": {
+          "first": 10,
+          "rank": 2,
+          "score": 0.5490081857284563
+        },
+        "language": "en",
+        "question": "Pera works for Acme",
+        "target": 15
+      },
+      {
+        "after": {
+          "first": 15,
+          "rank": 1,
+          "score": 0.5296377929677512
+        },
+        "before": {
+          "first": 10,
+          "rank": 4,
+          "score": 0.4278800667302913
+        },
+        "language": "sr",
+        "question": "Pera radi za Acme",
+        "target": 15
+      },
+      {
+        "after": {
+          "first": 18,
+          "rank": 1,
+          "score": 0.597669968713274
+        },
+        "before": {
+          "first": 18,
+          "rank": 1,
+          "score": 0.5125725394681583
+        },
+        "language": "en",
+        "question": "Mira works for Red Oak",
+        "target": 18
+      },
+      {
+        "after": {
+          "first": 18,
+          "rank": 1,
+          "score": 0.5355187667982206
+        },
+        "before": {
+          "first": 12,
+          "rank": 3,
+          "score": 0.49656886845340564
+        },
+        "language": "sr",
+        "question": "Mira radi za Red Oak",
+        "target": 18
+      },
+      {
+        "after": {
+          "first": 13,
+          "rank": 2,
+          "score": 0.5009313283797369
+        },
+        "before": {
+          "first": 13,
+          "rank": 4,
+          "score": 0.40250819347303096
+        },
+        "language": "en",
+        "question": "The person named Pera",
+        "target": 14
+      },
+      {
+        "after": {
+          "first": 14,
+          "rank": 1,
+          "score": 0.395422040996325
+        },
+        "before": {
+          "first": 10,
+          "rank": 3,
+          "score": 0.40422314031613094
+        },
+        "language": "sr",
+        "question": "Osoba po imenu Pera",
+        "target": 14
+      },
+      {
+        "after": {
+          "first": 16,
+          "rank": 3,
+          "score": 0.44596364756373524
+        },
+        "before": {
+          "first": 13,
+          "rank": 6,
+          "score": 0.37634926086472703
+        },
+        "language": "en",
+        "question": "The person named Mira",
+        "target": 17
+      },
+      {
+        "after": {
+          "first": 17,
+          "rank": 1,
+          "score": 0.3389501273169302
+        },
+        "before": {
+          "first": 10,
+          "rank": 3,
+          "score": 0.3751757141943484
+        },
+        "language": "sr",
+        "question": "Osoba po imenu Mira",
+        "target": 17
+      },
+      {
+        "after": {
+          "first": 10,
+          "rank": 1,
+          "score": 0.5399151867039392
+        },
+        "before": {
+          "first": 10,
+          "rank": 1,
+          "score": 0.6384948418042976
+        },
+        "language": "en",
+        "question": "The name of the company Acme",
+        "target": 10
+      },
+      {
+        "after": {
+          "first": 15,
+          "rank": 4,
+          "score": 0.44225190266172737
+        },
+        "before": {
+          "first": 10,
+          "rank": 1,
+          "score": 0.6031488067957813
+        },
+        "language": "sr",
+        "question": "Ime kompanije Acme",
+        "target": 10
+      },
+      {
+        "after": {
+          "first": 11,
+          "rank": 2,
+          "score": 0.5439985459226091
+        },
+        "before": {
+          "first": 11,
+          "rank": 5,
+          "score": 0.46919317176673786
+        },
+        "language": "en",
+        "question": "The company named Red Oak",
+        "target": 12
+      },
+      {
+        "after": {
+          "first": 12,
+          "rank": 1,
+          "score": 0.47807715263983697
+        },
+        "before": {
+          "first": 12,
+          "rank": 1,
+          "score": 0.5958787406547058
+        },
+        "language": "sr",
+        "question": "Kompanija po imenu Red Oak",
+        "target": 12
+      }
+    ],
+    "text_bytes": [
+      2887,
+      935
+    ],
+    "vectors": 19
+  },
+  "dimensions": 512,
+  "iri": {
+    "after": {
+      "hit1": 6,
+      "hit10": 6,
+      "hit3": 6,
+      "mrr": 1.0,
+      "questions": 6
+    },
+    "before": {
+      "hit1": 0,
+      "hit10": 5,
+      "hit3": 0,
+      "mrr": 0.13955026455026454,
+      "questions": 6
+    },
+    "documents": [
+      [
+        "<urn:a>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"Alex\"",
+        "The name is Alex."
+      ],
+      [
+        "<urn:a>",
+        "<urn:hasHomeCity>",
+        "<urn:os>",
+        "Alex has home city Oslo."
+      ],
+      [
+        "<urn:a>",
+        "<urn:hasJobTitle>",
+        "\"Dentist\"",
+        "Alex has job title Dentist."
+      ],
+      [
+        "<urn:a>",
+        "<urn:worksFor>",
+        "<urn:ac>",
+        "Alex works for Northwind."
+      ],
+      [
+        "<urn:ac>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"Northwind\"",
+        "The name is Northwind."
+      ],
+      [
+        "<urn:b>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"Sam\"",
+        "The name is Sam."
+      ],
+      [
+        "<urn:b>",
+        "<urn:hasHomeCity>",
+        "<urn:ro>",
+        "Sam has home city Rome."
+      ],
+      [
+        "<urn:b>",
+        "<urn:hasJobTitle>",
+        "\"Teacher\"",
+        "Sam has job title Teacher."
+      ],
+      [
+        "<urn:b>",
+        "<urn:worksFor>",
+        "<urn:bc>",
+        "Sam works for Contoso."
+      ],
+      [
+        "<urn:bc>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"Contoso\"",
+        "The name is Contoso."
+      ],
+      [
+        "<urn:os>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"Oslo\"",
+        "The name is Oslo."
+      ],
+      [
+        "<urn:ro>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"Rome\"",
+        "The name is Rome."
+      ]
+    ],
+    "projection_bytes": 25832,
+    "results": [
+      {
+        "after": {
+          "first": 3,
+          "rank": 1,
+          "score": 0.8398280221346797
+        },
+        "before": {
+          "first": 4,
+          "rank": 6,
+          "score": 0.14278061719442547
+        },
+        "language": "en",
+        "question": "Alex works for Northwind",
+        "target": 3
+      },
+      {
+        "after": {
+          "first": 8,
+          "rank": 1,
+          "score": 0.8236001337794737
+        },
+        "before": {
+          "first": 9,
+          "rank": 6,
+          "score": 0.19690968482456478
+        },
+        "language": "en",
+        "question": "Sam works for Contoso",
+        "target": 8
+      },
+      {
+        "after": {
+          "first": 1,
+          "rank": 1,
+          "score": 0.5642239949619786
+        },
+        "before": {
+          "first": 10,
+          "rank": 7,
+          "score": 0.016197080679407387
+        },
+        "language": "en",
+        "question": "Alex lives in Oslo",
+        "target": 1
+      },
+      {
+        "after": {
+          "first": 6,
+          "rank": 1,
+          "score": 0.5632475114603529
+        },
+        "before": {
+          "first": 11,
+          "rank": 6,
+          "score": 0.10063750946643388
+        },
+        "language": "en",
+        "question": "Sam lives in Rome",
+        "target": 6
+      },
+      {
+        "after": {
+          "first": 2,
+          "rank": 1,
+          "score": 0.5418118345395686
+        },
+        "before": {
+          "first": 9,
+          "rank": 12,
+          "score": 0.09357079381286726
+        },
+        "language": "en",
+        "question": "Alex is a dentist",
+        "target": 2
+      },
+      {
+        "after": {
+          "first": 7,
+          "rank": 1,
+          "score": 0.5950052471689661
+        },
+        "before": {
+          "first": 4,
+          "rank": 9,
+          "score": 0.009834145086473688
+        },
+        "language": "en",
+        "question": "Sam is a teacher",
+        "target": 7
+      }
+    ],
+    "text_bytes": [
+      1363,
+      256
+    ],
+    "vectors": 12
+  },
+  "model": "apple.nl.sentence.en.r1",
+  "templates": {
+    "after": {
+      "hit1": 12,
+      "hit10": 23,
+      "hit3": 20,
+      "mrr": 0.6626157407407408,
+      "questions": 24
+    },
+    "before": {
+      "hit1": 5,
+      "hit10": 23,
+      "hit3": 9,
+      "mrr": 0.37092427248677245,
+      "questions": 24
+    },
+    "documents": [
+      [
+        "<urn:e0>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<urn:T3>",
+        "This is a trip. Pera is the traveller. Pera went to Red Oak. Pera works for Acme."
+      ],
+      [
+        "<urn:e0>",
+        "<urn:R2>",
+        "<urn:p0>",
+        "Pera is the traveller of the trip. Pera went to Red Oak. Pera works for Acme."
+      ],
+      [
+        "<urn:e0>",
+        "<urn:R3>",
+        "<urn:f1>",
+        "Pera went to Red Oak. Pera works for Acme."
+      ],
+      [
+        "<urn:e1>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<urn:T3>",
+        "This is a trip. Pera is the traveller. Pera went to Acme. Pera works for Acme."
+      ],
+      [
+        "<urn:e1>",
+        "<urn:R2>",
+        "<urn:p0>",
+        "Pera is the traveller of the trip. Pera went to Acme. Pera works for Acme."
+      ],
+      [
+        "<urn:e1>",
+        "<urn:R3>",
+        "<urn:f0>",
+        "Pera went to Acme. Pera works for Acme."
+      ],
+      [
+        "<urn:e2>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<urn:T3>",
+        "This is a trip. Mira is the traveller. Mira went to Acme. Mira works for Red Oak."
+      ],
+      [
+        "<urn:e2>",
+        "<urn:R2>",
+        "<urn:p1>",
+        "Mira is the traveller of the trip. Mira went to Acme. Mira works for Red Oak."
+      ],
+      [
+        "<urn:e2>",
+        "<urn:R3>",
+        "<urn:f0>",
+        "Mira went to Acme. Mira works for Red Oak."
+      ],
+      [
+        "<urn:f0>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<urn:T2>",
+        "Acme is a company."
+      ],
+      [
+        "<urn:f0>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"Acme\"",
+        "The name is Acme. Acme is a company."
+      ],
+      [
+        "<urn:f1>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<urn:T2>",
+        "Red Oak is a company."
+      ],
+      [
+        "<urn:f1>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"Red Oak\"",
+        "The name is Red Oak. Red Oak is a company."
+      ],
+      [
+        "<urn:p0>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<urn:T1>",
+        "Pera is a person."
+      ],
+      [
+        "<urn:p0>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"Pera\"",
+        "The name is Pera. Pera is a person."
+      ],
+      [
+        "<urn:p0>",
+        "<urn:R1>",
+        "<urn:f0>",
+        "Pera works for Acme."
+      ],
+      [
+        "<urn:p1>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<urn:T1>",
+        "Mira is a person."
+      ],
+      [
+        "<urn:p1>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"Mira\"",
+        "The name is Mira. Mira is a person."
+      ],
+      [
+        "<urn:p1>",
+        "<urn:R1>",
+        "<urn:f1>",
+        "Mira works for Red Oak."
+      ]
+    ],
+    "projection_bytes": 42196,
+    "results": [
+      {
+        "after": {
+          "first": 5,
+          "rank": 1,
+          "score": 0.6255991485577851
+        },
+        "before": {
+          "first": 10,
+          "rank": 7,
+          "score": 0.21790116509138466
+        },
+        "language": "en",
+        "question": "Pera went to work",
+        "target": 5
+      },
+      {
+        "after": {
+          "first": 5,
+          "rank": 1,
+          "score": 0.40859356458309354
+        },
+        "before": {
+          "first": 10,
+          "rank": 8,
+          "score": 0.31571063934669596
+        },
+        "language": "sr",
+        "question": "Pera je otišao na posao",
+        "target": 5
+      },
+      {
+        "after": {
+          "first": 5,
+          "rank": 1,
+          "score": 0.7417263261298187
+        },
+        "before": {
+          "first": 10,
+          "rank": 6,
+          "score": 0.2383479538100527
+        },
+        "language": "en",
+        "question": "Pera went to Acme",
+        "target": 5
+      },
+      {
+        "after": {
+          "first": 15,
+          "rank": 2,
+          "score": 0.5571435740600101
+        },
+        "before": {
+          "first": 10,
+          "rank": 6,
+          "score": 0.3831952659852895
+        },
+        "language": "sr",
+        "question": "Pera je otišao u Acme",
+        "target": 5
+      },
+      {
+        "after": {
+          "first": 2,
+          "rank": 1,
+          "score": 0.7183427629669683
+        },
+        "before": {
+          "first": 12,
+          "rank": 9,
+          "score": 0.2449051773056956
+        },
+        "language": "en",
+        "question": "Pera went to Red Oak",
+        "target": 2
+      },
+      {
+        "after": {
+          "first": 2,
+          "rank": 1,
+          "score": 0.5592015365563027
+        },
+        "before": {
+          "first": 12,
+          "rank": 8,
+          "score": 0.42271631480465066
+        },
+        "language": "sr",
+        "question": "Pera je otišao u Red Oak",
+        "target": 2
+      },
+      {
+        "after": {
+          "first": 5,
+          "rank": 3,
+          "score": 0.4983509040516415
+        },
+        "before": {
+          "first": 10,
+          "rank": 10,
+          "score": 0.17150392681752286
+        },
+        "language": "en",
+        "question": "Mira visited Acme",
+        "target": 8
+      },
+      {
+        "after": {
+          "first": 15,
+          "rank": 8,
+          "score": 0.3477681650367287
+        },
+        "before": {
+          "first": 10,
+          "rank": 16,
+          "score": 0.3276745912015928
+        },
+        "language": "sr",
+        "question": "Mira je posetila Acme",
+        "target": 8
+      },
+      {
+        "after": {
+          "first": 15,
+          "rank": 1,
+          "score": 0.5362936057173723
+        },
+        "before": {
+          "first": 15,
+          "rank": 1,
+          "score": 0.45014485315241215
+        },
+        "language": "en",
+        "question": "Where does Pera work?",
+        "target": 15
+      },
+      {
+        "after": {
+          "first": 15,
+          "rank": 1,
+          "score": 0.5724877129187902
+        },
+        "before": {
+          "first": 10,
+          "rank": 4,
+          "score": 0.4271219423568622
+        },
+        "language": "sr",
+        "question": "Gde radi Pera?",
+        "target": 15
+      },
+      {
+        "after": {
+          "first": 15,
+          "rank": 9,
+          "score": 0.2326100990826707
+        },
+        "before": {
+          "first": 15,
+          "rank": 7,
+          "score": 0.3004189316643558
+        },
+        "language": "en",
+        "question": "Who employs Mira?",
+        "target": 18
+      },
+      {
+        "after": {
+          "first": 5,
+          "rank": 12,
+          "score": 0.30129327761563623
+        },
+        "before": {
+          "first": 10,
+          "rank": 7,
+          "score": 0.31521941830655553
+        },
+        "language": "sr",
+        "question": "Ko je Mirin poslodavac?",
+        "target": 18
+      },
+      {
+        "after": {
+          "first": 15,
+          "rank": 1,
+          "score": 0.8773016643936825
+        },
+        "before": {
+          "first": 10,
+          "rank": 2,
+          "score": 0.5490081857284563
+        },
+        "language": "en",
+        "question": "Pera works for Acme",
+        "target": 15
+      },
+      {
+        "after": {
+          "first": 15,
+          "rank": 1,
+          "score": 0.5829294501952463
+        },
+        "before": {
+          "first": 10,
+          "rank": 4,
+          "score": 0.4278800667302913
+        },
+        "language": "sr",
+        "question": "Pera radi za Acme",
+        "target": 15
+      },
+      {
+        "after": {
+          "first": 18,
+          "rank": 1,
+          "score": 0.8399305511079896
+        },
+        "before": {
+          "first": 18,
+          "rank": 1,
+          "score": 0.5125725394681583
+        },
+        "language": "en",
+        "question": "Mira works for Red Oak",
+        "target": 18
+      },
+      {
+        "after": {
+          "first": 18,
+          "rank": 1,
+          "score": 0.5913588555431232
+        },
+        "before": {
+          "first": 12,
+          "rank": 3,
+          "score": 0.49656886845340564
+        },
+        "language": "sr",
+        "question": "Mira radi za Red Oak",
+        "target": 18
+      },
+      {
+        "after": {
+          "first": 13,
+          "rank": 2,
+          "score": 0.5009313283797369
+        },
+        "before": {
+          "first": 13,
+          "rank": 4,
+          "score": 0.40250819347303096
+        },
+        "language": "en",
+        "question": "The person named Pera",
+        "target": 14
+      },
+      {
+        "after": {
+          "first": 15,
+          "rank": 3,
+          "score": 0.395422040996325
+        },
+        "before": {
+          "first": 10,
+          "rank": 3,
+          "score": 0.40422314031613094
+        },
+        "language": "sr",
+        "question": "Osoba po imenu Pera",
+        "target": 14
+      },
+      {
+        "after": {
+          "first": 16,
+          "rank": 3,
+          "score": 0.44596364756373524
+        },
+        "before": {
+          "first": 13,
+          "rank": 6,
+          "score": 0.37634926086472703
+        },
+        "language": "en",
+        "question": "The person named Mira",
+        "target": 17
+      },
+      {
+        "after": {
+          "first": 15,
+          "rank": 2,
+          "score": 0.3389501273169302
+        },
+        "before": {
+          "first": 10,
+          "rank": 3,
+          "score": 0.3751757141943484
+        },
+        "language": "sr",
+        "question": "Osoba po imenu Mira",
+        "target": 17
+      },
+      {
+        "after": {
+          "first": 10,
+          "rank": 1,
+          "score": 0.5399151867039392
+        },
+        "before": {
+          "first": 10,
+          "rank": 1,
+          "score": 0.6384948418042976
+        },
+        "language": "en",
+        "question": "The name of the company Acme",
+        "target": 10
+      },
+      {
+        "after": {
+          "first": 15,
+          "rank": 4,
+          "score": 0.44225190266172737
+        },
+        "before": {
+          "first": 10,
+          "rank": 1,
+          "score": 0.6031488067957813
+        },
+        "language": "sr",
+        "question": "Ime kompanije Acme",
+        "target": 10
+      },
+      {
+        "after": {
+          "first": 11,
+          "rank": 2,
+          "score": 0.5439985459226091
+        },
+        "before": {
+          "first": 11,
+          "rank": 5,
+          "score": 0.46919317176673786
+        },
+        "language": "en",
+        "question": "The company named Red Oak",
+        "target": 12
+      },
+      {
+        "after": {
+          "first": 18,
+          "rank": 3,
+          "score": 0.47807715263983697
+        },
+        "before": {
+          "first": 12,
+          "rank": 1,
+          "score": 0.5958787406547058
+        },
+        "language": "sr",
+        "question": "Kompanija po imenu Red Oak",
+        "target": 12
+      }
+    ],
+    "text_bytes": [
+      2887,
+      855
+    ],
+    "vectors": 19
+  }
+}

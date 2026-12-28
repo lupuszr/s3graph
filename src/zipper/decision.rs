@@ -89,6 +89,10 @@ impl Decision {
 /// A scoring provider shared by one or more cursors. The caller owns the time budget.
 pub trait DecisionModel: Send + Sync {
     fn decide(&self, req: &Request, remaining: Duration) -> Result<Decision>;
+    /// Local, read-only state. Never sent to external decision providers.
+    fn cursor_memory(&self) -> Result<crate::policy::steering::neural::Memory<'_>> {
+        Ok(Default::default())
+    }
 }
 
 /// One bounded intervention per cursor. The default uses one Choice request and

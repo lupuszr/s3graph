@@ -1,0 +1,904 @@
+{
+ "trips": [
+  [
+   "Pera went to work",
+   "person went to work"
+  ],
+  [
+   "Pera je otišao na posao",
+   "person je otišao na posao"
+  ],
+  [
+   "Pera went to Acme",
+   "person went to company"
+  ],
+  [
+   "Pera je otišao u Acme",
+   "person je otišao u company"
+  ],
+  [
+   "Pera went to Red Oak",
+   "person went to company"
+  ],
+  [
+   "Pera je otišao u Red Oak",
+   "person je otišao u company"
+  ],
+  [
+   "Mira visited Acme",
+   "person visited company"
+  ],
+  [
+   "Mira je posetila Acme",
+   "person je posetila company"
+  ],
+  [
+   "Where does Pera work?",
+   "where does person work"
+  ],
+  [
+   "Gde radi Pera?",
+   "gde radi person"
+  ],
+  [
+   "Who employs Mira?",
+   "who employs person"
+  ],
+  [
+   "Ko je Mirin poslodavac?",
+   null
+  ],
+  [
+   "Pera works for Acme",
+   "person works for company"
+  ],
+  [
+   "Pera radi za Acme",
+   "person radi za company"
+  ],
+  [
+   "Mira works for Red Oak",
+   "person works for company"
+  ],
+  [
+   "Mira radi za Red Oak",
+   "person radi za company"
+  ],
+  [
+   "The person named Pera",
+   "the person named person"
+  ],
+  [
+   "Osoba po imenu Pera",
+   "osoba po imenu person"
+  ],
+  [
+   "The person named Mira",
+   "the person named person"
+  ],
+  [
+   "Osoba po imenu Mira",
+   "osoba po imenu person"
+  ],
+  [
+   "The name of the company Acme",
+   "the name of the company company"
+  ],
+  [
+   "Ime kompanije Acme",
+   "ime kompanije company"
+  ],
+  [
+   "The company named Red Oak",
+   "the company named company"
+  ],
+  [
+   "Kompanija po imenu Red Oak",
+   "kompanija po imenu company"
+  ]
+ ],
+ "relations": [
+  [
+   "Where was Roger Clemens born?",
+   "where was entity born"
+  ],
+  [
+   "Koje je mesto rođenja osobe Roger Clemens?",
+   "koje je mesto rođenja osobe entity"
+  ],
+  [
+   "Where was Patricia Soltysik born?",
+   "where was person born"
+  ],
+  [
+   "Koje je mesto rođenja osobe Patricia Soltysik?",
+   "koje je mesto rođenja osobe person"
+  ],
+  [
+   "Where was Barry Bonds born?",
+   "where was entity born"
+  ],
+  [
+   "Koje je mesto rođenja osobe Barry Bonds?",
+   "koje je mesto rođenja osobe entity"
+  ],
+  [
+   "Where was Alfred Meyer born?",
+   "where was person born"
+  ],
+  [
+   "Koje je mesto rođenja osobe Alfred Meyer?",
+   "koje je mesto rođenja osobe person"
+  ],
+  [
+   "Where was Carl Sandburg born?",
+   "where was person born"
+  ],
+  [
+   "Koje je mesto rođenja osobe Carl Sandburg?",
+   "koje je mesto rođenja osobe person"
+  ],
+  [
+   "Where did Washington Irving die?",
+   "where did entity die"
+  ],
+  [
+   "Gde je osoba Washington Irving preminula?",
+   "gde je osoba entity preminula"
+  ],
+  [
+   "Where did Charles Beaumont die?",
+   "where did person die"
+  ],
+  [
+   "Gde je osoba Charles Beaumont preminula?",
+   "gde je osoba person preminula"
+  ],
+  [
+   "Where did John Climacus die?",
+   "where did entity die"
+  ],
+  [
+   "Gde je osoba John Climacus preminula?",
+   "gde je osoba entity preminula"
+  ],
+  [
+   "Where did Dub, King of Scotland die?",
+   "where did person die"
+  ],
+  [
+   "Gde je osoba Dub, King of Scotland preminula?",
+   "gde je osoba person preminula"
+  ],
+  [
+   "Where did Philip II of France die?",
+   "where did person die"
+  ],
+  [
+   "Gde je osoba Philip II of France preminula?",
+   "gde je osoba person preminula"
+  ],
+  [
+   "Who was married to Haile Selassie?",
+   "who was married to person"
+  ],
+  [
+   "S kim je osoba Haile Selassie bila u braku?",
+   "s kim je osoba person bila u braku"
+  ],
+  [
+   "Who was married to Alfonso XIII of Spain?",
+   "who was married to person"
+  ],
+  [
+   "S kim je osoba Alfonso XIII of Spain bila u braku?",
+   "s kim je osoba person bila u braku"
+  ],
+  [
+   "Who was married to Alexander III of Russia?",
+   "who was married to person"
+  ],
+  [
+   "S kim je osoba Alexander III of Russia bila u braku?",
+   "s kim je osoba person bila u braku"
+  ],
+  [
+   "Who was married to Caracalla?",
+   "who was married to person"
+  ],
+  [
+   "S kim je osoba Caracalla bila u braku?",
+   "s kim je osoba person bila u braku"
+  ],
+  [
+   "Who was married to Berthe Morisot?",
+   "who was married to entity"
+  ],
+  [
+   "S kim je osoba Berthe Morisot bila u braku?",
+   "s kim je osoba entity bila u braku"
+  ],
+  [
+   "What did Piter De Vries do for a living?",
+   "what did fictional character do for a living"
+  ],
+  [
+   "Koje je bilo zanimanje osobe Piter De Vries?",
+   "koje je bilo zanimanje osobe fictional character"
+  ],
+  [
+   "What did Torquato Tasso do for a living?",
+   "what did person do for a living"
+  ],
+  [
+   "Koje je bilo zanimanje osobe Torquato Tasso?",
+   "koje je bilo zanimanje osobe person"
+  ],
+  [
+   "What did Charlotte Brontë do for a living?",
+   "what did person do for a living"
+  ],
+  [
+   "Koje je bilo zanimanje osobe Charlotte Brontë?",
+   "koje je bilo zanimanje osobe person"
+  ],
+  [
+   "What did Peter Carey (novelist) do for a living?",
+   "what did person do for a living"
+  ],
+  [
+   "Koje je bilo zanimanje osobe Peter Carey (novelist)?",
+   "koje je bilo zanimanje osobe person"
+  ],
+  [
+   "What did Jerzy Grotowski do for a living?",
+   "what did person do for a living"
+  ],
+  [
+   "Koje je bilo zanimanje osobe Jerzy Grotowski?",
+   "koje je bilo zanimanje osobe person"
+  ],
+  [
+   "What is the capital of Saint Lucia?",
+   "what is the capital of populated place"
+  ],
+  [
+   "Koji je glavni grad za Saint Lucia?",
+   "koji je glavni grad za populated place"
+  ],
+  [
+   "What is the capital of South-West Africa?",
+   "what is the capital of populated place"
+  ],
+  [
+   "Koji je glavni grad za South-West Africa?",
+   "koji je glavni grad za populated place"
+  ],
+  [
+   "What is the capital of North Rhine-Westphalia?",
+   "what is the capital of populated place"
+  ],
+  [
+   "Koji je glavni grad za North Rhine-Westphalia?",
+   "koji je glavni grad za populated place"
+  ],
+  [
+   "What is the capital of Connecticut?",
+   "what is the capital of populated place"
+  ],
+  [
+   "Koji je glavni grad za Connecticut?",
+   "koji je glavni grad za populated place"
+  ],
+  [
+   "What is the capital of French Southern and Antarctic Lands?",
+   "what is the capital of populated place"
+  ],
+  [
+   "Koji je glavni grad za French Southern and Antarctic Lands?",
+   "koji je glavni grad za populated place"
+  ],
+  [
+   "Which country is Hamburg in?",
+   "which country is populated place in"
+  ],
+  [
+   "U kojoj državi se nalazi Hamburg?",
+   "u kojoj državi se nalazi populated place"
+  ],
+  [
+   "Which country is Avignon in?",
+   "which country is populated place in"
+  ],
+  [
+   "U kojoj državi se nalazi Avignon?",
+   "u kojoj državi se nalazi populated place"
+  ],
+  [
+   "Which country is Lucca in?",
+   "which country is entity in"
+  ],
+  [
+   "U kojoj državi se nalazi Lucca?",
+   "u kojoj državi se nalazi entity"
+  ],
+  [
+   "Which country is Rajasthan in?",
+   "which country is entity in"
+  ],
+  [
+   "U kojoj državi se nalazi Rajasthan?",
+   "u kojoj državi se nalazi entity"
+  ],
+  [
+   "Which country is Locri in?",
+   "which country is place in"
+  ],
+  [
+   "U kojoj državi se nalazi Locri?",
+   "u kojoj državi se nalazi place"
+  ],
+  [
+   "Who directed Radiant Silvergun?",
+   "who directed entity"
+  ],
+  [
+   "Ko je režirao delo „Radiant Silvergun“?",
+   "ko je režirao delo entity"
+  ],
+  [
+   "Who directed Dr. Strangelove?",
+   "who directed entity"
+  ],
+  [
+   "Ko je režirao delo „Dr. Strangelove“?",
+   "ko je režirao delo entity"
+  ],
+  [
+   "Who directed Destry Rides Again?",
+   "who directed entity"
+  ],
+  [
+   "Ko je režirao delo „Destry Rides Again“?",
+   "ko je režirao delo entity"
+  ],
+  [
+   "Who directed Earth: Final Conflict?",
+   "who directed entity"
+  ],
+  [
+   "Ko je režirao delo „Earth: Final Conflict“?",
+   "ko je režirao delo entity"
+  ],
+  [
+   "Who directed Wolfenstein 3D?",
+   "who directed entity"
+  ],
+  [
+   "Ko je režirao delo „Wolfenstein 3D“?",
+   "ko je režirao delo entity"
+  ],
+  [
+   "Who wrote The Cat Who Walks Through Walls?",
+   "who wrote entity"
+  ],
+  [
+   "Ko je napisao delo „The Cat Who Walks Through Walls“?",
+   "ko je napisao delo entity"
+  ],
+  [
+   "Who wrote The Great Divorce?",
+   "who wrote entity"
+  ],
+  [
+   "Ko je napisao delo „The Great Divorce“?",
+   "ko je napisao delo entity"
+  ],
+  [
+   "Who wrote The Wanderer (Leiber novel)?",
+   "who wrote entity"
+  ],
+  [
+   "Ko je napisao delo „The Wanderer (Leiber novel)“?",
+   "ko je napisao delo entity"
+  ],
+  [
+   "Who wrote The Transmigration of Timothy Archer?",
+   "who wrote entity"
+  ],
+  [
+   "Ko je napisao delo „The Transmigration of Timothy Archer“?",
+   "ko je napisao delo entity"
+  ],
+  [
+   "Who wrote Gigi?",
+   "who wrote entity"
+  ],
+  [
+   "Ko je napisao delo „Gigi“?",
+   "ko je napisao delo entity"
+  ],
+  [
+   "Which publisher released F-Zero: Maximum Velocity?",
+   "which publisher released entity"
+  ],
+  [
+   "Ko je izdavač dela „F-Zero: Maximum Velocity“?",
+   "ko je izdavač dela entity"
+  ],
+  [
+   "Which publisher released Heretics of Dune?",
+   "which publisher released entity"
+  ],
+  [
+   "Ko je izdavač dela „Heretics of Dune“?",
+   "ko je izdavač dela entity"
+  ],
+  [
+   "Which publisher released The Moon Is a Harsh Mistress?",
+   "which publisher released entity"
+  ],
+  [
+   "Ko je izdavač dela „The Moon Is a Harsh Mistress“?",
+   "ko je izdavač dela entity"
+  ],
+  [
+   "Which publisher released Heart of Darkness?",
+   "which publisher released entity"
+  ],
+  [
+   "Ko je izdavač dela „Heart of Darkness“?",
+   "ko je izdavač dela entity"
+  ],
+  [
+   "Which publisher released Lord of the Flies?",
+   "which publisher released entity"
+  ],
+  [
+   "Ko je izdavač dela „Lord of the Flies“?",
+   "ko je izdavač dela entity"
+  ],
+  [
+   "Which genre does Borland Turbo C belong to?",
+   "which genre does entity belong to"
+  ],
+  [
+   "Kojem žanru pripada „Borland Turbo C“?",
+   "kojem žanru pripada entity"
+  ],
+  [
+   "Which genre does Samba (software) belong to?",
+   "which genre does entity belong to"
+  ],
+  [
+   "Kojem žanru pripada „Samba (software)“?",
+   "kojem žanru pripada entity"
+  ],
+  [
+   "Which genre does Active Server Pages belong to?",
+   "which genre does work belong to"
+  ],
+  [
+   "Kojem žanru pripada „Active Server Pages“?",
+   "kojem žanru pripada work"
+  ],
+  [
+   "Which genre does VisiCalc belong to?",
+   "which genre does entity belong to"
+  ],
+  [
+   "Kojem žanru pripada „VisiCalc“?",
+   "kojem žanru pripada entity"
+  ],
+  [
+   "Which genre does Richard Rodgers belong to?",
+   "which genre does person belong to"
+  ],
+  [
+   "Kojem žanru pripada „Richard Rodgers“?",
+   "kojem žanru pripada person"
+  ]
+ ],
+ "labels": [
+  [
+   "What is the label for Roger_Clemens?",
+   null
+  ],
+  [
+   "Kako se zove entitet Roger_Clemens?",
+   null
+  ],
+  [
+   "What is the label for Patricia_Soltysik?",
+   null
+  ],
+  [
+   "Kako se zove entitet Patricia_Soltysik?",
+   null
+  ],
+  [
+   "What is the label for Barry_Bonds?",
+   null
+  ],
+  [
+   "Kako se zove entitet Barry_Bonds?",
+   null
+  ],
+  [
+   "What is the label for Alfred_Meyer?",
+   null
+  ],
+  [
+   "Kako se zove entitet Alfred_Meyer?",
+   null
+  ],
+  [
+   "What is the label for Carl_Sandburg?",
+   null
+  ],
+  [
+   "Kako se zove entitet Carl_Sandburg?",
+   null
+  ],
+  [
+   "What is the label for Washington_Irving?",
+   null
+  ],
+  [
+   "Kako se zove entitet Washington_Irving?",
+   null
+  ],
+  [
+   "What is the label for Charles_Beaumont?",
+   null
+  ],
+  [
+   "Kako se zove entitet Charles_Beaumont?",
+   null
+  ],
+  [
+   "What is the label for John_Climacus?",
+   null
+  ],
+  [
+   "Kako se zove entitet John_Climacus?",
+   null
+  ],
+  [
+   "What is the label for Dub,_King_of_Scotland?",
+   null
+  ],
+  [
+   "Kako se zove entitet Dub,_King_of_Scotland?",
+   null
+  ],
+  [
+   "What is the label for Philip_II_of_France?",
+   null
+  ],
+  [
+   "Kako se zove entitet Philip_II_of_France?",
+   null
+  ],
+  [
+   "What is the label for Haile_Selassie?",
+   null
+  ],
+  [
+   "Kako se zove entitet Haile_Selassie?",
+   null
+  ],
+  [
+   "What is the label for Alfonso_XIII_of_Spain?",
+   null
+  ],
+  [
+   "Kako se zove entitet Alfonso_XIII_of_Spain?",
+   null
+  ],
+  [
+   "What is the label for Alexander_III_of_Russia?",
+   null
+  ],
+  [
+   "Kako se zove entitet Alexander_III_of_Russia?",
+   null
+  ],
+  [
+   "What is the label for Caracalla?",
+   null
+  ],
+  [
+   "Kako se zove entitet Caracalla?",
+   null
+  ],
+  [
+   "What is the label for Berthe_Morisot?",
+   null
+  ],
+  [
+   "Kako se zove entitet Berthe_Morisot?",
+   null
+  ],
+  [
+   "What is the label for Piter_De_Vries?",
+   null
+  ],
+  [
+   "Kako se zove entitet Piter_De_Vries?",
+   null
+  ],
+  [
+   "What is the label for Torquato_Tasso?",
+   null
+  ],
+  [
+   "Kako se zove entitet Torquato_Tasso?",
+   null
+  ],
+  [
+   "What is the label for Charlotte_Brontë?",
+   null
+  ],
+  [
+   "Kako se zove entitet Charlotte_Brontë?",
+   null
+  ],
+  [
+   "What is the label for Peter_Carey_(novelist)?",
+   null
+  ],
+  [
+   "Kako se zove entitet Peter_Carey_(novelist)?",
+   null
+  ],
+  [
+   "What is the label for Jerzy_Grotowski?",
+   null
+  ],
+  [
+   "Kako se zove entitet Jerzy_Grotowski?",
+   null
+  ],
+  [
+   "What is the label for Saint_Lucia?",
+   null
+  ],
+  [
+   "Kako se zove entitet Saint_Lucia?",
+   null
+  ],
+  [
+   "What is the label for South-West_Africa?",
+   null
+  ],
+  [
+   "Kako se zove entitet South-West_Africa?",
+   null
+  ],
+  [
+   "What is the label for North_Rhine-Westphalia?",
+   null
+  ],
+  [
+   "Kako se zove entitet North_Rhine-Westphalia?",
+   null
+  ],
+  [
+   "What is the label for Connecticut?",
+   null
+  ],
+  [
+   "Kako se zove entitet Connecticut?",
+   null
+  ],
+  [
+   "What is the label for French_Southern_and_Antarctic_Lands?",
+   null
+  ],
+  [
+   "Kako se zove entitet French_Southern_and_Antarctic_Lands?",
+   null
+  ],
+  [
+   "What is the label for Hamburg?",
+   null
+  ],
+  [
+   "Kako se zove entitet Hamburg?",
+   null
+  ],
+  [
+   "What is the label for Avignon?",
+   null
+  ],
+  [
+   "Kako se zove entitet Avignon?",
+   null
+  ],
+  [
+   "What is the label for Lucca?",
+   null
+  ],
+  [
+   "Kako se zove entitet Lucca?",
+   null
+  ],
+  [
+   "What is the label for Rajasthan?",
+   null
+  ],
+  [
+   "Kako se zove entitet Rajasthan?",
+   null
+  ],
+  [
+   "What is the label for Locri?",
+   null
+  ],
+  [
+   "Kako se zove entitet Locri?",
+   null
+  ],
+  [
+   "What is the label for Radiant_Silvergun?",
+   null
+  ],
+  [
+   "Kako se zove entitet Radiant_Silvergun?",
+   null
+  ],
+  [
+   "What is the label for Dr._Strangelove?",
+   null
+  ],
+  [
+   "Kako se zove entitet Dr._Strangelove?",
+   null
+  ],
+  [
+   "What is the label for Destry_Rides_Again?",
+   null
+  ],
+  [
+   "Kako se zove entitet Destry_Rides_Again?",
+   null
+  ],
+  [
+   "What is the label for Earth:_Final_Conflict?",
+   null
+  ],
+  [
+   "Kako se zove entitet Earth:_Final_Conflict?",
+   null
+  ],
+  [
+   "What is the label for Wolfenstein_3D?",
+   null
+  ],
+  [
+   "Kako se zove entitet Wolfenstein_3D?",
+   null
+  ],
+  [
+   "What is the label for The_Cat_Who_Walks_Through_Walls?",
+   null
+  ],
+  [
+   "Kako se zove entitet The_Cat_Who_Walks_Through_Walls?",
+   null
+  ],
+  [
+   "What is the label for The_Great_Divorce?",
+   null
+  ],
+  [
+   "Kako se zove entitet The_Great_Divorce?",
+   null
+  ],
+  [
+   "What is the label for The_Wanderer_(Leiber_novel)?",
+   null
+  ],
+  [
+   "Kako se zove entitet The_Wanderer_(Leiber_novel)?",
+   null
+  ],
+  [
+   "What is the label for The_Transmigration_of_Timothy_Archer?",
+   null
+  ],
+  [
+   "Kako se zove entitet The_Transmigration_of_Timothy_Archer?",
+   null
+  ],
+  [
+   "What is the label for Gigi?",
+   null
+  ],
+  [
+   "Kako se zove entitet Gigi?",
+   null
+  ],
+  [
+   "What is the label for F-Zero:_Maximum_Velocity?",
+   null
+  ],
+  [
+   "Kako se zove entitet F-Zero:_Maximum_Velocity?",
+   null
+  ],
+  [
+   "What is the label for Heretics_of_Dune?",
+   null
+  ],
+  [
+   "Kako se zove entitet Heretics_of_Dune?",
+   null
+  ],
+  [
+   "What is the label for The_Moon_Is_a_Harsh_Mistress?",
+   null
+  ],
+  [
+   "Kako se zove entitet The_Moon_Is_a_Harsh_Mistress?",
+   null
+  ],
+  [
+   "What is the label for Heart_of_Darkness?",
+   null
+  ],
+  [
+   "Kako se zove entitet Heart_of_Darkness?",
+   null
+  ],
+  [
+   "What is the label for Lord_of_the_Flies?",
+   null
+  ],
+  [
+   "Kako se zove entitet Lord_of_the_Flies?",
+   null
+  ],
+  [
+   "What is the label for Borland_Turbo_C?",
+   null
+  ],
+  [
+   "Kako se zove entitet Borland_Turbo_C?",
+   null
+  ],
+  [
+   "What is the label for Samba_(software)?",
+   null
+  ],
+  [
+   "Kako se zove entitet Samba_(software)?",
+   null
+  ],
+  [
+   "What is the label for Active_Server_Pages?",
+   null
+  ],
+  [
+   "Kako se zove entitet Active_Server_Pages?",
+   null
+  ],
+  [
+   "What is the label for VisiCalc?",
+   null
+  ],
+  [
+   "Kako se zove entitet VisiCalc?",
+   null
+  ],
+  [
+   "What is the label for Richard_Rodgers?",
+   null
+  ],
+  [
+   "Kako se zove entitet Richard_Rodgers?",
+   null
+  ]
+ ]
+}

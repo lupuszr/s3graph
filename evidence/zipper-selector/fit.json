@@ -1,0 +1,38 @@
+{
+  "fit": {
+    "calibration_f1_after": 38.03109129196086,
+    "calibration_f1_before": 37.176390437260004,
+    "calibration_groups": 78,
+    "groups": 268,
+    "informative": 178,
+    "margin": 1.150025134948714,
+    "pairs": 5692,
+    "switches": 4
+  },
+  "folds": [
+    48,
+    49,
+    55,
+    65,
+    51
+  ],
+  "passages": "16cd1d0c5b9d7d4446879b2bdeae49bd6c7dd84b1271250e7f99908727a42dc9",
+  "path_policy": "af791a4a733eff8e0789652b6b7b0da3864f2c69f35c592c5ce33781bde0e367",
+  "predicates": "78d460bad083b3cdf40879050f4ea0b144b88afa4e587c5ee99aa89f61ff5076",
+  "profile": "4d1a9462dd45d3c60a4423044a8b6a4d72849c3a0720d307ef5a0b16f34d8d41",
+  "selector": "0d3dac4bdc36005ab18dccc7c41d4c34d232a10b58a668100e20e08c947fcac7",
+  "training": {
+    "covered": 346,
+    "eligible": 354,
+    "encoded": "2d1f6d0aa3421a73c20b7d2b2b4f73cda2c277986a93bf490f8a382810a765c6",
+    "index": "2999beed57eca460327572d68583d8c73126adbcd8cd7febd3233517776ef40e",
+    "literals": "0d0d6b55b240758075bb74b6c0f5144e2319f3dbf17a452f780fd43356f5d518",
+    "neighbors": 2038,
+    "objects": "2a67065e8765556dff529e1ddd8bfeec467cf19a75c27b54303d0ece97e40e44",
+    "roots": 311,
+    "slice": "dbf54e3e2a4c9e0dd974fab2d1082c0601ce481801fd4668d978b4660c90da36",
+    "training": "1f85913e6d62a0a55d52b6b70ccb3e828aeaa5e79cd888d270d2a251417bdb9c",
+    "triples": 62024
+  },
+  "walks": "2e76131be38e9b38c0865852d53ce079fe8d75b6935746c067ab7eb8d7e704be"
+}

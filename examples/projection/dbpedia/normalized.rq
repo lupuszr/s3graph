@@ -1,0 +1,14 @@
+PREFIX vec: <urn:s3graph:vector:>
+SELECT ?s ?p ?o ?score WHERE {
+  SERVICE vec:search {
+    ?hit vec:projection <urn:rank:english> ;
+         vec:query "Ko je napisao delo Heretics of Dune?" ;
+         vec:normalization vec:stripQuestionMark ;
+         vec:candidates vec:masked ;
+         vec:topK 25 ;
+         vec:subject ?s ; vec:predicate ?p ; vec:object ?o ;
+         vec:score ?score .
+  }
+  GRAPH <urn:dbpedia:facts> { ?s ?p ?o }
+}
+ORDER BY DESC(?score)

@@ -1,0 +1,14 @@
+[
+["<urn:a>", "<http://www.w3.org/2000/01/rdf-schema#label>", "\"Alex\"", "Alex\nlabel: \"Alex\"\n<urn:hasHomeCity>: Oslo\n<urn:hasJobTitle>: \"Dentist\"\n<urn:worksFor>: Northwind\nAlex type: <urn:Person>\nNorthwind type: <urn:Company>\nOslo type: <urn:City>"],
+["<urn:a>", "<urn:hasHomeCity>", "<urn:os>", "Alex\n<urn:hasHomeCity>: Oslo\n<urn:hasJobTitle>: \"Dentist\"\n<urn:worksFor>: Northwind\nAlex type: <urn:Person>\nNorthwind type: <urn:Company>\nOslo type: <urn:City>"],
+["<urn:a>", "<urn:hasJobTitle>", "\"Dentist\"", "Alex\n<urn:hasJobTitle>: \"Dentist\"\n<urn:hasHomeCity>: Oslo\n<urn:worksFor>: Northwind\nAlex type: <urn:Person>\nNorthwind type: <urn:Company>\nOslo type: <urn:City>"],
+["<urn:a>", "<urn:worksFor>", "<urn:ac>", "Alex\n<urn:worksFor>: Northwind\n<urn:hasHomeCity>: Oslo\n<urn:hasJobTitle>: \"Dentist\"\nAlex type: <urn:Person>\nNorthwind type: <urn:Company>\nOslo type: <urn:City>"],
+["<urn:ac>", "<http://www.w3.org/2000/01/rdf-schema#label>", "\"Northwind\"", "Northwind\nlabel: \"Northwind\""],
+["<urn:b>", "<http://www.w3.org/2000/01/rdf-schema#label>", "\"Sam\"", "Sam\nlabel: \"Sam\"\n<urn:hasHomeCity>: Rome\n<urn:hasJobTitle>: \"Teacher\"\n<urn:worksFor>: Contoso\nContoso type: <urn:Company>\nRome type: <urn:City>\nSam type: <urn:Person>"],
+["<urn:b>", "<urn:hasHomeCity>", "<urn:ro>", "Sam\n<urn:hasHomeCity>: Rome\n<urn:hasJobTitle>: \"Teacher\"\n<urn:worksFor>: Contoso\nContoso type: <urn:Company>\nRome type: <urn:City>\nSam type: <urn:Person>"],
+["<urn:b>", "<urn:hasJobTitle>", "\"Teacher\"", "Sam\n<urn:hasJobTitle>: \"Teacher\"\n<urn:hasHomeCity>: Rome\n<urn:worksFor>: Contoso\nContoso type: <urn:Company>\nRome type: <urn:City>\nSam type: <urn:Person>"],
+["<urn:b>", "<urn:worksFor>", "<urn:bc>", "Sam\n<urn:worksFor>: Contoso\n<urn:hasHomeCity>: Rome\n<urn:hasJobTitle>: \"Teacher\"\nContoso type: <urn:Company>\nRome type: <urn:City>\nSam type: <urn:Person>"],
+["<urn:bc>", "<http://www.w3.org/2000/01/rdf-schema#label>", "\"Contoso\"", "Contoso\nlabel: \"Contoso\""],
+["<urn:os>", "<http://www.w3.org/2000/01/rdf-schema#label>", "\"Oslo\"", "Oslo\nlabel: \"Oslo\""],
+["<urn:ro>", "<http://www.w3.org/2000/01/rdf-schema#label>", "\"Rome\"", "Rome\nlabel: \"Rome\""]
+]

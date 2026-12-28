@@ -6,8 +6,8 @@ mod owl;
 mod shapes;
 pub use agent::{
     Deliberation, DeliberationTrace, DirectionStats, Exploration, ExplorationTrace, FactOperation,
-    FactOptions, FactScope, FactSelection, FactVote, Navigation, OnDefer, Ontology, RelationRanker,
-    Routing,
+    FactOptions, FactScope, FactSelection, FactVote, Navigation, OnDefer, Ontology, RecallTrace,
+    RelationRanker, Routing,
 };
 pub use shapes::{ShapePolicy, Shapes, Validation};
 pub(crate) mod probes;
@@ -919,6 +919,13 @@ impl<'a> SemanticZipper<'a> {
                 return Err(err);
             }
         };
+        if matches!(
+            stop,
+            Stop::Exploration | Stop::Drained | Stop::Verified | Stop::Probes
+        ) && let Some(a) = &mut self.agent
+        {
+            a.finish_recall(&mut self.best);
+        }
         Ok(Progress {
             best: self.best.as_deref().cloned(),
             cost: self.cost,

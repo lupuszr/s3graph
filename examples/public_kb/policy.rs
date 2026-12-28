@@ -1,6 +1,8 @@
 //! Training and inference run in separate commands. Only grade-live sees gold answers.
 #[path = "policy/decisions.rs"]
 mod decisions;
+#[path = "policy/recall.rs"]
+mod recall;
 #[path = "policy/transition.rs"]
 pub mod transition;
 use super::*;
@@ -223,6 +225,30 @@ enum Scorer {
 }
 #[derive(clap::Args, Clone)]
 pub struct Replay {
+    /// Learn when to depart from the ordinary planner at cursor boundaries.
+    #[arg(long, requires = "predicates", conflicts_with_all=["selector","retain_answers","path_beam","anchor_pool"])]
+    steering: Option<PathBuf>,
+    /// Choose cursor operations with the frozen neural actor.
+    #[arg(long, requires_all=["predicates","learned_agent","neighborhood_vectors"], conflicts_with_all=["steering","selector","retain_answers","path_beam","anchor_pool"])]
+    actor_critic: Option<PathBuf>,
+    /// S3ATTN01 cursor model. Repeat to use independent Follow and Verify networks.
+    #[arg(long, requires_all=["predicates","learned_agent","neighborhood_vectors"], conflicts_with_all=["actor_critic","steering","selector","retain_answers","path_beam","anchor_pool"])]
+    transformer: Vec<PathBuf>,
+    /// Select from already verified answers at the end of a single walk.
+    #[arg(long, requires="predicates", conflicts_with_all=["retain_answers","answer_model"])]
+    selector: Option<PathBuf>,
+    /// Keep verified rivals and combine them with the retrieval evidence.
+    #[arg(long, requires = "predicates")]
+    retain_answers: bool,
+    /// Width of the continuation beam over distinct RDF foci.
+    #[arg(long, requires = "predicates")]
+    path_beam: Option<usize>,
+    /// Same-snapshot full-rank --pool output. Select up to 32 diverse triples.
+    #[arg(long, requires = "predicates")]
+    anchor_pool: Option<PathBuf>,
+    /// Fitted answer profile. Requires an enabled path policy.
+    #[arg(long, requires = "predicates")]
+    answer_model: Option<PathBuf>,
     /// Compare all four additions and their combination against an unchanged controller.
     #[arg(long,requires_all=["transition_model","neighborhood_vectors","explore","entity_routes"])]
     walk_suite: Option<PathBuf>,
@@ -655,16 +681,83 @@ fn run_arm(r: Replay, shared: &mut Shared) -> Result<()> {
         entity = Some(info.clone());
     }
     rd.set_answer_expansion(true, true);
-    let setup = json!({"rank_predicates":r.rank_predicates,"predicate_sha256":shared.predicate_sha256,"relation_reads":r.relation_reads,"shared_setup":prepared,"extension":decisions.as_ref().and_then(|p|p.extension()),"exact_mentions":r.exact_mentions,"question_heuristics":!r.no_question_heuristics,"routing":routing,"entity":entity,"deliberation":opts,"sections":sections,"max_gets":budget.max_gets,"max_bytes":budget.max_bytes,"seconds":r.seconds,"tools":r.tools.map(|t|format!("{t:?}")),"facts":r.facts.map(|s|format!("{s:?}")),"fact_limit":r.fact_limit,"fact_probes":r.fact_probes,"branch_check":r.branch_check,"on_defer":r.on_defer.map(|m|format!("{m:?}")),"explore":r.explore.map(|m|format!("{m:?}")),"turns":r.turns,"fanout":budget.fanout,"paging":r.paging,"predicates":r.predicates,"rounds":r.direction_rounds,"decisions":decisions.as_ref().map(|p|json!({"live":p.live(),"model":p.model(),"options":p.options,"compact_prompt":p.compact_prompt})),"arm":format!("{:?}",r.arm),"us":start.elapsed().as_micros(),"weights":digest(&r.weights)?,
+    let steering = r
+        .steering
+        .as_ref()
+        .map(|path| s3graph::policy::steering::Model::load(File::open(path)?))
+        .transpose()?;
+    let neural = r
+        .actor_critic
+        .as_ref()
+        .map(|path| s3graph::policy::steering::neural::ActorCritic::load(File::open(path)?))
+        .transpose()?;
+    use s3graph::policy::steering::attention::{Controller, Transformer};
+    ensure!(
+        r.transformer.len() <= 2,
+        "expected at most two action networks"
+    );
+    let attention = if r.transformer.is_empty() {
+        None
+    } else {
+        Some(Controller::new(
+            r.transformer
+                .iter()
+                .map(|p| Transformer::load(File::open(p)?))
+                .collect::<Result<_>>()?,
+        )?)
+    };
+    let selection = neural.is_some()
+        || attention.is_some()
+        || r.steering.is_some()
+        || r.selector.is_some()
+        || r.retain_answers
+        || r.path_beam.is_some()
+        || r.anchor_pool.is_some()
+        || r.answer_model.is_some();
+    ensure!(
+        !selection || (cursor && r.facts.is_none() && opts == Default::default()),
+        "recall arms require an autonomous predicate walk without other terminal policies"
+    );
+    let model = r
+        .answer_model
+        .as_ref()
+        .map(|path| s3graph::policy::answer::AnswerModel::load(File::open(path)?))
+        .transpose()?;
+    let mut pool = r.anchor_pool.as_ref().map(recall::Pool::open).transpose()?;
+    let selector = r
+        .selector
+        .as_ref()
+        .map(|p| walks::selector::open(p, &r.weights, &r.embeddings))
+        .transpose()?;
+    let mut setup = json!({"rank_predicates":r.rank_predicates,"predicate_sha256":shared.predicate_sha256,"relation_reads":r.relation_reads,"shared_setup":prepared,"extension":decisions.as_ref().and_then(|p|p.extension()),"exact_mentions":r.exact_mentions,"question_heuristics":!r.no_question_heuristics,"routing":routing,"entity":entity,"deliberation":opts,"sections":sections,"max_gets":budget.max_gets,"max_bytes":budget.max_bytes,"seconds":r.seconds,"tools":r.tools.map(|t|format!("{t:?}")),"facts":r.facts.map(|s|format!("{s:?}")),"fact_limit":r.fact_limit,"fact_probes":r.fact_probes,"branch_check":r.branch_check,"on_defer":r.on_defer.map(|m|format!("{m:?}")),"explore":r.explore.map(|m|format!("{m:?}")),"turns":r.turns,"fanout":budget.fanout,"paging":r.paging,"predicates":r.predicates,"rounds":r.direction_rounds,"decisions":decisions.as_ref().map(|p|json!({"live":p.live(),"model":p.model(),"options":p.options,"compact_prompt":p.compact_prompt})),"arm":format!("{:?}",r.arm),"us":start.elapsed().as_micros(),"weights":digest(&r.weights)?,
         "seeds":digest(Path::new(OUTPUT))?,"catalog":anchor.sha256,"frontier":hash,"rustfs":r.rustfs,
         "io":rd.metrics(),"max_probes":cursor.then_some(budget.max_probes),"policy_vector_bytes":ranker.as_ref().map(Ranker::vector_bytes)});
+    if selection {
+        setup["recall"] = json!({"retain":r.retain_answers,"beam":r.path_beam,"pool":r.anchor_pool.as_deref().map(digest).transpose()?,"answer_model":r.answer_model.as_deref().map(digest).transpose()?});
+        if attention.is_some() {
+            setup["recall"]["transformers"] = json!(
+                r.transformer
+                    .iter()
+                    .map(|p| digest(p))
+                    .collect::<Result<Vec<_>>>()?
+            );
+        }
+        if let Some(path) = r.steering.as_ref().or(r.actor_critic.as_ref()) {
+            setup["recall"]["steering"] = json!(digest(path)?);
+        }
+        if let Some((_, _, receipt)) = &selector {
+            setup["recall"]["selector"] = receipt["selector"].clone();
+        }
+    }
     fs::write(
         r.output.join("setup.json"),
         serde_json::to_vec_pretty(&setup)?,
     )?;
-    for_rank(&anchor, &hash, |_, task, rank, _, hits| {
+    for_rank(&anchor, &hash, |_, task, rank, frontier, hits| {
         rd.replay();
         let now = Instant::now();
+        let wide = pool.as_mut().map(|p| p.next(rank, frontier)).transpose()?;
+        let hits = wide.as_deref().unwrap_or(hits);
         let bound = ranker
             .as_ref()
             .zip(q.as_deref())
@@ -787,6 +880,24 @@ fn run_arm(r: Replay, shared: &mut Shared) -> Result<()> {
                             .with_routing(routing)?
                             .with_predicate_options(r.rank_predicates, r.relation_reads)?;
                     }
+                    if let Some(width) = r.path_beam {
+                        z = z.with_path_beam(width)?;
+                    }
+                    if r.retain_answers || model.is_some() {
+                        z = z.with_answer_selection(r.retain_answers, model.as_ref())?;
+                    }
+                    if let Some(driver) = &attention {
+                        z = z.with_steering(driver)?;
+                    }
+                    if let Some(driver) = &neural {
+                        z = z.with_steering(driver)?;
+                    }
+                    if let Some(driver) = &steering {
+                        z = z.with_steering(driver)?;
+                    }
+                    if selector.is_some() {
+                        z = z.with_verified_alternatives()?;
+                    }
                     let remaining = limit.saturating_sub(now.elapsed());
                     let progress = if opts != Default::default() {
                         let (progress, trace) = z.deliberate(remaining, opts)?;
@@ -796,9 +907,16 @@ fn run_arm(r: Replay, shared: &mut Shared) -> Result<()> {
                         z.think(remaining)?
                     };
                     item["us"] = json!(now.elapsed().as_micros());
+                    if steering.is_some() || neural.is_some() || attention.is_some() {
+                        item["steering"] = json!(z.steering_trace());
+                    }
                     item["decision"] = json!(z.decision_stats());
                     if r.explore.is_some() {
                         item["exploration"] = json!(z.exploration_trace());
+                    }
+                    if selection {
+                        item["anchors"] = json!(hits.len());
+                        item["recall"] = json!(z.recall_trace());
                     }
                     item["directions"] = json!(z.direction_stats());
                     item["navigation"] = json!(z.navigation());
@@ -817,6 +935,25 @@ fn run_arm(r: Replay, shared: &mut Shared) -> Result<()> {
                         item["candidate_query"] = item["query"].take();
                         item["answers"] =
                             json!(values.iter().map(ToString::to_string).collect::<Vec<_>>());
+                    }
+                    item["us"] = json!(now.elapsed().as_micros());
+                }
+                if let Some((selector, profile, _)) = &selector {
+                    let start = Instant::now();
+                    let alternative = z.select_verified(selector, profile)?;
+                    item["select_us"] = json!(start.elapsed().as_micros());
+                    item["selected_alternative"] = json!(alternative.is_some());
+                    if let Some(answer) = alternative {
+                        item["query"] = json!(answer.sparql);
+                        item["answers"] = json!(
+                            answer
+                                .values
+                                .iter()
+                                .map(ToString::to_string)
+                                .collect::<Vec<_>>()
+                        );
+                        item["candidate_query"] = Value::Null;
+                        item["review_used"] = json!(false);
                     }
                     item["us"] = json!(now.elapsed().as_micros());
                 }
@@ -888,6 +1025,9 @@ fn run_arm(r: Replay, shared: &mut Shared) -> Result<()> {
         writeln!(out, "{item}")?;
         Ok(())
     })?;
+    if let Some(p) = &mut pool {
+        p.finish()?;
+    }
     out.sync_all()?;
     fs::write(r.output.join("complete"), "ok\n")?;
     Ok(())

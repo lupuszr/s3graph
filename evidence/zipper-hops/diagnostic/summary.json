@@ -1,0 +1,55 @@
+{
+  "paths": 522,
+  "roots": 209,
+  "pairs": 466,
+  "directions": {
+    "ff": 204,
+    "fi": 154,
+    "if": 102,
+    "ii": 62
+  },
+  "cases": 964,
+  "questions": 414,
+  "regular": {
+    "better": 51,
+    "worse": 344,
+    "tie": 569,
+    "worseQuestions": 134,
+    "fullBeforeLoss": 341,
+    "returnedOnLoss": 314,
+    "baseContainsBothOnLoss": 344,
+    "containsBothOnLoss": 14,
+    "exhaustedOnLoss": 344,
+    "originallyWorseStillWorse": 344,
+    "restoredExact": 0,
+    "restoredQuestions": 0
+  },
+  "more": {
+    "better": 39,
+    "worse": 336,
+    "tie": 589,
+    "worseQuestions": 135,
+    "fullBeforeLoss": 333,
+    "returnedOnLoss": 308,
+    "baseContainsBothOnLoss": 336,
+    "containsBothOnLoss": 22,
+    "exhaustedOnLoss": 328,
+    "originallyWorseStillWorse": 317,
+    "restoredExact": 0,
+    "restoredQuestions": 0
+  },
+  "noBack": {
+    "better": 158,
+    "worse": 198,
+    "tie": 608,
+    "worseQuestions": 77,
+    "fullBeforeLoss": 195,
+    "returnedOnLoss": 0,
+    "baseContainsBothOnLoss": 198,
+    "containsBothOnLoss": 6,
+    "exhaustedOnLoss": 198,
+    "originallyWorseStillWorse": 196,
+    "restoredExact": 148,
+    "restoredQuestions": 58
+  }
+}

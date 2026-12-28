@@ -289,3 +289,342 @@ fn cosine_scores_only_predicates_with_a_vector_before_value_reads() -> Result<()
     }
     Ok(())
 }
+
+#[test]
+fn learned_selector_requires_evidence_and_preserves_the_incumbent_on_ties() -> Result<()> {
+    use s3graph::policy::answer::{
+        AnswerModel, Example, Kind,
+        select::{Candidate, Label, Selector},
+    };
+    let m = vocab()?.attach(Policy::load(fit()?.as_slice())?)?;
+    let q = m.question(&Encoder, "home of Eva")?;
+    let profile = AnswerModel::fit(
+        &Encoder,
+        &[Example {
+            question: "home of Ana".into(),
+            kind: Kind::Resource,
+            multiple: false,
+            path: Some(vec![step("home", false)]),
+        }],
+    )?;
+    let original = Candidate {
+        path: &[step("name", false)],
+        values: &[node("Ann").into()],
+    };
+    let alternative = Candidate {
+        path: &[step("home", false)],
+        values: &[node("Rome").into()],
+    };
+    let choices = [original, alternative];
+    let f = profile.describe(&q, &choices)?;
+    let train = vec![vec![
+        Label {
+            features: f[0],
+            f1: 0.,
+        },
+        Label {
+            features: f[1],
+            f1: 1.,
+        },
+    ]];
+    let (s, receipt) = Selector::fit(Encoder.model(), &train, &train)?;
+    assert_eq!((receipt.pairs, receipt.switches), (1, 1));
+    let mut bytes = vec![];
+    s.save(&mut bytes)?;
+    let picked = Selector::load(bytes.as_slice())?;
+    assert_eq!(picked.choose(&profile, &q, &choices)?.index, 1);
+    assert_eq!(picked.choose(&profile, &q, &choices[..1])?.index, 0);
+    assert!(picked.choose(&profile, &q, &[]).is_err());
+    let same = [
+        Candidate {
+            path: choices[0].path,
+            values: choices[0].values,
+        },
+        Candidate {
+            path: choices[1].path,
+            values: choices[0].values,
+        },
+        Candidate {
+            path: choices[1].path,
+            values: &[],
+        },
+    ];
+    assert_eq!(picked.choose(&profile, &q, &same)?.index, 0);
+    let mut reversed = train.clone();
+    reversed[0][0].f1 = 1.;
+    reversed[0][1].f1 = 0.;
+    let (safe, report) = Selector::fit(Encoder.model(), &train, &reversed)?;
+    assert_eq!(report.switches, 0);
+    assert_eq!(safe.choose(&profile, &q, &choices)?.index, 0);
+    let (other, _) = Selector::fit("different-encoder", &train, &train)?;
+    assert!(other.choose(&profile, &q, &choices).is_err());
+    assert!(Selector::fit(Encoder.model(), &[], &train).is_err());
+    let mut invalid: serde_json::Value = serde_json::from_slice(&bytes)?;
+    invalid["margin"] = serde_json::json!(-1);
+    assert!(Selector::load(invalid.to_string().as_bytes()).is_err());
+    Ok(())
+}
+#[test]
+fn passive_selection_preserves_snapshot_and_read_budget() -> Result<()> {
+    use s3graph::policy::answer::{AnswerModel, Example, Kind, select::Selector};
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    db.update(
+        "s1",
+        "INSERT DATA { GRAPH <urn:g> { <urn:Ana> <urn:name> <urn:Ann> ; <urn:home> <urn:Rome> } }",
+    )?;
+    let snap = db.snapshot(None)?;
+    let schema = Ontology::new(&[]);
+    let ranker = vocab()?.attach(Policy::load(fit()?.as_slice())?)?;
+    let text = "What is the home of Ana?";
+    let q = ranker.question(&Encoder, text)?;
+    let profile = AnswerModel::fit(
+        &Encoder,
+        &[Example {
+            question: text.into(),
+            kind: Kind::Resource,
+            multiple: false,
+            path: None,
+        }],
+    )?;
+    // Verify name first and let the walk discover the stronger home answer.
+    // A negative cosine coefficient then selects the earlier, verified set.
+    let hits = [Hit {
+        iri: "urn:ana".into(),
+        score: 0.9,
+        cosine: 0.9,
+        graph: "urn:g".into(),
+        context: TripleContext {
+            statement: Statement {
+                subject: node("Ana").into(),
+                predicate: node("name"),
+                object: node("Ann").into(),
+            },
+            dependencies: vec![],
+            text: String::new(),
+        },
+    }];
+    let fixed = serde_json::json!({
+        "version":1, "encoder":Encoder.model(), "margin":0.,
+        "weights":[0.,0.,0.,0.,-1.,0.,0.,0.,0.,0.,0.,0.,0.,0.]
+    });
+    let selector = Selector::load(fixed.to_string().as_bytes())?;
+    let create = || {
+        SemanticZipper::new(
+            text,
+            &[],
+            &hits,
+            vec![Source::local(&snap.reader, "urn:g")?],
+            SearchBudget {
+                max_probes: 32,
+                ..Default::default()
+            },
+        )?
+        .autonomous(&schema)?
+        .with_policy(&q, true, false)?
+        .with_predicates()
+    };
+    let mut control = create()?;
+    control.focus(node("Ana"));
+    let normal = control.think(Duration::from_secs(3))?;
+    let mut z = create()?.with_verified_alternatives()?;
+    z.focus(node("Ana"));
+    db.update("clear", "CLEAR GRAPH <urn:g>")?;
+    let result = z.think(Duration::from_secs(3))?;
+    assert_eq!(normal.best.unwrap().values, result.best.unwrap().values);
+    assert_eq!(normal.cost.probes, result.cost.probes);
+    let before = snap.reader.metrics();
+    let rival = z.select_verified(&selector, &profile)?;
+    let after = snap.reader.metrics();
+    assert_eq!((before.gets, before.reads), (after.gets, after.reads));
+    assert_eq!(z.recall_trace().unwrap().extra_checks, 0);
+    assert!(result.cost.retained <= SearchBudget::default().max_memory);
+    assert_eq!(rival.unwrap().values, [oxrdf::Term::from(node("Ann"))]);
+    Ok(())
+}
+
+#[test]
+fn cursor_policy_learns_action_gains_and_abstains() -> Result<()> {
+    use s3graph::policy::steering::{Action, Driver, Model, OptionValue};
+    let mut features = [0.; 24];
+    features[0] = 1.;
+    let good = OptionValue {
+        action: Action::Back,
+        features,
+    };
+    let bad = OptionValue {
+        action: Action::Stop,
+        features,
+    };
+    let rows = [(good, 0.8), (bad, -0.3)];
+    let model = Model::fit(Encoder.model(), &rows)?;
+    assert_eq!(model.choose(&[bad, good]), Some(1));
+    assert_eq!(model.choose(&[bad]), None);
+    assert_eq!(model.choose(&[]), None);
+    assert_eq!(model.choose(&[good, good]), Some(0));
+    let mut bytes = vec![];
+    model.save(&mut bytes)?;
+    let mut restored = Model::load(bytes.as_slice())?;
+    assert_eq!(restored.choose(&[good]), Some(0));
+    restored.set_margin(model.gain(&good))?;
+    assert_eq!(restored.choose(&[good]), None);
+    assert!(restored.set_margin(f64::NAN).is_err());
+    assert!(Model::fit("x", &[(good, f64::NAN)]).is_err());
+    assert!(Model::load(&bytes[..bytes.len() - 1]).is_err());
+    Ok(())
+}
+
+#[test]
+fn steering_executes_legal_moves_without_bypassing_verification() -> Result<()> {
+    use s3graph::policy::steering::{Action, Driver, Model, OptionValue};
+    struct Pick(Option<Action>);
+    impl Driver for Pick {
+        fn choose(&self, m: &[OptionValue]) -> Option<usize> {
+            m.iter().position(|x| Some(x.action) == self.0)
+        }
+    }
+    struct Invalid;
+    impl Driver for Invalid {
+        fn choose(&self, m: &[OptionValue]) -> Option<usize> {
+            Some(m.len())
+        }
+    }
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    db.update("v1","INSERT DATA {GRAPH <urn:g> { <urn:Ana> <urn:home> <urn:Rome> ; <urn:name> <urn:Ann> . <urn:Rome> <urn:name> <urn:City> }}")?;
+    let snap = db.snapshot(None)?;
+    db.update("v2", "CLEAR GRAPH <urn:g>")?;
+    let ranker = vocab()?.attach(Policy::load(fit()?.as_slice())?)?;
+    let text = "What is the home of Ana?";
+    let q = ranker.question(&Encoder, text)?;
+    let ontology = Ontology::new(&[]);
+    let hits = [Hit {
+        iri: "urn:Ana".into(),
+        score: 0.9,
+        cosine: 0.9,
+        graph: "urn:g".into(),
+        context: TripleContext {
+            statement: Statement {
+                subject: node("Ana").into(),
+                predicate: node("name"),
+                object: node("Ann").into(),
+            },
+            dependencies: vec![],
+            text: String::new(),
+        },
+    }];
+    let create = || {
+        let mut z = SemanticZipper::new(
+            text,
+            &[],
+            &hits,
+            vec![Source::local(&snap.reader, "urn:g")?],
+            SearchBudget {
+                max_probes: 12,
+                ..Default::default()
+            },
+        )?
+        .autonomous(&ontology)?
+        .with_policy(&q, true, false)?
+        .with_predicates()?;
+        z.focus(node("Ana"));
+        Ok::<_, anyhow::Error>(z)
+    };
+    let time = Duration::from_secs(1);
+    let default = create()?.think(time)?;
+    let delegated = create()?.with_steering(&Pick(None))?.think(time)?;
+    assert_eq!(default.best.unwrap().values, delegated.best.unwrap().values);
+    let mut stopped = create()?.with_steering(&Pick(Some(Action::Stop)))?;
+    let result = stopped.think(time)?;
+    assert_eq!(result.stop, Stop::Verified);
+    assert_eq!(
+        result.best.unwrap().values,
+        vec![oxrdf::Term::from(node("Ann"))]
+    );
+    assert_eq!(stopped.navigation().unwrap().verified, 1);
+    assert_eq!(stopped.think(time)?.cost.probes, result.cost.probes);
+    let mut pages = create()?.with_steering(&Pick(Some(Action::Page)))?;
+    assert!(pages.think(time)?.cost.probes <= 12);
+    assert!(
+        pages
+            .steering_trace()
+            .unwrap()
+            .steps
+            .contains(&Some(Action::Page))
+    );
+    assert!(create()?.with_steering(&Invalid)?.think(time).is_err());
+    let wrong = Model::fit(
+        "other",
+        &[(
+            OptionValue {
+                action: Action::Back,
+                features: [0.; 24],
+            },
+            0.,
+        )],
+    )?;
+    assert!(create()?.with_steering(&wrong).is_err());
+    Ok(())
+}
+#[test]
+fn steering_can_follow_an_observed_edge_then_restore_the_parent() -> Result<()> {
+    use s3graph::{
+        policy::steering::{Action, Driver, OptionValue},
+        zipper::{
+            Exploration,
+            decision::{Decision, DecisionModel, Request},
+        },
+    };
+    struct Return;
+    impl Driver for Return {
+        fn choose(&self, options: &[OptionValue]) -> Option<usize> {
+            [Action::Back, Action::Follow]
+                .iter()
+                .find_map(|a| options.iter().position(|x| &x.action == a))
+        }
+    }
+    impl DecisionModel for Return {
+        fn decide(&self, r: &Request, _: Duration) -> Result<Decision> {
+            Ok(Decision::Choice {
+                probabilities: vec![0.; r.paths.len()],
+                abstain: 1.,
+            })
+        }
+    }
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    db.update("v1","INSERT DATA {GRAPH <urn:g> { <urn:Ana> <urn:home> <urn:Rome> ; <urn:name> <urn:Ann> . <urn:Rome> <urn:name> <urn:City> }}")?;
+    let snap = db.snapshot(None)?;
+    let ranker = vocab()?.attach(Policy::load(fit()?.as_slice())?)?;
+    let text = "What is the home of Ana?";
+    let q = ranker.question(&Encoder, text)?;
+    let ontology = Ontology::new(&[]);
+    let mut z = SemanticZipper::new(
+        text,
+        &[],
+        &[],
+        vec![Source::local(&snap.reader, "urn:g")?],
+        SearchBudget {
+            max_probes: 16,
+            ..Default::default()
+        },
+    )?
+    .autonomous(&ontology)?
+    .with_policy(&q, true, false)?
+    .with_predicates()?
+    .with_exploration(&Return, Exploration::default())?
+    .with_steering(&Return)?;
+    z.focus(node("Ana"));
+    let result = z.think(Duration::from_secs(2))?;
+    let moves = &z.steering_trace().unwrap().steps;
+    assert!(
+        moves
+            .windows(2)
+            .any(|w| w == [Some(Action::Follow), Some(Action::Back)]),
+        "{moves:?}"
+    );
+    assert!(z.exploration_trace().unwrap().returns > 0);
+    assert!(result.cost.probes <= 16);
+    assert!(result.best.is_some());
+    Ok(())
+}

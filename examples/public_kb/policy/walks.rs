@@ -503,3 +503,96 @@ mod tests {
 #[path = "learn.rs"]
 mod learn;
 pub use learn::{Learn, learn};
+#[path = "selector.rs"]
+pub mod selector;
+#[path = "steer.rs"]
+pub mod steer;
+
+fn fold(root: &str) -> usize {
+    let h = Sha256::digest(key(root));
+    usize::from(h[4]) % 5
+}
+
+/// Fit on the established training partition, with the same entity holdout
+/// and exclusion of English test questions as the transition model.
+pub fn fit_answers(training: PathBuf, output: PathBuf) -> Result<()> {
+    use s3graph::policy::answer::AnswerModel;
+    let data = examples(&training, None)?;
+    let paths = data.iter().filter(|e| e.path.is_some()).count();
+    let vectors = Vectors::load("questions.json")?;
+    let model = AnswerModel::fit(&vectors, &data)?;
+    let file = File::create_new(&output)?;
+    model.save(&file)?;
+    file.sync_all()?;
+    println!(
+        "{}",
+        json!({"fit":data.len(),"direction_labels":paths,"training":digest(&training)?,"walks":digest(Path::new("walks.json"))?,"vectors":digest(Path::new("questions.json"))?,"model":digest(&output)?,"bytes":file.metadata()?.len()})
+    );
+    Ok(())
+}
+
+fn examples(
+    training: &Path,
+    exclude: Option<usize>,
+) -> Result<Vec<s3graph::policy::answer::Example>> {
+    use s3graph::policy::answer::{Example, Kind};
+    let tasks = tasks(training)?;
+    let inputs: Value = serde_json::from_slice(&fs::read("inputs.json")?)?;
+    ensure!(
+        digest(Path::new("questions.json"))? == inputs["encoded"],
+        "changed question vectors"
+    );
+    let rows: Vec<(Task, Fact)> = serde_json::from_slice(&fs::read("walks.json")?)?;
+    let training_data: Value = serde_json::from_slice(&fs::read(training)?)?;
+    let labels: BTreeMap<_, _> = training_data["questions"]
+        .as_array()
+        .context("questions")?
+        .iter()
+        .map(|v| (v["id"].as_str().unwrap(), v))
+        .collect();
+    let mut seen = BTreeSet::new();
+    let mut data = vec![];
+    for (item, _) in rows {
+        let t = tasks
+            .iter()
+            .find(|t| t.id == item.id)
+            .context("unknown training row")?;
+        ensure!(
+            seen.insert(item.id)
+                && t.text == item.text
+                && t.root == item.root
+                && t.valid == item.valid
+                && t.gold == item.gold,
+            "training split mismatch"
+        );
+        if t.valid || Some(fold(&t.root)) == exclude {
+            continue;
+        }
+        let row = labels[&t.id.as_str()];
+        let kind = match row["answertype"].as_str() {
+            Some("resource" | "uri") => Kind::Resource,
+            Some("number") => Kind::Number,
+            Some("date") => Kind::Date,
+            Some("string") => Kind::Text,
+            Some("boolean") => Kind::Boolean,
+            _ => anyhow::bail!("missing training type"),
+        };
+        let raw = row["query"]["sparql"].as_str().context("training query")?;
+        let path = SparqlParser::new()
+            .parse_query(raw)
+            .ok()
+            .or_else(|| {
+                SparqlParser::new()
+                    .parse_query(&qald::repair(raw).ok()?)
+                    .ok()
+            })
+            .and_then(|q| predicate_path(&q));
+        data.push(Example {
+            question: t.text.clone(),
+            kind,
+            multiple: t.gold.len() > 1,
+            path,
+        });
+    }
+    Ok(data)
+}
