@@ -47,6 +47,13 @@ impl Reader {
         )
     }
 
+    pub(super) fn disk_routing(&self) -> Result<Option<&Routing>> {
+        if self.disk_ibf.get().is_none() {
+            let _ = self.disk_ibf.set(Routing::open(&self.catalog)?);
+        }
+        Ok(self.disk_ibf.get())
+    }
+
     fn fetch_ibf(
         &self,
         dir: &Directory<'_>,
@@ -102,21 +109,64 @@ impl Reader {
         if !self.routing_eligible(pat, graph, from) {
             return Ok(None);
         }
-        if self.disk_ibf.get().is_none() {
-            let _ = self.disk_ibf.set(Routing::open(&self.catalog)?);
-        }
+        let routing = self.disk_routing()?.context("missing IBF directory")?;
         let keys = [pat[0].as_deref(), pat[2].as_deref()].map(|v| v.map(|s| hash(s.as_bytes())));
-        match self.disk_ibf.get().unwrap() {
+        match routing {
             Routing::Missing => Ok(self.memory_hits(pat)),
             Routing::External { slots, layout } => {
                 let dir =
                     Directory::open(self.catalog.ibf_directory(), slots.len(), *layout, true)?;
                 let mut hits: Option<Vec<usize>> = None;
-                for (role, key) in keys.into_iter().enumerate() {
-                    let Some(h) = key else { continue };
+                let tuned = self.optimizations.partition_probes;
+                let mut order = [0, 1];
+                if tuned {
+                    order.sort_by_key(|&role| {
+                        keys[role].map_or(usize::MAX, |h| {
+                            if dir.cached(self, role, h) {
+                                0
+                            } else {
+                                dir.range(role, h).1
+                            }
+                        })
+                    });
+                }
+                for role in order {
+                    let Some(h) = keys[role] else { continue };
+                    if tuned && !dir.cached(self, role, h) {
+                        let bytes = dir.range(role, h).1;
+                        if let Some(ids) = &hits {
+                            if ids.len() <= 4
+                                && self.direct_cheaper(
+                                    &ids.iter()
+                                        .map(|&id| (slots[id].0, slots[id].1, id))
+                                        .collect::<Vec<_>>(),
+                                    bytes,
+                                )
+                            {
+                                self.record(|m| m.ibf_bypasses += 1);
+                                break;
+                            }
+                        } else if let Some(p) = pat[1].as_deref()
+                            && let Some(short) = self.shortlist(p, slots)
+                            && self.direct_cheaper(&short, bytes)
+                        {
+                            self.record(|m| m.ibf_bypasses += 1);
+                            return Ok(Some(short));
+                        }
+                    }
                     let page = self.fetch_ibf(&dir, None, role, h)?;
                     let mut found = vec![];
                     probe(&page, dir.count, h, |id| found.push(id))?;
+                    if tuned
+                        && keys.iter().all(Option::is_some)
+                        && hits.is_none()
+                        && let Some(posting) =
+                            pat[1].as_deref().and_then(|p| self.catalog.lookup(p))
+                    {
+                        found.retain(|&id| {
+                            !matches!(posting.section(id), crate::predicates::Match::Absent)
+                        });
+                    }
                     found.sort_unstable();
                     ensure!(found.windows(2).all(|v| v[0] < v[1]), "duplicate IBF lane");
                     if let Some(prev) = &mut hits {

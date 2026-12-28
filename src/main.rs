@@ -20,6 +20,39 @@ struct Cli {
     #[command(subcommand)]
     command: Command,
 }
+#[derive(clap::ValueEnum, Clone, Copy)]
+enum Strategy {
+    /// Disable the four read strategies while retaining the selected planner.
+    None,
+    Partitions,
+    Aggregates,
+    #[cfg(feature = "lateral")]
+    Joins,
+    /// Include cost planning and price physical reads for anchored joins.
+    #[cfg(feature = "lateral")]
+    IoJoins,
+}
+
+fn strategies(selected: &[Strategy]) -> Result<s3graph::reader::ReadOptimizations> {
+    use s3graph::reader::ReadOptimizations;
+    if selected.is_empty() {
+        return Ok(ReadOptimizations::default());
+    }
+    let mut result = ReadOptimizations::NONE;
+    for strategy in selected {
+        match strategy {
+            Strategy::None => anyhow::ensure!(selected.len() == 1, "use --optimize none alone"),
+            Strategy::Partitions => result.partition_probes = true,
+            Strategy::Aggregates => result.index_aggregates = true,
+            #[cfg(feature = "lateral")]
+            Strategy::Joins => result.cost_joins = true,
+            #[cfg(feature = "lateral")]
+            Strategy::IoJoins => result.io_joins = true,
+        }
+    }
+    Ok(result)
+}
+
 #[derive(Subcommand)]
 enum Command {
     /// Serve SPARQL Query and Update over HTTP without authentication.
@@ -36,7 +69,13 @@ enum Command {
         op: TransactionCommand,
     },
     /// Build a paged interleaved Bloom index alongside a local snapshot.
-    ReindexIbf { source: PathBuf, out: PathBuf },
+    ReindexIbf {
+        source: PathBuf,
+        out: PathBuf,
+        /// Target physical rows per hash partition per role.
+        #[arg(long, default_value_t = 400_000)]
+        rows_per_partition: u64,
+    },
     /// Concatenate immutable segments into a fresh snapshot without re-encoding.
     Compact {
         source: PathBuf,
@@ -62,6 +101,9 @@ enum Command {
         /// Choose a planner for basic SELECT graph patterns.
         #[arg(long, value_enum, default_value_t)]
         planner: s3graph::planner::Planner,
+        /// Enable only these comma-separated read strategies. Defaults to all. Use none to disable.
+        #[arg(long, value_enum, value_delimiter = ',')]
+        optimize: Vec<Strategy>,
         /// Limit retained page buffers in MiB. Memory is allocated on demand.
         #[arg(long, default_value_t = s3graph::reader::DEFAULT_CACHE_MIB)]
         cache_mib: usize,
@@ -114,6 +156,9 @@ enum TransactionCommand {
         /// Choose a planner for basic SELECT graph patterns.
         #[arg(long, value_enum, default_value_t)]
         planner: s3graph::planner::Planner,
+        /// Enable only these comma-separated read strategies. Defaults to all. Use none to disable.
+        #[arg(long, value_enum, value_delimiter = ',')]
+        optimize: Vec<Strategy>,
     },
     /// Show the version, graph names and number of immutable segments.
     Status {
@@ -397,6 +442,7 @@ fn transact(
             at,
             union,
             planner,
+            optimize,
         } => {
             let text = std::fs::read_to_string(file)?;
             let mut prepared = if let Some(t) = at {
@@ -405,6 +451,7 @@ fn transact(
                 db.prepare_query(version, &text, union)?
             };
             prepared.set_planner(planner)?;
+            prepared.set_optimizations(strategies(&optimize)?);
             let stream = prepared.execute_stream()?;
             let mut out = BufWriter::new(io::stdout().lock());
             write!(out, "{{\"version\":{},\"timestamp\":", prepared.version)?;
@@ -498,8 +545,16 @@ fn main() -> Result<()> {
             models,
             op,
         } => return transact(database, bucket, models, op),
-        Command::ReindexIbf { source, out } => {
-            let bytes = s3graph::reader::persistent::reindex(&source, &out)?;
+        Command::ReindexIbf {
+            source,
+            out,
+            rows_per_partition,
+        } => {
+            let bytes = s3graph::reader::persistent::reindex_with_target(
+                &source,
+                &out,
+                rows_per_partition,
+            )?;
             println!("{}", serde_json::json!({"ibf_bytes":bytes}));
             return Ok(());
         }
@@ -527,12 +582,14 @@ fn main() -> Result<()> {
             query,
             union,
             planner,
+            optimize,
             cache_mib,
             max_gap_bytes,
             max_range_bytes,
         } => {
             let mut rd = source.open()?;
             rd.set_planner(planner)?;
+            rd.set_optimizations(strategies(&optimize)?);
             rd.set_cache_mib(cache_mib)?;
             rd.policy.union = union;
             rd.policy.max_gap_bytes = max_gap_bytes;
@@ -570,4 +627,25 @@ fn main() -> Result<()> {
     };
     println!("{}", serde_json::to_string_pretty(&sizes)?);
     Ok(())
+}
+
+#[cfg(test)]
+mod strategy_tests {
+    use super::*;
+    use s3graph::reader::ReadOptimizations;
+
+    #[test]
+    fn read_strategy_selection_is_an_allowlist() -> Result<()> {
+        assert_eq!(strategies(&[])?, ReadOptimizations::ALL);
+        assert_eq!(strategies(&[Strategy::None])?, ReadOptimizations::NONE);
+        assert_eq!(
+            strategies(&[Strategy::Aggregates])?,
+            ReadOptimizations {
+                index_aggregates: true,
+                ..ReadOptimizations::NONE
+            }
+        );
+        assert!(strategies(&[Strategy::Partitions, Strategy::None]).is_err());
+        Ok(())
+    }
 }

@@ -1,0 +1,82 @@
+{
+  "anchor": {
+    "bytes": 4011458,
+    "sha256": "254893a4702f8617931dab3980fe54d44dd150c75e12191a4307118baa068699"
+  },
+  "checked": {
+    "021-214": {
+      "answer": {
+        "columns": [
+          "uri"
+        ],
+        "rows": 2,
+        "sha256": "3ad92932bfd62683599634077ff8db9039b48696fa7a87ba93452ef6b25d7057"
+      },
+      "bytes": 7771766359,
+      "decoded": 432587642,
+      "query": "f1296f71d689417e2b5c9c0dd4ac97e5e5f890a73d101d380c9b8ee1d05e24b4",
+      "reads": 284459
+    },
+    "044-137": {
+      "answer": {
+        "columns": [
+          "uri"
+        ],
+        "rows": 11,
+        "sha256": "da5e53c32f24e634d828c3a61a276b492755e54a0b61de619f1f779f36331686"
+      },
+      "bytes": 338581381,
+      "decoded": 200627305,
+      "query": "f32953f9401a029b4298ab96678a0899662cf1a44f233002c7d6ae049e740294",
+      "reads": 24253
+    },
+    "071-213": {
+      "answer": {
+        "columns": [
+          "uri"
+        ],
+        "rows": 49,
+        "sha256": "94773e29c9ec82a693009744b32a96fc782d7ae4debaffa29b45ec637fba3dd2"
+      },
+      "bytes": 366421659,
+      "decoded": 127505203,
+      "query": "95c338f30ab94f0fd62760ca637510581edc507ea4799b24a43c6ee5ae90ef49",
+      "reads": 18512
+    },
+    "115-182": {
+      "answer": {
+        "columns": [
+          "uri"
+        ],
+        "rows": 1503,
+        "sha256": "b4ec9d0905e28bd4bb2f42848b7617bc11cc396af439715693b8680e47ac29aa"
+      },
+      "bytes": 189666641,
+      "decoded": 123286706,
+      "query": "5f2114a5901485b54931f5d1ee6045e7a2748e45ba00e16f50e6d7f6ac61f7b4",
+      "reads": 11774
+    },
+    "128-38": {
+      "answer": {
+        "columns": [
+          "uri"
+        ],
+        "rows": 0,
+        "sha256": "44e764083112388b88bb1088609ab5f4964f2e1b8e724993611e9a089b2a5794"
+      },
+      "bytes": 266805573,
+      "decoded": 16947439,
+      "query": "879467996561057e709e7eaf71a4b3b8a027d2f63740cfe713868651cdb84c8f",
+      "reads": 11645
+    }
+  },
+  "limits": {
+    "bytes": 17179869184,
+    "decoded": 68719476736,
+    "reads": 4194304,
+    "seconds": 600
+  },
+  "planner": "stock",
+  "store": "local",
+  "union": true
+}

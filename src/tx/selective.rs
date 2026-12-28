@@ -207,6 +207,11 @@ pub struct PreparedSnapshot {
     _pin_usage: Option<super::query_pin::Usage>,
 }
 impl PreparedSnapshot {
+    /// Configure execution for this prepared query on its existing snapshot.
+    pub fn set_optimizations(&mut self, options: crate::reader::ReadOptimizations) {
+        self.reader.set_optimizations(options);
+    }
+
     pub fn set_planner(&mut self, planner: crate::planner::Planner) -> Result<()> {
         self.reader.set_planner(planner)
     }

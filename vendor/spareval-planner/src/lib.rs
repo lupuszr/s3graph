@@ -3,11 +3,14 @@
 mod dataset;
 mod error;
 mod eval;
+pub(crate) use eval::cmp_terms;
 mod expression;
 mod model;
 mod service;
 mod update;
 
+#[cfg(feature = "lateral")]
+pub use crate::spareval::dataset::BoundJoin;
 #[cfg(feature = "sparql-12")]
 pub use crate::spareval::dataset::ExpressionTriple;
 pub use crate::spareval::dataset::{ExpressionTerm, InternalQuad, QueryableDataset};

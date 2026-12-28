@@ -249,6 +249,28 @@ The unchanged segment B stays in place and both versions share it.
    with its own dictionary. The reader decodes [individual Zstd frames](FORMAT.md#independent-dictionary-frames)
    as needed and compares RDF terms across dictionaries.
 
+### Read strategies
+
+New readers use partition-aware Bloom filter probes, indexed aggregates,
+cost-based join planning and physical I/O estimates by default. Each strategy
+applies only to eligible queries. For example, a join can switch from repeated
+lookups to a single index scan when the bound keys would require more reads.
+Existing snapshots keep their current index layout.
+
+`query`, `tx … query` and `serve` accept the same `--optimize` option.
+Omit it for the default. An explicit list selects only those strategies.
+`io-joins` includes `joins`. Both join strategies require the default
+`lateral` build feature.
+
+```sh
+s3graph query ./indexed ./question.rq
+s3graph query ./indexed ./question.rq --optimize none
+s3graph query ./indexed ./question.rq --optimize partitions,aggregates
+```
+
+In Rust, use `ReadOptimizations::NONE` as the base for a custom subset.
+[Configuration and RustFS measurements](benches/native/READ_DEFAULTS.md)
+
 ### How a commit becomes visible
 
 Writers stage immutable objects and copy the changed paths in the catalog.

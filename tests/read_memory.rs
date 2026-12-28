@@ -1,6 +1,7 @@
 use anyhow::Result;
 use s3graph::{
     query::Answer,
+    reader::ReadOptimizations,
     tx::{Database, MemoryOptions, ReadOptions},
 };
 
@@ -45,10 +46,22 @@ fn counts_are_pinned_and_apply_only_to_unrestricted_scans() -> Result<()> {
     tx.apply("INSERT DATA {GRAPH <urn:g> {<urn:s> <urn:p> 1}}")?;
     assert_eq!(tx.query(COUNT)?, n(4));
     tx.commit()?;
+    // A single unrestricted triple always binds each variable. Only the
+    // new aggregate strategy extends the pinned COUNT(*) path to COUNT(?v).
+    for variable in ["?s", "?p", "?o"] {
+        let query = COUNT.replace("COUNT(*)", &format!("COUNT({variable})"));
+        let hits = db.memory_metrics()[0];
+        let mut previous = db.prepare_query(None, &query, false)?;
+        previous.set_optimizations(ReadOptimizations::NONE);
+        assert_eq!(previous.execute()?, n(4));
+        assert_eq!(db.memory_metrics()[0], hits);
+        assert_eq!(db.prepare_query(None, &query, false)?.execute()?, n(4));
+        assert_eq!(db.memory_metrics()[0], hits + 1);
+    }
+    let hits = db.memory_metrics()[0];
     for (query, expected) in [
         (COUNT.replace("?s ?p ?o", "?s ?p ?s"), 0),
         (COUNT.replace("?s ?p ?o", "?s ?p ?o FILTER(?o > 2)"), 2),
-        (COUNT.replace("COUNT(*)", "COUNT(?s)"), 4),
         (COUNT.replace("COUNT(*)", "COUNT(DISTINCT ?s)"), 2),
         (COUNT.replace("<urn:g>", "?g"), 4),
         (DEFAULT.replace("WHERE", "FROM <urn:g> WHERE"), 4),
@@ -61,7 +74,7 @@ fn counts_are_pinned_and_apply_only_to_unrestricted_scans() -> Result<()> {
         );
     }
     assert_eq!(db.prepare_query(None, DEFAULT, true)?.execute()?, n(4));
-    assert_eq!(db.memory_metrics()[0], 4);
+    assert_eq!(db.memory_metrics()[0], hits);
     db.update("clear", "CLEAR GRAPH <urn:g>")?;
     assert_eq!(db.snapshot(None)?.query(COUNT)?, n(0));
     db.update("drop", "DROP GRAPH <urn:g>")?;

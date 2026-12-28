@@ -3,6 +3,8 @@ use crate::reader::Reader;
 use anyhow::{Result, ensure};
 use serde::Serialize;
 #[cfg(feature = "lateral")]
+pub(crate) mod cost;
+#[cfg(feature = "lateral")]
 mod graph;
 #[cfg(feature = "lateral")]
 mod lower;

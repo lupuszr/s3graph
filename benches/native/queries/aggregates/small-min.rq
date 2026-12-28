@@ -1,0 +1,1 @@
+SELECT (MIN(?s) AS ?first) WHERE { GRAPH <urn:sha256:88969502141564185cf39259667fd7483e67dc1bf71f8bf29fcdbefde4771be1> { ?s ?p ?o } }

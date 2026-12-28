@@ -138,7 +138,10 @@ pub(crate) struct Builder {
 }
 impl Builder {
     pub(crate) fn new(path: &Path, rows: u64) -> Result<Self> {
-        let buckets = page_count(rows, 400_000);
+        Self::with_target(path, rows, 400_000)
+    }
+    fn with_target(path: &Path, rows: u64, target: u64) -> Result<Self> {
+        let buckets = page_count(rows, target);
         let files = (0..(2 * buckets).min(128))
             .map(|_| tempfile::tempfile_in(path).map(|f| BufWriter::with_capacity(65536, f)))
             .collect::<std::io::Result<_>>()?;
@@ -245,6 +248,13 @@ impl Builder {
 /// Add persistent routing to an existing local, immutable snapshot. Create a
 /// new catalog, link the RDF objects and publish the new trust anchor last.
 pub fn reindex(source: &Path, out: &Path) -> Result<u64> {
+    reindex_with_target(source, out, 400_000)
+}
+
+/// Tune the external index granularity without changing the linked RDF objects.
+/// The directory already encodes the bucket count. It is rounded up to a power of two.
+pub fn reindex_with_target(source: &Path, out: &Path, target: u64) -> Result<u64> {
+    ensure!(target > 0, "rows per partition must be positive");
     let anchor: Anchor = serde_json::from_reader(File::open(source.join("pin.json"))?.take(4096))?;
     let mut reader = Reader::open(
         Box::new(Local(source.to_owned())),
@@ -262,7 +272,7 @@ pub fn reindex(source: &Path, out: &Path) -> Result<u64> {
         fs::hard_link(source.join(&name), out.join(&name))
             .context("IBF output must be on the same filesystem as its immutable source")?;
     }
-    let mut builder = Builder::new(out, rows)?;
+    let mut builder = Builder::with_target(out, rows, target)?;
     reader.set_cache_mib(16)?;
     // A backfill is an explicit maintenance scan, with independent page
     // validation and per-section resource accounting, not an online query.

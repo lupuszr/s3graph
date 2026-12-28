@@ -1,4 +1,8 @@
+#[cfg(feature = "lateral")]
+mod memo;
 mod packed;
+#[cfg(feature = "lateral")]
+mod ranges;
 
 #[cfg(feature = "sparql-12")]
 use crate::spareval::dataset::ExpressionTriple;
@@ -50,6 +54,8 @@ type InternalTupleEvaluator<'a, T> =
 
 /// Wrapper on top of [`QueryableDataset`]
 struct EvalDataset<'a, D: QueryableDataset<'a>> {
+    #[cfg(feature = "lateral")]
+    memo: Option<Rc<std::cell::RefCell<memo::Memo<D::InternalTerm>>>>,
     dataset: Rc<D>,
     specification: EncodedDatasetSpec<D::InternalTerm>,
     cancellation_token: CancellationToken,
@@ -95,6 +101,8 @@ impl<'a, D: QueryableDataset<'a>> EvalDataset<'a, D> {
                 .map_err(|e| QueryEvaluationError::Dataset(Box::new(e)))?,
         };
         Ok(Self {
+            #[cfg(feature = "lateral")]
+            memo: memo::Memo::new(dataset.memo_bytes()),
             dataset: Rc::new(dataset),
             specification,
             cancellation_token,
@@ -150,6 +158,14 @@ impl<'a, D: QueryableDataset<'a>> EvalDataset<'a, D> {
             } else if let Some(default_graph_graphs) = &self.specification.default {
                 // The default graph is queried, and it is set to something and not the union of all graphs
                 if default_graph_graphs.len() == 1 {
+                    #[cfg(feature = "lateral")]
+                    if default_graph_graphs[0].is_none()
+                        && (subject.is_some() || object.is_some())
+                        && let Some(p) = predicate
+                        && let Some(iter) = self.repeated_probe(subject, p, object)
+                    {
+                        return iter;
+                    }
                     // There is a single graph in the default graph, we return it directly
                     Box::new(
                         self.underlying_internal_quads_for_pattern(
@@ -296,6 +312,8 @@ impl<'a, D: QueryableDataset<'a>> Clone for EvalDataset<'a, D> {
     fn clone(&self) -> Self {
         Self {
             dataset: Rc::clone(&self.dataset),
+            #[cfg(feature = "lateral")]
+            memo: self.memo.clone(),
             specification: self.specification.clone(),
             cancellation_token: self.cancellation_token.clone(),
             _lifetime: self._lifetime,
@@ -417,6 +435,8 @@ pub struct SimpleEvaluator<'a, D: QueryableDataset<'a>> {
     custom_aggregate_functions: Rc<CustomAggregateFunctionRegistry>,
     run_stats: bool,
     explain: bool,
+    #[cfg(feature = "lateral")]
+    sliced: bool,
 }
 
 impl<'a, D: QueryableDataset<'a>> SimpleEvaluator<'a, D> {
@@ -440,6 +460,8 @@ impl<'a, D: QueryableDataset<'a>> SimpleEvaluator<'a, D> {
             custom_aggregate_functions,
             run_stats,
             explain,
+            #[cfg(feature = "lateral")]
+            sliced: false,
         })
     }
 
@@ -1369,6 +1391,61 @@ impl<'a, D: QueryableDataset<'a>> SimpleEvaluator<'a, D> {
                         }));
                     }
                 }
+                if let GraphPattern::Lateral {
+                    left: lhs,
+                    right: rhs,
+                } = pattern
+                    && let GraphPattern::QuadPattern {
+                        subject,
+                        predicate: NamedNodePattern::NamedNode(p),
+                        object,
+                        graph_name: None,
+                    } = rhs.as_ref()
+                {
+                    let both = matches!(
+                        (subject, object),
+                        (
+                            GroundTermPattern::Variable(_),
+                            GroundTermPattern::Variable(_)
+                        )
+                    );
+                    let batch = both && self.dataset.dataset.batch_probes(p);
+                    let threshold = if self.sliced {
+                        None
+                    } else {
+                        self.dataset.dataset.scan_threshold(rhs)
+                    };
+                    if batch || threshold.is_some() {
+                        let mut keys = Vec::new();
+                        for (role, term) in [subject, object].into_iter().enumerate() {
+                            if let GroundTermPattern::Variable(v) = term {
+                                let mut shared = false;
+                                lhs.lookup_used_variables(&mut |x| shared |= x == v);
+                                if shared {
+                                    keys.push((role, encode_variable(encoded_variables, v)));
+                                }
+                            }
+                        }
+                        if let [(role, key)] = keys[..] {
+                            let anchored = (!both && self.dataset.dataset.supports_bound_join())
+                                .then(|| rhs.as_ref().clone());
+                            let data = Rc::clone(&self.dataset.dataset);
+                            return Ok(Rc::new(move |from| {
+                                ranges::choose(
+                                    Rc::clone(&data),
+                                    left(from.clone()),
+                                    Rc::clone(&right),
+                                    from,
+                                    role,
+                                    key,
+                                    batch,
+                                    threshold,
+                                    anchored.as_ref(),
+                                )
+                            }));
+                        }
+                    }
+                }
                 Rc::new(move |from| {
                     let right = Rc::clone(&right);
                     Box::new(left(from).flat_map(move |t| match t {
@@ -1640,6 +1717,13 @@ impl<'a, D: QueryableDataset<'a>> SimpleEvaluator<'a, D> {
                 let (child, child_stats) = self.graph_pattern_evaluator(inner, encoded_variables);
                 stat_children.push(child_stats);
                 let child = child?;
+                #[cfg(feature = "lateral")]
+                if !self.sliced && self.dataset.dataset.memo_bytes() != 0 {
+                    let data = Rc::clone(&self.dataset.dataset);
+                    return Ok(Rc::new(move |from| {
+                        ranges::reduce(Rc::clone(&data), child(from))
+                    }));
+                }
                 Rc::new(move |from| {
                     Box::new(ConsecutiveDeduplication {
                         inner: child(from),
@@ -1652,6 +1736,15 @@ impl<'a, D: QueryableDataset<'a>> SimpleEvaluator<'a, D> {
                 start,
                 length,
             } => {
+                // A hash build can change the first row of an unordered or
+                // partially ordered slice. Restrict only this subtree.
+                #[cfg(feature = "lateral")]
+                let (child, child_stats) = {
+                    let mut scoped = self.clone();
+                    scoped.sliced = true;
+                    scoped.graph_pattern_evaluator(inner, encoded_variables)
+                };
+                #[cfg(not(feature = "lateral"))]
                 let (child, child_stats) = self.graph_pattern_evaluator(inner, encoded_variables);
                 stat_children.push(child_stats);
                 let mut child = child?;
@@ -2165,6 +2258,8 @@ impl<'a, D: QueryableDataset<'a>> Clone for SimpleEvaluator<'a, D> {
             custom_aggregate_functions: Rc::clone(&self.custom_aggregate_functions),
             run_stats: self.run_stats,
             explain: self.explain,
+            #[cfg(feature = "lateral")]
+            sliced: self.sliced,
         }
     }
 }
@@ -2742,7 +2837,7 @@ fn slice_key<T: Eq>(slice: &[T], element: &T) -> Option<usize> {
 /// Comparison for ordering
 ///
 /// Must be a super order of the one used for the <= operator
-fn cmp_terms(a: Option<&ExpressionTerm>, b: Option<&ExpressionTerm>) -> Ordering {
+pub(crate) fn cmp_terms(a: Option<&ExpressionTerm>, b: Option<&ExpressionTerm>) -> Ordering {
     match (a, b) {
         (Some(a), Some(b)) => match a {
             ExpressionTerm::BlankNode(a) => match b {

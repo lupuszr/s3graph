@@ -93,6 +93,37 @@ impl Server {
 }
 
 #[test]
+fn http_read_strategies_keep_snapshot_results() -> Result<()> {
+    let query = "SELECT (MAX(?v) AS ?highest) WHERE {GRAPH <urn:g> { ?s <urn:score> ?v }}";
+    for args in [
+        &[][..],
+        &["--optimize", "none"],
+        &["--optimize", "partitions,aggregates"],
+    ] {
+        let server = Server::start(args)?;
+        for score in [2, 11] {
+            server
+                .update(&format!(
+                    "INSERT DATA {{ GRAPH <urn:g> {{ <urn:s> <urn:score> {score} }} }}"
+                ))
+                .send()?
+                .error_for_status()?;
+        }
+        let old: Value = serde_json::from_slice(
+            &server
+                .post("/query?version=1", "application/sparql-query", query)
+                .send()?
+                .error_for_status()?
+                .bytes()?,
+        )?;
+        let latest = server.json(query)?;
+        assert_eq!(old["results"]["bindings"][0]["highest"]["value"], "2");
+        assert_eq!(latest["results"]["bindings"][0]["highest"]["value"], "11");
+    }
+    Ok(())
+}
+
+#[test]
 fn http_protocol_rdf_types_graphs_and_replays() -> Result<()> {
     let s = Server::start(&[])?;
     assert_eq!(s.get("/health").send()?.text()?, "ok\n");

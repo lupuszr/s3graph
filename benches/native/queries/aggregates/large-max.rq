@@ -1,0 +1,1 @@
+SELECT (MAX(?o) AS ?last) WHERE { GRAPH <urn:sha256:e9204fb948af7e7bdcb773e364f05ccb5ca8ee00591036e1881cd225663b43e1> { ?s ?p ?o } }

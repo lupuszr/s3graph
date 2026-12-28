@@ -241,9 +241,24 @@ impl Step {
         out: &Co<Result<Row>>,
     ) -> Result<()> {
         if !hash {
-            for row in rows {
-                for q in self.scan(rd, row) {
-                    out.yield_(Ok(self.extend(row, &q?))).await;
+            let partition = match (&self.subject, &self.object) {
+                (Slot::Key(i), Slot::New) => Some((0, *i)),
+                (Slot::New, Slot::Key(i)) => Some((1, *i)),
+                _ => None,
+            }
+            .filter(|_| {
+                self.graph.is_none()
+                    && rd.external_probes()
+                    && rd.batch_eligible(&self.predicate.to_string())
+            });
+            for chunk in rows.chunks(crate::reader::BATCH) {
+                if let Some((role, key)) = partition {
+                    rd.warm_partitions(role, &chunk.iter().map(|r| &r[key]).collect::<Vec<_>>())?;
+                }
+                for row in chunk {
+                    for q in self.scan(rd, row) {
+                        out.yield_(Ok(self.extend(row, &q?))).await;
+                    }
                 }
             }
             return Ok(());

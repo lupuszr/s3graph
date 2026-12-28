@@ -32,6 +32,12 @@ pub(super) struct Adaptive {
     attempted: Cell<bool>,
 }
 
+#[cfg(feature = "lateral")]
+impl Adaptive {
+    pub(super) fn enabled(&self) -> bool {
+        !self.disabled
+    }
+}
 impl Reader {
     /// Disable automatic learning/routing, for instance for a reference run.
     /// An explicitly supplied index takes precedence over automatic routing.

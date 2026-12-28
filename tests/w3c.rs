@@ -31,6 +31,18 @@ fn official() -> Result<()> {
         PredicateMode::default(),
         Policy::default(),
         Planner::default(),
+        false,
+    )
+}
+
+#[test]
+#[ignore = "set W3C_SUITE to the pinned rdf-tests checkout"]
+fn official_previous_reader() -> Result<()> {
+    run_suite(
+        PredicateMode::default(),
+        Policy::default(),
+        Planner::default(),
+        true,
     )
 }
 
@@ -49,6 +61,7 @@ fn official_without_optimizations() -> Result<()> {
             ..Policy::default()
         },
         Planner::Legacy,
+        true,
     )
 }
 
@@ -60,10 +73,16 @@ fn official_adaptive() -> Result<()> {
         PredicateMode::default(),
         Policy::default(),
         Planner::Adaptive,
+        false,
     )
 }
 
-fn run_suite(mode: PredicateMode, policy: Policy, planner: Planner) -> Result<()> {
+fn run_suite(
+    mode: PredicateMode,
+    policy: Policy,
+    planner: Planner,
+    previous_reader: bool,
+) -> Result<()> {
     let suite = PathBuf::from(std::env::var("W3C_SUITE")?);
     let pin = std::process::Command::new("git")
         .current_dir(&suite)
@@ -151,6 +170,9 @@ fn run_suite(mode: PredicateMode, policy: Policy, planner: Planner) -> Result<()
                 let anchor = serde_json::from_slice(&fs::read(out.join("pin.json"))?)?;
                 let mut rd = Reader::open(Box::new(Local(out)), &anchor, policy)?;
                 rd.set_planner(planner)?;
+                if previous_reader {
+                    rd.set_optimizations(s3graph::reader::ReadOptimizations::NONE);
+                }
                 let result = rd.query(&q)?;
                 custom += usize::from(rd.metrics().planning.planner_used == "hypergraph");
                 if kind == "construct" {

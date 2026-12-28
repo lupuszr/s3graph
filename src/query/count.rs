@@ -1,10 +1,10 @@
 //! Only an unrestricted triple pattern in one graph has the exact cardinality
 //! stored in the pinned activity tree. Reject any other algebra.
 use super::{Expression, G, NamedNodePattern, Query};
-use spargebra::algebra::AggregateExpression;
+use spargebra::algebra::{AggregateExpression, AggregateFunction};
 use spargebra::term::TermPattern;
 
-pub(super) fn target(q: &Query, union: bool) -> Option<(&str, &str)> {
+pub(super) fn target(q: &Query, union: bool, bound_counts: bool) -> Option<(&str, &str)> {
     let Query::Select {
         dataset: None,
         pattern: G::Project { inner, variables },
@@ -32,8 +32,7 @@ pub(super) fn target(q: &Query, union: bool) -> Option<(&str, &str)> {
     else {
         return None;
     };
-    let [(id, AggregateExpression::CountSolutions { distinct: false })] = aggregates.as_slice()
-    else {
+    let [(id, aggregate)] = aggregates.as_slice() else {
         return None;
     };
     if alias != variable || id != result || !variables.is_empty() {
@@ -58,5 +57,14 @@ pub(super) fn target(q: &Query, union: bool) -> Option<(&str, &str)> {
     else {
         return None;
     };
+    match aggregate {
+        AggregateExpression::CountSolutions { distinct: false } => (),
+        AggregateExpression::FunctionCall {
+            name: AggregateFunction::Count,
+            expr: Expression::Variable(v),
+            distinct: false,
+        } if bound_counts && [s, p, o].contains(&v) => (),
+        _ => return None,
+    }
     (s != p && p != o && s != o).then_some((graph, alias.as_str()))
 }

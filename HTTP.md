@@ -41,6 +41,14 @@ on a trusted network. Protect access before exposing it outside loopback.
 Updates with a browser Origin header must match the request host. S3
 credentials stay with the server.
 
+### Query planning
+
+The server uses all available [read strategies](README.md#read-strategies)
+for current and historical SPARQL queries. Use `serve DB --optimize none`
+for the previous reader configuration or supply a comma-separated list
+such as `--optimize partitions,aggregates`. This setting applies to
+query execution. It leaves the transaction format and stored data unchanged.
+
 ## Dashboard
 
 Open the server URL in a browser. The [dashboard](http://127.0.0.1:7878/)
@@ -490,9 +498,11 @@ let db = Database::local("work/http-db")?.with_memory_options(MemoryOptions {
 * `--indexed-counts` uses a verified activity record from the pinned B+ tree.
   It accepts a single ungrouped `SELECT (COUNT(*) AS ?n)` over three
   different variables in the default graph or one fixed named graph.
+  With the default `aggregates` strategy, counting any of the three variables
+  also qualifies because each match binds all three.
   A missing named graph has count zero. A union default graph, dataset
-  clauses, joins, filters, repeated variables, DISTINCT, COUNT(?s), grouping,
-  unindexed versions and transaction-local reads use ordinary evaluation.
+  clauses, joins, filters, repeated variables, DISTINCT, grouping,
+  unindexed versions and transaction-local reads bypass this shortcut.
   The shortcut bypasses RDF scans. Catalog selection and lease I/O still run.
 * `--compact-seen` stores a 64-bit probe and a 16-byte location containing
   a section ordinal and three local IDs. Equal hashes trigger exact graph

@@ -18,6 +18,15 @@ use std::hash::{Hash, Hasher};
 use std::iter::empty;
 use std::mem::discriminant;
 
+/// Physical alternatives for a single right-hand triple with one variable.
+/// A filter returns one exact membership bit per input, including duplicates.
+#[cfg(feature = "lateral")]
+pub enum BoundJoin {
+    Hash,
+    Probe,
+    Filter(Vec<bool>),
+}
+
 /// A [RDF dataset](https://www.w3.org/TR/sparql11-query/#rdfDataset) that can be queried using SPARQL
 pub trait QueryableDataset<'a>: Sized + 'a {
     /// Store inner hash join bindings contiguously for small dictionary IDs.
@@ -31,6 +40,58 @@ pub trait QueryableDataset<'a>: Sized + 'a {
 
     /// Record the operator actually used after looking at the left input.
     fn record_join_choice(&self, _planned_hash: bool, _hash: bool) {}
+
+    /// A single-quad lookup may be scanned once if every left key is bound
+    /// and the complete build side fits in the sample.
+    #[cfg(feature = "lateral")]
+    fn scan_threshold(&self, _op: &sparopt::algebra::GraphPattern) -> Option<usize> {
+        None
+    }
+
+    #[cfg(feature = "lateral")]
+    fn supports_bound_join(&self) -> bool {
+        false
+    }
+
+    /// For an anchored quad, role 0 denotes the subject and 1 the object.
+    /// Implementations may return exact membership or defer to the evaluator.
+    #[cfg(feature = "lateral")]
+    fn bound_join(
+        &self,
+        _op: &sparopt::algebra::GraphPattern,
+        _role: usize,
+        _keys: &[&Self::InternalTerm],
+    ) -> Result<BoundJoin, Self::Error> {
+        Ok(BoundJoin::Hash)
+    }
+
+    #[cfg(feature = "lateral")]
+    fn payload_bytes(&self, _term: &Self::InternalTerm) -> usize {
+        0
+    }
+
+    /// Enable bounded read-ahead for a default-graph quad lookup.
+    #[cfg(feature = "lateral")]
+    fn batch_probes(&self, _predicate: &NamedNode) -> bool {
+        false
+    }
+
+    #[cfg(feature = "lateral")]
+    fn prefetch_join_keys(
+        &self,
+        _role: usize,
+        _keys: &[&Self::InternalTerm],
+    ) -> Result<(), Self::Error> {
+        Ok(())
+    }
+
+    /// Per-evaluation allowance for memoizing repeated dependent lookups.
+    #[cfg(feature = "lateral")]
+    fn memo_bytes(&self) -> usize {
+        0
+    }
+    #[cfg(feature = "lateral")]
+    fn record_memo_hit(&self) {}
 
     /// Internal representation of an RDF term
     ///

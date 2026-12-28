@@ -396,6 +396,13 @@ impl Masks {
     }
 }
 impl Mask<'_> {
+    pub(crate) fn len(self) -> usize {
+        match self {
+            Self::Owned(set) => set.len(),
+            Self::Binary(rows) => rows.len(),
+        }
+    }
+
     pub fn contains(self, row: &Row) -> bool {
         match self {
             Self::Owned(set) => set.contains(row),

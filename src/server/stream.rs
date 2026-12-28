@@ -247,6 +247,7 @@ impl Active {
             Some(Snapshot::Time(t)) => db.prepare_query_at(t, text, union),
         }
         .map_err(Error::database)?;
+        snap.set_optimizations(self.state.optimizations);
         snap.set_cancellation_token(self.control.token.clone());
         let stream = snap.execute_rdf_stream().map_err(Error::database)?;
         let (mime, format) = negotiate(accept, matches!(stream, QueryStream::Graph(_)))?;

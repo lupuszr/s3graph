@@ -30,7 +30,14 @@ impl IndexRange {
         }
     }
 
-    #[cfg(feature = "lateral")]
+    pub(super) fn by_column(column: usize) -> Self {
+        Self {
+            order: column,
+            low: [0; 3],
+            high: [u32::MAX; 3],
+        }
+    }
+
     pub(super) fn pages<'a>(
         &'a self,
         view: &'a View<'_>,

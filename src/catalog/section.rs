@@ -244,6 +244,9 @@ impl<'a> SectionRef<'a> {
             }
         }
     }
+    pub(crate) fn subject_bounds(self) -> Option<[&'a str; 2]> {
+        self.summary().expect("validated section").subjects
+    }
     pub(crate) fn predicate(self, key: &str) -> Option<bool> {
         self.summary().unwrap().predicates.contains(key)
     }

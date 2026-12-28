@@ -122,6 +122,15 @@ uses a fresh process per method and verifies the final graph.
 
 ## Plain SPARQL with interleaved Bloom filters
 
+The [default reader comparison](READ_DEFAULTS.md) uses `--compare-defaults`
+to run the previous configuration and a fresh reader on the same catalog.
+The [five-arm RustFS comparison](P0.md) covers finer IBF partitions,
+index aggregates, join planning and their combined effect.
+The [paired physical join comparison](IO_JOINS.md) measures the incremental
+cost of choosing between bound lookups and an exact membership test.
+The [RDF verification replay](PROBE_COST.md) compares two versions of
+that planner, with per-query GET counts, timing, CPU, and memory.
+
 See the [paged IBF results and full-index recipe](PERSISTENT_IBF.md)
 and [earlier RustFS results and fixture layouts](IBF.md).
 

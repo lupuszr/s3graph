@@ -94,6 +94,9 @@ pub struct Options {
     /// Read the union of graphs as the default graph for queries.
     #[arg(long)]
     union: bool,
+    /// Enable only these comma-separated read strategies. Defaults to all. Use none to disable.
+    #[arg(long, value_enum, value_delimiter = ',')]
+    optimize: Vec<super::Strategy>,
 }
 
 #[derive(Default)]
@@ -125,6 +128,7 @@ struct Server {
     upload_timeout: Duration,
     max_update_retries: u32,
     union: bool,
+    optimizations: s3graph::reader::ReadOptimizations,
     insert_filter: InsertMode,
     group_limit: usize,
     group_sender: Option<std::sync::mpsc::Sender<group::Job>>,
@@ -195,6 +199,7 @@ impl IntoResponse for Error {
 }
 
 pub fn run(options: Options) -> anyhow::Result<()> {
+    let optimizations = super::strategies(&options.optimize)?;
     let capacity = options.max_concurrent_requests.get();
     anyhow::ensure!(
         capacity <= Semaphore::MAX_PERMITS,
@@ -244,6 +249,7 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         upload_timeout: Duration::from_secs(options.upload_timeout_secs),
         max_update_retries: options.max_update_retries,
         union: options.union,
+        optimizations,
         insert_filter: match options.insert_filter_mib {
             None => InsertMode::Indexed,
             Some(0) => InsertMode::Segments,

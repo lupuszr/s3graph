@@ -16,8 +16,11 @@ use std::{
     rc::Rc,
 };
 
+mod aggregate;
 mod count;
 mod neighbors;
+#[cfg(feature = "lateral")]
+mod physical;
 pub(crate) use neighbors::{NeighborBatch, Probe};
 #[cfg(feature = "lateral")]
 mod graph_join;
@@ -528,7 +531,8 @@ impl Reader {
     ) -> Result<QueryStream<'a, T>> {
         self.check_cancelled()?;
         if let Some(lookup) = &self.count_lookup
-            && let Some((graph, name)) = count::target(&q, self.policy.union)
+            && let Some((graph, name)) =
+                count::target(&q, self.policy.union, self.optimizations.index_aggregates)
         {
             let n = lookup(graph)?;
             self.memory
@@ -541,6 +545,13 @@ impl Reader {
                 std::iter::once(Ok(vec![Some(value)])),
                 self.policy.max_select_rows,
             ));
+        }
+        if self.optimizations.index_aggregates
+            && !self.policy.full
+            && let Some(output) = aggregate::execute(self, &q, project)?
+        {
+            self.record(|m| m.indexed_aggregates += 1);
+            return Ok(output);
         }
         // The native optimizations assume the reader's ordinary graph scope.
         let explicit = q.dataset().is_some();
@@ -679,6 +690,16 @@ impl Reader {
                 } else {
                     prepared.execute_with_planner(self, choose)?
                 }
+            } else if self.optimizations.cost_joins
+                && requested == Planner::Hypergraph
+                && !self.policy.full
+                && self.memory.options.workspace_bytes == 0
+            {
+                prepared.execute_with_planner(self, |pattern| {
+                    let mut optimized = sparopt::Optimizer::optimize_graph_pattern(pattern.clone());
+                    crate::planner::cost::refine(self, &mut optimized);
+                    Some(optimized)
+                })?
             } else {
                 prepared.execute(self)?
             }
@@ -713,6 +734,66 @@ impl Reader {
 }
 
 impl<'a> QueryableDataset<'a> for &'a Reader {
+    #[cfg(feature = "lateral")]
+    fn scan_threshold(&self, op: &sparopt::algebra::GraphPattern) -> Option<usize> {
+        Reader::scan_threshold(self, op)
+    }
+
+    #[cfg(feature = "lateral")]
+    fn supports_bound_join(&self) -> bool {
+        self.can_price_join()
+    }
+
+    #[cfg(feature = "lateral")]
+    fn bound_join(
+        &self,
+        op: &sparopt::algebra::GraphPattern,
+        role: usize,
+        keys: &[&Term],
+    ) -> io::Result<crate::spareval::BoundJoin> {
+        self.physical_join(op, 2 * role, keys)
+            .map_err(io::Error::other)
+    }
+
+    #[cfg(feature = "lateral")]
+    fn payload_bytes(&self, term: &Term) -> usize {
+        seen::payload(term)
+    }
+
+    #[cfg(feature = "lateral")]
+    fn memo_bytes(&self) -> usize {
+        if self.optimizations.cost_joins
+            && self.planner == crate::planner::Planner::Hypergraph
+            && !self.policy.full
+            && self.memory.options.workspace_bytes == 0
+        {
+            (self.cache_limit() / 16).min(2 << 20)
+        } else {
+            0
+        }
+    }
+    #[cfg(feature = "lateral")]
+    fn record_memo_hit(&self) {
+        self.record(|m| m.memo_hits += 1);
+    }
+
+    fn record_join_choice(&self, _planned_hash: bool, hash: bool) {
+        self.record(|m| {
+            m.planning.join_checks += 1;
+            m.cost_switches += u64::from(hash);
+        });
+    }
+
+    #[cfg(feature = "lateral")]
+    fn batch_probes(&self, p: &NamedNode) -> bool {
+        self.external_probes() && self.batch_eligible(&p.to_string())
+    }
+
+    #[cfg(feature = "lateral")]
+    fn prefetch_join_keys(&self, role: usize, keys: &[&Term]) -> io::Result<()> {
+        self.warm_partitions(role, keys).map_err(io::Error::other)
+    }
+
     type InternalTerm = Term;
     type Error = io::Error;
     fn internalize_term(&self, t: Term) -> io::Result<Term> {

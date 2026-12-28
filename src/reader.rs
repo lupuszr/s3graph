@@ -82,6 +82,26 @@ pub struct Metrics {
     pub ibf_page_reads: u64,
     pub ibf_page_bytes: u64,
     pub ibf_page_hits: u64,
+    pub ibf_batches: u64,
+    pub ibf_bypasses: u64,
+    pub indexed_aggregates: u64,
+    pub cost_joins: u64,
+    pub cost_switches: u64,
+    pub io_semijoins: u64,
+    pub io_probes: u64,
+    pub io_budget_choices: u64,
+    pub io_keys: u64,
+    pub io_skipped_pages: u64,
+    pub io_dictionary_pages: u64,
+    /// Predictions, summed across priced operators. Not physical GET counters.
+    pub io_estimated_routing_reads: u64,
+    pub io_estimated_rdf_reads: u64,
+    pub io_estimated_prefix_reads: u64,
+    pub io_rdf_switches: u64,
+    pub io_wide_switches: u64,
+    pub memo_hits: u64,
+    pub correlated_joins: u64,
+    pub reduced_joins: u64,
     pub ibf_probes: u64,
     pub ibf_candidates: u64,
     pub expansion_batches: u64,
@@ -270,7 +290,42 @@ impl Default for ReadLimits {
         }
     }
 }
+/// A new reader enables all available strategies. These flags never change
+/// the RDF snapshot. Join planning requires the `lateral` feature.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReadOptimizations {
+    pub partition_probes: bool,
+    pub index_aggregates: bool,
+    pub cost_joins: bool,
+    /// Check the physical cost of an anchored dependent join after its input is known.
+    pub io_joins: bool,
+}
+
+impl Default for ReadOptimizations {
+    fn default() -> Self {
+        Self::ALL
+    }
+}
+
+impl ReadOptimizations {
+    /// The previous reader settings, keeping the planner and IBF policy intact.
+    pub const NONE: Self = Self {
+        partition_probes: false,
+        index_aggregates: false,
+        cost_joins: false,
+        io_joins: false,
+    };
+
+    pub const ALL: Self = Self {
+        partition_probes: true,
+        index_aggregates: true,
+        cost_joins: true,
+        io_joins: true,
+    };
+}
+
 pub struct Reader {
+    pub(crate) optimizations: ReadOptimizations,
     auto_ibf: adaptive::Adaptive,
     disk_ibf: std::cell::OnceCell<persistent::Routing>,
     filters: std::collections::HashMap<[u8; 32], std::sync::Arc<DictionaryFilter>>,
@@ -337,6 +392,7 @@ impl Reader {
         Ok(Self {
             filters: Default::default(),
             interleaved: None,
+            optimizations: ReadOptimizations::default(),
             auto_ibf: Default::default(),
             disk_ibf: Default::default(),
             entity_index: None,
@@ -402,6 +458,36 @@ impl Reader {
         cache.trim();
         Ok(())
     }
+    /// Replace the enabled strategies. Physical join selection requires cost planning.
+    pub fn set_optimizations(&mut self, options: ReadOptimizations) {
+        self.optimizations = options;
+        self.optimizations.cost_joins |= options.io_joins;
+    }
+
+    #[cfg(feature = "lateral")]
+    pub(crate) fn remaining_io(&self) -> (u64, u64) {
+        let used = self.stats.borrow();
+        (
+            self.limits.reads.saturating_sub(used.reads),
+            self.limits.bytes.saturating_sub(used.bytes),
+        )
+    }
+
+    #[cfg(feature = "lateral")]
+    pub(crate) fn cold_pin(&self, i: usize, pin: &Pin) -> bool {
+        !self.cache.borrow().items.contains(&key(i, pin))
+    }
+
+    #[cfg(feature = "lateral")]
+    pub(crate) fn cold_root(&self, i: usize, s: SectionRef<'_>) -> bool {
+        !self.roots.borrow().contains(&(i, s.start)) && self.cold_pin(i, &s.root())
+    }
+
+    #[cfg(feature = "lateral")]
+    pub(crate) fn cached_dictionary(&self, i: usize, section: SectionRef<'_>) -> Option<Rc<Dict>> {
+        self.roots.borrow().peek(&(i, section.start)).cloned()
+    }
+
     pub fn set_read_limits(&mut self, limits: ReadLimits) {
         self.limits = limits;
     }

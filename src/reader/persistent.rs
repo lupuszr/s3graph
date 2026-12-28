@@ -11,10 +11,11 @@ use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
 use std::io::Write;
 
+mod batch;
 mod build;
 mod read;
-pub use build::reindex;
 pub(crate) use build::{Builder, local, seal};
+pub use build::{reindex, reindex_with_target};
 pub(super) use read::Routing;
 
 pub const OBJECT: &str = "ibf.bin";

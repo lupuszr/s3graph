@@ -1,0 +1,27 @@
+{
+  "anchor": {
+    "bytes": 4011458,
+    "sha256": "254893a4702f8617931dab3980fe54d44dd150c75e12191a4307118baa068699"
+  },
+  "checked": {
+    "071-213": {
+      "answer": {
+        "columns": [
+          "uri"
+        ],
+        "rows": 49,
+        "sha256": "94773e29c9ec82a693009744b32a96fc782d7ae4debaffa29b45ec637fba3dd2"
+      },
+      "query": "95c338f30ab94f0fd62760ca637510581edc507ea4799b24a43c6ee5ae90ef49"
+    }
+  },
+  "limits": {
+    "bytes": 1073741824,
+    "decoded": 4294967296,
+    "reads": 262144,
+    "seconds": 600
+  },
+  "planner": "stock",
+  "store": "local",
+  "union": true
+}
