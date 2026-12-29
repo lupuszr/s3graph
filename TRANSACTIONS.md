@@ -240,8 +240,14 @@ and projection, DISTINCT, REDUCED and slice wrappers in SELECT, ASK and
 CONSTRUCT. It takes the union of all possible matching branches. Fixed
 graph names use exact directory lookups. Unrestricted graph variables
 keep the whole graph directory, including empty names. Union-default
-patterns cannot be restricted to the unnamed graph. Unsupported algebra,
-including expression filters, grouping and property paths, uses the full
+patterns cannot be restricted to the unnamed graph. For a mandatory
+`GRAPH ?g` over a basic graph pattern, an outer
+`FILTER(STRSTARTS(STR(?g), "urn:site:"))` restricts the graph directory
+to the prefix interval in UTF-8 byte order. The reader checks each
+candidate segment's graph before RDF prefetch. The original filter stays
+in the query, including when the body filters a subject by prefix.
+Explicit datasets keep their own selection. Unsupported algebra, including
+other expression filters, grouping and property paths, uses the full
 view. Missing summaries are conservative. Segment-local predicate postings
 provide an exact second check when present.
 
@@ -250,9 +256,11 @@ The key is a 16-byte pack ID plus a u32 page offset. Offset zero denotes
 the complete verified immutable pack. A page hit checks expected pack
 length, stored size, SHA-256 and level. A full pack hit checks length
 and digest. Stored page bytes are hashed before decoding even when sliced
-from a cached pack. The cache shares `Bytes` and charges an entire merged
-response per retained slice plus descriptor overhead. This conservative
-budget can evict sibling pages early. It excludes active reader buffers,
+from a cached pack. Sibling pages share slices of the original `Bytes`.
+The LRU charges the entire merged response once from the first retained
+slice until the last slice leaves the cache, plus a descriptor allowance
+per entry. Independent downloads have independent charges, even if their
+byte ranges overlap. The budget excludes active reader buffers,
 allocator overhead and decompression. The cache also admits verified
 read-back buffers of newly written membership packs. Only a membership
 probe can use those buffers. Snapshot readers must fetch and verify
@@ -262,6 +270,28 @@ HEAD and checks retention. Reopening a CLI process starts with an empty
 cache. Use `Options { cache_bytes: 0, lazy: false }` with
 `Database::local_with_options` or `s3_with_options` for the original tree
 control. `clear_metadata_cache()` leaves open views valid.
+
+### Prepared catalog reuse
+
+After acquiring a snapshot, a prepared query can reuse the most recent
+eligible assembled catalog on the same database handle. The key includes
+the selected version, all verified tree roots and a SHA-256 fingerprint
+of the graph and predicate selection. Queries with different projections
+or bindings can share the same selection. A prefix, a fixed graph and an
+explicit dataset have distinct keys. The cache contains immutable leaf
+buffers, the graph directory, object placement and deletion masks. Each
+request gets a fresh reader with its own lease, execution state, visibility
+policy and cancellation token. Neither pins nor answers are cached here.
+Concurrent misses can assemble independent views without locking across I/O.
+
+The 32 MiB default bounds one retained view. The charge includes decoded
+leaf bytes, raw backing packs, directory capacities, routing arrays and an
+allowance for descriptors. Active readers may keep old allocations alive
+after eviction. A larger view executes without retention. Set
+`db.with_catalog_cache_bytes(bytes)?` before cloning the handle to change
+the target. Zero disables reuse. Setting `Options::cache_bytes` to zero
+also disables it by default. `clear_metadata_cache()` clears both layers.
+Use `db.io().catalog_hits` and `db.catalog_cache_bytes()` to inspect them.
 
 ## Visibility and conflicts
 

@@ -68,6 +68,9 @@ pub struct Options {
     /// Shared LRU of immutable RDF ranges in MiB. Zero disables retention.
     #[arg(long, default_value_t = s3graph::tx::DEFAULT_RDF_CACHE_MIB)]
     rdf_cache_mib: usize,
+    /// Retain the last prepared catalog up to this size in MiB. Zero disables reuse.
+    #[arg(long, default_value_t = s3graph::tx::DEFAULT_CATALOG_CACHE_MIB)]
+    catalog_cache_mib: usize,
     /// Join simultaneous reads of an identical immutable RDF range.
     #[arg(long)]
     singleflight: bool,
@@ -220,6 +223,7 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         size.checked_mul(1 << 20)
             .ok_or_else(|| anyhow::anyhow!("memory size overflow"))
     };
+    let db = db.with_catalog_cache_bytes(mib(options.catalog_cache_mib)?)?;
     let db = db.with_memory_options(s3graph::tx::MemoryOptions {
         indexed_counts: options.indexed_counts,
         compact_seen: options.compact_seen,
@@ -499,6 +503,8 @@ async fn metrics(State(state): State<Shared>) -> impl IntoResponse {
         ("result_rows_total", m.rows.load(Relaxed)),
         ("result_bytes_total", m.bytes.load(Relaxed)),
         ("metadata_cache_hits_total", io.metadata_hits),
+        ("catalog_cache_hits_total", io.catalog_hits),
+        ("catalog_cache_bytes", state.db.catalog_cache_bytes() as u64),
         ("rdf_cache_bytes", state.db.rdf_cache_bytes() as u64),
         (
             "shared_prefetch_ready",

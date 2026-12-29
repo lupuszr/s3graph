@@ -456,3 +456,179 @@ fn pack_conflict_and_corruption_leave_head_unchanged() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn prefix_routing_only_restricts_the_whole_mandatory_graph() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let db = Database::local(tmp.path())?;
+    seed(&db)?;
+    db.update(
+        "unicode",
+        "INSERT DATA {
+        GRAPH <urn:ž> { <urn:g7> <urn:kind> <urn:T> }
+        GRAPH <urn:živ> { <urn:g8> <urn:kind> <urn:T> }
+        GRAPH <urn:Živ> { <urn:g9> <urn:kind> <urn:T> }
+    }",
+    )?;
+    let snapshot = db.snapshot(None)?;
+    for (q, expected) in [
+        (
+            r#"SELECT ?g ?s WHERE { GRAPH ?g { ?s <urn:kind> <urn:T> FILTER(STRSTARTS(STR(?s),"urn:s1")) } FILTER(STRSTARTS(STR(?g),"urn:g1")) }"#,
+            Some(11),
+        ),
+        (
+            r#"SELECT ?g WHERE { GRAPH ?g { ?s ?p ?o } FILTER(STRSTARTS(STR(?g),"urn:ž")) }"#,
+            Some(2),
+        ),
+        (
+            r#"SELECT ?g WHERE { GRAPH ?g { ?s ?p ?o } FILTER(STRSTARTS(STR(?g),"urn:missing")) }"#,
+            Some(0),
+        ),
+        (
+            r#"SELECT ?g WHERE { GRAPH ?g {} FILTER(STRSTARTS(STR(?g),"urn:empty")) }"#,
+            Some(0),
+        ),
+        (
+            r#"SELECT ?g WHERE { GRAPH ?g { ?s ?p ?o } FILTER(STRSTARTS(STR(?g),"")) }"#,
+            Some(65),
+        ),
+        (
+            r#"SELECT ?g WHERE { GRAPH ?g { ?s ?p ?o } FILTER(STRSTARTS(STR(?s),"urn:g")) }"#,
+            None,
+        ),
+        (
+            r#"SELECT ?g WHERE { GRAPH ?g { ?s ?p ?o } FILTER(STRSTARTS(STR(?g),"urn:g7") || ?g = <urn:g8>) }"#,
+            None,
+        ),
+        (
+            r#"SELECT ?g WHERE { GRAPH ?g { ?s ?p ?o FILTER EXISTS {GRAPH <urn:g7> { ?a ?b ?c }} } FILTER(STRSTARTS(STR(?g),"urn:ž")) }"#,
+            None,
+        ),
+        (
+            r#"SELECT ?g WHERE { { GRAPH ?g { ?s ?p ?o } FILTER(STRSTARTS(STR(?g),"urn:g7")) } UNION { GRAPH ?g { ?s ?p ?o } } }"#,
+            None,
+        ),
+        (
+            r#"SELECT ?g ?s WHERE { GRAPH ?g { ?s ?p ?o } OPTIONAL { GRAPH ?g { ?s ?p ?o } FILTER(STRSTARTS(STR(?g),"urn:g7")) } }"#,
+            None,
+        ),
+        (
+            r#"SELECT ?g FROM NAMED <urn:g7> WHERE { GRAPH ?g { ?s ?p ?o } FILTER(STRSTARTS(STR(?g),"urn:g")) }"#,
+            Some(1),
+        ),
+    ] {
+        let prepared = db.prepare_query(None, q, false)?;
+        if let Some(count) = expected {
+            assert_eq!(prepared.candidate_segments(), count, "{q}");
+        }
+        assert_eq!(
+            sorted(prepared.execute()?),
+            sorted(snapshot.query(q)?),
+            "{q}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn prepared_catalog_reuses_only_immutable_routing_state() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let db = Database::local(tmp.path())?;
+    seed(&db)?;
+    let old = db.prepare_query(None, FIXED, false)?;
+    let bytes = db.catalog_cache_bytes();
+    assert!((1..=32 << 20).contains(&bytes));
+    db.take_io();
+    let other = "ASK { GRAPH <urn:g7> { <urn:absent> <urn:kind> ?o } }";
+    assert_eq!(
+        db.clone().prepare_query(None, other, false)?.execute()?,
+        Answer::Ask(false)
+    );
+    assert_eq!(db.take_io().catalog_hits, 1);
+    let different = "ASK { GRAPH <urn:g7> { ?s <urn:missing> ?o } }";
+    assert_eq!(
+        db.prepare_query(None, different, false)?
+            .candidate_segments(),
+        0
+    );
+    assert_eq!(db.take_io().catalog_hits, 0);
+    let cached = db.prepare_query(None, FIXED, false)?;
+    let before = cached.execute()?;
+    let writer = Database::local(tmp.path())?;
+    writer.update(
+        "mask",
+        "DELETE DATA { GRAPH <urn:g7> { <urn:s7> <urn:kind> <urn:T> } }",
+    )?;
+    db.take_io();
+    let fresh = db.prepare_query(None, FIXED, false)?;
+    assert_ne!(old.version, fresh.version);
+    assert_eq!(db.take_io().catalog_hits, 0);
+    assert_ne!(fresh.execute()?, before);
+    assert_eq!(old.execute()?, before);
+    assert_eq!(
+        db.prepare_query(Some(old.version), FIXED, false)?
+            .execute()?,
+        before
+    );
+    drop(old);
+    drop(cached);
+    drop(fresh);
+    db.gc(1)?;
+    assert!(db.prepare_query(Some(2), FIXED, false).is_err());
+    db.clear_metadata_cache();
+    assert_eq!(db.catalog_cache_bytes(), 0);
+    for budget in [0, 1, bytes - 1] {
+        let limited = Database::local(tmp.path())?.with_catalog_cache_bytes(budget)?;
+        for _ in 0..2 {
+            limited.prepare_query(None, ALL, false)?;
+        }
+        assert_eq!(limited.io().catalog_hits, 0);
+        assert_eq!(limited.catalog_cache_bytes(), 0);
+    }
+    Ok(())
+}
+
+#[test]
+fn concurrent_prepared_readers_keep_their_scope_and_pin() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let db = Database::local(tmp.path())?;
+    seed(&db)?;
+    let barrier = std::sync::Barrier::new(5);
+    std::thread::scope(|scope| -> Result<()> {
+        let mut handles = Vec::new();
+        for n in 0..4 {
+            let db = db.clone();
+            let barrier = &barrier;
+            let reader = move || -> Result<()> {
+                let graph = if n % 2 == 0 { "urn:g7" } else { "urn:g8" };
+                let query = format!(
+                    r#"SELECT ?g WHERE {{
+                        GRAPH ?g {{ ?s ?p ?o }}
+                        FILTER(STRSTARTS(STR(?g),"{graph}"))
+                    }}"#
+                );
+                let prepared = db.prepare_query(None, &query, false);
+                barrier.wait();
+                barrier.wait();
+                let pinned = prepared?;
+                let Answer::Select { rows, .. } = pinned.execute()? else {
+                    panic!()
+                };
+                assert_eq!(rows, vec![vec![Some(format!("<{graph}>"))]]);
+                drop(pinned);
+                let current = db.prepare_query(None, &query, false)?;
+                assert_eq!(current.candidate_segments(), 0);
+                Ok(())
+            };
+            handles.push(scope.spawn(reader));
+        }
+        barrier.wait();
+        let published = db.update("drop-both", "DROP GRAPH <urn:g7>; DROP GRAPH <urn:g8>");
+        barrier.wait();
+        published?;
+        for h in handles {
+            h.join().unwrap()?;
+        }
+        Ok(())
+    })
+}

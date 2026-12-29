@@ -899,6 +899,7 @@ fn shared_reads_keep_rows_and_fresh_snapshots() -> Result<()> {
     assert_eq!(server.metric("rdf_reads_total")?, reads);
     assert!(server.metric("rdf_cache_hits_total")? > 0);
     assert!(server.metric("rdf_cache_bytes")? <= 1 << 20);
+    assert_eq!(server.metric("catalog_cache_hits_total")?, 1);
     assert_eq!(server.metric("result_rows_total")?, 4);
     server
         .update("DELETE DATA { <urn:s> <urn:p> 2 }")
@@ -913,6 +914,7 @@ fn shared_reads_keep_rows_and_fresh_snapshots() -> Result<()> {
     );
     server.await_idle()?;
     assert_eq!(server.metric("result_rows_total")?, 5);
+    assert_eq!(server.metric("catalog_cache_hits_total")?, 1);
     Ok(())
 }
 
@@ -924,6 +926,8 @@ fn read_memory_defaults_and_explicit_opt_out() -> Result<()> {
             &[
                 "--indexed-counts=false",
                 "--compact-seen=false",
+                "--catalog-cache-mib",
+                "0",
                 "--decoded-cache-mib",
                 "0",
             ][..],
@@ -948,6 +952,8 @@ fn read_memory_defaults_and_explicit_opt_out() -> Result<()> {
             );
         }
         assert_eq!(server.metric("decoded_hits_total")? > 0, enabled);
+        assert_eq!(server.metric("catalog_cache_hits_total")? > 0, enabled);
+        assert_eq!(server.metric("catalog_cache_bytes")? > 0, enabled);
         assert_eq!(server.metric("workspace_peak_bytes")?, 0);
     }
     Ok(())

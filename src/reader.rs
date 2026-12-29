@@ -346,7 +346,7 @@ pub struct Reader {
     pub catalog: CatalogView,
     // Sparse section-local SPO keys, empty for a plain immutable snapshot.
     pub(crate) deleted: crate::tx::Masks,
-    pub(crate) routes: Option<crate::routing::GraphIndex>,
+    pub(crate) routes: Option<std::sync::Arc<crate::routing::GraphIndex>>,
     pub source: Box<dyn Store>,
     pub policy: Policy,
     pub(crate) cancellation: Option<crate::spareval::CancellationToken>,
@@ -414,9 +414,7 @@ impl Reader {
             })),
             planner: Default::default(),
             deleted: Default::default(),
-            routes: policy
-                .graph_index
-                .then(|| crate::routing::GraphIndex::new(&catalog)),
+            routes: policy.graph_index.then(|| catalog.graph_index()),
             catalog,
             source,
             policy,

@@ -9,7 +9,9 @@ pub use reads::ReadOptions;
 /// Default S3 reader registration reuse between consecutive queries.
 pub const DEFAULT_READ_PIN_IDLE_MS: u64 = 1_000;
 /// Shared raw range cache size for S3 databases and HTTP servers.
-pub const DEFAULT_RDF_CACHE_MIB: usize = 16;
+pub const DEFAULT_RDF_CACHE_MIB: usize = 32;
+/// Maximum retained size of the last immutable prepared catalog per database.
+pub const DEFAULT_CATALOG_CACHE_MIB: usize = 32;
 mod batch;
 mod cache;
 mod filter;
@@ -185,6 +187,7 @@ impl Database {
                 storage: Medium::Disk(dir),
                 io: Default::default(),
                 cache: std::sync::Mutex::new(cache::Shared::new(options.cache_bytes)),
+                prepared: history::PreparedCache::new(options),
                 rdf: reads::Reads::new(Default::default()),
                 options,
             }),
@@ -202,6 +205,7 @@ impl Database {
                 storage: Medium::S3(client),
                 io: Default::default(),
                 cache: std::sync::Mutex::new(cache::Shared::new(options.cache_bytes)),
+                prepared: history::PreparedCache::new(options),
                 rdf: reads::Reads::new(ReadOptions {
                     rdf_cache_bytes: DEFAULT_RDF_CACHE_MIB << 20,
                     ..Default::default()
@@ -216,6 +220,18 @@ impl Database {
     /// Drop cross-snapshot metadata buffers without affecting pinned readers.
     pub fn clear_metadata_cache(&self) {
         self.0.cache.lock().unwrap().clear();
+        self.0.prepared.clear();
+    }
+    /// Set before cloning. Zero disables retention of assembled catalog views.
+    pub fn with_catalog_cache_bytes(mut self, bytes: usize) -> Result<Self> {
+        Arc::get_mut(&mut self.0)
+            .context("database already shared")?
+            .prepared
+            .set_budget(bytes);
+        Ok(self)
+    }
+    pub fn catalog_cache_bytes(&self) -> usize {
+        self.0.prepared.bytes()
     }
     /// Read cumulative counters across clones without resetting them.
     pub fn io(&self) -> Io {

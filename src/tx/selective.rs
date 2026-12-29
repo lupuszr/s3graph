@@ -14,7 +14,11 @@ use crate::{
 use anyhow::Result;
 use bytes::Bytes;
 use sha2::{Digest, Sha256};
-use spargebra::{Query, SparqlParser, algebra::GraphPattern as G, term::NamedNodePattern};
+use spargebra::{
+    Query, SparqlParser,
+    algebra::{Expression, Function, GraphPattern as G},
+    term::NamedNodePattern,
+};
 use std::{collections::BTreeSet, ops::Bound, str::from_utf8};
 
 pub(super) const WIDTH: usize = 64;
@@ -66,12 +70,50 @@ pub(super) struct Selection {
 }
 enum Directory {
     All,
+    Prefix(String),
     // Fixed GRAPH clauses can still have predicate and default graph constraints.
     Fixed(BTreeSet<String>),
     // An explicit dataset admits every part of the listed graphs and only those.
     Dataset(BTreeSet<String>),
 }
 impl Selection {
+    /// Fingerprint the routing constraints, not result variables or RDF
+    /// bindings. Do not retain a second copy of a large FROM NAMED list.
+    pub fn fingerprint(&self) -> [u8; 32] {
+        fn field(hash: &mut Sha256, value: Option<&str>) {
+            if let Some(value) = value {
+                hash.update((value.len() as u64).to_le_bytes());
+                hash.update(value.as_bytes());
+            } else {
+                hash.update(u64::MAX.to_le_bytes());
+            }
+        }
+        let mut hash = Sha256::new();
+        match &self.directory {
+            Directory::All => hash.update([0]),
+            Directory::Prefix(p) => {
+                hash.update([1]);
+                field(&mut hash, Some(p));
+            }
+            Directory::Fixed(names) | Directory::Dataset(names) => {
+                let dataset = matches!(self.directory, Directory::Dataset(_));
+                hash.update([if dataset { 2 } else { 3 }]);
+                hash.update((names.len() as u64).to_le_bytes());
+                for name in names {
+                    field(&mut hash, Some(name));
+                }
+                if dataset {
+                    // An explicit dataset selects all parts of exactly these names.
+                    return hash.finalize().into();
+                }
+            }
+        }
+        for p in &self.patterns {
+            field(&mut hash, p.graph.as_deref());
+            field(&mut hash, p.predicate.as_deref());
+        }
+        hash.finalize().into()
+    }
     pub(super) fn graphs(names: &BTreeSet<String>) -> Option<Self> {
         if names.len() > 64 {
             return None;
@@ -120,7 +162,12 @@ impl Selection {
             patterns: vec![],
             directory: Directory::Fixed(BTreeSet::new()),
         };
-        s.walk(pattern, if union { None } else { Some("") })?;
+        if let Some((prefix, inner)) = graph_prefix(pattern) {
+            s.walk(inner, None)?;
+            s.directory = Directory::Prefix(prefix.to_owned());
+        } else {
+            s.walk(pattern, if union { None } else { Some("") })?;
+        }
         Some(s)
     }
     fn walk(&mut self, p: &G, scope: Option<&str>) -> Option<()> {
@@ -183,13 +230,25 @@ impl Selection {
     }
     pub fn fixed_graphs(&self) -> Option<&BTreeSet<String>> {
         match &self.directory {
-            Directory::All => None,
+            Directory::All | Directory::Prefix(_) => None,
             Directory::Fixed(names) | Directory::Dataset(names) => Some(names),
+        }
+    }
+    pub fn includes_graph(&self, name: &str) -> bool {
+        match &self.directory {
+            Directory::Prefix(prefix) => !name.is_empty() && name.starts_with(prefix),
+            _ => self.fixed_graphs().is_none_or(|names| names.contains(name)),
         }
     }
     /// Graph keys are UTF-8 IRIs in byte order. Descend only if the
     /// half-open interval of a child contains a requested graph name.
     pub fn graph_range(&self, low: &[u8], high: Option<&[u8]>) -> Result<bool> {
+        if let Directory::Prefix(prefix) = &self.directory {
+            let key = prefix.as_bytes();
+            // Any key after the prefix that doesn't start with it is past
+            // the entire prefix interval. No synthetic UTF-8 successor needed.
+            return Ok(low.starts_with(key) || (low < key && high.is_none_or(|end| end > key)));
+        }
         let Some(names) = self.fixed_graphs() else {
             return Ok(true);
         };
@@ -211,6 +270,9 @@ impl Selection {
             })
     }
     pub fn matches(&self, c: &CatalogView) -> bool {
+        if matches!(self.directory, Directory::Prefix(_)) && !self.includes_graph(graph(c)) {
+            return false;
+        }
         if let Directory::Dataset(names) = &self.directory {
             return names.contains(graph(c));
         }
@@ -221,6 +283,56 @@ impl Selection {
                 })
         })
     }
+}
+
+// Restrict only a mandatory GRAPH whose variable is tested outside it.
+// Keep the original FILTER in the evaluator. An EXISTS, another graph,
+// or a filter scoped to just one UNION/OPTIONAL branch must not restrict
+// the rest of the dataset.
+fn starts_with(e: &Expression) -> Option<(&oxrdf::Variable, &str)> {
+    let Expression::FunctionCall(Function::StrStarts, args) = e else {
+        return None;
+    };
+    let [
+        Expression::FunctionCall(Function::Str, arg),
+        Expression::Literal(prefix),
+    ] = args.as_slice()
+    else {
+        return None;
+    };
+    let [Expression::Variable(v)] = arg.as_slice() else {
+        return None;
+    };
+    (prefix.datatype() == oxrdf::vocab::xsd::STRING).then_some((v, prefix.value()))
+}
+fn graph_prefix(mut p: &G) -> Option<(&str, &G)> {
+    while let G::Project { inner, .. }
+    | G::Slice { inner, .. }
+    | G::Distinct { inner }
+    | G::Reduced { inner } = p
+    {
+        p = inner;
+    }
+    let G::Filter { expr, inner } = p else {
+        return None;
+    };
+    let G::Graph {
+        name: NamedNodePattern::Variable(g),
+        inner,
+    } = inner.as_ref()
+    else {
+        return None;
+    };
+    let (var, prefix) = starts_with(expr)?;
+    if var != g {
+        return None;
+    }
+    let mut body = inner.as_ref();
+    while let G::Filter { expr, inner } = body {
+        starts_with(expr)?;
+        body = inner;
+    }
+    matches!(body, G::Bgp { .. }).then_some((prefix, body))
 }
 
 /// A single SPARQL query bound to a pinned version and its candidate segments.

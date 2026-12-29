@@ -5,6 +5,7 @@ use super::{
     backend::{Backend, DATA, Lease},
     manifest::{Blob, Head, Manifest, Part, Receipt},
     packing::{self, Extent},
+    selective::Selection,
     tree::{Builder, Cache, Changes, Kind, MAGIC, Page, Roots},
     wire::{self, Loaded, Masks},
 };
@@ -20,7 +21,7 @@ use bytes::Bytes;
 use std::{
     collections::{BTreeSet, HashSet},
     str::from_utf8,
-    sync::Arc,
+    sync::{Arc, Mutex},
 };
 
 fn version_key(version: u64, time: u64) -> Bytes {
@@ -117,7 +118,7 @@ pub(super) fn parse_part(b: Bytes) -> Result<(Bytes, CatalogView, Option<Extent>
 struct Objects {
     lease: Arc<Lease>,
     records: Arc<Vec<Bytes>>,
-    first: Option<Vec<usize>>,
+    first: Option<Arc<Vec<usize>>>,
 }
 impl Store for Objects {
     fn get(&self, name: &str, start: u64, len: usize, total: u64) -> Result<Bytes> {
@@ -160,7 +161,7 @@ impl Parts {
         let requested = filter.and_then(|s| s.fixed_graphs());
         let mut register = |key: Bytes, _: Bytes| {
             let name = from_utf8(&key)?;
-            if requested.is_some_and(|names| !names.contains(name)) {
+            if filter.is_some_and(|s| !s.includes_graph(name)) {
                 return Ok(());
             }
             budget = budget
@@ -240,18 +241,15 @@ impl Parts {
                 .len(),
         })
     }
+    fn into_view(self) -> CatalogParts {
+        CatalogParts {
+            records: Arc::new(self.records),
+            first: self.first.map(Arc::new),
+            catalog: self.catalog,
+        }
+    }
     fn reader(self, lease: Arc<Lease>) -> Result<Reader> {
-        let records = Arc::new(self.records);
-        let backend = lease.backend.clone();
-        let store = Objects {
-            lease,
-            records: records.clone(),
-            first: self.first,
-        };
-        let mut rd = Reader::new(self.catalog, Box::new(store), Default::default())?;
-        backend.rdf.configure(&mut rd);
-        rd.deleted = Masks::Tree(records);
-        Ok(rd)
+        self.into_view().reader(lease)
     }
     fn materialize(self) -> Result<Manifest> {
         let names = self.catalog.graph_names().map(str::to_owned).collect();
@@ -284,11 +282,122 @@ impl Parts {
     }
 }
 
+// This data never owns the database, a lease, query results or mutable
+// execution state. A new reader binds it to the caller's verified snapshot.
+struct CatalogParts {
+    records: Arc<Vec<Bytes>>,
+    first: Option<Arc<Vec<usize>>>,
+    catalog: CatalogView,
+}
+impl CatalogParts {
+    fn reader(&self, lease: Arc<Lease>) -> Result<Reader> {
+        let backend = lease.backend.clone();
+        let store = Objects {
+            lease,
+            records: self.records.clone(),
+            first: self.first.clone(),
+        };
+        let mut rd = Reader::new(
+            self.catalog.share_parts(),
+            Box::new(store),
+            Default::default(),
+        )?;
+        backend.rdf.configure(&mut rd);
+        rd.deleted = Masks::Tree(self.records.clone());
+        Ok(rd)
+    }
+    fn directory_bytes(&self) -> usize {
+        self.records.capacity() * size_of::<Bytes>()
+            + self
+                .first
+                .as_ref()
+                .map_or(0, |f| f.capacity() * size_of::<usize>())
+            + self.catalog.directory_bytes()
+    }
+}
+
+struct Cached {
+    roots: Roots,
+    selection: Option<[u8; 32]>,
+    parts: Arc<CatalogParts>,
+    bytes: usize,
+}
+pub(super) struct PreparedCache {
+    budget: usize,
+    last: Mutex<Option<Cached>>,
+}
+impl PreparedCache {
+    pub fn new(options: super::Options) -> Self {
+        Self {
+            budget: if options.cache_bytes == 0 {
+                0
+            } else {
+                super::DEFAULT_CATALOG_CACHE_MIB << 20
+            },
+            last: Mutex::new(None),
+        }
+    }
+    pub fn clear(&self) {
+        self.last.lock().unwrap().take();
+    }
+    pub fn set_budget(&mut self, bytes: usize) {
+        self.budget = bytes;
+        self.clear();
+    }
+    pub fn bytes(&self) -> usize {
+        self.last.lock().unwrap().as_ref().map_or(0, |c| c.bytes)
+    }
+    fn select(
+        &self,
+        db: &Backend,
+        cache: &mut Cache,
+        roots: &Roots,
+        filter: Option<&Selection>,
+    ) -> Result<Arc<CatalogParts>> {
+        let selection = filter
+            .filter(|_| self.budget > 0)
+            .map(Selection::fingerprint);
+        if self.budget > 0 {
+            let hit = self
+                .last
+                .lock()
+                .unwrap()
+                .as_ref()
+                .filter(|c| c.roots == *roots && c.selection == selection)
+                .map(|c| c.parts.clone());
+            if let Some(parts) = hit {
+                db.count(|io| io.catalog_hits += 1);
+                return Ok(parts);
+            }
+            cache.track_leaves();
+        }
+        // No cache lock across I/O. Concurrent misses may build independent
+        // views and each keeps its own validated roots and deletion masks.
+        let parts = Arc::new(Parts::select(db, cache, roots, filter)?.into_view());
+        if self.budget > 0 {
+            let bytes = cache.leaf_bytes().saturating_add(
+                size_of::<Cached>() + size_of::<CatalogParts>() + parts.directory_bytes(),
+            );
+            if bytes <= self.budget {
+                let entry = Cached {
+                    roots: roots.clone(),
+                    selection,
+                    parts: parts.clone(),
+                    bytes,
+                };
+                let previous = self.last.lock().unwrap().replace(entry);
+                drop(previous);
+            }
+        }
+        Ok(parts)
+    }
+}
+
 pub(super) enum Selected {
     Tree(Box<Roots>),
     Old(Loaded),
 }
-fn pinned_reader(parts: Parts, lease: Arc<Lease>, roots: &Roots) -> Result<Reader> {
+fn pinned_reader(parts: &CatalogParts, lease: Arc<Lease>, roots: &Roots) -> Result<Reader> {
     let db = lease.backend.clone();
     let projection_lease = lease.clone();
     let mut rd = parts.reader(lease)?;
@@ -318,22 +427,26 @@ impl Selected {
         self,
         lease: Arc<Lease>,
         cache: &mut Cache,
-        filter: Option<&super::selective::Selection>,
+        filter: Option<&Selection>,
     ) -> Result<Reader> {
         match self {
-            Self::Tree(roots) => pinned_reader(
-                Parts::select(&lease.backend, cache, &roots, filter)?,
-                lease,
-                &roots,
-            ),
+            Self::Tree(roots) => {
+                let parts = lease
+                    .backend
+                    .prepared
+                    .select(&lease.backend, cache, &roots, filter)?;
+                pinned_reader(&parts, lease, &roots)
+            }
             Self::Old(m) => m.reader(lease),
         }
     }
     pub fn reader(self, lease: Arc<Lease>, cache: &mut Cache) -> Result<Reader> {
         match self {
-            Self::Tree(roots) => {
-                pinned_reader(Parts::read(&lease.backend, cache, &roots)?, lease, &roots)
-            }
+            Self::Tree(roots) => pinned_reader(
+                &Parts::read(&lease.backend, cache, &roots)?.into_view(),
+                lease,
+                &roots,
+            ),
             Self::Old(m) => m.reader(lease),
         }
     }

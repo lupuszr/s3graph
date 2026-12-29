@@ -2,6 +2,7 @@
 //! Separators are inclusive subtree minima. Only leaves hold values.
 use super::{
     backend::{Backend, VERSION},
+    cache::Backing,
     manifest::Blob,
 };
 use crate::{
@@ -119,7 +120,7 @@ impl Page {
     }
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub(super) struct Roots {
     pub version: u64,
     pub time: u64,
@@ -182,13 +183,22 @@ type EmitMember<'a, 'db> = dyn FnMut(&mut Builder<'db>, Entry) -> Result<()> + '
 #[derive(Default)]
 pub(super) struct Cache {
     packs: HashMap<[u8; 16], Bytes>,
-    pages: HashMap<Page, (Bytes, usize)>,
+    pages: HashMap<Page, (Bytes, Option<Backing>)>,
     shared: bool,
     probing: bool,
     group: bool,
     size: usize,
+    // Decoded leaves retained by a prepared view, including rows skipped by
+    // its filter. A raw slice may retain the pack that contains the leaf.
+    retained: Option<(usize, HashSet<[u8; 16]>)>,
 }
 impl Cache {
+    pub fn track_leaves(&mut self) {
+        self.retained = Some(Default::default());
+    }
+    pub fn leaf_bytes(&self) -> usize {
+        self.retained.as_ref().map_or(0, |(n, _)| *n)
+    }
     /// A group owns one private bounded cache across its logical versions.
     pub fn group() -> Self {
         Self {
@@ -210,7 +220,7 @@ impl Cache {
         if let Some(data) = shared.page(p)? {
             db.count(|s| s.metadata_hits += 1);
             self.reserve(data.len());
-            self.pages.insert(p, (data, 0));
+            self.pages.insert(p, (data, None));
             return Ok(true);
         }
         // A pack retained from an earlier open may contain this page.
@@ -319,10 +329,20 @@ impl Cache {
             };
             for ((first, _, refs), data) in batch.iter().zip(responses) {
                 self.reserve(data.len());
+                let backing = if refs.len() == 1 {
+                    Backing::Single
+                } else {
+                    Backing::merged(data.len())
+                };
                 for p in refs {
                     let start = (p.start - first.start) as usize;
-                    self.pages
-                        .insert(*p, (data.slice(start..start + p.size as usize), data.len()));
+                    self.pages.insert(
+                        *p,
+                        (
+                            data.slice(start..start + p.size as usize),
+                            Some(backing.clone()),
+                        ),
+                    );
                 }
             }
         }
@@ -347,15 +367,15 @@ impl Cache {
         if !self.packs.contains_key(&page.id) && !self.pages.contains_key(&page) {
             self.hit(backend, page)?;
         }
-        let mut allocation = 0;
+        let mut backing = None;
         let stored = if let Some(b) = self.packs.get(&page.id) {
             ensure!(
                 b.len() == page.total as usize && b.starts_with(MAGIC),
                 "wrong tree pack"
             );
             b.slice(page.start as usize..page.start as usize + page.size as usize)
-        } else if let Some((b, n)) = self.pages.get(&page) {
-            allocation = *n;
+        } else if let Some((b, owner)) = self.pages.get(&page) {
+            backing = owner.clone();
             b.clone()
         } else {
             let b = backend.range(
@@ -365,22 +385,37 @@ impl Cache {
                 page.total.into(),
             )?;
             self.reserve(b.len());
-            allocation = b.len();
-            self.pages.insert(page, (b.clone(), allocation));
+            backing = Some(Backing::Single);
+            self.pages.insert(page, (b.clone(), backing.clone()));
             b
         };
         ensure!(
             Sha256::digest(&stored).as_slice() == page.digest,
             "tree page digest mismatch"
         );
-        if self.shared && allocation > 0 {
+        if self.shared
+            && let Some(backing) = backing
+        {
             backend
                 .cache
                 .lock()
                 .unwrap()
-                .insert_page(page, stored.clone(), allocation);
+                .insert_page(page, stored.clone(), backing);
         }
+        let compressed = stored.starts_with(catalog::COMPRESSED);
         let bytes = catalog::unpack(stored)?;
+        if page.level == 0
+            && let Some((n, raw)) = &mut self.retained
+        {
+            let charge = if compressed {
+                bytes.len()
+            } else if raw.insert(page.id) {
+                page.total as usize
+            } else {
+                0
+            };
+            *n = n.saturating_add(charge + 64);
+        }
         let mut src = bytes.as_ref();
         let tag = take::<2>(&mut src)?;
         let routed = kind == Kind::Parts && page.level > 0 && tag[0] == 128;

@@ -49,6 +49,8 @@ pub struct Io {
     /// Rows removed by an exact membership check before RDF encoding.
     pub deduplicated_triples: u64,
     pub metadata_hits: u64,
+    #[serde(default)]
+    pub catalog_hits: u64,
     pub rdf_cache_hits: u64,
     pub rdf_coalesced: u64,
     pub writes: u64,
@@ -74,6 +76,7 @@ pub(super) struct Backend {
     pub models: std::collections::BTreeMap<String, Arc<dyn super::projection::Embedder>>,
     pub io: Mutex<Io>,
     pub cache: Mutex<super::cache::Shared>,
+    pub prepared: super::history::PreparedCache,
     pub options: super::Options,
     pub rdf: super::reads::Reads,
 }

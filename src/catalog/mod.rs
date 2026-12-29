@@ -20,12 +20,12 @@ use std::{
     collections::HashSet,
     ops::{Deref, DerefMut},
     str::from_utf8,
-    sync::OnceLock,
+    sync::{Arc, OnceLock},
 };
 use table::Table;
 
 pub const MAGIC: &[u8; 8] = b"R226CAT1";
-const COMPRESSED: &[u8; 8] = b"R226ZST1";
+pub(crate) const COMPRESSED: &[u8; 8] = b"R226ZST1";
 pub(crate) const MAX_EXPANDED: usize = 64 << 20;
 
 /// Keep small catalogs directly addressable. Pay for one decode only when
@@ -296,6 +296,7 @@ pub(crate) struct Shards {
     graphs: Vec<Bytes>,
     parts: Vec<(Option<u32>, Binary)>,
     layout: Option<Layout>,
+    routes: OnceLock<Arc<crate::routing::GraphIndex>>,
 }
 impl Shards {
     pub(crate) fn posting(&self, key: &str, i: usize) -> crate::predicates::Match {
@@ -337,7 +338,7 @@ impl Shards {
 /// through Deref lazily builds the editable Catalog for existing callers.
 pub struct CatalogView {
     binary: Option<Binary>,
-    shards: Option<Box<Shards>>,
+    shards: Option<Arc<Shards>>,
     owned: OnceLock<Catalog>,
 }
 impl From<Catalog> for CatalogView {
@@ -435,14 +436,44 @@ impl CatalogView {
             parts.push((id, b));
         }
         Ok(Self {
-            shards: Some(Box::new(Shards {
+            shards: Some(Arc::new(Shards {
                 graphs,
                 parts,
                 layout,
+                routes: OnceLock::new(),
             })),
             binary: None,
             owned: OnceLock::new(),
         })
+    }
+    pub(crate) fn graph_index(&self) -> Arc<crate::routing::GraphIndex> {
+        let build = || Arc::new(crate::routing::GraphIndex::new(self));
+        match &self.shards {
+            Some(s) => s.routes.get_or_init(build).clone(),
+            None => build(),
+        }
+    }
+    /// Only immutable assembled tree views can be shared. Each reader has
+    /// its own lazy editable catalog, even after a caller uses DerefMut.
+    pub(crate) fn share_parts(&self) -> Self {
+        Self {
+            shards: Some(self.shards.as_ref().expect("assembled catalog").clone()),
+            binary: None,
+            owned: OnceLock::new(),
+        }
+    }
+    /// The decoded leaf buffers are accounted separately by the traversal.
+    pub(crate) fn directory_bytes(&self) -> usize {
+        let s = self.shards.as_ref().expect("assembled catalog");
+        let layout = s.layout.as_ref().map_or(0, |l| {
+            l.placements.capacity() * size_of::<format::Placement>()
+                + l.sizes.capacity() * size_of::<u64>()
+        });
+        size_of::<Shards>()
+            + layout
+            + s.graphs.capacity() * size_of::<Bytes>()
+            + s.parts.capacity() * size_of::<(Option<u32>, Binary)>()
+            + (2 * (s.graphs.len() + s.parts.len()) + 1) * size_of::<usize>()
     }
     pub(crate) fn part(
         &self,

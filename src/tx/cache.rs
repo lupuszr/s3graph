@@ -4,6 +4,10 @@ use super::tree::Page;
 use anyhow::{Result, ensure};
 use bytes::Bytes;
 use lru::LruCache;
+use std::sync::{
+    Arc,
+    atomic::{AtomicUsize, Ordering::Relaxed},
+};
 
 type Key = ([u8; 16], u32);
 
@@ -19,8 +23,43 @@ struct Entry {
     digest: [u8; 32],
     total: u32,
     source: Source,
-    charge: usize,
+    backing: Backing,
 }
+// Only LRU entries count towards the budget. Traversals and active readers
+// hold their own Bytes, so Arc::strong_count would charge the wrong lifetime.
+#[derive(Clone)]
+pub(super) enum Backing {
+    Single,
+    Merged(Arc<Group>),
+}
+pub(super) struct Group {
+    bytes: usize,
+    retained: AtomicUsize,
+}
+impl Backing {
+    pub fn merged(bytes: usize) -> Self {
+        Self::Merged(Arc::new(Group {
+            bytes,
+            retained: AtomicUsize::new(0),
+        }))
+    }
+    // Changes to retained are serialized by the owning database's cache lock.
+    fn retain(&self, len: usize) -> usize {
+        match self {
+            Self::Single => len,
+            Self::Merged(g) if g.retained.fetch_add(1, Relaxed) == 0 => g.bytes,
+            Self::Merged(_) => 0,
+        }
+    }
+    fn release(&self, len: usize) -> usize {
+        match self {
+            Self::Single => len,
+            Self::Merged(g) if g.retained.fetch_sub(1, Relaxed) == 1 => g.bytes,
+            Self::Merged(_) => 0,
+        }
+    }
+}
+const ENTRY: usize = std::mem::size_of::<(Key, Entry)>() + 64;
 pub(super) struct Shared {
     entries: LruCache<Key, Entry>,
     used: usize,
@@ -36,8 +75,12 @@ impl Shared {
         }
     }
     pub fn clear(&mut self) {
-        self.entries.clear();
-        self.used = 0;
+        while let Some((_, old)) = self.entries.pop_lru() {
+            self.release(old);
+        }
+    }
+    fn release(&mut self, old: Entry) {
+        self.used -= ENTRY + old.backing.release(old.data.len());
     }
     pub fn pack(&mut self, id: [u8; 16], len: u64, digest: [u8; 32]) -> Result<Option<Bytes>> {
         let Some(e) = self.entries.get(&(id, 0)) else {
@@ -80,22 +123,36 @@ impl Shared {
     }
     pub fn insert_pack(&mut self, id: [u8; 16], digest: [u8; 32], data: Bytes) {
         let n = data.len();
-        self.insert((id, 0), digest, n as u32, Source::Snapshot, data, n);
+        self.insert(
+            (id, 0),
+            digest,
+            n as u32,
+            Source::Snapshot,
+            data,
+            Backing::Single,
+        );
     }
     /// Verification read-back may seed subsequent membership intersections.
     /// The first snapshot reader must still open the published root itself.
     pub fn insert_members(&mut self, id: [u8; 16], digest: [u8; 32], data: Bytes) {
         let n = data.len();
-        self.insert((id, 0), digest, n as u32, Source::MemberPack, data, n);
+        self.insert(
+            (id, 0),
+            digest,
+            n as u32,
+            Source::MemberPack,
+            data,
+            Backing::Single,
+        );
     }
-    pub fn insert_page(&mut self, p: Page, data: Bytes, allocation: usize) {
+    pub fn insert_page(&mut self, p: Page, data: Bytes, backing: Backing) {
         self.insert(
             (p.id, p.start),
             p.digest,
             p.total,
             Source::Page(p.level),
             data,
-            allocation,
+            backing,
         );
     }
     fn insert(
@@ -105,19 +162,24 @@ impl Shared {
         total: u32,
         source: Source,
         data: Bytes,
-        allocation: usize,
+        backing: Backing,
     ) {
-        // Charge a merged response in full for each retained slice. This
-        // conservatively accounts for siblings even as they are evicted.
-        let charge = allocation + std::mem::size_of::<(Key, Entry)>() + 64;
-        if charge > self.budget {
+        let full = match &backing {
+            Backing::Single => data.len(),
+            Backing::Merged(g) => g.bytes,
+        };
+        if full + ENTRY > self.budget {
             return;
         }
+        // Reserve first: replacing or evicting the last sibling cannot free
+        // the backing while the incoming entry also references it.
+        let charge = ENTRY + backing.retain(data.len());
         if let Some(old) = self.entries.pop(&key) {
-            self.used -= old.charge
+            self.release(old);
         }
         while self.used > self.budget - charge {
-            self.used -= self.entries.pop_lru().unwrap().1.charge;
+            let (_, old) = self.entries.pop_lru().unwrap();
+            self.release(old);
         }
         self.entries.put(
             key,
@@ -126,7 +188,7 @@ impl Shared {
                 digest,
                 total,
                 source,
-                charge,
+                backing,
             },
         );
         self.used += charge;
@@ -136,6 +198,37 @@ impl Shared {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn siblings_charge_the_response_once_until_the_last_eviction() -> Result<()> {
+        let data = Bytes::from(vec![1; 1024]);
+        let owner = Backing::merged(data.len());
+        let page = |i: u32| Page {
+            id: [2; 16],
+            start: 32 + 8 * i,
+            size: 8,
+            total: 2048,
+            digest: [i as u8; 32],
+            level: 0,
+        };
+        let mut cache = Shared::new(data.len() + 2 * ENTRY);
+        for i in [0, 1, 1, 2] {
+            let start = (8 * i) as usize;
+            cache.insert_page(page(i), data.slice(start..start + 8), owner.clone());
+        }
+        assert!(cache.page(page(0))?.is_none());
+        assert_eq!(cache.used, data.len() + 2 * ENTRY);
+        assert_eq!(cache.page(page(1))?.unwrap().as_ptr(), data[8..].as_ptr());
+        cache.insert_pack([4; 16], [1; 32], Bytes::from(vec![0; 1024]));
+        assert!(cache.page(page(1))?.is_none());
+        assert!(cache.page(page(2))?.is_none());
+        assert_eq!(cache.used, 1024 + ENTRY);
+        cache.insert_page(page(3), data.slice(..8), owner.clone());
+        cache.clear();
+        assert_eq!(cache.used, 0);
+        cache.insert_page(page(4), data.slice(..8), owner);
+        assert_eq!(cache.used, data.len() + ENTRY);
+        Ok(())
+    }
     #[test]
     fn hits_require_exact_references_and_eviction_is_byte_bounded() -> Result<()> {
         let p = Page {
@@ -148,7 +241,7 @@ mod tests {
         };
         let mut cache = Shared::new(512);
         let data = Bytes::from_static(b"abcdefgh");
-        cache.insert_page(p, data.clone(), data.len());
+        cache.insert_page(p, data.clone(), Backing::Single);
         assert_eq!(cache.page(p)?.unwrap().as_ptr(), data.as_ptr());
         for wrong in [
             Page {
@@ -163,7 +256,7 @@ mod tests {
         }
         let q = Page { start: 48, ..p };
         assert!(cache.page(q)?.is_none());
-        cache.insert_page(q, data.clone(), 320);
+        cache.insert_page(q, data.clone(), Backing::merged(320));
         assert!(cache.page(p)?.is_none());
         assert_eq!(cache.page(q)?, Some(data));
         assert!(cache.used <= 512);

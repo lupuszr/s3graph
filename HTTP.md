@@ -163,6 +163,13 @@ independent ranges in parallel. Each result keeps its graph name.
 Repeated `FROM NAMED` clauses select a graph once. Duplicate rows in
 `VALUES ?g` still multiply matching solutions.
 
+For a single mandatory `GRAPH ?g` with a basic triple pattern, an outer
+`FILTER(STRSTARTS(STR(?g), "urn:site:"))` lets the prepared reader skip
+unrelated graph directory ranges and RDF segments. The evaluator still
+checks the filter. The reader also handles an inner string-prefix filter
+on a subject variable. A branch-local prefix in a UNION or OPTIONAL never
+limits the other branches.
+
 ```sh
 url=http://127.0.0.1:7878
 curl -i "$url/update" -H 'Content-Type: application/sparql-update' \
@@ -379,9 +386,9 @@ re-evaluated, so one lost race can increment it by the group size.
 
 ## Sharing S3 reader pins
 
-The HTTP server enables a 16 MiB shared raw RDF range cache and, on S3,
+The HTTP server enables a 32 MiB shared raw RDF range cache and, on S3,
 one second of pin reuse by default. The budget caps retained bytes and
-does not reserve 16 MiB at startup. To disable both, run
+does not reserve 32 MiB at startup. To disable both, run
 
 ```sh
 target/release/s3graph serve graphs/live/ --bucket "$RFC226_BUCKET" \
@@ -419,12 +426,21 @@ cache sizes and reuse with the earlier unversioned pin protocol.
 
 ## Sharing immutable reads
 
+The HTTP server retains the last [prepared catalog](TRANSACTIONS.md#prepared-catalog-reuse)
+that fits `--catalog-cache-mib` (32 by default). This saves directory
+assembly and page decoding on a matching version and graph selection.
+Every request still validates its snapshot and executes its own query.
+Use `--catalog-cache-mib 0` to turn off this layer. The metrics
+`s3graph_catalog_cache_hits_total` and `s3graph_catalog_cache_bytes`
+report reuse and the current budget charge. This budget is independent of
+the raw RDF, decoded RDF and stored metadata caches.
+
 The four controls below are independent. Only the raw range cache is on
 by default in this group. The metadata cache,
 per-reader decoded page cache and existing query limits keep their defaults.
 
 ```sh
-target/release/s3graph serve work/http-db --rdf-cache-mib 16 \
+target/release/s3graph serve work/http-db --rdf-cache-mib 32 \
     --singleflight --shared-prefetch-pool --no-read-diagnostics
 ```
 
@@ -434,7 +450,7 @@ Use the same configuration in Rust before sharing the database handle.
 use s3graph::tx::{Database, ReadOptions};
 
 let db = Database::local("work/http-db")?.with_read_options(ReadOptions {
-    rdf_cache_bytes: 16 << 20,
+    rdf_cache_bytes: 32 << 20,
     singleflight: true,
     shared_pool: true,
     skip_diagnostics: true,
@@ -583,7 +599,8 @@ late error aborts the body. Discard incomplete responses even after HTTP 200.
 | `--upload-timeout-secs` | 90 | Receiving and preparing a request before submission |
 | `--max-request-bytes` | 0 | POST body or decoded GET query. Zero disables the HTTP byte limit |
 | `--read-pin-idle-ms` | 1000 | Idle lifetime of the latest shared S3 reader pin. Zero disables sharing. |
-| `--rdf-cache-mib` | 16 | Shared raw RDF range LRU budget in MiB. Zero disables retention. |
+| `--rdf-cache-mib` | 32 | Shared raw RDF range LRU budget in MiB. Zero disables retention. |
+| `--catalog-cache-mib` | 32 | Last reusable prepared catalog in MiB. Zero disables retention. |
 | `--singleflight` | off | Join simultaneous identical RDF range requests |
 | `--shared-prefetch-pool` | off | Reuse one lazy Rayon pool across readers |
 | `--no-read-diagnostics` | off | Skip detailed counters and batch HTTP row metrics |
