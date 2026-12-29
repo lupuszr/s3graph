@@ -530,6 +530,7 @@ impl Reader {
         project: fn(&Term) -> T,
     ) -> Result<QueryStream<'a, T>> {
         self.check_cancelled()?;
+        crate::planner::iri_filter::push_down(&mut q);
         if let Some(lookup) = &self.count_lookup
             && let Some((graph, name)) =
                 count::target(&q, self.policy.union, self.optimizations.index_aggregates)

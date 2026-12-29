@@ -6,6 +6,7 @@ use serde::Serialize;
 pub(crate) mod cost;
 #[cfg(feature = "lateral")]
 mod graph;
+pub(crate) mod iri_filter;
 #[cfg(feature = "lateral")]
 mod lower;
 #[cfg(feature = "lateral")]
