@@ -64,8 +64,8 @@ request with the same key. Give each new write a fresh key.
 
 ### Time travel over HTTP
 
-**Available in the [source build](#build-from-source).** The published
-`0.1.0` package supports time travel through the CLI and Rust API.
+Version `0.2.0` adds historical queries, comparisons and guarded restores
+to the HTTP server and dashboard.
 
 In the dashboard's SPARQL editor, switch **Latest** to **Version** or
 **Time** and run the same query again. The result shows the exact commit
@@ -115,14 +115,13 @@ ex:peraTuesday a ex:Trip ;
 
 ### Create a projection and search it
 
-Use the **[source build](#build-from-source)** for vector search. Run the
-commands from the repository root in one shell. This example uses Swift
-and Apple's English sentence embedding (revision 1) on macOS. For other
+Use the installed `s3graph` CLI (version `0.2.0` or later). Run these commands
+from the repository root to access the example files. This example uses
+Swift and Apple's English sentence embedding (revision 1) on macOS. For other
 platforms, see [precomputed vectors and local models](#use-your-own-graph-or-model).
 
 ```sh
-cargo build --locked
-bin=target/debug/s3graph
+bin=s3graph
 demo=$(mktemp -d)
 db="$demo/graphs"
 "$bin" tx "$db" update --id seed examples/projection/commute.ru
@@ -424,7 +423,7 @@ The package is `s3graph-db`. Import it as `s3graph` in your application.
 ```toml
 [dependencies]
 anyhow = "1"
-s3graph = { package = "s3graph-db", version = "0.1" }
+s3graph = { package = "s3graph-db", version = "0.2" }
 ```
 
 ### Streaming results
