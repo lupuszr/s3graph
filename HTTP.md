@@ -157,6 +157,11 @@ triples before joins and projection. `FROM NAMED` controls which graphs are
 visible inside GRAPH. Using only one kind leaves the other set empty.
 Unknown IRIs contribute no graph. The server never fetches a graph IRI.
 These queries use the general evaluator and the same pinned snapshot.
+For an unbound `GRAPH ?g`, the reader scans the allowed named graphs
+together. It merges nearby ranges in the same object and can fetch
+independent ranges in parallel. Each result keeps its graph name.
+Repeated `FROM NAMED` clauses select a graph once. Duplicate rows in
+`VALUES ?g` still multiply matching solutions.
 
 ```sh
 url=http://127.0.0.1:7878

@@ -157,28 +157,26 @@ impl Parts {
         let mut names = vec![];
         let mut pages = HashSet::new();
         let mut budget = catalog::MAX_EXPANDED;
+        let requested = filter.and_then(|s| s.fixed_graphs());
         let mut register = |key: Bytes, _: Bytes| {
+            let name = from_utf8(&key)?;
+            if requested.is_some_and(|names| !names.contains(name)) {
+                return Ok(());
+            }
             budget = budget
                 .checked_sub(key.len() + 4)
                 .context("graph directory budget")?;
-            oxrdf::NamedNodeRef::new(from_utf8(&key)?)?;
+            oxrdf::NamedNodeRef::new(name)?;
             names.push(key);
             Ok(())
         };
-        if let Some(keys) = filter.and_then(|s| s.fixed_graphs()) {
-            for key in keys {
-                if let Some(value) =
-                    cache.find(db, Kind::Graphs, roots.get(Kind::Graphs), key.as_bytes())?
-                {
-                    register(Bytes::copy_from_slice(key.as_bytes()), value)?;
-                }
-            }
-        } else {
-            cache.visit(
+        if requested.is_none_or(|names| !names.is_empty()) {
+            cache.visit_if(
                 db,
                 Kind::Graphs,
                 roots.get(Kind::Graphs),
                 &mut pages,
+                filter,
                 &mut register,
             )?;
         }

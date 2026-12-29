@@ -151,30 +151,30 @@ impl Reader {
         pat: Pattern,
         predicate: Option<Term>,
         scope: Scope,
-        from: Option<&BTreeSet<u32>>,
+        allowed: Option<&BTreeSet<u32>>,
         co: &Co<Item>,
     ) -> Result<()> {
         let default = scope == Some(None);
-        let graph = match &scope {
-            Some(Some(Term::NamedNode(n))) => {
+        let graph = match (&scope, allowed) {
+            (_, Some(ids)) if ids.is_empty() => return Ok(()),
+            (Some(Some(Term::NamedNode(n))), _) => {
                 let Some(id) = self.graph_id(n.as_str()) else {
                     return Ok(());
                 };
+                if allowed.is_some_and(|ids| !ids.contains(&id)) {
+                    return Ok(());
+                }
                 GraphScope::One(Some(id))
             }
-            Some(Some(_)) => return Ok(()),
-            Some(None) => match from {
-                Some(ids) if ids.is_empty() => return Ok(()),
-                Some(ids) if ids.len() == 1 => GraphScope::One(ids.first().copied()),
-                Some(_) => GraphScope::All,
-                None if self.policy.union => GraphScope::All,
-                None => GraphScope::One(None),
-            },
-            None => GraphScope::Named,
+            (Some(Some(_)), _) => return Ok(()),
+            (_, Some(ids)) if ids.len() == 1 => GraphScope::One(ids.first().copied()),
+            (Some(None), None) if !self.policy.union => GraphScope::One(None),
+            (Some(None), _) => GraphScope::All,
+            (None, _) => GraphScope::Named,
         };
         let mut candidates = vec![];
         let mut local_ids = vec![];
-        self.visit_candidates(&pat, graph, from, |i, _, s, id| {
+        self.visit_candidates(&pat, graph, allowed, |i, _, s, id| {
             local_ids.push(id);
             candidates.push((i, s));
             Ok(())
@@ -194,7 +194,7 @@ impl Reader {
         &'a self,
         pat: &Pattern,
         graph: GraphScope,
-        from: Option<&BTreeSet<u32>>,
+        allowed_graphs: Option<&BTreeSet<u32>>,
         mut visit: impl FnMut(usize, usize, crate::catalog::SectionRef<'a>, Option<u32>) -> Result<()>,
     ) -> Result<()> {
         let postings = pat[1].as_deref().and_then(|p| self.catalog.lookup(p));
@@ -214,7 +214,7 @@ impl Reader {
                 visit(i, ordinal, s, routed.or(id))
             };
         let included = |i| {
-            from.is_none_or(|ids| {
+            allowed_graphs.is_none_or(|ids| {
                 self.catalog
                     .segment_graph(i)
                     .is_some_and(|id| ids.contains(&id))
@@ -264,7 +264,7 @@ impl Reader {
                     )?;
                 }
             }
-        } else if let Some(hits) = self.routed_hits(pat, graph, from)? {
+        } else if let Some(hits) = self.routed_hits(pat, graph, allowed_graphs)? {
             self.record(|m| {
                 m.ibf_probes += 1;
                 m.ibf_candidates += hits.len() as u64;
@@ -654,26 +654,20 @@ impl Reader {
             prepared.dataset_mut().set_available_named_graphs(names);
         }
         let results = if let Some(dataset) = q.dataset() {
-            // spareval concatenates multiple FROM sources. Use a single
-            // default scan so overlapping triples are deduplicated before
-            // joins and projection, without losing solution multiplicity.
-            let ids = |graphs: &[NamedNode]| {
-                graphs
-                    .iter()
-                    .filter_map(|g| self.graph_id(g.as_str()))
-                    .collect::<BTreeSet<_>>()
+            // Delegate both scopes to the adapter. Otherwise spareval opens one
+            // iterator per named graph, preventing cross-graph range prefetch.
+            *prepared.dataset_mut() = Default::default();
+            let from = self.dataset_ids(&dataset.default);
+            let graphs = dataset.named.as_deref().unwrap_or_default();
+            let named = if graphs == dataset.default {
+                from.clone()
+            } else {
+                self.dataset_ids(graphs)
             };
-            let named = ids(dataset.named.as_deref().unwrap_or_default())
-                .into_iter()
-                .map(|id| NamedNode::new(self.catalog.graph_name(id as usize)).map(Into::into))
-                .collect::<Result<_, _>>()?;
-            prepared.dataset_mut().set_available_named_graphs(named);
-            prepared
-                .dataset_mut()
-                .set_default_graph(vec![oxrdf::GraphName::DefaultGraph]);
             prepared.execute(ExplicitDataset {
                 reader: self,
-                from: Rc::new(ids(&dataset.default)),
+                from,
+                named,
             })?
         } else {
             #[cfg(feature = "lateral")]
@@ -823,11 +817,12 @@ impl<'a> QueryableDataset<'a> for &'a Reader {
     }
 }
 
-// The evaluator restricts named graph access. The default graph is the
-// RDF merge of only the local FROM sources pinned for this query.
+// FROM merges triples into one default graph. FROM NAMED keeps the
+// graph identity in every quad, including for unbound GRAPH variables.
 struct ExplicitDataset<'a> {
     reader: &'a Reader,
     from: Rc<BTreeSet<u32>>,
+    named: Rc<BTreeSet<u32>>,
 }
 
 impl<'a> QueryableDataset<'a> for ExplicitDataset<'a> {
@@ -842,6 +837,24 @@ impl<'a> QueryableDataset<'a> for ExplicitDataset<'a> {
         Ok(t)
     }
 
+    fn internal_named_graphs(&self) -> impl Iterator<Item = io::Result<Term>> + use<'a> {
+        // Empty graphs are visible to GRAPH ?g {} even without a single quad.
+        let reader = self.reader;
+        let ids: Vec<_> = self.named.iter().copied().collect();
+        ids.into_iter().map(move |id| {
+            NamedNode::new(reader.catalog.graph_name(id as usize))
+                .map(Into::into)
+                .map_err(io::Error::other)
+        })
+    }
+
+    fn contains_internal_graph_name(&self, graph: &Term) -> io::Result<bool> {
+        Ok(
+            matches!(graph, Term::NamedNode(n) if self.reader.graph_id(n.as_str())
+            .is_some_and(|id| self.named.contains(&id))),
+        )
+    }
+
     fn internal_quads_for_pattern(
         &self,
         s: Option<&Term>,
@@ -849,26 +862,52 @@ impl<'a> QueryableDataset<'a> for ExplicitDataset<'a> {
         o: Option<&Term>,
         g: Option<Option<&Term>>,
     ) -> impl Iterator<Item = Item> + use<'a> {
-        let from = matches!(g, Some(None)).then(|| self.from.clone());
-        self.reader.quad_iter(s, p, o, g, from)
+        let allowed = match g {
+            Some(None) => &self.from,
+            _ => &self.named,
+        };
+        self.reader.quad_iter(s, p, o, g, Some(allowed.clone()))
     }
 }
 
 impl Reader {
+    fn dataset_ids(&self, graphs: &[NamedNode]) -> Rc<BTreeSet<u32>> {
+        if self.routes.is_none() && graphs.len() > 1 {
+            // Without a graph directory, resolve the whole list in one pass.
+            let names: HashSet<_> = graphs.iter().map(NamedNode::as_str).collect();
+            return Rc::new(
+                self.catalog
+                    .graph_names()
+                    .enumerate()
+                    .filter_map(|(i, g)| names.contains(g).then_some(i as u32))
+                    .collect(),
+            );
+        }
+        Rc::new(
+            graphs
+                .iter()
+                .filter_map(|g| self.graph_id(g.as_str()))
+                .collect(),
+        )
+    }
+
     fn quad_iter<'a>(
         &'a self,
         s: Option<&Term>,
         p: Option<&Term>,
         o: Option<&Term>,
         g: Option<Option<&Term>>,
-        from: Option<Rc<BTreeSet<u32>>>,
+        allowed: Option<Rc<BTreeSet<u32>>>,
     ) -> impl Iterator<Item = Item> + use<'a> {
         self.record(|m| m.calls += 1);
         let pat = [s, p, o].map(|x| x.map(ToString::to_string));
         let predicate = p.cloned();
         let scope = g.map(|x| x.cloned());
         Gen::new(move |co| async move {
-            if let Err(e) = self.scan(pat, predicate, scope, from.as_deref(), &co).await {
+            if let Err(e) = self
+                .scan(pat, predicate, scope, allowed.as_deref(), &co)
+                .await
+            {
                 co.yield_(Err(io::Error::other(e))).await
             }
         })

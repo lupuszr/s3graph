@@ -15,7 +15,7 @@ use anyhow::Result;
 use bytes::Bytes;
 use sha2::{Digest, Sha256};
 use spargebra::{Query, SparqlParser, algebra::GraphPattern as G, term::NamedNodePattern};
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, ops::Bound, str::from_utf8};
 
 pub(super) const WIDTH: usize = 64;
 pub(super) struct Summary(pub [u8; WIDTH]);
@@ -62,7 +62,14 @@ struct Pattern {
 }
 pub(super) struct Selection {
     patterns: Vec<Pattern>,
-    names: Option<BTreeSet<String>>,
+    directory: Directory,
+}
+enum Directory {
+    All,
+    // Fixed GRAPH clauses can still have predicate and default graph constraints.
+    Fixed(BTreeSet<String>),
+    // An explicit dataset admits every part of the listed graphs and only those.
+    Dataset(BTreeSet<String>),
 }
 impl Selection {
     pub(super) fn graphs(names: &BTreeSet<String>) -> Option<Self> {
@@ -71,7 +78,7 @@ impl Selection {
         }
         Some(Self {
             patterns: Self::graph_patterns(names),
-            names: None,
+            directory: Directory::All,
         })
     }
     fn graph_patterns(names: &BTreeSet<String>) -> Vec<Pattern> {
@@ -100,7 +107,7 @@ impl Selection {
                 .collect();
             return Some(Self {
                 patterns: Self::graph_patterns(&names),
-                names: Some(names),
+                directory: Directory::Dataset(names),
             });
         }
         let (Query::Select { pattern, .. }
@@ -111,7 +118,7 @@ impl Selection {
         };
         let mut s = Self {
             patterns: vec![],
-            names: Some(BTreeSet::new()),
+            directory: Directory::Fixed(BTreeSet::new()),
         };
         s.walk(pattern, if union { None } else { Some("") })?;
         Some(s)
@@ -135,13 +142,13 @@ impl Selection {
             G::Graph { name, inner } => {
                 let name = match name {
                     NamedNodePattern::NamedNode(n) => {
-                        if let Some(names) = &mut self.names {
+                        if let Directory::Fixed(names) = &mut self.directory {
                             names.insert(n.as_str().to_owned());
                         }
                         Some(n.as_str())
                     }
                     NamedNodePattern::Variable(_) => {
-                        self.names = None;
+                        self.directory = Directory::All;
                         None
                     }
                 };
@@ -153,7 +160,7 @@ impl Selection {
                     if let Some(g) = scope {
                         add(&mut required.0[..32], g);
                     } else {
-                        self.names = None;
+                        self.directory = Directory::All;
                     }
                     let predicate = if let NamedNodePattern::NamedNode(n) = &p.predicate {
                         let term = n.to_string();
@@ -175,7 +182,23 @@ impl Selection {
         Some(())
     }
     pub fn fixed_graphs(&self) -> Option<&BTreeSet<String>> {
-        self.names.as_ref()
+        match &self.directory {
+            Directory::All => None,
+            Directory::Fixed(names) | Directory::Dataset(names) => Some(names),
+        }
+    }
+    /// Graph keys are UTF-8 IRIs in byte order. Descend only if the
+    /// half-open interval of a child contains a requested graph name.
+    pub fn graph_range(&self, low: &[u8], high: Option<&[u8]>) -> Result<bool> {
+        let Some(names) = self.fixed_graphs() else {
+            return Ok(true);
+        };
+        let lower = Bound::Included(from_utf8(low)?);
+        let upper = high
+            .map(from_utf8)
+            .transpose()?
+            .map_or(Bound::Unbounded, Bound::Excluded);
+        Ok(names.range::<str, _>((lower, upper)).next().is_some())
     }
     pub fn may_match(&self, summary: &[u8]) -> bool {
         summary.len() != WIDTH
@@ -188,6 +211,9 @@ impl Selection {
             })
     }
     pub fn matches(&self, c: &CatalogView) -> bool {
+        if let Directory::Dataset(names) = &self.directory {
+            return names.contains(graph(c));
+        }
         self.patterns.iter().any(|p| {
             p.graph.as_deref().is_none_or(|g| g == graph(c))
                 && p.predicate.as_deref().is_none_or(|t| {

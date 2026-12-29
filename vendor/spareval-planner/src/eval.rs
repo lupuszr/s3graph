@@ -37,7 +37,7 @@ use sparopt::algebra::{
     AggregateExpression, Expression, GraphPattern, JoinAlgorithm, LeftJoinAlgorithm,
     MinusAlgorithm, OrderExpression,
 };
-use std::cell::Cell;
+use std::cell::{Cell, OnceCell};
 use std::cmp::Ordering;
 use std::fmt::Write;
 use std::hash::{Hash, Hasher};
@@ -700,7 +700,30 @@ impl<'a, D: QueryableDataset<'a>> SimpleEvaluator<'a, D> {
                         Ok(result)
                     })
                     .collect::<Result<Vec<_>, QueryEvaluationError>>()?;
+                // A lateral join may probe VALUES ?g with an already bound graph
+                // for every result. Only equal terms and UNDEF are compatible,
+                // and every match produces exactly the incoming tuple.
+                let counts = OnceCell::new();
                 Rc::new(move |from| {
+                    if let [column] = encoding.as_slice()
+                        && encoded_tuples.len() > 1
+                        && let Some(value) = from.get(*column)
+                    {
+                        let (by_term, unbound) = counts.get_or_init(|| {
+                            let mut by_term = FxHashMap::default();
+                            let mut unbound = 0usize;
+                            for tuple in &encoded_tuples {
+                                if let Some(term) = tuple.get(*column) {
+                                    *by_term.entry(term.clone()).or_insert(0usize) += 1;
+                                } else {
+                                    unbound += 1;
+                                }
+                            }
+                            (by_term, unbound)
+                        });
+                        let n = by_term.get(value).copied().unwrap_or_default() + unbound;
+                        return Box::new(std::iter::repeat_n(from, n).map(Ok));
+                    }
                     Box::new(
                         encoded_tuples
                             .iter()

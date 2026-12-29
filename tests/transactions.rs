@@ -107,6 +107,44 @@ fn explicit_dataset_pins_only_selected_graphs_and_keeps_empty_names() -> Result<
 }
 
 #[test]
+fn explicit_dataset_routes_across_directory_pages_and_versions() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    let mut data = String::from("CREATE GRAPH <urn:g128x>; INSERT DATA {");
+    for id in 0..390 {
+        data.push_str(&format!(" GRAPH <urn:g{id:03}> {{ <urn:s> <urn:p> {id} }}"));
+    }
+    data.push_str(" }");
+    db.update("seed", &data)?;
+    // Include graph names before, at, and after leaf boundaries, an empty
+    // graph, and missing keys on both sides of the directory.
+    let scope = "FROM <urn:g100> FROM NAMED <urn:a> FROM NAMED <urn:g000>
+        FROM NAMED <urn:g127> FROM NAMED <urn:g128> FROM NAMED <urn:g128x>
+        FROM NAMED <urn:g129> FROM NAMED <urn:g389> FROM NAMED <urn:z>";
+    let q = format!("SELECT ?g {scope} WHERE {{ <urn:s> <urn:p> 100 . GRAPH ?g {{}} }}");
+    let pin = db.prepare_query(None, &q, false)?;
+    assert_eq!(pin.candidate_segments(), 6);
+    let expected: Vec<_> = ["000", "127", "128", "128x", "129", "389"]
+        .map(|id| vec![Some(format!("<urn:g{id}>"))])
+        .into();
+    assert_eq!(rows(pin.execute()?), expected);
+    db.update("drop", "DROP GRAPH <urn:g128>; DROP GRAPH <urn:g128x>")?;
+    for version in [None, Some(1)] {
+        let snapshot = db.snapshot(version)?;
+        for query in [
+            q.clone(),
+            format!("SELECT ?g ?v {scope} WHERE {{ GRAPH ?g {{ <urn:s> <urn:p> ?v }} }}"),
+            "SELECT ?v WHERE { GRAPH <urn:g129> { <urn:s> <urn:p> ?v } }".into(),
+        ] {
+            let prepared = db.prepare_query(version, &query, false)?;
+            assert_eq!(rows(prepared.execute()?), rows(snapshot.query(&query)?));
+        }
+    }
+    assert_eq!(rows(pin.execute()?), expected);
+    Ok(())
+}
+
+#[test]
 fn masks_all_permutations_duplicates_and_reinsert() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let db = Database::local(dir.path())?;

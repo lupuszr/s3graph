@@ -37,3 +37,8 @@ The adapter owns the queue per execution and disables subsequent switches
 if the planned operator does not match. The evaluator derives intersection
 keys from both algebra subtrees when admitting a new hash build. Other
 datasets keep the original execution path.
+
+For single-column `VALUES`, the first probe with an already bound variable
+builds a query-local frequency map. Each subsequent probe emits the incoming
+tuple once for each equal RDF term and once for each `UNDEF` row. Probes
+without a binding and multi-column tables use the original tuple merge.

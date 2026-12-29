@@ -608,7 +608,12 @@ impl Cache {
                 let base = stack.len();
                 for (key, value) in entries.into_iter().rev() {
                     let child = Page::read(&mut value.as_ref())?;
-                    if filter.is_none_or(|s| s.may_match(&value[REF..])) && seen.insert(child) {
+                    let selected = match (k, filter) {
+                        (Kind::Graphs, Some(s)) => s.graph_range(&key, hi.as_deref())?,
+                        (Kind::Parts, Some(s)) => s.may_match(&value[REF..]),
+                        _ => true,
+                    };
+                    if selected && seen.insert(child) {
                         ensure!(seen.len() <= 1_000_000, "tree traversal budget exceeded");
                         stack.push((child, Some(key.clone()), hi));
                     }

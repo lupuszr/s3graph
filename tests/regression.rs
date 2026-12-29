@@ -93,6 +93,123 @@ fn graph_values_limit_scans_without_changing_join_multiplicity() -> Result<()> {
     Ok(())
 }
 #[test]
+fn from_named_prefetches_independent_objects_concurrently() -> Result<()> {
+    use s3graph::store::Store;
+    use std::{
+        sync::{Condvar, Mutex},
+        time::Duration,
+    };
+
+    struct PairedReads {
+        files: Local,
+        started: Mutex<usize>,
+        ready: Condvar,
+    }
+    impl Store for PairedReads {
+        fn remote(&self) -> bool {
+            true
+        }
+        fn get(&self, name: &str, offset: u64, n: usize, total: u64) -> Result<bytes::Bytes> {
+            if name != "catalog.z" {
+                ensure!(
+                    name == object(0) || name == object(1),
+                    "read outside dataset"
+                );
+                // The first range cannot complete until the second starts.
+                // Bound the wait so a serial regression fails without hanging.
+                let mut started = self.started.lock().unwrap();
+                *started += 1;
+                self.ready.notify_all();
+                let (count, _) = self
+                    .ready
+                    .wait_timeout_while(started, Duration::from_secs(5), |n| *n < 2)
+                    .unwrap();
+                ensure!(*count == 2, "expected two concurrent range reads");
+            }
+            self.files.get(name, offset, n, total)
+        }
+    }
+
+    let t = "<urn:s> <urn:p> <urn:o> .";
+    let tmp = dataset(
+        &[("urn:a", t), ("urn:b", t), ("urn:c", t)],
+        Options::default(),
+    )?;
+    let path = tmp.path().join("store");
+    let anchor = serde_json::from_slice(&fs::read(path.join("pin.json"))?)?;
+    let source = PairedReads {
+        files: Local(path),
+        started: Mutex::default(),
+        ready: Condvar::new(),
+    };
+    let reader = Reader::open(Box::new(source), &anchor, Policy::default())?;
+    let q = "SELECT ?g FROM NAMED <urn:a> FROM NAMED <urn:b>
+             WHERE { GRAPH ?g { ?s <urn:p> ?o } }";
+    assert_eq!(rows(&reader, q)?.len(), 2);
+    Ok(())
+}
+
+#[test]
+fn from_named_batches_only_allowed_graphs_and_keeps_quad_identity() -> Result<()> {
+    let t = "<urn:s> <urn:p> <urn:o> .";
+    let tmp = dataset(
+        &[
+            ("urn:a", t),
+            ("urn:b", t),
+            ("urn:a", t),
+            ("urn:excluded", t),
+            ("", t),
+            ("urn:empty", ""),
+        ],
+        Options::default(),
+    )?;
+    let packed = tmp.path().join("packed");
+    s3graph::compact::compact(&tmp.path().join("store"), &packed, u64::MAX)?;
+    let scope = "FROM <urn:excluded> FROM NAMED <urn:a> FROM NAMED <urn:b>
+                 FROM NAMED <urn:a> FROM NAMED <urn:empty> FROM NAMED <urn:missing>";
+    for graph_index in [false, true] {
+        let mut r = open_snapshot(
+            &packed,
+            Policy {
+                graph_index,
+                union: true,
+                ..Policy::default()
+            },
+        )?;
+        r.replay(); // Exclude the catalog read from the range count.
+        let q = format!("SELECT ?g {scope} WHERE {{ GRAPH ?g {{ ?s <urn:p> ?o }} }}");
+        let a = vec![Some("<urn:a>".into())];
+        let b = vec![Some("<urn:b>".into())];
+        assert_eq!(rows(&r, &q)?, [a.clone(), b.clone()]);
+        let m = r.metrics();
+        assert_eq!(m.calls, 1, "one scan for the named set");
+        assert_eq!(m.segments_touched, 3, "skip excluded and default segments");
+        assert_eq!(m.reads, 1, "coalesce adjacent sections across graphs");
+        let q = format!(
+            "SELECT ?g {scope} WHERE {{
+            VALUES ?g {{ <urn:a> <urn:a> <urn:excluded> <urn:b> }}
+            GRAPH ?g {{ ?s <urn:p> ?o }}
+        }}"
+        );
+        assert_eq!(rows(&r, &q)?, [a.clone(), a.clone(), b.clone()]);
+        let q = format!(
+            "SELECT ?g {scope} WHERE {{
+            VALUES ?g {{ <urn:a> UNDEF <urn:a> }}
+            GRAPH ?g {{ ?s <urn:p> ?o FILTER(isIRI(?s)) }}
+        }}"
+        );
+        assert_eq!(rows(&r, &q)?, [a.clone(), a.clone(), a.clone(), b.clone()]);
+        let q = format!("SELECT ?g {scope} WHERE {{ GRAPH ?g {{}} }}");
+        assert_eq!(rows(&r, &q)?, [a, b, vec![Some("<urn:empty>".into())]]);
+        for body in ["", "?s ?p ?o", "<urn:s> <urn:p>+ ?o"] {
+            let q = format!("SELECT * {scope} WHERE {{ GRAPH <urn:excluded> {{ {body} }} }}");
+            assert!(rows(&r, &q)?.is_empty(), "{q}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn graph_values_fall_back_for_undef_and_other_graph_scopes() -> Result<()> {
     let tmp = dataset(
         &[
