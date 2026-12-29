@@ -1,6 +1,8 @@
 //! Objects are immutable within a snapshot. A range must match exactly.
+mod range;
 use anyhow::{Result, ensure};
 use bytes::Bytes;
+pub use range::ReadRange;
 use std::{
     fs::File,
     io::{Read, Seek, SeekFrom},
@@ -8,6 +10,11 @@ use std::{
 };
 pub trait Store: Sync {
     fn get(&self, name: &str, offset: u64, n: usize, total: u64) -> Result<Bytes>;
+    /// Transaction stores can return the same immutable buffer across readers.
+    /// Other stores verify each new read independently.
+    fn get_range(&self, name: &str, offset: u64, n: usize, total: u64) -> Result<ReadRange> {
+        self.get(name, offset, n, total).map(ReadRange::from)
+    }
     fn remote(&self) -> bool {
         false
     }

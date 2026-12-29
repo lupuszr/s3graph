@@ -78,7 +78,7 @@ impl Reader {
                     .is_some_and(|v| v <= s.index(0).0),
                 "IBF overlaps SPO"
             );
-            self.read_segment(i, start, n as u64)?
+            self.read_segment(i, start, n as u64)?.into_bytes()
         } else {
             self.account(None, n)?;
             self.source.get(OBJECT, start, n, dir.len())?

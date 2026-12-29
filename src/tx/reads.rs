@@ -1,7 +1,8 @@
-//! Shared raw RDF ranges. Each reader still validates its own page digests,
+//! Shared raw RDF ranges. Each reader still checks its own pins,
 //! applies its own masks and keeps its lease until the query finishes.
 use super::{Backend, DATA, Database};
 use crate::reader::{PrefetchPool, Reader};
+use crate::store::ReadRange;
 use anyhow::{Context, Result, ensure};
 use bytes::Bytes;
 use lru::LruCache;
@@ -81,27 +82,29 @@ struct Key {
     total: u64,
 }
 
-type Flight = OnceLock<Result<Bytes, String>>;
+type Flight = OnceLock<Result<ReadRange, String>>;
 struct State {
-    entries: LruCache<Key, Bytes>,
+    entries: LruCache<Key, ReadRange>,
     used: usize,
     pending: HashMap<Key, Arc<Flight>>,
 }
-const OVERHEAD: usize = size_of::<(Key, Bytes)>() + 64;
+fn charge(len: usize) -> usize {
+    len + size_of::<(Key, ReadRange)>() + 64 + ReadRange::allowance(len)
+}
 
 impl State {
-    fn insert(&mut self, key: Key, data: &Bytes, limit: usize) {
+    fn insert(&mut self, key: Key, data: &ReadRange, limit: usize) {
         // Always retain the complete transport response before any slicing.
-        let charge = data.len() + OVERHEAD;
-        if charge > limit || self.entries.contains(&key) {
+        let cost = charge(data.len());
+        if cost > limit || self.entries.contains(&key) {
             return;
         }
-        while self.used > limit - charge {
+        while self.used > limit - cost {
             let (_, old) = self.entries.pop_lru().unwrap();
-            self.used -= old.len() + OVERHEAD;
+            self.used -= charge(old.len());
         }
         self.entries.put(key, data.clone());
-        self.used += charge;
+        self.used += cost;
     }
 }
 
@@ -132,7 +135,7 @@ impl Reads {
         reader.diagnostics = !self.options.skip_diagnostics;
     }
 
-    fn read(&self, key: Key, load: impl FnOnce() -> Result<Bytes>) -> Result<(Bytes, Source)> {
+    fn read(&self, key: Key, load: impl FnOnce() -> Result<Bytes>) -> Result<(ReadRange, Source)> {
         let limit = self.options.rdf_cache_bytes;
         let mut state = self.state.lock().unwrap();
         if limit > 0
@@ -143,7 +146,11 @@ impl Reads {
         let fetch = || {
             let data = load()?;
             ensure!(data.len() == key.len, "short RDF read");
-            Ok(data)
+            Ok(if charge(key.len) <= limit {
+                ReadRange::retained(data)
+            } else {
+                data.into()
+            })
         };
         if !self.options.singleflight {
             drop(state);
@@ -181,10 +188,10 @@ enum Source {
 }
 
 impl Backend {
-    pub fn rdf_range(&self, name: &str, offset: u64, len: usize, total: u64) -> Result<Bytes> {
+    pub fn rdf_range(&self, name: &str, offset: u64, len: usize, total: u64) -> Result<ReadRange> {
         let fetch = || self.range(name, offset, len, total);
         if self.rdf.options.rdf_cache_bytes == 0 && !self.rdf.options.singleflight {
-            return fetch();
+            return fetch().map(ReadRange::from);
         }
         crate::store::validate(offset, len, total)?;
         let id = name
@@ -231,7 +238,7 @@ mod tests {
     fn exact_ranges_share_storage_and_evict_by_bytes() -> Result<()> {
         let bytes = Bytes::from(vec![1; 4]);
         let cache = Reads::new(ReadOptions {
-            rdf_cache_bytes: 2 * (OVERHEAD + 4),
+            rdf_cache_bytes: 2 * charge(4),
             ..Default::default()
         });
         let b = Key { offset: 4, ..A };
@@ -263,7 +270,7 @@ mod tests {
                 Source::Loaded
             );
         }
-        assert_eq!(cache.state.lock().unwrap().used, 2 * (OVERHEAD + 4));
+        assert_eq!(cache.state.lock().unwrap().used, 2 * charge(4));
         assert_eq!(&hit.0[..], &[1; 4]);
         Ok(())
     }
@@ -335,6 +342,27 @@ mod tests {
     }
 
     #[test]
+    fn eviction_never_carries_verification_into_a_new_download() -> Result<()> {
+        let reads = Reads::new(ReadOptions {
+            rdf_cache_bytes: charge(A.len),
+            ..Default::default()
+        });
+        let pin = crate::format::Pin::new(0, b"good", 4)?;
+        let (held, _) = reads.read(A, || Ok(Bytes::from_static(b"good")))?;
+        held.verified_slice(0, &pin)?;
+        let (shared, source) = reads.read(A, || unreachable!())?;
+        assert_eq!(source, Source::Cached);
+        shared.verified_slice(0, &pin)?;
+        assert_eq!(reads.state.lock().unwrap().used, charge(A.len));
+        reads.read(Key { offset: 4, ..A }, || Ok(Bytes::from_static(b"also")))?;
+        let (new, source) = reads.read(A, || Ok(Bytes::from_static(b"oops")))?;
+        assert_eq!(source, Source::Loaded);
+        assert!(new.verified_slice(0, &pin).is_err());
+        assert_eq!(&held.verified_slice(0, &pin)?[..], b"good");
+        Ok(())
+    }
+
+    #[test]
     fn cached_bytes_still_require_a_valid_page_digest() -> Result<()> {
         let dir = tempfile::tempdir()?;
         let db = Database::local(dir.path())?.with_read_options(all())?;
@@ -345,7 +373,7 @@ mod tests {
             let mut state = db.0.rdf.state.lock().unwrap();
             assert!(!state.entries.is_empty());
             for (_, data) in state.entries.iter_mut() {
-                *data = vec![0; data.len()].into();
+                *data = Bytes::from(vec![0; data.len()]).into();
             }
         }
         db.take_io();

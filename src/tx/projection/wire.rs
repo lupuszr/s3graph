@@ -214,7 +214,8 @@ impl<'a> Scan<'a> {
         let len = remaining.min(RANGE as u64) as usize;
         let mut block = self
             .db
-            .rdf_range(&self.p.object, self.offset, len, self.p.bytes)?;
+            .rdf_range(&self.p.object, self.offset, len, self.p.bytes)?
+            .into_bytes();
         ensure!(block.len() == len, "short vector range");
         self.offset += len as u64;
         self.hash.update(&block);

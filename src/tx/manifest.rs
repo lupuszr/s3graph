@@ -151,6 +151,15 @@ struct Objects {
 }
 impl Store for Objects {
     fn get(&self, name: &str, offset: u64, len: usize, total: u64) -> Result<Bytes> {
+        Ok(self.get_range(name, offset, len, total)?.into_bytes())
+    }
+    fn get_range(
+        &self,
+        name: &str,
+        offset: u64,
+        len: usize,
+        total: u64,
+    ) -> Result<crate::store::ReadRange> {
         let i = object_index(name)?;
         self.lease.backend.rdf_range(
             self.keys.get(i).context("unknown segment")?,

@@ -460,13 +460,24 @@ let db = Database::local("work/http-db")?.with_read_options(ReadOptions {
 The RDF LRU stores entire raw range responses after range coalescing.
 A key includes the immutable object identifier, byte offset, length and
 expected total size. It is scoped to one database handle and its clones.
-Each entry charges the payload length, key and Bytes handle plus a 64-byte
-allowance. Oversized responses bypass retention. Eviction frees the cache
-reference. Active readers can still hold shared slices. Allocator slack,
-in-flight data, query workspaces, decoded pages and thread stacks are outside
-this budget. Identical ranges share the same Bytes allocation. Overlapping
-ranges with different boundaries are separate entries. Page verification
-and any decompression still run inside each reader.
+The first access to each RDF page checks its bounds, stored length and
+SHA-256. A successful verification belongs to that immutable response.
+A later reader can reuse it only for the same response-relative offset,
+stored length and full digest. Slices of a merged response share these
+records. Each page still needs its own check, including pages in adjacent
+sections whose local offsets coincide. A reader loading a new response
+starts with no verified pages, even for an identical range. Failed checks
+never populate the table.
+
+Each LRU entry charges its payload, key, range handle, a 64-byte allowance
+and space for a bounded table of verification records. The budget includes
+the table header and one 40-byte record per 512 bytes of payload rounded
+up, capped at 1,024 records. The table allocates storage on first success.
+If it fills, additional pages still pass through SHA-256 on every access.
+Oversized responses and reads with retention disabled use ordinary
+verification. Eviction releases the cache reference. Active readers can
+finish with their shared slices. Allocator slack, in-flight data, query
+workspaces, decoded pages and thread stacks are outside this budget.
 
 With singleflight, readers requesting the same range during an outstanding
 fetch wait for its result. Other ranges proceed independently. A failed or
@@ -536,8 +547,8 @@ let db = Database::local("work/http-db")?.with_memory_options(MemoryOptions {
   verified digest, decoder, output length and frame bounds. Concurrent
   readers share one decode while an entry is resident. Borrowed byte
   handles survive eviction. Deletion masks are applied by each reader.
-  This cache is separate from the raw range cache. A hit still needs
-  verified input bytes and counts toward the reader's materialization limit.
+  This cache is separate from the raw range cache. A hit still requires
+  verified input and counts toward the reader's materialization limit.
 * `--workspace-mib N` shares logical reservations across simultaneous
   readers of this database. This covers retained local page buffers,
   shared decoded entries including outstanding handles, general and

@@ -122,6 +122,15 @@ struct Objects {
 }
 impl Store for Objects {
     fn get(&self, name: &str, start: u64, len: usize, total: u64) -> Result<Bytes> {
+        Ok(self.get_range(name, start, len, total)?.into_bytes())
+    }
+    fn get_range(
+        &self,
+        name: &str,
+        start: u64,
+        len: usize,
+        total: u64,
+    ) -> Result<crate::store::ReadRange> {
         let i = super::manifest::object_index(name)?;
         let i = match &self.first {
             Some(indices) => *indices.get(i).context("unknown RDF object")?,

@@ -167,18 +167,18 @@ impl Reader {
     pub(crate) fn capture_ibf(
         &self,
         batch: &[(usize, SectionRef<'_>)],
-        captured: &mut Vec<(usize, u64, Bytes)>,
+        captured: &mut Vec<(usize, u64, crate::store::ReadRange)>,
     ) {
         // Keep shared slices alive until the scan is exhausted. Decoding
         // earlier hits may evict later slices from the ordinary page cache.
         let mut cache = self.cache.borrow_mut();
         for &(i, s) in batch {
-            if let Some(bytes) = cache.get((i, s.start, 0)) {
+            if let Some(bytes) = cache.get_range((i, s.start, 0)) {
                 captured.push((i, s.start, bytes));
             }
         }
     }
-    pub(crate) fn finish_ibf(&self, captured: Vec<(usize, u64, Bytes)>) {
+    pub(crate) fn finish_ibf(&self, captured: Vec<(usize, u64, crate::store::ReadRange)>) {
         let Some((layout, total)) = self.ibf_layout() else {
             return;
         };
@@ -201,7 +201,11 @@ impl Reader {
         }
     }
 
-    fn cached_ibf(&self, total: usize, captured: Vec<(usize, u64, Bytes)>) -> Result<Interleaved> {
+    fn cached_ibf(
+        &self,
+        total: usize,
+        captured: Vec<(usize, u64, crate::store::ReadRange)>,
+    ) -> Result<Interleaved> {
         ensure!(captured.len() >= MIN_SECTIONS && captured.len() * 2 >= total);
         let mut ready = captured.into_iter().peekable();
         let catalog = Catalog::new(self.catalog.codec(), false);

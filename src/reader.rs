@@ -10,7 +10,7 @@ use crate::{
     dict::Dict,
     format::*,
     pack,
-    store::Store,
+    store::{ReadRange, Store},
     writer::Anchor,
 };
 use anyhow::{Context, Result, ensure};
@@ -186,7 +186,7 @@ impl Policy {
 
 type Key = (usize, u64, u32);
 struct Cached {
-    data: Bytes,
+    data: ReadRange,
     // Shared slices retain the entire range, including skipped bytes.
     owner: Option<Rc<usize>>,
 }
@@ -206,14 +206,20 @@ struct Cache {
 }
 impl Cache {
     fn get(&mut self, key: Key) -> Option<Bytes> {
+        self.items.get(&key).map(|v| Bytes::clone(&v.data))
+    }
+    fn get_range(&mut self, key: Key) -> Option<ReadRange> {
         self.items.get(&key).map(|v| v.data.clone())
     }
     fn put(&mut self, k: Key, data: Bytes) {
+        self.put_range(k, data.into());
+    }
+    fn put_range(&mut self, k: Key, data: ReadRange) {
         self.bytes += data.len();
         self.insert(k, Cached { data, owner: None });
         self.trim();
     }
-    fn put_shared(&mut self, size: usize, slices: Vec<(Key, Bytes)>) {
+    fn put_shared(&mut self, size: usize, slices: Vec<(Key, impl Into<ReadRange>)>) {
         if slices.is_empty() {
             return;
         }
@@ -223,7 +229,7 @@ impl Cache {
             self.insert(
                 k,
                 Cached {
-                    data,
+                    data: data.into(),
                     owner: Some(owner.clone()),
                 },
             );
@@ -547,13 +553,13 @@ impl Reader {
         }
         Ok(())
     }
-    fn fetch(source: &dyn Store, range: ObjectRange) -> Result<Bytes> {
+    fn fetch(source: &dyn Store, range: ObjectRange) -> Result<ReadRange> {
         let n = (range.end - range.start).try_into()?;
-        let data = source.get(&object(range.id), range.start, n, range.total)?;
+        let data = source.get_range(&object(range.id), range.start, n, range.total)?;
         ensure!(data.len() == n, "short object read");
         Ok(data)
     }
-    fn read_segment(&self, i: usize, start: u64, len: u64) -> Result<Bytes> {
+    fn read_segment(&self, i: usize, start: u64, len: u64) -> Result<ReadRange> {
         let range = self.catalog.range(i, start, len)?;
         self.account(Some(range.id), len.try_into()?)?;
         self.record(|m| {
@@ -651,13 +657,13 @@ impl Reader {
         for (job, b) in jobs.into_iter().zip(data) {
             let mut cache = self.cache.borrow_mut();
             if job.slices.len() == 1 {
-                cache.put(job.slices[0].0, b);
+                cache.put_range(job.slices[0].0, b);
             } else {
                 cache.put_shared(
                     b.len(),
                     job.slices
                         .into_iter()
-                        .map(|(k, r)| (k, b.slice(r)))
+                        .map(|(k, r)| (k, b.subrange(r)))
                         .collect(),
                 );
             }
@@ -690,7 +696,7 @@ impl Reader {
     }
     pub fn section<'a>(&'a self, i: usize, s: impl Into<SectionRef<'a>>) -> View<'a> {
         let s = s.into();
-        let small = self.cache.borrow_mut().get((i, s.start, 0));
+        let small = self.cache.borrow_mut().get_range((i, s.start, 0));
         View {
             rd: self,
             graph_override: None,
@@ -707,7 +713,7 @@ pub struct View<'a> {
     pub i: usize,
     pub s: SectionRef<'a>,
     graph_override: Option<&'a str>,
-    small: Option<Bytes>,
+    small: Option<ReadRange>,
     validated_frames: RefCell<HashSet<usize>>,
     // Keep one transient page if it exceeds the configured LRU budget.
     large: RefCell<Option<(Key, Bytes)>>,
@@ -784,7 +790,6 @@ impl View<'_> {
             .map_or("", |g| self.rd.catalog.graph_name(g as usize))
     }
     fn decode(&self, b: Bytes, p: &Pin, kind: Kind) -> Result<Bytes> {
-        p.verify(&b)?;
         if matches!(kind, Kind::Framed) {
             return Ok(b);
         }
@@ -835,15 +840,17 @@ impl View<'_> {
         ensure!(out.len() == n);
         Ok(out)
     }
-    fn slice(&self, data: &Bytes, off: u64, p: &Pin) -> Result<Bytes> {
-        let a = usize::try_from(p.0.checked_sub(off).context("negative subrange")?)?;
-        let end = a.checked_add(p.1 as usize).context("range overflow")?;
-        ensure!(end <= data.len());
+    fn verified_slice(&self, data: &ReadRange, off: u64, p: &Pin) -> Result<Bytes> {
+        let start = usize::try_from(p.0.checked_sub(off).context("negative subrange")?)?;
+        let b = data.verified_slice(start, p)?;
+        Ok(self.copy_if_requested(b))
+    }
+    fn copy_if_requested(&self, b: Bytes) -> Bytes {
         if self.rd.policy.copy {
-            self.rd.record(|m| m.copied += p.1 as u64);
-            Ok(Bytes::copy_from_slice(&data[a..end]))
+            self.rd.record(|m| m.copied += b.len() as u64);
+            Bytes::copy_from_slice(&b)
         } else {
-            Ok(data.slice(a..end))
+            b
         }
     }
     pub fn page(&self, p: &Pin, kind: Kind) -> Result<Bytes> {
@@ -861,17 +868,13 @@ impl View<'_> {
         };
         if let Some(b) = cached {
             self.rd.record(|m| m.hits += 1);
-            if self.rd.policy.copy {
-                self.rd.record(|m| m.copied += b.len() as u64);
-                return Ok(Bytes::copy_from_slice(&b));
-            }
-            return Ok(b);
+            return Ok(self.copy_if_requested(b));
         }
         let raw = if let Some(b) = &self.small {
-            self.slice(b, self.s.start, p)?
+            self.verified_slice(b, self.s.start, p)?
         } else {
             let b = self.rd.read_segment(self.i, p.0, p.1.into())?;
-            self.slice(&b, p.0, p)?
+            self.verified_slice(&b, p.0, p)?
         };
         let b = self.decode(raw, p, kind)?;
         // Small uncompressed views are already backed by a charged buffer.
@@ -920,7 +923,7 @@ impl View<'_> {
             let mut used = 0;
             for &p in &refs[start..j] {
                 used += p.1 as usize;
-                let data = self.decode(self.slice(&b, first.0, p)?, p, kind)?;
+                let data = self.decode(self.verified_slice(&b, first.0, p)?, p, kind)?;
                 let k = key(self.i, p);
                 if kind.stored(p) && !self.rd.policy.copy {
                     shared.push((k, data));
@@ -989,17 +992,17 @@ impl View<'_> {
         let k = (self.i, offset, 0);
         if let Some(data) = self.rd.cache.borrow_mut().get(k) {
             self.rd.record(|m| m.hits += 1);
-            if self.rd.policy.copy {
-                self.rd.record(|m| m.copied += data.len() as u64);
-                return Ok(Bytes::copy_from_slice(&data));
-            }
-            return Ok(data);
+            return Ok(self.copy_if_requested(data));
         }
         // Small sections already retain immutable compressed bytes. Verify
         // the whole page only once during this scan, including unused frames.
         let checked = self.validated_frames.borrow().contains(&i);
         let stored = if checked && let Some(small) = &self.small {
-            self.slice(small, self.s.start, p)?
+            let start =
+                usize::try_from(p.0.checked_sub(self.s.start).context("negative subrange")?)?;
+            let end = start.checked_add(p.1 as usize).context("range overflow")?;
+            ensure!(end <= small.len());
+            self.copy_if_requested(small.slice(start..end))
         } else {
             self.page(p, Kind::Framed)?
         };
