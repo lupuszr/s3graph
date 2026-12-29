@@ -279,7 +279,7 @@ impl Manifest {
             Box::new(Objects { lease, keys }),
             Policy::default(),
         )?;
-        backend.rdf.configure(&mut rd);
+        backend.configure_reader(&mut rd);
         rd.deleted = Masks::Owned(
             self.parts
                 .iter()

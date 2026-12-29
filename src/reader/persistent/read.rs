@@ -210,10 +210,7 @@ impl Reader {
                         }
                         // Legacy or uncovered sections always go to exact lookup.
                         if !s.ibf().is_empty() {
-                            let mut digest = Sha256::new();
-                            bind(&mut digest, s);
-                            let dir =
-                                Directory::parse(s.ibf(), 1, digest.finalize().into(), false)?;
+                            let dir = Directory::local(s, self.catalog.ibf_check(i, j))?;
                             let mut matched = true;
                             for (role, key) in keys.iter().enumerate() {
                                 let Some(&h) = key.as_ref() else { continue };

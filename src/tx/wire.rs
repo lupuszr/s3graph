@@ -342,7 +342,7 @@ impl Loaded {
                     parts: m.parts.clone(),
                 };
                 let mut rd = Reader::new(m.catalog, Box::new(store), Default::default())?;
-                backend.rdf.configure(&mut rd);
+                backend.configure_reader(&mut rd);
                 rd.deleted = Masks::Binary(m.parts);
                 Ok(rd)
             }

@@ -1,5 +1,6 @@
 //! One blocking producer per query. The bounded channel carries bytes only.
 //! The database lease and both non-Send evaluation paths stay on the worker.
+mod json;
 use super::{
     Error, Shared,
     protocol::{Request, Snapshot, negotiate},
@@ -205,6 +206,11 @@ fn serialize(
             QueryResultsSerializer::from_format(format.unwrap())
                 .serialize_boolean_to_writer(out, value)?;
         }
+        QueryStream::Select { vars, rows }
+            if out.active.state.fast_json && format == Some(QueryResultsFormat::Json) =>
+        {
+            json::select(out, &vars, rows, |first| out.row(first))?;
+        }
         QueryStream::Select { vars, rows } => {
             let variables = vars
                 .into_iter()
@@ -247,6 +253,9 @@ impl Active {
             Some(Snapshot::Time(t)) => db.prepare_query_at(t, text, union),
         }
         .map_err(Error::database)?;
+        // The parsed query owns its terms. Release the potentially large
+        // request before cloning the algebra and streaming results.
+        drop(req.text);
         snap.set_optimizations(self.state.optimizations);
         snap.set_cancellation_token(self.control.token.clone());
         let stream = snap.execute_rdf_stream().map_err(Error::database)?;

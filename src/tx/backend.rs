@@ -79,6 +79,7 @@ pub(super) struct Backend {
     pub prepared: super::history::PreparedCache,
     pub options: super::Options,
     pub rdf: super::reads::Reads,
+    pub reuse: super::reuse::Reuse,
 }
 pub(super) struct Lease {
     pub backend: Arc<Backend>,
@@ -121,6 +122,11 @@ fn disk_read(path: &Path, limit: usize) -> Result<Option<Bytes>> {
 
 pub(super) type Tagged = (Bytes, String);
 impl Backend {
+    pub(super) fn configure_reader(&self, reader: &mut crate::reader::Reader) {
+        self.rdf.configure(reader);
+        reader.shared_roots = self.reuse.roots.clone();
+    }
+
     pub fn count(&self, f: impl FnOnce(&mut Io)) {
         f(&mut self.io.lock().unwrap())
     }

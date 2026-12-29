@@ -297,6 +297,13 @@ pub(crate) struct Shards {
     parts: Vec<(Option<u32>, Binary)>,
     layout: Option<Layout>,
     routes: OnceLock<Arc<crate::routing::GraphIndex>>,
+    ibf_checks: Option<IbfChecks>,
+}
+// Shared only by clones of these exact immutable catalog shards. DerefMut
+// detaches the shards. Section ordinals in other snapshots never alias.
+struct IbfChecks {
+    first: Box<[usize]>,
+    cells: Box<[crate::reader::persistent::LocalCheck]>,
 }
 impl Shards {
     pub(crate) fn posting(&self, key: &str, i: usize) -> crate::predicates::Match {
@@ -415,6 +422,7 @@ impl CatalogView {
         graphs: Vec<Bytes>,
         catalogs: Vec<Self>,
         layout: Option<Layout>,
+        verify_ibf_once: bool,
     ) -> Result<Self> {
         let mut parts = Vec::with_capacity(catalogs.len());
         for c in catalogs {
@@ -435,8 +443,22 @@ impl CatalogView {
             };
             parts.push((id, b));
         }
+        let ibf_checks = verify_ibf_once.then(|| {
+            let mut count = 0;
+            let first = parts
+                .iter()
+                .map(|(_, b)| {
+                    let start = count;
+                    count += b.segment(0).sections.len();
+                    start
+                })
+                .collect();
+            let cells = (0..count).map(|_| Default::default()).collect();
+            IbfChecks { first, cells }
+        });
         Ok(Self {
             shards: Some(Arc::new(Shards {
+                ibf_checks,
                 graphs,
                 parts,
                 layout,
@@ -445,6 +467,14 @@ impl CatalogView {
             binary: None,
             owned: OnceLock::new(),
         })
+    }
+    pub(crate) fn ibf_check(
+        &self,
+        i: usize,
+        j: usize,
+    ) -> Option<&crate::reader::persistent::LocalCheck> {
+        let checks = self.shards.as_ref()?.ibf_checks.as_ref()?;
+        Some(&checks.cells[checks.first[i] + j])
     }
     pub(crate) fn graph_index(&self) -> Arc<crate::routing::GraphIndex> {
         let build = || Arc::new(crate::routing::GraphIndex::new(self));
@@ -470,6 +500,9 @@ impl CatalogView {
                 + l.sizes.capacity() * size_of::<u64>()
         });
         size_of::<Shards>()
+            + s.ibf_checks.as_ref().map_or(0, |c| {
+                size_of_val(c.first.as_ref()) + size_of_val(c.cells.as_ref())
+            })
             + layout
             + s.graphs.capacity() * size_of::<Bytes>()
             + s.parts.capacity() * size_of::<(Option<u32>, Binary)>()

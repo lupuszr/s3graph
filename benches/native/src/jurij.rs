@@ -9,6 +9,7 @@ use std::fmt::Write as _;
 
 mod fixture;
 mod gate;
+mod reuse;
 
 #[derive(Args)]
 pub struct Options {
@@ -24,6 +25,9 @@ pub struct Options {
     /// New JSONL file containing only measurements and case identifiers.
     #[arg(long)]
     samples: Option<PathBuf>,
+    /// Compare four independent read options and their combination. No CI gate.
+    #[arg(long, requires = "samples")]
+    reuse_matrix: bool,
 }
 
 const MIB: f64 = 1_048_576.0;
@@ -111,8 +115,9 @@ fn pair(
     exe: &Path,
     case: &fixture::Case,
     expected: &mut Option<Value>,
+    args: &[&str],
 ) -> Result<[Sample; 2]> {
-    let server = Server::local(store, exe)?;
+    let server = Server::local_with_args(store, exe, args)?;
     let conn = &server.conns[0];
     let job = Job::select(case.query.clone());
     let mut pair = [Sample::default(); 2];
@@ -142,6 +147,14 @@ pub fn run(opts: Options) -> Result<()> {
     let mut output = opts.samples.as_deref().map(create).transpose()?;
     let stage = TempDir::new()?;
     let cases = fixture::prepare(stage.path(), opts.private_input.as_deref())?;
+    if opts.reuse_matrix {
+        return reuse::run(
+            &opts,
+            stage.path(),
+            &cases,
+            output.as_mut().context("missing --samples")?,
+        );
+    }
     let executables = [&opts.base, &opts.candidate];
     let stores = [
         Store::new(Engine::Disk, None)?,
@@ -168,10 +181,14 @@ pub fn run(opts: Options) -> Result<()> {
         let mut results = [[[Sample::default(); 2]; 2]; PAIRS];
         for (round, both) in results.iter_mut().enumerate() {
             for engine in [round % 2, 1 - round % 2] {
-                both[engine] = pair(&stores[engine], executables[engine], &case, &mut expected)
-                    .with_context(|| {
-                        format!("{} pair {}, engine {engine}", case.name, round + 1)
-                    })?;
+                both[engine] = pair(
+                    &stores[engine],
+                    executables[engine],
+                    &case,
+                    &mut expected,
+                    &[],
+                )
+                .with_context(|| format!("{} pair {}, engine {engine}", case.name, round + 1))?;
             }
             if let Some(out) = &mut output {
                 emit(

@@ -15,7 +15,7 @@ use anyhow::Result;
 use bytes::Bytes;
 use sha2::{Digest, Sha256};
 use spargebra::{
-    Query, SparqlParser,
+    Query,
     algebra::{Expression, Function, GraphPattern as G},
     term::NamedNodePattern,
 };
@@ -28,10 +28,13 @@ impl Default for Summary {
         Self([0; WIDTH])
     }
 }
-fn add(bits: &mut [u8], value: &str) {
+fn probes(value: &str) -> [u8; 4] {
     let h = Sha256::digest(value.as_bytes());
-    for b in &h[..4] {
-        bits[(*b / 8) as usize] |= 1 << (b % 8)
+    [h[0], h[1], h[2], h[3]]
+}
+fn add(bits: &mut [u8], value: &str) {
+    for b in probes(value) {
+        bits[(b / 8) as usize] |= 1 << (b % 8)
     }
 }
 fn graph(c: &CatalogView) -> &str {
@@ -65,6 +68,7 @@ struct Pattern {
     required: Summary,
 }
 pub(super) struct Selection {
+    fingerprint: std::sync::OnceLock<[u8; 32]>,
     patterns: Vec<Pattern>,
     directory: Directory,
 }
@@ -74,12 +78,41 @@ enum Directory {
     // Fixed GRAPH clauses can still have predicate and default graph constraints.
     Fixed(BTreeSet<String>),
     // An explicit dataset admits every part of the listed graphs and only those.
-    Dataset(BTreeSet<String>),
+    // Exact graph names are needed only once. Retain four bit positions
+    // per graph for summary checks instead of duplicating every IRI.
+    Dataset(BTreeSet<String>, Box<[[u8; 4]]>),
 }
 impl Selection {
     /// Fingerprint the routing constraints, not result variables or RDF
     /// bindings. Do not retain a second copy of a large FROM NAMED list.
     pub fn fingerprint(&self) -> [u8; 32] {
+        *self.fingerprint.get_or_init(|| self.compute_fingerprint())
+    }
+    pub(super) fn charge(&self) -> usize {
+        let directory = match &self.directory {
+            Directory::All => 0,
+            Directory::Prefix(s) => s.capacity(),
+            Directory::Fixed(set) | Directory::Dataset(set, _) => {
+                set.iter().map(|s| s.capacity() + 64).sum()
+            }
+        };
+        let probes = match &self.directory {
+            Directory::Dataset(_, bits) => size_of_val(bits.as_ref()),
+            _ => 0,
+        };
+        directory
+            + probes
+            + self.patterns.capacity() * size_of::<Pattern>()
+            + self
+                .patterns
+                .iter()
+                .map(|p| {
+                    p.graph.as_ref().map_or(0, String::capacity)
+                        + p.predicate.as_ref().map_or(0, String::capacity)
+                })
+                .sum::<usize>()
+    }
+    fn compute_fingerprint(&self) -> [u8; 32] {
         fn field(hash: &mut Sha256, value: Option<&str>) {
             if let Some(value) = value {
                 hash.update((value.len() as u64).to_le_bytes());
@@ -95,8 +128,8 @@ impl Selection {
                 hash.update([1]);
                 field(&mut hash, Some(p));
             }
-            Directory::Fixed(names) | Directory::Dataset(names) => {
-                let dataset = matches!(self.directory, Directory::Dataset(_));
+            Directory::Fixed(names) | Directory::Dataset(names, _) => {
+                let dataset = matches!(self.directory, Directory::Dataset(..));
                 hash.update([if dataset { 2 } else { 3 }]);
                 hash.update((names.len() as u64).to_le_bytes());
                 for name in names {
@@ -119,6 +152,7 @@ impl Selection {
             return None;
         }
         Some(Self {
+            fingerprint: Default::default(),
             patterns: Self::graph_patterns(names),
             directory: Directory::All,
         })
@@ -137,7 +171,7 @@ impl Selection {
             })
             .collect()
     }
-    fn parse(q: &Query, union: bool) -> Option<Self> {
+    pub(super) fn parse(q: &Query, union: bool) -> Option<Self> {
         if let Some(dataset) = q.dataset() {
             // Every part visible to this query belongs to the explicit dataset,
             // even for nested patterns that the simple algebra walker skips.
@@ -147,9 +181,11 @@ impl Selection {
                 .chain(dataset.named.iter().flatten())
                 .map(|g| g.as_str().to_owned())
                 .collect();
+            let bits = names.iter().map(|g| probes(g)).collect();
             return Some(Self {
-                patterns: Self::graph_patterns(&names),
-                directory: Directory::Dataset(names),
+                fingerprint: Default::default(),
+                patterns: Vec::new(),
+                directory: Directory::Dataset(names, bits),
             });
         }
         let (Query::Select { pattern, .. }
@@ -159,6 +195,7 @@ impl Selection {
             return None;
         };
         let mut s = Self {
+            fingerprint: Default::default(),
             patterns: vec![],
             directory: Directory::Fixed(BTreeSet::new()),
         };
@@ -231,7 +268,7 @@ impl Selection {
     pub fn fixed_graphs(&self) -> Option<&BTreeSet<String>> {
         match &self.directory {
             Directory::All | Directory::Prefix(_) => None,
-            Directory::Fixed(names) | Directory::Dataset(names) => Some(names),
+            Directory::Fixed(names) | Directory::Dataset(names, _) => Some(names),
         }
     }
     pub fn includes_graph(&self, name: &str) -> bool {
@@ -260,20 +297,29 @@ impl Selection {
         Ok(names.range::<str, _>((lower, upper)).next().is_some())
     }
     pub fn may_match(&self, summary: &[u8]) -> bool {
-        summary.len() != WIDTH
-            || self.patterns.iter().any(|p| {
-                p.required
-                    .0
+        if summary.len() != WIDTH {
+            return true;
+        }
+        if let Directory::Dataset(_, bits) = &self.directory {
+            return bits.iter().any(|positions| {
+                positions
                     .iter()
-                    .zip(summary)
-                    .all(|(need, b)| b & need == *need)
-            })
+                    .all(|&b| summary[(b / 8) as usize] & (1 << (b % 8)) != 0)
+            });
+        }
+        self.patterns.iter().any(|p| {
+            p.required
+                .0
+                .iter()
+                .zip(summary)
+                .all(|(need, b)| b & need == *need)
+        })
     }
     pub fn matches(&self, c: &CatalogView) -> bool {
         if matches!(self.directory, Directory::Prefix(_)) && !self.includes_graph(graph(c)) {
             return false;
         }
-        if let Directory::Dataset(names) = &self.directory {
+        if let Directory::Dataset(names, _) = &self.directory {
             return names.contains(graph(c));
         }
         self.patterns.iter().any(|p| {
@@ -340,7 +386,7 @@ pub struct PreparedSnapshot {
     pub version: u64,
     pub timestamp_micros: Option<u64>,
     reader: Reader,
-    query: Query,
+    query: std::sync::Arc<Query>,
     // Drop the reader and its leases before starting the idle timer.
     _pin_usage: Option<super::query_pin::Usage>,
 }
@@ -358,12 +404,12 @@ impl PreparedSnapshot {
     }
     /// Stream from this prepared query without releasing its snapshot pin.
     pub fn execute_stream(&self) -> Result<QueryStream<'_>> {
-        self.reader.parsed_stream(self.query.clone())
+        self.reader.parsed_stream((*self.query).clone())
     }
     /// Preserve RDF term types for protocol serializers on both query plans.
     pub fn execute_rdf_stream(&self) -> Result<QueryStream<'_, oxrdf::Term>> {
         self.reader
-            .project_stream(self.query.clone(), oxrdf::Term::clone)
+            .project_stream((*self.query).clone(), oxrdf::Term::clone)
     }
 
     /// Cancel subsequent evaluation and scans through this prepared reader.
@@ -395,24 +441,48 @@ impl Database {
         self.prepare(Some(Target::Time(time)), text, union)
     }
     fn prepare(&self, target: Option<Target>, text: &str, union: bool) -> Result<PreparedSnapshot> {
-        let query = SparqlParser::new().parse_query(text)?;
-        let filter = if self.0.options.lazy {
-            Selection::parse(&query, union)
-        } else {
-            None
-        };
+        let plan = self.0.reuse.parse(text, union, self.0.options.lazy)?;
         let mut cache = Cache::reader(&self.0);
         let view = self.open_view(target, &mut cache, true)?;
         let mut reader = view
             .selected
-            .filtered(view.lease, &mut cache, filter.as_ref())?;
+            .filtered(view.lease, &mut cache, plan.selection.as_ref())?;
         reader.policy.union = union;
         Ok(PreparedSnapshot {
             version: view.version,
             timestamp_micros: view.time,
             reader,
-            query,
+            query: plan.query.clone(),
             _pin_usage: view.usage,
         })
+    }
+}
+
+#[cfg(test)]
+mod dataset_tests {
+    use super::*;
+
+    #[test]
+    fn explicit_graph_probes_match_full_summary_masks() -> Result<()> {
+        let names = BTreeSet::from(["urn:a".to_string(), "urn:b".to_string()]);
+        let full = Selection::graphs(&names).unwrap();
+        let q = spargebra::SparqlParser::new()
+            .parse_query("SELECT * FROM <urn:a> FROM NAMED <urn:b> WHERE { ?s ?p ?o }")?;
+        let compact = Selection::parse(&q, false).unwrap();
+        assert_eq!(compact.fixed_graphs(), Some(&names));
+        assert!(compact.may_match(&[]));
+        assert!(!compact.may_match(&[0; WIDTH]));
+        for n in 0..256 {
+            let mut summary = Summary::default();
+            add(&mut summary.0[32..], "urn:a");
+            add(&mut summary.0[..32], &format!("urn:{n}"));
+            assert_eq!(compact.may_match(&summary.0), full.may_match(&summary.0));
+            add(
+                &mut summary.0[..32],
+                if n % 2 == 0 { "urn:a" } else { "urn:b" },
+            );
+            assert!(compact.may_match(&summary.0));
+        }
+        Ok(())
     }
 }

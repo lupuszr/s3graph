@@ -15,6 +15,7 @@ use axum::{
     http::{Request, StatusCode, header},
     response::{IntoResponse, Response},
     routing::{delete, get, post},
+    serve::{Listener, ListenerExt},
 };
 use protocol::{Kind, header_value};
 use s3graph::tx::{Conflict, Database, InsertFilter};
@@ -71,6 +72,24 @@ pub struct Options {
     /// Retain the last prepared catalog up to this size in MiB. Zero disables reuse.
     #[arg(long, default_value_t = s3graph::tx::DEFAULT_CATALOG_CACHE_MIB)]
     catalog_cache_mib: usize,
+    /// Parsed SPARQL and selection cache budget in MiB (estimated). Zero disables it.
+    #[arg(long, default_value_t = s3graph::tx::ReuseOptions::default().query_bytes >> 20)]
+    query_cache_mib: usize,
+    /// Shared parsed dictionary root budget in MiB.
+    #[arg(long, default_value_t = s3graph::tx::ReuseOptions::default().dictionary_bytes >> 20)]
+    dictionary_cache_mib: usize,
+    /// Share successful IBF directory validation across an immutable catalog.
+    #[arg(long, action=clap::ArgAction::Set, default_value_t = s3graph::tx::ReuseOptions::default().verify_ibf_once,
+          num_args=0..=1, require_equals=true, default_missing_value="true")]
+    verify_ibf_once: bool,
+    /// Stream SELECT results with direct JSON string encoding.
+    #[arg(long, action=clap::ArgAction::Set, default_value_t=true,
+          num_args=0..=1, require_equals=true, default_missing_value="true")]
+    fast_json: bool,
+    /// Send small response chunks immediately on accepted TCP connections.
+    #[arg(long, action=clap::ArgAction::Set, default_value_t=true,
+          num_args=0..=1, require_equals=true, default_missing_value="true")]
+    tcp_nodelay: bool,
     /// Join simultaneous reads of an identical immutable RDF range.
     #[arg(long)]
     singleflight: bool,
@@ -137,6 +156,7 @@ struct Server {
     group_sender: Option<std::sync::mpsc::Sender<group::Job>>,
     queries: Mutex<HashMap<String, Arc<stream::Control>>>,
     batch_rows: bool,
+    fast_json: bool,
     metrics: Metrics,
     dashboard: dashboard::Dashboard,
 }
@@ -201,6 +221,17 @@ impl IntoResponse for Error {
     }
 }
 
+fn http_listener(
+    listener: TcpListener,
+    nodelay: bool,
+) -> impl Listener<Io = tokio::net::TcpStream, Addr = SocketAddr> {
+    listener.tap_io(move |socket| {
+        if let Err(err) = socket.set_nodelay(nodelay) {
+            eprintln!("Could not set TCP_NODELAY on HTTP connection: {err}");
+        }
+    })
+}
+
 pub fn run(options: Options) -> anyhow::Result<()> {
     let optimizations = super::strategies(&options.optimize)?;
     let capacity = options.max_concurrent_requests.get();
@@ -223,6 +254,11 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         size.checked_mul(1 << 20)
             .ok_or_else(|| anyhow::anyhow!("memory size overflow"))
     };
+    let db = db.with_reuse_options(s3graph::tx::ReuseOptions {
+        query_bytes: mib(options.query_cache_mib)?,
+        dictionary_bytes: mib(options.dictionary_cache_mib)?,
+        verify_ibf_once: options.verify_ibf_once,
+    })?;
     let db = db.with_catalog_cache_bytes(mib(options.catalog_cache_mib)?)?;
     let db = db.with_memory_options(s3graph::tx::MemoryOptions {
         indexed_counts: options.indexed_counts,
@@ -254,6 +290,7 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         max_update_retries: options.max_update_retries,
         union: options.union,
         optimizations,
+        fast_json: options.fast_json,
         insert_filter: match options.insert_filter_mib {
             None => InsertMode::Indexed,
             Some(0) => InsertMode::Segments,
@@ -294,7 +331,7 @@ pub fn run(options: Options) -> anyhow::Result<()> {
             .with_state(state.clone());
         let listener = TcpListener::bind(options.bind).await?;
         println!("Listening on http://{}", listener.local_addr()?);
-        axum::serve(listener, app)
+        axum::serve(http_listener(listener, options.tcp_nodelay), app)
             .with_graceful_shutdown(async move {
                 #[cfg(unix)]
                 {
@@ -481,6 +518,7 @@ async fn cancel(State(state): State<Shared>, Path(id): Path<String>) -> StatusCo
 async fn metrics(State(state): State<Shared>) -> impl IntoResponse {
     use std::fmt::Write;
     let m = &state.metrics;
+    let reuse = state.db.reuse_metrics();
     let io = state.db.io();
     let [counts, hits, spills, spill_rows, used, peak] = state.db.memory_metrics();
     let mut text = String::new();
@@ -506,6 +544,10 @@ async fn metrics(State(state): State<Shared>) -> impl IntoResponse {
         ("catalog_cache_hits_total", io.catalog_hits),
         ("catalog_cache_bytes", state.db.catalog_cache_bytes() as u64),
         ("rdf_cache_bytes", state.db.rdf_cache_bytes() as u64),
+        ("query_cache_bytes", reuse.query_bytes as u64),
+        ("query_cache_hits_total", reuse.query_hits),
+        ("dictionary_cache_bytes", reuse.dictionary_bytes as u64),
+        ("dictionary_cache_hits_total", reuse.dictionary_hits),
         (
             "shared_prefetch_ready",
             u64::from(state.db.shared_prefetch_ready()),
@@ -540,4 +582,51 @@ async fn metrics(State(state): State<Shared>) -> impl IntoResponse {
         )],
         text,
     )
+}
+
+#[cfg(test)]
+mod read_defaults {
+    use super::*;
+    use clap::Parser;
+
+    fn parse(extra: &[&str]) -> Options {
+        let args = ["s3graph", "serve", "db"]
+            .into_iter()
+            .chain(extra.iter().copied());
+        let super::super::Command::Serve(options) =
+            super::super::Cli::try_parse_from(args).unwrap().command
+        else {
+            unreachable!()
+        };
+        options
+    }
+
+    #[tokio::test]
+    async fn defaults_and_opt_out_apply_to_accepted_connections() -> anyhow::Result<()> {
+        for (options, enabled) in [
+            (parse(&[]), true),
+            (
+                parse(&[
+                    "--query-cache-mib=0",
+                    "--verify-ibf-once=false",
+                    "--fast-json=false",
+                    "--tcp-nodelay=false",
+                ]),
+                false,
+            ),
+        ] {
+            assert_eq!(options.query_cache_mib, if enabled { 64 } else { 0 });
+            assert_eq!(options.dictionary_cache_mib, 0);
+            assert_eq!(options.verify_ibf_once, enabled);
+            assert_eq!(options.fast_json, enabled);
+            assert_eq!(options.tcp_nodelay, enabled);
+            let tcp = TcpListener::bind("127.0.0.1:0").await?;
+            let addr = tcp.local_addr()?;
+            let mut listener = http_listener(tcp, options.tcp_nodelay);
+            let _client = tokio::net::TcpStream::connect(addr).await?;
+            let (socket, _) = listener.accept().await;
+            assert_eq!(socket.nodelay()?, enabled);
+        }
+        Ok(())
+    }
 }

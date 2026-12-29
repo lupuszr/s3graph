@@ -71,6 +71,11 @@ fn encode(mut columns: Vec<Column>) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+/// Once per section of one immutable catalog. A failed check can never
+/// produce a usable directory. No page data or query-specific hits are kept.
+#[derive(Default)]
+pub(crate) struct LocalCheck(std::sync::OnceLock<Option<(u8, u32)>>);
+
 struct Directory<'a> {
     count: usize,
     buckets: usize,
@@ -79,6 +84,30 @@ struct Directory<'a> {
     inline: &'a [u8],
 }
 impl<'a> Directory<'a> {
+    fn local(s: SectionRef<'a>, proof: Option<&LocalCheck>) -> Result<Self> {
+        let data = s.ibf();
+        let validate = || {
+            let mut digest = Sha256::new();
+            bind(&mut digest, s);
+            Self::parse(data, 1, digest.finalize().into(), false)
+        };
+        let Some(proof) = proof else {
+            return validate();
+        };
+        let (mode, buckets) = proof
+            .0
+            .get_or_init(|| validate().ok().map(|d| (d.mode, d.buckets as u32)))
+            .context("invalid local IBF layout or bounds")?;
+        let buckets = buckets as usize;
+        let (entries, inline) = data[HEADER..].split_at(2 * buckets * ENTRY);
+        Ok(Self {
+            count: 1,
+            mode,
+            buckets,
+            entries,
+            inline,
+        })
+    }
     fn open(data: &'a [u8], count: usize, layout: [u8; 32], external: bool) -> Result<Self> {
         let mut src = data.strip_prefix(MAGIC).context("invalid IBF version")?;
         let [mode] = take(&mut src)?;
@@ -187,3 +216,50 @@ fn probe(mut src: &[u8], count: usize, h: u64, mut hit: impl FnMut(usize)) -> Re
 }
 
 type Hit = (usize, usize, usize);
+
+#[cfg(test)]
+mod local_checks {
+    use super::*;
+    use crate::format::{Pin, Section};
+
+    #[test]
+    fn immutable_section_check_is_reused_and_invalid_layouts_fail_closed() -> Result<()> {
+        let mut section = Section {
+            ibf: Vec::new(),
+            start: 0,
+            root: Pin(0, 10, 0, [1; 32]),
+            indexes: std::array::from_fn(|_| Pin(0, 10, 0, [2; 32])),
+            triples: 1,
+            predicates: vec![],
+            subjects: None,
+            objects: vec![],
+        };
+        let mut digest = Sha256::new();
+        bind(&mut digest, (&section).into());
+        section.ibf.extend(MAGIC);
+        section.ibf.push(INLINE);
+        section.ibf.extend(1u32.to_le_bytes());
+        section.ibf.extend(1u32.to_le_bytes());
+        section.ibf.extend(digest.finalize());
+        section.ibf.resize(HEADER + 2 * ENTRY, 0);
+
+        let check = LocalCheck::default();
+        for _ in 0..2 {
+            let dir = Directory::local((&section).into(), Some(&check))?;
+            assert_eq!(dir.buckets, 1);
+            assert_eq!(dir.len(), 0);
+        }
+        assert_eq!(check.0.get(), Some(&Some((INLINE, 1))));
+        section.triples += 1;
+        let mismatched = LocalCheck::default();
+        assert!(Directory::local((&section).into(), Some(&mismatched)).is_err());
+        section.triples -= 1;
+        section.ibf[HEADER] = 1;
+        let corrupt = LocalCheck::default();
+        for _ in 0..2 {
+            assert!(Directory::local((&section).into(), Some(&corrupt)).is_err());
+        }
+        assert!(Directory::local((&section).into(), None).is_err());
+        Ok(())
+    }
+}

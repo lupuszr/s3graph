@@ -2,6 +2,7 @@
 pub(crate) mod adaptive;
 mod dictionary;
 mod entities;
+pub(crate) mod roots;
 pub use entities::EntityIndex;
 mod interleaved;
 pub mod persistent;
@@ -361,6 +362,7 @@ pub struct Reader {
     cache: RefCell<Cache>,
     subjects: RefCell<LruCache<SubjectKey, SubjectRange>>,
     roots: RefCell<LruCache<(usize, u64), Rc<Dict>>>,
+    pub(crate) shared_roots: Option<std::sync::Arc<roots::SharedRoots>>,
     pool: PrefetchPool,
     pub(crate) shared_pool: Option<std::sync::Arc<PrefetchPool>>,
     pub(crate) diagnostics: bool,
@@ -434,6 +436,7 @@ impl Reader {
                 bytes: 0,
             }),
             subjects: RefCell::new(LruCache::new(NonZeroUsize::new(128).unwrap())),
+            shared_roots: None,
             roots: RefCell::new(LruCache::new(NonZeroUsize::new(8).unwrap())),
             pool: Default::default(),
             shared_pool: None,
@@ -963,15 +966,23 @@ impl View<'_> {
             return Ok(d.clone());
         }
         let p = &self.s.root();
-        let mut d = Dict::parse(
-            &self.page(p, Kind::Directory)?,
-            self.graph(),
-            self.s.index(2).end()?,
-            p.0,
-        )?;
+        let page = self.page(p, Kind::Directory)?;
+        let graph = self.graph();
+        let lo = self.s.index(2).end()?;
+        let shared = self.rd.shared_roots.as_ref();
+        let mut d = if let Some(data) = shared.and_then(|cache| cache.get(p, graph, lo, page.len()))
+        {
+            Dict::shared(data)
+        } else {
+            let d = Dict::parse(&page, graph, lo, p.0)?;
+            self.rd.record(|m| m.roots_parsed += 1);
+            if let Some(cache) = shared {
+                cache.insert(p, graph, lo, page.len(), &d.data);
+            }
+            d
+        };
         d.diagnostics = self.rd.diagnostics;
         let d = Rc::new(d);
-        self.rd.record(|m| m.roots_parsed += 1);
         self.rd.roots.borrow_mut().put(k, d.clone());
         Ok(d)
     }

@@ -1530,3 +1530,93 @@ fn triple_projection_cli_and_http_share_the_pinned_graph() -> Result<()> {
     assert_eq!(serde_json::from_slice::<Value>(&r.bytes()?)?, result);
     Ok(())
 }
+
+#[test]
+fn read_reuse_preserves_explicit_datasets_and_pinned_versions() -> Result<()> {
+    let s = Server::start(&[
+        "--fast-json",
+        "--verify-ibf-once",
+        "--query-cache-mib",
+        "1",
+        "--dictionary-cache-mib",
+        "1",
+    ])?;
+    s.update(
+        r#"INSERT DATA {
+        GRAPH <urn:g> { <urn:a> <urn:p> "old"@en, "keep"@en }
+        GRAPH <urn:h> { <urn:b> <urn:p> "unrelated"@en }
+    }"#,
+    )
+    .send()?
+    .error_for_status()?;
+    let query = "SELECT ?g ?o FROM NAMED <urn:g> WHERE { GRAPH ?g { ?s <urn:p> ?o } } ORDER BY ?o";
+    let a = s.json(query)?;
+    assert_eq!(a["results"]["bindings"].as_array().unwrap().len(), 2);
+    assert_eq!(s.json(query)?, a);
+    assert_eq!(s.metric("query_cache_hits_total")?, 1);
+    assert!(s.metric("dictionary_cache_hits_total")? > 0);
+    assert_eq!(
+        s.json(&query.replace("urn:g", "urn:h"))?["results"]["bindings"][0]["o"]["value"],
+        "unrelated"
+    );
+    assert_eq!(s.metric("query_cache_hits_total")?, 1);
+    s.update(
+        r#"DELETE DATA { GRAPH <urn:g> { <urn:a> <urn:p> "old"@en } };
+        INSERT DATA { GRAPH <urn:g> { <urn:c> <urn:p> "new"@en } }"#,
+    )
+    .send()?
+    .error_for_status()?;
+    let b = s.json(query)?;
+    assert_eq!(b["results"]["bindings"].as_array().unwrap().len(), 2);
+    assert_eq!(b["results"]["bindings"][1]["o"]["value"], "new");
+    let old: Value = serde_json::from_slice(
+        &s.post("/query?version=1", "application/sparql-query", query)
+            .send()?
+            .error_for_status()?
+            .bytes()?,
+    )?;
+    assert_eq!(old, a);
+    assert_eq!(s.json(query)?, b);
+    assert_eq!(s.metric("query_cache_hits_total")?, 4);
+    let tsv = s
+        .query(query)
+        .header("accept", "text/tab-separated-values")
+        .send()?
+        .error_for_status()?
+        .text()?;
+    assert!(tsv.starts_with("?g\t?o"));
+    assert!(tsv.contains("new"));
+    Ok(())
+}
+
+#[test]
+fn server_defaults_reuse_queries_without_retaining_dictionary_roots() -> Result<()> {
+    let q = "SELECT ?s ?o WHERE { ?s <urn:p> ?o }";
+    let mut reference = None;
+    for (flags, enabled) in [
+        (&[][..], true),
+        (
+            &[
+                "--query-cache-mib=0",
+                "--verify-ibf-once=false",
+                "--fast-json=false",
+                "--tcp-nodelay=false",
+            ][..],
+            false,
+        ),
+    ] {
+        let s = Server::start(flags)?;
+        s.update(r#"INSERT DATA { <urn:s> <urn:p> "Ž"@sr }"#)
+            .send()?
+            .error_for_status()?;
+        let answer = s.json(q)?;
+        assert_eq!(answer["results"]["bindings"][0]["o"]["value"], "Ž");
+        assert_eq!(reference.get_or_insert_with(|| answer.clone()), &answer);
+        assert_eq!(s.json(q)?, answer);
+        assert_eq!(s.metric("query_cache_hits_total")?, u64::from(enabled));
+        assert_eq!(s.metric("query_cache_bytes")? > 0, enabled);
+        assert_eq!(s.metric("dictionary_cache_bytes")?, 0);
+        assert_eq!(s.metric("dictionary_cache_hits_total")?, 0);
+    }
+    Ok(())
+}

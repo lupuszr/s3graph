@@ -133,7 +133,9 @@ pub fn header(flags: u8, n: u32, graph: &str, prefixes: &[Vec<u8>]) -> Result<Ve
     }
     Ok(out)
 }
-pub struct Dict {
+/// The authenticated, immutable payload. Lookup diagnostics stay per reader.
+#[derive(Clone)]
+pub struct DictionaryData {
     pub flags: u8,
     pub frame_terms: usize,
     pub n: usize,
@@ -141,10 +143,31 @@ pub struct Dict {
     pub keys: Vec<Vec<u8>>,
     pub pages: Vec<Pin>,
     pub sparse_at: usize,
+}
+pub struct Dict {
+    pub(crate) data: std::sync::Arc<DictionaryData>,
     pub lookups: std::cell::Cell<u64>,
     pub(crate) diagnostics: bool,
 }
+impl std::ops::Deref for Dict {
+    type Target = DictionaryData;
+    fn deref(&self) -> &Self::Target {
+        &self.data
+    }
+}
+impl std::ops::DerefMut for Dict {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        std::sync::Arc::make_mut(&mut self.data)
+    }
+}
 impl Dict {
+    pub(crate) fn shared(data: std::sync::Arc<DictionaryData>) -> Self {
+        Self {
+            data,
+            lookups: Default::default(),
+            diagnostics: true,
+        }
+    }
     pub fn parse(mut b: &[u8], graph: &str, lo: u64, hi: u64) -> Result<Self> {
         let total = b.len();
         ensure!(&take::<8>(&mut b)? == MAGIC, "wrong dictionary version");
@@ -197,7 +220,7 @@ impl Dict {
             pages.push(pin)
         }
         ensure!(b.is_empty());
-        Ok(Self {
+        Ok(Self::shared(std::sync::Arc::new(DictionaryData {
             flags,
             frame_terms,
             n,
@@ -205,9 +228,7 @@ impl Dict {
             keys,
             pages,
             sparse_at,
-            lookups: Default::default(),
-            diagnostics: true,
-        })
+        })))
     }
     pub fn candidate(&self, key: &[u8]) -> Option<usize> {
         self.keys

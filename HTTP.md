@@ -504,6 +504,66 @@ joining in-flight requests. The gauges `s3graph_rdf_cache_bytes` and
 `s3graph_storage_read_bytes_total` includes metadata payloads and
 `s3graph_storage_put_bytes_total` counts submitted PUT bodies.
 
+### Reusing query work
+
+The server caches parsed queries, reuses IBF directory checks, streams
+SELECT JSON directly and enables TCP_NODELAY on accepted connections by
+default. Sharing parsed dictionary roots is opt-in. Each option can be
+changed independently. To disable the four defaults for comparison, run
+
+```sh
+s3graph serve work/http-db --query-cache-mib 0 --verify-ibf-once=false \
+    --fast-json=false --tcp-nodelay=false
+```
+
+* `--query-cache-mib` sets a 64 MiB budget by default. The cache grows on
+  demand and retains up to eight parsed queries and their graph selections
+  in LRU order. Keys include the exact SPARQL text and union mode.
+  This retains the request text, including literals, in process memory.
+  The charge estimates syntax tree and source size at four times the request
+  plus 8 KiB and adds a separate estimate for selection data. Large prefix
+  expansions and allocator overhead can increase actual RSS. Oversized entries
+  execute without admission. Each execution still clones the syntax tree,
+  opens the requested snapshot, checks retention and acquires a pin.
+  Neither bindings nor query results are cached.
+* `--dictionary-cache-mib` shares parsed dictionary roots across readers.
+  Access first obtains the authenticated root page. A hit requires the same
+  digest, graph, section bounds and page length. Prefixes, keys and page
+  descriptors are shared. Lookup counters and deletion masks remain local.
+  The byte budget covers retained entries. Active readers can outlive eviction.
+* `--verify-ibf-once` reuses a local Bloom directory's layout and bounds
+  check inside the same immutable catalog view. Its per-section state counts
+  toward the catalog budget. Each lookup still probes the requested term
+  and validates the filter data it reads.
+* `--fast-json` writes SELECT bindings directly into the bounded HTTP
+  response stream using JSON string escaping. Other result formats,
+  ASK and graph responses keep their existing serializers.
+* `--tcp-nodelay` lets the server send small chunks without waiting for
+  the peer to acknowledge earlier writes. This can reduce response latency
+  on persistent HTTP connections. It applies to incoming HTTP sockets only.
+
+Local and S3 database handles use the same query cache and IBF defaults.
+The query cache applies to `prepare_query` and `prepare_query_at`. For
+example, enable 16 MiB of shared dictionary roots before sharing the handle
+and leave the rest at their defaults.
+
+```rust
+use s3graph::tx::{Database, ReuseOptions};
+
+let db = Database::local("work/http-db")?.with_reuse_options(ReuseOptions {
+    dictionary_bytes: 16 << 20,
+    ..ReuseOptions::default()
+})?;
+```
+
+`Database::reuse_metrics()` reports the two cache charges and cumulative
+hits. HTTP exports `s3graph_query_cache_bytes`, `s3graph_query_cache_hits_total`,
+`s3graph_dictionary_cache_bytes` and `s3graph_dictionary_cache_hits_total`.
+`clear_metadata_cache()` drops retained plans, parsed roots and prepared
+catalogs. In-flight readers still own their references. See the
+[read benchmark](benches/native/JURIJ.md#read-reuse-matrix) for the
+individual cache and serialization measurements.
+
 ## Reducing read memory
 
 The server and Rust database enable indexed counts, compact keys and a
@@ -612,6 +672,11 @@ late error aborts the body. Discard incomplete responses even after HTTP 200.
 | `--read-pin-idle-ms` | 1000 | Idle lifetime of the latest shared S3 reader pin. Zero disables sharing. |
 | `--rdf-cache-mib` | 32 | Shared raw RDF range LRU budget in MiB. Zero disables retention. |
 | `--catalog-cache-mib` | 32 | Last reusable prepared catalog in MiB. Zero disables retention. |
+| `--query-cache-mib` | 64 | Estimated parsed query and selection budget in MiB. Zero disables retention |
+| `--dictionary-cache-mib` | 0 | Shared parsed dictionary root budget in MiB |
+| `--verify-ibf-once` | on | Reuse section directory validation in the same immutable catalog |
+| `--fast-json` | on | Direct streaming SELECT JSON writer |
+| `--tcp-nodelay` | on | Set TCP_NODELAY on each accepted HTTP connection |
 | `--singleflight` | off | Join simultaneous identical RDF range requests |
 | `--shared-prefetch-pool` | off | Reuse one lazy Rayon pool across readers |
 | `--no-read-diagnostics` | off | Skip detailed counters and batch HTTP row metrics |

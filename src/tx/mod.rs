@@ -4,8 +4,10 @@ pub use activity::{Activity, ActivityCache, WindowEnd};
 mod backend;
 mod query_pin;
 mod reads;
+mod reuse;
 pub use crate::memory::MemoryOptions;
 pub use reads::ReadOptions;
+pub use reuse::{ReuseMetrics, ReuseOptions};
 /// Default S3 reader registration reuse between consecutive queries.
 pub const DEFAULT_READ_PIN_IDLE_MS: u64 = 1_000;
 /// Shared raw range cache size for S3 databases and HTTP servers.
@@ -188,6 +190,7 @@ impl Database {
                 io: Default::default(),
                 cache: std::sync::Mutex::new(cache::Shared::new(options.cache_bytes)),
                 prepared: history::PreparedCache::new(options),
+                reuse: Default::default(),
                 rdf: reads::Reads::new(Default::default()),
                 options,
             }),
@@ -206,6 +209,7 @@ impl Database {
                 io: Default::default(),
                 cache: std::sync::Mutex::new(cache::Shared::new(options.cache_bytes)),
                 prepared: history::PreparedCache::new(options),
+                reuse: Default::default(),
                 rdf: reads::Reads::new(ReadOptions {
                     rdf_cache_bytes: DEFAULT_RDF_CACHE_MIB << 20,
                     ..Default::default()
@@ -221,6 +225,7 @@ impl Database {
     pub fn clear_metadata_cache(&self) {
         self.0.cache.lock().unwrap().clear();
         self.0.prepared.clear();
+        self.0.reuse.clear();
     }
     /// Set before cloning. Zero disables retention of assembled catalog views.
     pub fn with_catalog_cache_bytes(mut self, bytes: usize) -> Result<Self> {

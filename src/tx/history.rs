@@ -242,7 +242,7 @@ impl Parts {
             records,
             first,
             extents,
-            catalog: CatalogView::assemble(names, catalogs, layout)?,
+            catalog: CatalogView::assemble(names, catalogs, layout, db.reuse.verify_ibf_once)?,
             packs: pages
                 .into_iter()
                 .map(|p| p.id)
@@ -311,7 +311,7 @@ impl CatalogParts {
             Box::new(store),
             Default::default(),
         )?;
-        backend.rdf.configure(&mut rd);
+        backend.configure_reader(&mut rd);
         rd.deleted = Masks::Tree(self.records.clone());
         Ok(rd)
     }

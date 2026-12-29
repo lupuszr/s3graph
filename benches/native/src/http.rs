@@ -216,9 +216,13 @@ impl Server {
     }
     /// Use the binary's own defaults, including cache and scheduling settings.
     pub fn local(db: &Store, binary: &Path) -> Result<Self> {
+        Self::local_with_args(db, binary, &[])
+    }
+    pub fn local_with_args(db: &Store, binary: &Path, args: &[&str]) -> Result<Self> {
         ensure!(db.engine == Engine::Disk);
         let mut cmd = Command::new(binary.canonicalize()?);
-        cmd.args(["serve", "db", "--bind", "127.0.0.1:0"]);
+        cmd.args(["serve", "db", "--bind", "127.0.0.1:0"])
+            .args(args);
         Self::spawn(db, 1, cmd)
     }
     fn spawn(db: &Store, n: u8, mut cmd: Command) -> Result<Self> {
