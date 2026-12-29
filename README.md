@@ -423,7 +423,7 @@ The package is `s3graph-db`. Import it as `s3graph` in your application.
 ```toml
 [dependencies]
 anyhow = "1"
-s3graph = { package = "s3graph-db", version = "0.2" }
+s3graph = { package = "s3graph-db", version = "0.3" }
 ```
 
 ### Streaming results
