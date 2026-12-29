@@ -21,6 +21,7 @@ mod embedded;
 mod fixtures;
 mod http;
 mod ibf;
+mod jurij;
 mod measure;
 mod reports;
 mod store;
@@ -82,6 +83,8 @@ enum Action {
     Transitions(transitions::Options),
     /// Compare plain SELECT and ASK queries with and without interleaved section filters on RustFS.
     Ibf(ibf::Comparison),
+    /// Compare named-graph HTTP reads on two release builds and fail on regressions.
+    Jurij(jurij::Options),
     /// Run a verified HTTP suite in new, isolated stores.
     Run(Run),
     /// Rebuild the pinned UBA ground graph and/or verify the independent oracle.
@@ -182,6 +185,7 @@ struct Run {
 fn main() -> Result<()> {
     match Cli::parse().command {
         Action::Ibf(opts) => ibf::run(opts),
+        Action::Jurij(opts) => jurij::run(opts),
         Action::Transitions(opts) => transitions::run(opts),
         Action::Run(opts) => suites::run(opts),
         Action::Report { files, html } => reports::report(&files, html.as_deref()),

@@ -151,7 +151,7 @@ pub struct Server {
 }
 impl Server {
     pub fn start(db: &Store, opts: &Run, n: u8, group: u16, profile: &str) -> Result<Self> {
-        let mut cmd = match db.engine {
+        let cmd = match db.engine {
             Engine::Oxigraph | Engine::OxigraphSerial => {
                 let mut cmd = Command::new(bin("oxi-http")?);
                 if db.engine == Engine::OxigraphSerial {
@@ -212,6 +212,16 @@ impl Server {
                 cmd
             }
         };
+        Self::spawn(db, n, cmd)
+    }
+    /// Use the binary's own defaults, including cache and scheduling settings.
+    pub fn local(db: &Store, binary: &Path) -> Result<Self> {
+        ensure!(db.engine == Engine::Disk);
+        let mut cmd = Command::new(binary.canonicalize()?);
+        cmd.args(["serve", "db", "--bind", "127.0.0.1:0"]);
+        Self::spawn(db, 1, cmd)
+    }
+    fn spawn(db: &Store, n: u8, mut cmd: Command) -> Result<Self> {
         db.env(&mut cmd);
         let mut child = Process(
             cmd.current_dir(db.dir.path())

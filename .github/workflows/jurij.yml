@@ -1,0 +1,72 @@
+name: Named graph performance
+
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+  push:
+    branches: [main, 'check/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jurij-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  jurij:
+    name: Jurij bench
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      RUSTUP_TOOLCHAIN: '1.93.0'
+      CARGO_INCREMENTAL: '0'
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - name: Check out the candidate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: candidate
+          persist-credentials: false
+      - name: Check out the comparison base
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: base
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before) || 'main' }}
+      - name: Install pinned Rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - name: Build reference server and benchmark
+        run: |
+          set -euo pipefail
+          echo "Base $(git -C base rev-parse HEAD) / candidate $(git -C candidate rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          cargo build --locked --release --manifest-path base/Cargo.toml --bin s3graph
+          cp "$CARGO_TARGET_DIR/release/s3graph" "$RUNNER_TEMP/reference"
+          # Keep the generator, oracle and thresholds fixed for the entire PR.
+          driver=base
+          if [[ "$(git -C base rev-parse HEAD)" == bbd71853614c792cd68f0e189b214077bd9117e0 ]]; then
+            driver=candidate # Only the initial introduction of the benchmark.
+          fi
+          cargo build --locked --release --manifest-path "$driver/benches/native/Cargo.toml" --bin bench-run
+          cp "$CARGO_TARGET_DIR/release/bench-run" "$RUNNER_TEMP/bench-run"
+      - name: Build candidate and test its benchmark logic
+        run: |
+          set -euo pipefail
+          # Share third-party dependencies, never the s3graph binary.
+          cargo clean --release --manifest-path base/Cargo.toml -p s3graph-db
+          cargo build --locked --release --manifest-path candidate/Cargo.toml --bin s3graph
+          cp "$CARGO_TARGET_DIR/release/s3graph" "$RUNNER_TEMP/candidate"
+          cargo test --locked --release --manifest-path candidate/benches/native/Cargo.toml --bin bench-run jurij
+      - name: Check bindings, latency, memory, disk and reads
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/bench-run" jurij --base "$RUNNER_TEMP/reference" \
+            --candidate "$RUNNER_TEMP/candidate" --samples "$RUNNER_TEMP/samples.jsonl"
+      - name: Print paired measurements
+        if: always()
+        run: |
+          if test -s "$RUNNER_TEMP/samples.jsonl"; then
+            cat "$RUNNER_TEMP/samples.jsonl"
+          fi
