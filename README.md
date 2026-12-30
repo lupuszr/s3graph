@@ -469,6 +469,11 @@ the first row arrives.
 
 ## Benchmarks
 
+[Continuous engine benchmarks](benches/native/SUITE.md) cover 60 workloads
+across reads, writes, concurrent servers, transactions and maintenance.
+[GitHub Actions](.github/workflows/engine.yml) compares release builds on each
+PR and schedules larger RustFS, MinIO and LUBM runs.
+
 ### HTTP uploads on RustFS
 
 Eight clients each sent a 50.58 MB `INSERT DATA` request to a different

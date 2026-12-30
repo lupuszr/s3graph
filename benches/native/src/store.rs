@@ -120,6 +120,9 @@ pub struct Store {
 }
 impl Store {
     pub fn new(engine: Engine, binary: Option<&Path>) -> Result<Self> {
+        Self::disposable(engine, binary, false)
+    }
+    pub(crate) fn disposable(engine: Engine, binary: Option<&Path>, minio: bool) -> Result<Self> {
         let mut db = Self {
             server: None,
             dir: TempDir::new()?,
@@ -162,18 +165,40 @@ impl Store {
         ensure!(addr.port() > 1024 && addr.port() != 9000);
         let access = hex::encode(rand::random::<[u8; 9]>());
         let secret = hex::encode(rand::random::<[u8; 24]>());
-        db.server = Some(Process(
-            Command::new(binary)
-                .args(["server", "--address", &addr.to_string()])
-                .arg(root.join("data"))
-                .env_clear()
-                .env("PATH", env::var_os("PATH").unwrap_or_default())
-                .env("HOME", root)
+        let mut cmd = Command::new(binary);
+        cmd.env_clear()
+            .env("PATH", env::var_os("PATH").unwrap_or_default())
+            .env("HOME", root);
+        if minio {
+            fs::rename(
+                root.join("tls/rustfs_key.pem"),
+                root.join("tls/private.key"),
+            )?;
+            fs::rename(
+                root.join("tls/rustfs_cert.pem"),
+                root.join("tls/public.crt"),
+            )?;
+            cmd.args([
+                "server",
+                "--address",
+                &addr.to_string(),
+                "--certs-dir",
+                "tls",
+            ])
+            .env("MINIO_BROWSER", "off")
+            .env("MINIO_ROOT_USER", &access)
+            .env("MINIO_ROOT_PASSWORD", &secret)
+            .env("MINIO_UPDATE", "off");
+        } else {
+            cmd.args(["server", "--address", &addr.to_string()])
                 .env("RUSTFS_ACCESS_KEY", &access)
                 .env("RUSTFS_SECRET_KEY", &secret)
                 .env("RUSTFS_CONSOLE_ENABLE", "false")
                 .env("RUSTFS_REGION", "us-east-1")
-                .env("RUSTFS_TLS_PATH", root.join("tls"))
+                .env("RUSTFS_TLS_PATH", root.join("tls"));
+        }
+        db.server = Some(Process(
+            cmd.arg(root.join("data"))
                 .current_dir(root)
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())

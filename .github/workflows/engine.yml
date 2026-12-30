@@ -1,0 +1,133 @@
+name: Engine benchmarks
+
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+  push:
+    branches: [main, 'check/**']
+  schedule:
+    - cron: '17 2 * * 1-6'
+    - cron: '17 2 * * 0'
+  workflow_dispatch:
+    inputs:
+      profile:
+        type: choice
+        description: Workload
+        options: [pr, main, nightly, weekly]
+        default: pr
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: engine-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  benchmark:
+    name: Engine bench
+    runs-on: ubuntu-24.04
+    timeout-minutes: 210
+    env:
+      RUSTUP_TOOLCHAIN: '1.93.0'
+      CARGO_INCREMENTAL: '0'
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      PROFILE: ${{ inputs.profile || (github.event.schedule == '17 2 * * 0' && 'weekly') || (github.event_name == 'schedule' && 'nightly') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && 'main') || 'pr' }}
+    steps:
+      - name: Check out proposed server
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select reference
+        env:
+          PARENT: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before) }}
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          if [[ ! "$PARENT" =~ ^[0-9a-f]{40}$ || "$PARENT" =~ ^0+$ ]]; then
+            PARENT=$(git -C candidate rev-parse origin/main)
+            if [[ "$PARENT" == "$(git -C candidate rev-parse HEAD)" ]]; then
+              PARENT=$(git -C candidate rev-parse HEAD^1)
+            fi
+          fi
+          git -C candidate worktree add --detach "$GITHUB_WORKSPACE/base" "$PARENT"
+          echo "Reference $(git -C base rev-parse HEAD) / candidate $(git -C candidate rev-parse HEAD)" | tee evidence/revisions.txt >> "$GITHUB_STEP_SUMMARY"
+          echo "$PROFILE" >> evidence/revisions.txt
+          driver=base
+          # Bootstrap only. Once on main, a PR cannot replace the runner or the thresholds it is scored against.
+          if [[ ! -f base/benches/native/src/suite/mod.rs ]]; then driver=candidate; fi
+          echo "DRIVER=$GITHUB_WORKSPACE/$driver" >> "$GITHUB_ENV"
+      - name: Build paired release binaries and test the candidate harness
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt,clippy
+          cargo build --release --locked --manifest-path base/Cargo.toml --bin s3graph
+          cp target/release/s3graph "$RUNNER_TEMP/base"
+          cargo build --release --locked --manifest-path "$DRIVER/benches/native/Cargo.toml" --bin bench-run
+          cp target/release/bench-run "$RUNNER_TEMP/bench-run"
+          cargo clean --release --manifest-path base/Cargo.toml -p s3graph-db
+          cargo build --release --locked --manifest-path candidate/Cargo.toml --bin s3graph
+          cp target/release/s3graph "$RUNNER_TEMP/candidate"
+          cargo fmt --manifest-path candidate/benches/native/Cargo.toml --check
+          cargo clippy --release --locked --manifest-path candidate/benches/native/Cargo.toml --bin bench-run -- -D warnings
+          cargo test --release --locked --manifest-path candidate/benches/native/Cargo.toml --bin bench-run
+      - name: Run paired disk workloads
+        run: bash "$DRIVER/benches/native/ci.sh" disk
+      - name: Run isolated RustFS workloads
+        run: bash "$DRIVER/benches/native/ci.sh" rustfs
+      - name: Compare main with previous runs
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export RELEASE_SHA
+          tag=$(git -C candidate tag --list 'v*' --sort=-v:refname | sed -n '1p')
+          if [[ -n "$tag" ]]; then RELEASE_SHA=$(git -C candidate rev-list -n1 "$tag"); fi
+          node "$DRIVER/benches/native/ci-history.mjs" evidence
+      - name: Run isolated MinIO workloads
+        if: env.PROFILE == 'nightly' || env.PROFILE == 'weekly'
+        run: bash "$DRIVER/benches/native/ci.sh" minio
+      - name: Compare strategies on matched workloads
+        if: env.PROFILE == 'nightly' || env.PROFILE == 'weekly'
+        run: node "$DRIVER/benches/native/ci-strategies.mjs" evidence
+      - name: Retain samples and commit identities
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: engine-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 90
+
+
+  reference:
+    name: Weekly LUBM and planner comparisons
+    if: github.event.schedule == '17 2 * * 0' || inputs.profile == 'weekly'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 210
+    env:
+      RUSTUP_TOOLCHAIN: '1.93.0'
+      CARGO_INCREMENTAL: '0'
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install benchmark dependencies
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          sudo apt-get update -q
+          sudo apt-get install -y libclang-dev sqlite3
+          PROFILE=weekly bash benches/native/ci.sh install-rustfs
+      - name: Run public LUBM comparisons
+        run: bash benches/native/ci-reference.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: lubm-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence/
+          retention-days: 90

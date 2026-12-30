@@ -73,12 +73,19 @@ pub fn rss(pid: u32) -> Result<u64> {
 fn snap(pids: &[(&str, u32)]) -> Result<Vec<Sample>> {
     let mut total = Sample::default();
     let mut result = Vec::new();
-    for (_, pid) in pids {
+    let mut servers = Sample::default();
+    for (name, pid) in pids {
         let s = sample(*pid)?;
+        if *name == "s3graph" || name.starts_with("server") {
+            servers.add(s);
+        }
         total.add(s);
         result.push(s);
     }
     result.push(total);
+    if pids.iter().any(|p| p.0 == "server2") {
+        result.push(servers);
+    }
     Ok(result)
 }
 pub fn measure<T>(
@@ -118,7 +125,14 @@ pub fn measure<T>(
     };
     let mut stats = json!({});
     for (i, (a, b)) in before.iter().zip(end).enumerate() {
-        let k = pids.get(i).map_or("combined", |p| p.0);
+        let k = pids.get(i).map_or(
+            if i == pids.len() {
+                "combined"
+            } else {
+                "servers"
+            },
+            |p| p.0,
+        );
         let p = &mut peak[i];
         stats[k] = json!({"before":a.rss,"rss":p.rss.max(b.rss),"end":b.rss,"idle":idle.as_ref().map(|x|x[i].rss),
             "footprint":cfg!(target_os="macos").then(||p.footprint.max(b.footprint)),
