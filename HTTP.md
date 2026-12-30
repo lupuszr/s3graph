@@ -388,11 +388,8 @@ re-evaluated, so one lost race can increment it by the group size.
 
 Clients that wait for one HTTP response before sending the next update
 cannot share a group commit. These two independent options reduce catalog
-reads across such requests. Both are opt-in.
-
-```sh
-s3graph serve my-prefix --bucket my-bucket --writer-cache --selective-updates
-```
+reads across such requests. Both are enabled by default on local and S3
+databases.
 
 * `--writer-cache` lets writers reuse verified immutable B+ pages and
   packs across commits. Writers share the database's existing metadata LRU
@@ -408,15 +405,22 @@ s3graph serve my-prefix --bucket my-bucket --writer-cache --selective-updates
   in a Rust transaction expands the same pinned snapshot while preserving
   private edits.
 
-Rust callers can configure a handle before cloning it.
+To disable either optimization, pass its flag with `=false`. For example,
+to disable both on the server, run
+
+```sh
+s3graph serve my-prefix --bucket my-bucket --writer-cache=false --selective-updates=false
+```
+
+Rust callers can disable both before cloning the handle.
 
 ```rust
 use s3graph::tx::{Database, WriteOptions};
 
 fn open() -> anyhow::Result<Database> {
     Database::local("work/db")?.with_write_options(WriteOptions {
-        shared_cache: true,
-        selective: true,
+        shared_cache: false,
+        selective: false,
     })
 }
 ```
@@ -477,8 +481,8 @@ s3graph serve my-prefix --bucket my-bucket \
     --writer-pin-idle-ms 0 --put-checksum=false --parallel-uploads=false
 ```
 
-The separate `--writer-cache` and `--selective-updates` options still
-require explicit selection.
+This leaves [catalog reads during updates](#catalog-reads-during-updates)
+at their defaults.
 
 See [S3 publication and recovery](TRANSACTIONS.md#publication-and-recovery)
 for isolation, retry and collection behavior.

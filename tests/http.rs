@@ -1625,12 +1625,7 @@ fn server_defaults_reuse_queries_without_retaining_dictionary_roots() -> Result<
 fn atomic_sparql_documents_have_one_version_and_one_receipt() -> Result<()> {
     let media = "application/vnd.s3graph.sparql-batch+json";
     for group in ["0", "8"] {
-        let s = Server::start(&[
-            "--group-commit",
-            group,
-            "--selective-updates",
-            "--writer-cache",
-        ])?;
+        let s = Server::start(&["--group-commit", group])?;
         let submit = |id: &str, body: &str| {
             s.post("/update", media, body)
                 .header("idempotency-key", id)

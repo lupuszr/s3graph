@@ -80,13 +80,22 @@ impl Default for Options {
 }
 
 /// Transaction optimizations for this database and its clones.
-/// Both switches are independent of the read-side prepared catalog cache.
-#[derive(Clone, Copy, Debug, Default)]
+/// Both are enabled by default, independently of the prepared read catalog cache.
+#[derive(Clone, Copy, Debug)]
 pub struct WriteOptions {
     /// Reuse verified immutable B+ pages within the existing Options::cache_bytes budget.
     pub shared_cache: bool,
     /// Limit fixed-graph SPARQL updates to the graphs they read or write.
     pub selective: bool,
+}
+
+impl Default for WriteOptions {
+    fn default() -> Self {
+        Self {
+            shared_cache: true,
+            selective: true,
+        }
+    }
 }
 
 /// S3 commit settings. The three optimizations are enabled on S3 only.

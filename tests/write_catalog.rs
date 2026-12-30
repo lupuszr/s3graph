@@ -31,13 +31,6 @@ fn contents(db: &Database, v: Option<u64>) -> Result<Vec<Answer>> {
         .collect()
 }
 
-fn options() -> WriteOptions {
-    WriteOptions {
-        shared_cache: true,
-        selective: true,
-    }
-}
-
 #[test]
 fn scoped_updates_preserve_other_parts_graph_existence_and_history() -> Result<()> {
     let cases = [
@@ -82,7 +75,7 @@ fn scoped_updates_preserve_other_parts_graph_existence_and_history() -> Result<(
             assert!(db.update(&id, case)?.replayed);
         }
         drop(db);
-        let db = Database::local(&path)?.with_write_options(options())?;
+        let db = Database::local(&path)?;
         for v in 1..=cases.len() as u64 {
             assert_eq!(
                 contents(&db, Some(v))?,
@@ -100,7 +93,7 @@ fn scoped_updates_preserve_other_parts_graph_existence_and_history() -> Result<(
 #[test]
 fn widening_keeps_private_changes_in_packed_segment_order() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let db = Database::local(dir.path())?.with_write_options(options())?;
+    let db = Database::local(dir.path())?;
     db.update("seed", SEED)?;
     db.update("empty", "CREATE GRAPH <urn:empty>")?;
     let old = db.snapshot(None)?;
@@ -139,7 +132,7 @@ fn widening_keeps_private_changes_in_packed_segment_order() -> Result<()> {
 #[test]
 fn fresh_head_even_after_lost_group_and_concurrent_delete() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let db = Database::local(dir.path())?.with_write_options(options())?;
+    let db = Database::local(dir.path())?;
     db.update("seed", SEED)?;
     let group = db.begin_group()?;
     let edits = [
@@ -187,8 +180,7 @@ fn writer_hits_are_bounded_and_optional() -> Result<()> {
                 cache_bytes: budget,
                 ..Default::default()
             },
-        )?
-        .with_write_options(options())?;
+        )?;
         db.update("seed", SEED)?;
         db.take_io();
         db.update("drop", "DROP GRAPH <urn:b>")?;
@@ -216,10 +208,15 @@ fn fixed_graph_skips_catalog_ranges_but_variable_graph_visits_every_part() -> Re
         "INSERT DATA { GRAPH <urn:zzz> { <urn:s> <urn:q> 5 } }",
     )?;
     let inspect = |selective, update: &str| -> Result<u64> {
-        let db = Database::local(dir.path())?.with_write_options(WriteOptions {
-            shared_cache: false,
-            selective,
-        })?;
+        let db = Database::local(dir.path())?;
+        let db = if selective {
+            db
+        } else {
+            db.with_write_options(WriteOptions {
+                selective: false,
+                ..Default::default()
+            })?
+        };
         let mut tx = db.begin("inspect")?;
         db.take_io();
         tx.apply(update)?;
@@ -241,7 +238,7 @@ fn fixed_graph_skips_catalog_ranges_but_variable_graph_visits_every_part() -> Re
 #[test]
 fn batch_isolates_blank_labels_scopes_and_retries() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let db = Database::local(dir.path())?.with_write_options(options())?;
+    let db = Database::local(dir.path())?;
     db.update("seed", SEED)?;
     let docs = [
         "PREFIX x: <urn:a:> INSERT DATA { GRAPH <urn:a> { _:n x:p 1 } }",

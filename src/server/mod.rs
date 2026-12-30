@@ -73,10 +73,12 @@ pub struct Options {
     #[arg(long, default_value_t = s3graph::tx::DEFAULT_CATALOG_CACHE_MIB)]
     catalog_cache_mib: usize,
     /// Reuse immutable catalog pages across writes within the shared metadata budget.
-    #[arg(long)]
+    #[arg(long, action=clap::ArgAction::Set, default_value_t = s3graph::tx::WriteOptions::default().shared_cache,
+          num_args=0..=1, require_equals=true, default_missing_value="true")]
     writer_cache: bool,
     /// Read just the affected graphs for statically scoped SPARQL updates.
-    #[arg(long)]
+    #[arg(long, action=clap::ArgAction::Set, default_value_t = s3graph::tx::WriteOptions::default().selective,
+          num_args=0..=1, require_equals=true, default_missing_value="true")]
     selective_updates: bool,
     /// Reuse the S3 writer registration after the last writer. Zero disables reuse.
     #[arg(long, default_value_t = s3graph::tx::DEFAULT_WRITER_PIN_IDLE_MS)]
@@ -632,6 +634,23 @@ mod read_defaults {
     }
 
     #[test]
+    fn writer_defaults_match_the_library_and_allow_independent_opt_out() {
+        let defaults = s3graph::tx::WriteOptions::default();
+        assert!(defaults.shared_cache && defaults.selective);
+        for args in [&[][..], &["--writer-cache", "--selective-updates"]] {
+            let opts = parse(args);
+            assert_eq!(opts.writer_cache, defaults.shared_cache);
+            assert_eq!(opts.selective_updates, defaults.selective);
+        }
+        let opts = parse(&["--writer-cache=false"]);
+        assert!(!opts.writer_cache && opts.selective_updates);
+        let opts = parse(&["--selective-updates=false"]);
+        assert!(opts.writer_cache && !opts.selective_updates);
+        let opts = parse(&["--writer-cache=false", "--selective-updates=false"]);
+        assert!(!opts.writer_cache && !opts.selective_updates);
+    }
+
+    #[test]
     fn publication_defaults_match_the_library_and_can_be_disabled() {
         let defaults = s3graph::tx::PublicationOptions::default();
         for args in [&[][..], &["--put-checksum", "--parallel-uploads"]] {
@@ -642,7 +661,6 @@ mod read_defaults {
                 defaults.writer_pin_idle.as_millis()
             );
             assert!(opts.put_checksum && opts.parallel_uploads);
-            assert!(!opts.writer_cache && !opts.selective_updates);
         }
         let opts = parse(&[
             "--writer-pin-idle-ms=0",
