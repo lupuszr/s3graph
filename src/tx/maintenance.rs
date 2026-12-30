@@ -115,6 +115,7 @@ impl Transaction {
         };
         let mut selected = Manifest {
             graphs: self.work.graphs.clone(),
+            buffered: self.work.buffered.clone(),
             ..Default::default()
         };
         let name = graph.map_or("", |i| selected.graphs[i as usize].as_str());

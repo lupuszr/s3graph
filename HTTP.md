@@ -384,6 +384,105 @@ publication. `s3graph_update_retries_total` counts individual requests
 re-evaluated, so one lost race can increment it by the group size.
 [Benchmark and reproduction](GROUP_COMMIT.md).
 
+## Catalog reads during updates
+
+Clients that wait for one HTTP response before sending the next update
+cannot share a group commit. These two independent options reduce catalog
+reads across such requests. Both are opt-in.
+
+```sh
+s3graph serve my-prefix --bucket my-bucket --writer-cache --selective-updates
+```
+
+* `--writer-cache` lets writers reuse verified immutable B+ pages and
+  packs across commits. Writers share the database's existing metadata LRU
+  (8 MiB by default) with readers. The assembled read view controlled by
+  `--catalog-cache-mib` has a separate budget. Every commit group still
+  pins its base, reads HEAD, verifies new objects and publishes conditionally.
+* `--selective-updates` collects the fixed graph names used by the entire
+  SPARQL request, including the WHERE input and the delete and insert
+  templates. It loads every matching part regardless of predicate. The
+  catalog diff touches only loaded keys and new entries. Variable graph
+  names, USING, global graph operations, unsupported patterns and sets
+  larger than 64 graphs use the full catalog. An unfiltered read later
+  in a Rust transaction expands the same pinned snapshot while preserving
+  private edits.
+
+Rust callers can configure a handle before cloning it.
+
+```rust
+use s3graph::tx::{Database, WriteOptions};
+
+fn open() -> anyhow::Result<Database> {
+    Database::local("work/db")?.with_write_options(WriteOptions {
+        shared_cache: true,
+        selective: true,
+    })
+}
+```
+
+Each sequential HTTP update still has its own receipt and visibility
+boundary. A single SPARQL request with semicolon-separated operations is
+also possible when the application needs one atomic change.
+
+## Atomic workflow saves
+
+Send a nonempty JSON array of SPARQL Update strings to `/update` or
+`/sparql`. Each document has its own prefixes, base IRI and blank labels.
+A later document can read changes from earlier ones. The whole array
+commits as one version with one receipt. If an operation fails, no partial
+version is published. For an ambiguous response, retry the same documents
+in the same order under the same idempotency key.
+
+```sh
+curl --fail-with-body http://127.0.0.1:7878/update \
+  -H 'Content-Type: application/vnd.s3graph.sparql-batch+json' \
+  -H 'Idempotency-Key: workflow-42-save-1' \
+  --data-binary '[
+    "INSERT DATA { GRAPH <urn:draft> { <urn:flow> <urn:revision> 1 } }",
+    "INSERT { GRAPH <urn:live> { ?s ?p ?o } } WHERE { GRAPH <urn:draft> { ?s ?p ?o } }"
+  ]'
+```
+
+Use batches for small, dependent changes. The JSON body and parsed
+operations must fit in memory. Set `--max-request-bytes` to bound the
+incoming body. Each operation uses the general update path and its
+250,000 candidate limit. Large imports should use the streaming N-Quads
+or direct INSERT DATA endpoint. The normal group commit queue can include
+an atomic batch as a single request. Twelve sequential HTTP calls still
+create twelve separate receipts and intermediate versions.
+
+## S3 publication options
+
+The server and Rust S3 handles enable all three options by default. Existing
+clients keep separate receipts for separate requests. Combining documents
+into a single atomic batch always requires an explicit client request.
+
+* `--writer-pin-idle-ms` keeps the registration for 5,000 ms after the last
+  writer. This can delay remote GC while writes keep arriving. Set it to
+  zero to release the registration immediately.
+* `--put-checksum` signs a SHA-256 checksum for immutable uploads. A missing
+  response checksum triggers read-back. On HTTP 501 the writer retries the
+  immutable create once without the checksum and reads the object back.
+  Conflicting acknowledgements and other rejections block publication.
+  Set `--put-checksum=false` if the store does not enforce SHA-256 checksums.
+* `--parallel-uploads` overlaps up to eight small pending RDF uploads
+  with the catalog write. Each transaction defers at most 8 MiB of encoded
+  payload. HEAD still follows successful verification of all dependencies.
+
+To restore serial uploads, full read-back and immediate pin release, run
+
+```sh
+s3graph serve my-prefix --bucket my-bucket \
+    --writer-pin-idle-ms 0 --put-checksum=false --parallel-uploads=false
+```
+
+The separate `--writer-cache` and `--selective-updates` options still
+require explicit selection.
+
+See [S3 publication and recovery](TRANSACTIONS.md#publication-and-recovery)
+for isolation, retry and collection behavior.
+
 ## Sharing S3 reader pins
 
 The HTTP server enables a 32 MiB shared raw RDF range cache and, on S3,

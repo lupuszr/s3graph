@@ -186,6 +186,7 @@ pub(super) struct Cache {
     pages: HashMap<Page, (Bytes, Option<Backing>)>,
     shared: bool,
     probing: bool,
+    writer: bool,
     group: bool,
     size: usize,
     // Decoded leaves retained by a prepared view, including rows skipped by
@@ -193,6 +194,11 @@ pub(super) struct Cache {
     retained: Option<(usize, HashSet<[u8; 16]>)>,
 }
 impl Cache {
+    pub fn for_write(mut self, db: &Backend) -> Self {
+        self.writer = db.writes.shared_cache && db.options.cache_bytes != 0;
+        self.shared = self.writer;
+        self
+    }
     pub fn track_leaves(&mut self) {
         self.retained = Some(Default::default());
     }
@@ -225,7 +231,7 @@ impl Cache {
         }
         // A pack retained from an earlier open may contain this page.
         // Its original root digest does not replace the page hash check.
-        if let Some(b) = shared.containing(p, self.probing)? {
+        if let Some(b) = shared.containing(p, self.probing || self.writer)? {
             db.count(|s| s.metadata_hits += 1);
             self.remember(p.id, b);
             return Ok(true);
@@ -251,7 +257,13 @@ impl Cache {
         }
         if self.shared {
             let digest = super::wire::raw::<32>(&blob.digest)?;
-            if let Some(b) = backend.cache.lock().unwrap().pack(id, blob.bytes, digest)? {
+            if let Some(b) =
+                backend
+                    .cache
+                    .lock()
+                    .unwrap()
+                    .pack(id, blob.bytes, digest, self.writer)?
+            {
                 backend.count(|s| s.metadata_hits += 1);
                 self.remember(id, b.clone());
                 return Ok(b);
@@ -724,20 +736,22 @@ impl<'a> Builder<'a> {
             bytes: data.len() as u64,
             digest: super::backend::sha(&data),
         };
-        ensure!(
-            db.put(&b.name, data.into(), None)?,
-            "immutable key collision"
-        );
-        let verified = b.load(db, MAX_CATALOG_BYTES)?;
-        // Keep the verified read-back for the next group member. No extra
+        ensure!(data.len() <= MAX_CATALOG_BYTES);
+        let data = bytes::Bytes::from(data);
+        let verified = if db.put_immutable(&b, data.clone())? {
+            data
+        } else {
+            b.load(db, MAX_CATALOG_BYTES)?
+        };
+        // Keep the verified bytes for the next group member. No extra
         // GET or byte copy, and no private root in the shared snapshot cache.
         if cache.group && verified.len() <= CACHE_BYTES {
             cache.remember(id, verified.clone());
         }
         // Admit the already verified, immutable buffer, never a tentative
         // HEAD. A lost CAS cannot make a pack reachable through another root.
-        if has_members && db.options.cache_bytes != 0 {
-            db.cache.lock().unwrap().insert_members(
+        if (has_members || cache.writer) && db.options.cache_bytes != 0 {
+            db.cache.lock().unwrap().insert_read_back(
                 id,
                 super::wire::raw::<32>(&b.digest)?,
                 verified,

@@ -581,6 +581,7 @@ pub(super) struct State {
     cache: Cache,
     roots: Roots,
     loaded: bool,
+    partial: bool,
     packs: usize,
     repack: bool,
     old_graphs: BTreeSet<String>,
@@ -622,7 +623,7 @@ impl State {
         cache: Cache,
     ) -> Result<(Self, Manifest)> {
         let mut s = Self {
-            cache,
+            cache: cache.for_write(db),
             ..Self::default()
         };
         let mut m = Manifest::default();
@@ -693,24 +694,85 @@ impl State {
             &mut |_, b| inspect(b),
         )
     }
+    /// A scoped edit records only the graph keys and persistent part IDs
+    /// it actually loaded. The normal copy-on-write diff leaves all other
+    /// keys (including empty graph names and shared packs) untouched.
+    pub(super) fn prepare_update<'a>(
+        &mut self,
+        db: &Backend,
+        m: &mut Manifest,
+        operations: impl IntoIterator<Item = &'a spargebra::GraphUpdateOperation>,
+    ) -> Result<()> {
+        if db.writes.selective
+            && db.options.lazy
+            && !self.loaded
+            && m.parts.is_empty()
+            && m.graphs.is_empty()
+            && let Some(filter) = Selection::update(operations)
+        {
+            let parts = Parts::select(db, &mut self.cache, &self.roots, Some(&filter))?;
+            let mut selected = parts.materialize()?;
+            self.old_graphs = selected.graphs.iter().cloned().collect();
+            self.old_ids = selected.parts.iter().filter_map(|p| p.tree_id).collect();
+            selected.receipts = std::mem::take(&mut m.receipts);
+            *m = selected;
+            self.loaded = true;
+            self.partial = true;
+            return Ok(());
+        }
+        self.expand(db, m)
+    }
+
     pub fn expand(&mut self, db: &Backend, m: &mut Manifest) -> Result<()> {
-        if self.loaded {
+        if self.loaded && !self.partial {
             return Ok(());
         }
         let parts = Parts::read(db, &mut self.cache, &self.roots)?;
         self.packs = parts.packs;
         let mut base = parts.materialize()?;
-        self.old_graphs = base.graphs.iter().cloned().collect();
-        self.old_ids = base.parts.iter().filter_map(|p| p.tree_id).collect();
-        for p in &mut m.parts {
-            if let Some(id) = p.segment.graph_id {
-                p.segment.graph_id = base.graph(&m.graphs[id as usize])?
+        let old_graphs = base.graphs.iter().cloned().collect();
+        let old_ids = base.parts.iter().filter_map(|p| p.tree_id).collect();
+        if self.partial {
+            // A subsequent Rust API call needs a wider view of the same
+            // pinned root. Replace the original subset with its edited copy.
+            base.parts
+                .retain(|p| !p.tree_id.is_some_and(|id| self.old_ids.contains(&id)));
+            let mut remap = Vec::with_capacity(base.graphs.len());
+            let mut next = 0u32;
+            base.graphs.retain(|g| {
+                let keep = !self.old_graphs.contains(g);
+                remap.push(next);
+                next += u32::from(keep);
+                keep
+            });
+            for p in &mut base.parts {
+                if let Some(id) = &mut p.segment.graph_id {
+                    *id = remap[*id as usize];
+                }
             }
         }
+        let remap = m
+            .graphs
+            .iter()
+            .map(|name| base.graph(name))
+            .collect::<Result<Vec<_>>>()?;
+        for p in &mut m.parts {
+            if let Some(id) = p.segment.graph_id {
+                p.segment.graph_id = remap[id as usize];
+            }
+        }
+        base.buffered = std::mem::take(&mut m.buffered);
         base.parts.append(&mut m.parts);
+        if self.partial {
+            // Restore extent order within packs. Staged parts stay last.
+            base.parts.sort_by_key(|p| p.tree_id.unwrap_or(u64::MAX));
+        }
         base.receipts = std::mem::take(&mut m.receipts);
         *m = base;
+        self.old_graphs = old_graphs;
+        self.old_ids = old_ids;
         self.loaded = true;
+        self.partial = false;
         Ok(())
     }
     pub fn repack_if_fragmented(&mut self, threshold: u32) -> bool {

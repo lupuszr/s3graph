@@ -65,6 +65,9 @@ struct Store {
     head_puts: Vec<String>,
     head_tags: Option<Vec<&'static str>>,
     next: Option<Fault>,
+    checksum: Option<&'static str>,
+    immutable_puts: usize,
+    reject: Option<&'static str>,
 }
 
 fn tag(body: &[u8]) -> String {
@@ -135,7 +138,50 @@ async fn handle(
     }
     let key = uri.path().strip_prefix("/bucket/db/").unwrap();
     match method {
-        Method::PUT => store.put(key, &headers, body).into_response(),
+        Method::PUT => {
+            if store.reject.is_some_and(|prefix| key.starts_with(prefix)) {
+                return StatusCode::SERVICE_UNAVAILABLE.into_response();
+            }
+            let Some(digest) = headers.get("x-amz-checksum-sha256") else {
+                return store.put(key, &headers, body).into_response();
+            };
+            use base64::{Engine as _, engine::general_purpose::STANDARD};
+            assert!(key.starts_with("tx-data-") || key.starts_with("tx-version-"));
+            assert!(
+                headers[header::AUTHORIZATION]
+                    .to_str()
+                    .unwrap()
+                    .contains("host;x-amz-checksum-sha256;x-amz-content-sha256;x-amz-date")
+            );
+            assert_eq!(digest, &STANDARD.encode(hex::decode(hash(&body)).unwrap()));
+            store.immutable_puts += 1;
+            if store.checksum == Some("unsupported") {
+                return StatusCode::NOT_IMPLEMENTED.into_response();
+            }
+            if store.checksum == Some("bad-digest") {
+                return StatusCode::BAD_REQUEST.into_response();
+            }
+            let mut response = store.put(key, &headers, body).into_response();
+            match store.checksum {
+                Some("wrong") => {
+                    response
+                        .headers_mut()
+                        .insert("x-amz-checksum-sha256", "wrong".parse().unwrap());
+                }
+                Some(mode) => {
+                    response
+                        .headers_mut()
+                        .append("x-amz-checksum-sha256", digest.clone());
+                    if mode == "duplicate" {
+                        response
+                            .headers_mut()
+                            .append("x-amz-checksum-sha256", digest.clone());
+                    }
+                }
+                None => (),
+            }
+            response
+        }
         Method::DELETE => {
             store.objects.remove(key);
             StatusCode::NO_CONTENT.into_response()
@@ -349,5 +395,182 @@ fn ambiguous_put_requires_a_receipt_or_the_published_group_root() -> Result<()> 
     assert_eq!(third.version, 3);
     assert_eq!(db.io().conflicts, 0);
     assert_eq!(store.lock().unwrap().head_puts.len(), 4);
+    Ok(())
+}
+
+fn publication() -> crate::tx::PublicationOptions {
+    crate::tx::PublicationOptions {
+        put_checksum: true,
+        parallel_uploads: true,
+        writer_pin_idle: Duration::from_secs(60),
+    }
+}
+
+#[test]
+fn publication_opt_out_stages_immediately_and_releases_every_pin() -> Result<()> {
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    let db = db.with_publication_options(crate::tx::PublicationOptions::disabled())?;
+    let mut tx = db.begin("first")?;
+    tx.apply(ADD)?;
+    assert!(db.io().data_written_bytes > 0);
+    tx.commit()?;
+    let s = store.lock().unwrap();
+    assert_eq!(s.immutable_puts, 0);
+    assert_eq!(db.io().gets, 3);
+    assert!(!s.objects.keys().any(|k| k.starts_with("tx-pin-")));
+    Ok(())
+}
+
+#[test]
+fn verified_upload_or_read_back_before_head() -> Result<()> {
+    for mode in [
+        None,
+        Some("ok"),
+        Some("unsupported"),
+        Some("bad-digest"),
+        Some("wrong"),
+        Some("duplicate"),
+    ] {
+        let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+        store.lock().unwrap().checksum = mode;
+        let result = db.update("first", ADD);
+        let s = store.lock().unwrap();
+        assert_eq!(s.immutable_puts, 2);
+        if matches!(mode, Some("wrong" | "duplicate" | "bad-digest")) {
+            assert!(result.is_err());
+            assert!(!s.objects.contains_key("HEAD"));
+        } else {
+            assert_eq!(result?.version, 1);
+            // One HEAD lookup, plus both immutable objects on missing ACK.
+            assert_eq!(db.io().gets, if mode == Some("ok") { 1 } else { 3 });
+            assert_eq!(
+                db.io().puts,
+                if mode == Some("unsupported") { 6 } else { 4 }
+            );
+        }
+        drop(s);
+        drop(db);
+    }
+    Ok(())
+}
+
+#[test]
+fn failed_parallel_dependency_never_publishes() -> Result<()> {
+    for prefix in ["tx-data-", "tx-version-"] {
+        let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+        let db = db.with_publication_options(publication())?;
+        store.lock().unwrap().reject = Some(prefix);
+        assert!(db.update_batch("save", &[ADD, OTHER]).is_err());
+        assert!(!store.lock().unwrap().objects.contains_key("HEAD"));
+        store.lock().unwrap().reject = None;
+        assert_eq!(db.update_batch("save", &[ADD, OTHER])?.version, 1);
+        assert!(db.update_batch("save", &[ADD, OTHER])?.replayed);
+        drop(db);
+    }
+    Ok(())
+}
+
+#[test]
+fn writer_registration_keeps_gc_out_and_never_reuses_head() -> Result<()> {
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    let pins = || {
+        store
+            .lock()
+            .unwrap()
+            .objects
+            .iter()
+            .filter(|(k, v)| k.starts_with("tx-pin-") && v.as_ref() == b"active")
+            .map(|(k, _)| k.clone())
+            .collect::<Vec<_>>()
+    };
+    let mut first = db.begin("first")?;
+    first.apply(ADD)?;
+    let registration = pins();
+    assert_eq!(registration.len(), 1);
+    let group = db.begin_group()?;
+    assert_eq!(registration, pins());
+    assert!(db.gc(1).is_err());
+    let results = group.commit(
+        &[GroupUpdate::Sparql {
+            id: "other",
+            text: OTHER,
+        }],
+        None,
+    )?;
+    assert_eq!(results.into_iter().next().unwrap()?.version, 1);
+    assert!(db.gc(1).is_err());
+    let commit = first.commit()?;
+    assert_eq!((commit.version, commit.conflicts), (2, 1));
+    assert_eq!(db.update("fresh", "CREATE GRAPH <urn:fresh>")?.version, 3);
+    assert_eq!(registration, pins());
+    assert_eq!(db.gc(1)?.oldest, 3);
+    assert!(pins().is_empty());
+    let tx = db.begin("abort")?;
+    assert_ne!(registration, pins());
+    drop(tx);
+    drop(db);
+    assert!(pins().is_empty());
+    Ok(())
+}
+
+#[test]
+fn private_uploads_are_readable_and_dropped_parts_are_not_sent() -> Result<()> {
+    use crate::query::Answer;
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    store.lock().unwrap().checksum = Some("ok");
+    let mut tx = db.begin("private")?;
+    tx.apply(ADD)?;
+    tx.apply(OTHER)?;
+    let check = "ASK { <urn:a> <urn:p> 1 . <urn:b> <urn:p> 2 }";
+    assert_eq!(tx.query(check)?, Answer::Ask(true));
+    assert_eq!(db.io().data_written_bytes, 0);
+    assert!(tx.pack(1 << 20)?);
+    assert_eq!(tx.query(check)?, Answer::Ask(true));
+    tx.commit()?;
+    assert_eq!(db.snapshot(None)?.query(check)?, Answer::Ask(true));
+    let bytes = db.io().data_written_bytes;
+    db.update_batch(
+        "clear",
+        &["INSERT DATA { <urn:new> <urn:p> 3 }", "CLEAR DEFAULT"],
+    )?;
+    assert_eq!(db.io().data_written_bytes, bytes);
+    assert_eq!(
+        db.snapshot(None)?.query("ASK { ?s ?p ?o }")?,
+        Answer::Ask(false)
+    );
+    drop(db);
+    Ok(())
+}
+
+#[test]
+fn deferred_keys_are_bounded_readable_and_survive_late_edits() -> Result<()> {
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    store.lock().unwrap().checksum = Some("ok");
+    let mut tx = db.begin("many")?;
+    for i in 0..10 {
+        tx.apply(&format!(
+            "INSERT DATA {{ GRAPH <urn:g> {{ <urn:s{i}> <urn:p> {i} }} }}"
+        ))?;
+    }
+    let data_keys = || {
+        store
+            .lock()
+            .unwrap()
+            .objects
+            .keys()
+            .filter(|key| key.starts_with("tx-data-"))
+            .count()
+    };
+    assert_eq!(data_keys(), 2);
+    let query = "ASK { GRAPH <urn:g> { <urn:s0> <urn:p> 0 . <urn:s9> <urn:p> 9 } }";
+    assert_eq!(tx.query(query)?, crate::query::Answer::Ask(true));
+    tx.apply("DELETE DATA { GRAPH <urn:g> { <urn:s0> <urn:p> 0 } }")?;
+    assert_eq!(tx.query(query)?, crate::query::Answer::Ask(false));
+    tx.commit()?;
+    assert_eq!(
+        db.snapshot(None)?.query(query)?,
+        crate::query::Answer::Ask(false)
+    );
+    drop(db);
     Ok(())
 }

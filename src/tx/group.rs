@@ -13,6 +13,10 @@ use std::{fs::File, sync::Arc};
 /// Each entry is a separate logical transaction with its own idempotency key.
 #[derive(Clone, Copy)]
 pub enum GroupUpdate<'a> {
+    Batch {
+        id: &'a str,
+        updates: &'a [String],
+    },
     Sparql {
         id: &'a str,
         text: &'a str,
@@ -30,6 +34,7 @@ pub enum GroupUpdate<'a> {
 /// A pinned base for an ordered group. Dropping it publishes nothing.
 #[must_use]
 pub struct CommitGroup {
+    _writer_usage: Option<super::query_pin::Usage>,
     lease: Arc<Lease>,
     head: Head,
     tag: Option<String>,
@@ -42,9 +47,10 @@ impl Database {
     /// Pin and read HEAD once. Callers can collect more ready requests during
     /// this I/O. Only requests not already acknowledged belong in the queue.
     pub fn begin_group(&self) -> Result<CommitGroup> {
-        let lease = self.0.lease()?;
+        let (lease, usage) = self.writer_lease()?;
         let (head, tag) = Head::read(&self.0)?;
         Ok(CommitGroup {
+            _writer_usage: usage,
             lease,
             head,
             tag,
@@ -73,7 +79,9 @@ impl CommitGroup {
             fn parse<'a>(request: &GroupUpdate<'a>) -> Result<Option<insert::Graphs<'a>>> {
                 match request {
                     GroupUpdate::Sparql { text, .. } => insert::parse(text),
-                    GroupUpdate::NQuads { .. } | GroupUpdate::Upload { .. } => Ok(None),
+                    GroupUpdate::Batch { .. }
+                    | GroupUpdate::NQuads { .. }
+                    | GroupUpdate::Upload { .. } => Ok(None),
                 }
             }
             let prepared: Vec<_> = if chunk.len() == 1 {
@@ -135,7 +143,8 @@ impl CommitGroup {
         filter: Option<&mut InsertFilter>,
     ) -> Result<Commit> {
         let id = match request {
-            GroupUpdate::Sparql { id, .. }
+            GroupUpdate::Batch { id, .. }
+            | GroupUpdate::Sparql { id, .. }
             | GroupUpdate::NQuads { id, .. }
             | GroupUpdate::Upload { id, .. } => id,
         };
@@ -147,6 +156,7 @@ impl CommitGroup {
             std::mem::replace(&mut self.cache, tree::Cache::group()),
         )?;
         match request {
+            GroupUpdate::Batch { updates, .. } => tx.apply_batch(updates)?,
             GroupUpdate::Sparql { text, .. } => {
                 tx.apply_sparql(text, filter, || parsed)?;
             }

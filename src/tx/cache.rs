@@ -1,4 +1,4 @@
-//! Immutable buffers shared by snapshot readers and membership probes.
+//! Immutable buffers shared by readers, writers and membership probes.
 //! HEAD, leases, publication verification and GC bypass this cache.
 use super::tree::Page;
 use anyhow::{Result, ensure};
@@ -14,7 +14,7 @@ type Key = ([u8; 16], u32);
 #[derive(PartialEq)]
 enum Source {
     Snapshot,
-    MemberPack,
+    ReadBack,
     Page(u8),
 }
 
@@ -82,11 +82,17 @@ impl Shared {
     fn release(&mut self, old: Entry) {
         self.used -= ENTRY + old.backing.release(old.data.len());
     }
-    pub fn pack(&mut self, id: [u8; 16], len: u64, digest: [u8; 32]) -> Result<Option<Bytes>> {
+    pub fn pack(
+        &mut self,
+        id: [u8; 16],
+        len: u64,
+        digest: [u8; 32],
+        writer: bool,
+    ) -> Result<Option<Bytes>> {
         let Some(e) = self.entries.get(&(id, 0)) else {
             return Ok(None);
         };
-        if e.source != Source::Snapshot {
+        if e.source != Source::Snapshot && !writer {
             return Ok(None);
         }
         ensure!(
@@ -95,11 +101,11 @@ impl Shared {
         );
         Ok(Some(e.data.clone()))
     }
-    pub fn containing(&mut self, p: Page, probe: bool) -> Result<Option<Bytes>> {
+    pub fn containing(&mut self, p: Page, allow_read_back: bool) -> Result<Option<Bytes>> {
         let Some(e) = self.entries.get(&(p.id, 0)) else {
             return Ok(None);
         };
-        if !probe && e.source != Source::Snapshot {
+        if !allow_read_back && e.source != Source::Snapshot {
             return Ok(None);
         }
         ensure!(
@@ -132,15 +138,15 @@ impl Shared {
             Backing::Single,
         );
     }
-    /// Verification read-back may seed subsequent membership intersections.
+    /// Verification read-back may seed later writers and membership intersections.
     /// The first snapshot reader must still open the published root itself.
-    pub fn insert_members(&mut self, id: [u8; 16], digest: [u8; 32], data: Bytes) {
+    pub fn insert_read_back(&mut self, id: [u8; 16], digest: [u8; 32], data: Bytes) {
         let n = data.len();
         self.insert(
             (id, 0),
             digest,
             n as u32,
-            Source::MemberPack,
+            Source::ReadBack,
             data,
             Backing::Single,
         );
@@ -262,8 +268,18 @@ mod tests {
         assert!(cache.used <= 512);
         cache.clear();
         cache.insert_pack(p.id, p.digest, Bytes::from(vec![0; 64]));
-        assert!(cache.pack(p.id, 63, p.digest).is_err());
-        assert!(cache.pack(p.id, 64, [4; 32]).is_err());
+        for writer in [false, true] {
+            assert!(cache.pack(p.id, 63, p.digest, writer).is_err());
+            assert!(cache.pack(p.id, 64, [4; 32], writer).is_err());
+        }
+        let verified = Bytes::from(vec![1; 64]);
+        cache.insert_read_back(p.id, p.digest, verified.clone());
+        assert!(cache.pack(p.id, 64, p.digest, false)?.is_none());
+        assert!(cache.pack(p.id, 64, [4; 32], true).is_err());
+        assert_eq!(
+            cache.pack(p.id, 64, p.digest, true)?.unwrap().as_ptr(),
+            verified.as_ptr()
+        );
         Ok(())
     }
 }

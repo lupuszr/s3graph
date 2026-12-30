@@ -210,6 +210,39 @@ A failed `apply` prevents commit. Reuse a snapshot for repeated reads.
 `snapshot.reader.replay()` resets reader counters and budgets without evicting
 pages. `db.take_io()` returns and resets totals across all database clones.
 
+### Atomic batches and S3 publication
+
+`Database::update_batch` and `Transaction::apply_batch` take ordered SPARQL
+documents. Each is parsed independently. The planner collects the union
+of the required graphs before executing the first operation and expands
+to the full view when a scope is unknown. A single receipt covers the
+document count and the length and bytes of each document in order.
+Use `GroupUpdate::Batch` to include a whole batch as one member of a group.
+There is no time-travel boundary between operations in the same batch.
+
+```rust
+use s3graph::{s3::S3, tx::{Database, PublicationOptions}};
+use std::time::Duration;
+
+fn save(client: S3) -> anyhow::Result<u64> {
+    let db = Database::s3(client)?.with_publication_options(PublicationOptions {
+        writer_pin_idle: Duration::from_secs(5),
+        put_checksum: true,
+        parallel_uploads: true,
+    })?;
+    let commit = db.update_batch("save-1", &[
+        "INSERT DATA { <urn:item> <urn:revision> 1 }",
+        "INSERT { <urn:item> <urn:published> ?v } WHERE { <urn:item> <urn:revision> ?v }",
+    ])?;
+    Ok(commit.version)
+}
+```
+
+The example spells out the S3 defaults. To opt out before cloning a handle,
+call `with_publication_options(PublicationOptions::disabled())`. Local
+databases retain their original durability protocol. The
+[HTTP example](HTTP.md#atomic-workflow-saves) covers the equivalent media type.
+
 ### Selective snapshots and shared metadata
 
 `tx query` and the following Rust API bind a query to one retained snapshot.
@@ -508,11 +541,32 @@ reader. A transport failure stops collection. The key is never reused.
 
 ## Publication and recovery
 
-1. Acquire a shared reader lock on disk or create a unique S3 pin. Read
-   HEAD and its root pack. Validate the version, length, digest and accessed pages.
-2. Write each new segment under a fresh name. Before publication, read back
-   and verify the staged segments still referenced by the transaction.
-   Write and verify any bulk membership packs and the new root pack.
+1. Acquire a shared reader lock on disk or an active writer pin on S3.
+   With writer reuse enabled, handles cloned from the same database share
+   an unversioned active pin, separate from reader pins. The idle interval
+   starts after the last writer or commit group releases it. GC on this
+   handle drains an idle registration. Other collectors defer sweeping
+   while the pin exists. Continuous traffic may require a pause for GC.
+   Crash recovery follows the same stale-pin rules as a single writer.
+   Every writer or group still reads HEAD after acquiring protection and
+   checks the version, digest, length and accessed pages.
+2. Write new immutable dependencies under fresh names. By default the
+   writer reads the referenced staged bytes back and verifies their length
+   and digest. With `put_checksum`, a successful single-part PUT with one
+   matching signed-request SHA-256 checksum echoed by the store can replace
+   read-back. A missing checksum requires read-back. HTTP 501 on a
+   checksummed immutable create permits one retry without the checksum,
+   still with `If-None-Match: *` and mandatory read-back. A wrong or repeated
+   checksum, other failed PUT or failed verification blocks HEAD publication.
+   This relies on a trusted store that validates uploaded checksums.
+   With `parallel_uploads`, small RDF objects can stay in transaction-private
+   `Bytes` until commit. Private readers see checked slices of those bytes.
+   Up to eight objects totaling up to 8 MiB of payload can be deferred per
+   transaction. Larger or excess objects use the ordinary staging path.
+   The bound excludes allocator capacity, in-progress encoding and metadata.
+   The writer uploads each surviving deferred key once alongside the catalog
+   and joins the workers before publishing HEAD. Failed writes can leave
+   unreachable immutable objects for a future sweep.
    Previously committed objects remain immutable. The reader verifies
    accessed pages using existing pins.
 3. Locally, sync each temporary file, persist immutable keys without replacing

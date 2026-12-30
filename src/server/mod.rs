@@ -72,6 +72,23 @@ pub struct Options {
     /// Retain the last prepared catalog up to this size in MiB. Zero disables reuse.
     #[arg(long, default_value_t = s3graph::tx::DEFAULT_CATALOG_CACHE_MIB)]
     catalog_cache_mib: usize,
+    /// Reuse immutable catalog pages across writes within the shared metadata budget.
+    #[arg(long)]
+    writer_cache: bool,
+    /// Read just the affected graphs for statically scoped SPARQL updates.
+    #[arg(long)]
+    selective_updates: bool,
+    /// Reuse the S3 writer registration after the last writer. Zero disables reuse.
+    #[arg(long, default_value_t = s3graph::tx::DEFAULT_WRITER_PIN_IDLE_MS)]
+    writer_pin_idle_ms: u64,
+    /// Verify immutable S3 uploads by SHA-256 acknowledgement when available.
+    #[arg(long, action=clap::ArgAction::Set, default_value_t = s3graph::tx::PublicationOptions::default().put_checksum,
+          num_args=0..=1, require_equals=true, default_missing_value="true")]
+    put_checksum: bool,
+    /// Overlap small RDF uploads with catalog publication preparation on S3.
+    #[arg(long, action=clap::ArgAction::Set, default_value_t = s3graph::tx::PublicationOptions::default().parallel_uploads,
+          num_args=0..=1, require_equals=true, default_missing_value="true")]
+    parallel_uploads: bool,
     /// Parsed SPARQL and selection cache budget in MiB (estimated). Zero disables it.
     #[arg(long, default_value_t = s3graph::tx::ReuseOptions::default().query_bytes >> 20)]
     query_cache_mib: usize,
@@ -202,6 +219,7 @@ impl Error {
             Some(UnsupportedLoad) => Self::bad("LOAD is unsupported"),
             Some(InvalidNQuads) => Self::bad("invalid N-Quads"),
             Some(BlankGraphName) => Self::bad("graph names must be IRIs"),
+            Some(EmptyBatch) => Self::bad("empty SPARQL batch"),
             Some(GraphExists) => Self(StatusCode::CONFLICT, "graph exists"),
             Some(UnknownGraph) => Self(StatusCode::CONFLICT, "unknown graph"),
             Some(TermTooLong) => Self(
@@ -254,6 +272,15 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         size.checked_mul(1 << 20)
             .ok_or_else(|| anyhow::anyhow!("memory size overflow"))
     };
+    let db = db.with_write_options(s3graph::tx::WriteOptions {
+        shared_cache: options.writer_cache,
+        selective: options.selective_updates,
+    })?;
+    let db = db.with_publication_options(s3graph::tx::PublicationOptions {
+        writer_pin_idle: std::time::Duration::from_millis(options.writer_pin_idle_ms),
+        put_checksum: options.put_checksum,
+        parallel_uploads: options.parallel_uploads,
+    })?;
     let db = db.with_reuse_options(s3graph::tx::ReuseOptions {
         query_bytes: mib(options.query_cache_mib)?,
         dictionary_bytes: mib(options.dictionary_cache_mib)?,
@@ -452,7 +479,7 @@ async fn operation(State(state): State<Shared>, req: Request<Body>) -> Result<Re
             let id = identifier(header_value(&parts.headers, "x-query-id")?)?;
             stream::query(state, request, id, accept, permit).await
         }
-        Kind::Update | Kind::NQuads => {
+        Kind::Update | Kind::NQuads | Kind::Batch => {
             check_origin(&parts.headers)?;
             let id = identifier(header_value(&parts.headers, "idempotency-key")?)?;
             state.metrics.updates.fetch_add(1, Relaxed);
@@ -471,6 +498,9 @@ async fn operation(State(state): State<Shared>, req: Request<Body>) -> Result<Re
                             let mut apply =
                                 |filter: Option<&mut InsertFilter>| -> anyhow::Result<()> {
                                     match (update, filter) {
+                                        (GroupUpdate::Batch { updates, .. }, _) => {
+                                            tx.apply_batch(updates)
+                                        }
                                         (GroupUpdate::Upload { data, .. }, filter) => {
                                             tx.apply_upload(data, filter)
                                         }
@@ -599,6 +629,28 @@ mod read_defaults {
             unreachable!()
         };
         options
+    }
+
+    #[test]
+    fn publication_defaults_match_the_library_and_can_be_disabled() {
+        let defaults = s3graph::tx::PublicationOptions::default();
+        for args in [&[][..], &["--put-checksum", "--parallel-uploads"]] {
+            let opts = parse(args);
+            assert_eq!(opts.writer_pin_idle_ms, 5000);
+            assert_eq!(
+                u128::from(opts.writer_pin_idle_ms),
+                defaults.writer_pin_idle.as_millis()
+            );
+            assert!(opts.put_checksum && opts.parallel_uploads);
+            assert!(!opts.writer_cache && !opts.selective_updates);
+        }
+        let opts = parse(&[
+            "--writer-pin-idle-ms=0",
+            "--put-checksum=false",
+            "--parallel-uploads=false",
+        ]);
+        assert_eq!(opts.writer_pin_idle_ms, 0);
+        assert!(!opts.put_checksum && !opts.parallel_uploads);
     }
 
     #[tokio::test]

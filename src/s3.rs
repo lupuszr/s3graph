@@ -143,6 +143,15 @@ impl S3 {
         })
     }
     pub fn request(&self, method: Method, name: &str, query: &str) -> Result<RequestBuilder> {
+        self.signed_request(method, name, query, None)
+    }
+    pub(crate) fn signed_request(
+        &self,
+        method: Method,
+        name: &str,
+        query: &str,
+        checksum: Option<&str>,
+    ) -> Result<RequestBuilder> {
         ensure!(
             name.is_empty()
                 || name == "catalog.z"
@@ -166,10 +175,18 @@ impl S3 {
         } else {
             hash([])
         };
-        let signed = "host;x-amz-content-sha256;x-amz-date";
+        let (signed, checksum_header) = if let Some(value) = checksum {
+            ensure!(method == Method::PUT);
+            (
+                "host;x-amz-checksum-sha256;x-amz-content-sha256;x-amz-date",
+                format!("x-amz-checksum-sha256:{value}\n"),
+            )
+        } else {
+            ("host;x-amz-content-sha256;x-amz-date", String::new())
+        };
         let host = &self.host;
         let req = format!(
-            "{method}\n{uri}\n{query}\nhost:{host}\nx-amz-content-sha256:{body}\nx-amz-date:{stamp}\n\n{signed}\n{body}"
+            "{method}\n{uri}\n{query}\nhost:{host}\n{checksum_header}x-amz-content-sha256:{body}\nx-amz-date:{stamp}\n\n{signed}\n{body}"
         );
         let scope = format!("{date}/{}/s3/aws4_request", self.region);
         let msg = format!("AWS4-HMAC-SHA256\n{stamp}\n{scope}\n{}", hash(req));
@@ -187,12 +204,17 @@ impl S3 {
             url.push('?');
             url.push_str(query)
         }
-        Ok(self
+        let req = self
             .client
             .request(method, url)
             .header("x-amz-date", stamp)
             .header("x-amz-content-sha256", body)
-            .header(header::AUTHORIZATION, value))
+            .header(header::AUTHORIZATION, value);
+        Ok(if let Some(value) = checksum {
+            req.header("x-amz-checksum-sha256", value)
+        } else {
+            req
+        })
     }
 }
 impl Store for S3 {

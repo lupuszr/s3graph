@@ -1620,3 +1620,47 @@ fn server_defaults_reuse_queries_without_retaining_dictionary_roots() -> Result<
     }
     Ok(())
 }
+
+#[test]
+fn atomic_sparql_documents_have_one_version_and_one_receipt() -> Result<()> {
+    let media = "application/vnd.s3graph.sparql-batch+json";
+    for group in ["0", "8"] {
+        let s = Server::start(&[
+            "--group-commit",
+            group,
+            "--selective-updates",
+            "--writer-cache",
+        ])?;
+        let submit = |id: &str, body: &str| {
+            s.post("/update", media, body)
+                .header("idempotency-key", id)
+                .send()
+        };
+        let batch = r#"["PREFIX ex: <urn:a:> INSERT DATA { ex:s ex:p 1 }","PREFIX ex: <urn:b:> INSERT { ex:s ex:q ?o } WHERE { <urn:a:s> <urn:a:p> ?o }"]"#;
+        for _ in 0..2 {
+            let r = submit("one", batch)?;
+            assert_eq!(r.status(), 204);
+            assert_eq!(r.headers()["x-s3graph-version"], "1");
+        }
+        assert_eq!(s.json("ASK { <urn:b:s> <urn:b:q> 1 }")?["boolean"], true);
+        assert_eq!(submit("one", r#"["CLEAR ALL"]"#)?.status(), 409);
+        for bad in ["[]", "[1]", r#"[""]"#, r#"["CLEAR ALL","INVALID"]"#] {
+            assert_eq!(submit("bad", bad)?.status(), 400);
+        }
+        assert_eq!(s.post("/query", media, batch).send()?.status(), 400);
+        assert_eq!(
+            s.post("/update?version=1", media, batch).send()?.status(),
+            400
+        );
+        assert_eq!(
+            submit("fail", r#"["CLEAR ALL","DROP GRAPH <urn:absent>"]"#)?.status(),
+            409
+        );
+        assert_eq!(s.json("ASK { <urn:a:s> <urn:a:p> 1 }")?["boolean"], true);
+        assert_eq!(
+            submit("two", r#"["CLEAR ALL"]"#)?.headers()["x-s3graph-version"],
+            "2"
+        );
+    }
+    Ok(())
+}

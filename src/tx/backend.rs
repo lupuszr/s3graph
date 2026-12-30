@@ -4,6 +4,7 @@ use crate::{
     store::{Local, Store},
 };
 use anyhow::{Context, Result, bail, ensure};
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use bytes::Bytes;
 use reqwest::{Method, header};
 use serde::{Deserialize, Serialize};
@@ -78,6 +79,8 @@ pub(super) struct Backend {
     pub cache: Mutex<super::cache::Shared>,
     pub prepared: super::history::PreparedCache,
     pub options: super::Options,
+    pub writes: super::WriteOptions,
+    pub publication: super::PublicationOptions,
     pub rdf: super::reads::Reads,
     pub reuse: super::reuse::Reuse,
 }
@@ -240,7 +243,32 @@ impl Backend {
     }
     // None always means create-only. Never implement S3 CAS as GET + unconditional PUT.
     pub fn put(&self, key: &str, bytes: Bytes, expected: Option<&str>) -> Result<bool> {
+        Ok(self.put_inner(key, bytes, expected, None)?.0)
+    }
+
+    /// Returns true only for an acknowledged full-object checksum. A missing
+    /// acknowledgement requires the original read-back before publication.
+    pub(super) fn put_immutable(&self, blob: &super::manifest::Blob, data: Bytes) -> Result<bool> {
+        ensure!(blob.bytes == data.len() as u64);
+        let checksum = if self.publication.put_checksum && self.remote() {
+            Some(STANDARD.encode(super::wire::raw::<32>(&blob.digest)?))
+        } else {
+            None
+        };
+        let (created, verified) = self.put_inner(&blob.name, data, None, checksum.as_deref())?;
+        ensure!(created, "immutable key collision");
+        Ok(verified)
+    }
+
+    fn put_inner(
+        &self,
+        key: &str,
+        bytes: Bytes,
+        expected: Option<&str>,
+        checksum: Option<&str>,
+    ) -> Result<(bool, bool)> {
         ensure!(valid_key(key) && (key == HEAD || expected.is_none()));
+        let mut verified = false;
         let len = bytes.len() as u64;
         self.count(|s| {
             s.writes += 1;
@@ -263,7 +291,7 @@ impl Backend {
                     lock.lock()?;
                     let old = disk_read(&dir.join(HEAD), 4096)?.map(|b| sha(&b));
                     if old.as_deref() != expected {
-                        return Ok(false);
+                        return Ok((false, false));
                     }
                     file.persist(dir.join(HEAD))?;
                     File::open(dir)?.sync_all()?;
@@ -274,15 +302,34 @@ impl Backend {
                 true
             }
             Medium::S3(s) => {
-                let builder = s.request(Method::PUT, key, "")?;
+                let builder = s.signed_request(Method::PUT, key, "", checksum)?;
                 let builder = if let Some(etag) = expected {
                     builder.header(header::IF_MATCH, etag)
                 } else {
                     builder.header(header::IF_NONE_MATCH, "*")
                 };
+                // Only a create-only immutable upload can retry an explicit
+                // Not Implemented. Never weaken or repeat a HEAD write.
+                let fallback = checksum.map(|_| bytes.clone());
                 let r = send(builder.body(bytes))?;
                 match r.status().as_u16() {
-                    200 | 201 | 204 => true,
+                    200 | 201 | 204 => {
+                        if let Some(want) = checksum {
+                            let mut values = r.headers().get_all("x-amz-checksum-sha256").iter();
+                            if let Some(got) = values.next() {
+                                ensure!(
+                                    got.as_bytes() == want.as_bytes() && values.next().is_none(),
+                                    "invalid S3 checksum acknowledgement"
+                                );
+                                verified = true;
+                            }
+                        }
+                        true
+                    }
+                    501 if expected.is_none() && key != HEAD && fallback.is_some() => {
+                        drop(r);
+                        return self.put_inner(key, fallback.unwrap(), None, None);
+                    }
                     409 | 412 => false,
                     status => bail!("conditional PUT HTTP {status}"),
                 }
@@ -296,7 +343,7 @@ impl Backend {
                 }
             })
         }
-        Ok(ok)
+        Ok((ok, verified))
     }
     pub fn remove(&self, key: &str) -> Result<()> {
         ensure!(valid_key(key));

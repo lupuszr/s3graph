@@ -1,5 +1,5 @@
-//! Immutable version pins. Each reader chooses its own snapshot. Only the
-//! registration protecting an already selected version can be shared.
+//! Independent pools for immutable reader versions and active writers.
+//! Writer registration protects unpublished objects. It never caches HEAD.
 use super::{
     Backend, Database, Head, HistoryError, Lease,
     history::{self, Selected, Target},
@@ -69,6 +69,15 @@ impl Database {
         Ok(self)
     }
 
+    pub(super) fn writer_lease(&self) -> Result<(Arc<Lease>, Option<Usage>)> {
+        if let Some(pool) = &self.2 {
+            // Version zero is only a slot within the separate writer pool.
+            pool.acquire(&self.0, 0, true)
+        } else {
+            Ok((self.0.lease()?, None))
+        }
+    }
+
     pub(super) fn open_view(
         &self,
         target: Option<Target>,
@@ -135,6 +144,7 @@ impl Database {
 
 // The pool belongs to the handle, not Backend: the cached lease owns Backend.
 pub(super) struct Pool {
+    writer: bool,
     shared: Arc<Shared>,
     idle: Duration,
 }
@@ -164,10 +174,30 @@ pub(super) struct Usage(Arc<Pool>, u64);
 
 impl Pool {
     pub(super) fn new(idle: Duration) -> Arc<Self> {
+        Self::create(idle, false)
+    }
+
+    pub(super) fn writer(idle: Duration) -> Arc<Self> {
+        Self::create(idle, true)
+    }
+
+    fn create(idle: Duration, writer: bool) -> Arc<Self> {
         Arc::new(Self {
+            writer,
             shared: Arc::default(),
             idle,
         })
+    }
+
+    pub(super) fn drain_idle(&self) {
+        let mut state = self.shared.state.lock().unwrap();
+        if state.idle_since.take().is_some() {
+            let key = state.warm.take().unwrap();
+            debug_assert_eq!(state.entries[&key].users, 0);
+            let retired = state.entries.remove(&key);
+            drop(state);
+            drop(retired);
+        }
     }
 
     fn warm_pin(&self) -> Option<Weak<Lease>> {
@@ -182,13 +212,13 @@ impl Pool {
         latest: bool,
     ) -> Result<(Arc<Lease>, Option<Usage>)> {
         let mut state = self.shared.state.lock().unwrap();
-        // Writers, GC and one-shot snapshots never need a background thread.
+        // Only reusable registrations need the expiry worker.
         if latest && state.worker.is_none() {
             let timer = self.shared.clone();
             let idle = self.idle;
             state.worker = Some(
                 thread::Builder::new()
-                    .name("s3graph-read-pin".into())
+                    .name("s3graph-pin".into())
                     .spawn(move || timer.reap(idle))?,
             );
         }
@@ -197,7 +227,11 @@ impl Pool {
         let entry = match state.entries.entry(version) {
             std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
             std::collections::btree_map::Entry::Vacant(e) => e.insert(Entry {
-                lease: backend.reader_lease(version)?,
+                lease: if self.writer {
+                    backend.lease()?
+                } else {
+                    backend.reader_lease(version)?
+                },
                 users: 0,
             }),
         };
