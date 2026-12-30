@@ -119,7 +119,9 @@ LUBM(10) data, checks 14 oracle answers per scale and runs three HTTP rounds
 each on disk-backed s3graph, Oxigraph and Blazegraph. Separate samples cover
 stock, adaptive and hypergraph planning, then four interleaved pairs with
 section filters off and on over RustFS. The `lubm-*` artifact contains these
-measurements. The [large named-graph test](JURIJ.md) remains a separate check.
+measurements. Open `overview-1.html` or `overview-10.html` in the downloaded
+artifact to compare HTTP and planner runs. Each scale has its own summary and
+a separate RustFS filter trace. The [large named-graph test](JURIJ.md) remains a separate check.
 
 ## Timing, resources and thresholds
 
