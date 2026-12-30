@@ -8,6 +8,8 @@ mod reuse;
 pub use crate::memory::MemoryOptions;
 pub use reads::ReadOptions;
 pub use reuse::{ReuseMetrics, ReuseOptions};
+/// Isolate S3 pin registration by default for the reader and writer pools.
+pub const DEFAULT_PIN_OWNER: bool = true;
 /// Default S3 reader registration reuse between consecutive queries.
 pub const DEFAULT_READ_PIN_IDLE_MS: u64 = 1_000;
 /// Shared raw range cache size for S3 databases and HTTP servers.
@@ -79,9 +81,72 @@ impl Default for Options {
     }
 }
 
+/// Transaction optimizations for this database and its clones.
+/// Both are enabled by default, independently of the prepared read catalog cache.
+#[derive(Clone, Copy, Debug)]
+pub struct WriteOptions {
+    /// Reuse verified immutable B+ pages within the existing Options::cache_bytes budget.
+    pub shared_cache: bool,
+    /// Limit fixed-graph SPARQL updates to the graphs they read or write.
+    pub selective: bool,
+}
+
+impl Default for WriteOptions {
+    fn default() -> Self {
+        Self {
+            shared_cache: true,
+            selective: true,
+        }
+    }
+}
+
+/// S3 commit settings. The three optimizations are enabled on S3 only.
+/// Local durability and HEAD checks are unchanged.
+#[derive(Clone, Copy, Debug)]
+pub struct PublicationOptions {
+    /// Keep the shared writer registration alive after the last writer.
+    /// A nonzero duration can temporarily defer collection by other handles.
+    pub writer_pin_idle: std::time::Duration,
+    /// Require an exact SHA-256 acknowledgement or read the new object back.
+    pub put_checksum: bool,
+    /// Upload small RDF objects concurrently with the immutable catalog.
+    pub parallel_uploads: bool,
+}
+
+/// Default grace period after the last active writer on an S3 handle.
+pub const DEFAULT_WRITER_PIN_IDLE_MS: u64 = 5_000;
+
+/// Reuse one acknowledged S3 HEAD per active writer registration.
+pub const DEFAULT_REUSE_WRITER_HEAD: bool = true;
+
+impl Default for PublicationOptions {
+    fn default() -> Self {
+        Self {
+            writer_pin_idle: std::time::Duration::from_millis(DEFAULT_WRITER_PIN_IDLE_MS),
+            put_checksum: true,
+            parallel_uploads: true,
+        }
+    }
+}
+
+impl PublicationOptions {
+    /// Release each writer pin immediately and stage with serial PUTs and read-back.
+    pub const fn disabled() -> Self {
+        Self {
+            writer_pin_idle: std::time::Duration::ZERO,
+            put_checksum: false,
+            parallel_uploads: false,
+        }
+    }
+}
+
 /// One local directory or S3 prefix. Clones share transport and I/O counters.
 #[derive(Clone)]
-pub struct Database(Arc<Backend>, Option<Arc<query_pin::Pool>>);
+pub struct Database(
+    Arc<Backend>,
+    Option<Arc<query_pin::Pool>>,
+    Option<Arc<query_pin::Pool>>,
+);
 
 /// The reader keeps this immutable version pinned until it is dropped.
 pub struct Snapshot {
@@ -141,6 +206,7 @@ pub enum RequestError {
     GraphExists,
     UnknownGraph,
     UnsupportedLoad,
+    EmptyBatch,
     InvalidNQuads,
     BlankGraphName,
     TermTooLong,
@@ -152,6 +218,7 @@ impl std::fmt::Display for RequestError {
             Self::RequestIdMismatch => "request ID already committed with different contents",
             Self::GraphExists => "graph exists",
             Self::UnknownGraph => "unknown graph",
+            Self::EmptyBatch => "expected a nonempty list of SPARQL updates",
             Self::UnsupportedLoad => "LOAD is unsupported",
             Self::InvalidNQuads => "invalid N-Quads",
             Self::BlankGraphName => "graph names must be IRIs",
@@ -191,9 +258,14 @@ impl Database {
                 cache: std::sync::Mutex::new(cache::Shared::new(options.cache_bytes)),
                 prepared: history::PreparedCache::new(options),
                 reuse: Default::default(),
+                writes: Default::default(),
+                pin_owner: false,
+                reuse_writer_head: false,
+                publication: PublicationOptions::disabled(),
                 rdf: reads::Reads::new(Default::default()),
                 options,
             }),
+            None,
             None,
         ))
     }
@@ -202,7 +274,7 @@ impl Database {
     }
     pub fn s3_with_options(client: S3, options: Options) -> Result<Self> {
         ensure!(!client.prefix.is_empty(), "dedicated S3 prefix required");
-        Ok(Self(
+        Self(
             Arc::new(Backend {
                 models: Default::default(),
                 storage: Medium::S3(client),
@@ -210,22 +282,59 @@ impl Database {
                 cache: std::sync::Mutex::new(cache::Shared::new(options.cache_bytes)),
                 prepared: history::PreparedCache::new(options),
                 reuse: Default::default(),
+                writes: Default::default(),
+                pin_owner: DEFAULT_PIN_OWNER,
+                reuse_writer_head: DEFAULT_REUSE_WRITER_HEAD,
+                publication: PublicationOptions::disabled(),
                 rdf: reads::Reads::new(ReadOptions {
                     rdf_cache_bytes: DEFAULT_RDF_CACHE_MIB << 20,
                     ..Default::default()
                 }),
                 options,
             }),
-            Some(query_pin::Pool::new(std::time::Duration::from_millis(
-                DEFAULT_READ_PIN_IDLE_MS,
-            ))),
-        ))
+            Some(query_pin::Pool::configured(
+                std::time::Duration::from_millis(DEFAULT_READ_PIN_IDLE_MS),
+                false,
+                DEFAULT_PIN_OWNER,
+            )?),
+            None,
+        )
+        .with_publication_options(PublicationOptions::default())
     }
     /// Drop cross-snapshot metadata buffers without affecting pinned readers.
     pub fn clear_metadata_cache(&self) {
         self.0.cache.lock().unwrap().clear();
         self.0.prepared.clear();
         self.0.reuse.clear();
+    }
+    /// Configure before cloning the handle.
+    pub fn with_write_options(mut self, options: WriteOptions) -> Result<Self> {
+        Arc::get_mut(&mut self.0)
+            .context("database already shared")?
+            .writes = options;
+        Ok(self)
+    }
+    /// Let grouped and one-shot S3 updates try the last acknowledged HEAD
+    /// under the same writer registration. Enabled by default on S3.
+    /// Call before cloning the handle. Readers and begin() stay fresh.
+    pub fn with_writer_head_reuse(mut self, enabled: bool) -> Result<Self> {
+        Arc::get_mut(&mut self.0)
+            .context("database already shared")?
+            .reuse_writer_head = enabled;
+        Ok(self)
+    }
+    /// Configure before sharing the database or opening any transactions.
+    pub fn with_publication_options(mut self, options: PublicationOptions) -> Result<Self> {
+        let backend = Arc::get_mut(&mut self.0).context("database already shared")?;
+        if backend.remote() {
+            backend.publication = options;
+            self.2 = (!options.writer_pin_idle.is_zero())
+                .then(|| {
+                    query_pin::Pool::configured(options.writer_pin_idle, true, backend.pin_owner)
+                })
+                .transpose()?;
+        }
+        Ok(self)
     }
     /// Set before cloning. Zero disables retention of assembled catalog views.
     pub fn with_catalog_cache_bytes(mut self, bytes: usize) -> Result<Self> {
@@ -311,14 +420,65 @@ impl Database {
     /// Use a fresh ID for each logical request. An uncertain retry must
     /// repeat the same ID and sequence of update strings.
     pub fn begin(&self, id: &str) -> Result<Transaction> {
-        let lease = self.0.lease()?;
+        self.begin_request(id, false).map(|(tx, _)| tx)
+    }
+    fn writer_base(
+        &self,
+        usage: Option<&query_pin::Usage>,
+    ) -> Result<(Head, Option<String>, bool)> {
+        if self.0.reuse_writer_head
+            && let Some((head, tag)) = usage.and_then(query_pin::Usage::take_writer_head)
+        {
+            return Ok((head, Some(tag), true));
+        }
         let (head, tag) = Head::read(&self.0)?;
-        Transaction::begin_on(lease, head, tag, id, tree::Cache::default())
+        Ok((head, tag, false))
+    }
+    fn begin_request(&self, id: &str, allow_hint: bool) -> Result<(Transaction, bool)> {
+        let (lease, usage) = self.writer_lease()?;
+        let (head, tag, speculative) = self.writer_base(usage.as_ref().filter(|_| allow_hint))?;
+        let mut tx = Transaction::begin_on(lease, head, tag, id, tree::Cache::default())?;
+        tx.writer_usage = usage;
+        Ok((tx, speculative))
     }
     pub fn update(&self, id: &str, sparql: &str) -> Result<Commit> {
-        let mut tx = self.begin(id)?;
-        tx.apply(sparql)?;
-        tx.commit()
+        self.update_once(id, |tx| tx.apply(sparql))
+    }
+    /// Apply separately scoped SPARQL documents in order with one receipt and version.
+    pub fn update_batch(&self, id: &str, updates: &[impl AsRef<str>]) -> Result<Commit> {
+        self.update_once(id, |tx| tx.apply_batch(updates))
+    }
+
+    fn update_once(
+        &self,
+        id: &str,
+        apply: impl Fn(&mut Transaction) -> Result<()>,
+    ) -> Result<Commit> {
+        let (mut tx, speculative) = self.begin_request(id, true)?;
+        let applied = apply(&mut tx);
+        // Rejections and replays can return without a CAS. Confirm the base
+        // before exposing either, or evaluate once on an authoritative HEAD.
+        if speculative && (applied.is_err() || tx.replay()) && Head::read(&self.0)?.1 != tx.tag {
+            drop(tx);
+            tx = self.begin(id)?;
+            apply(&mut tx)?;
+            return tx.commit();
+        }
+        applied?;
+        // A cached base can predate the call. On a definite conflict give
+        // a read-dependent one-shot request one normal, fresh evaluation.
+        // Blind appends already rebase inside commit().
+        let retry = speculative && !tx.is_append_only();
+        match tx.commit() {
+            Err(e) if retry && e.is::<Conflict>() => {
+                let mut fresh = self.begin(id)?;
+                apply(&mut fresh)?;
+                let mut commit = fresh.commit()?;
+                commit.conflicts += 1;
+                Ok(commit)
+            }
+            result => result,
+        }
     }
     /// Rewrite only visible triples, preserving graph names and blank nodes.
     pub fn compact(&self, id: &str) -> Result<Commit> {
@@ -368,6 +528,9 @@ impl Database {
     /// reader. Writers and unversioned pins prevent sweeping.
     pub fn gc(&self, keep: u64) -> Result<Collection> {
         ensure!(keep > 0, "keep must be positive");
+        if let Some(pool) = &self.2 {
+            pool.drain_idle();
+        }
         let _guard = self.0.exclusive()?;
         let pinned = query_pin::floor(&self.0)?;
         let (mut head, tag) = Head::read(&self.0)?;
@@ -423,6 +586,7 @@ impl Database {
 /// Dropping without committing leaves unreachable objects for a later GC.
 #[must_use = "commit the transaction to publish its changes"]
 pub struct Transaction {
+    writer_usage: Option<query_pin::Usage>,
     lease: Arc<Lease>,
     head: Head,
     tag: Option<String>,
@@ -454,6 +618,7 @@ impl Transaction {
         let (state, work) = history::State::begin_with_cache(&lease.backend, &head, &id, cache)?;
         let first_new = work.parts.len();
         Ok(Transaction {
+            writer_usage: None,
             lease,
             head,
             tag,
@@ -483,6 +648,10 @@ impl Transaction {
     }
     fn reader(&mut self) -> Result<Reader> {
         self.expand()?;
+        self.working_reader()
+    }
+    // Only use after preparing the entire operation's graph scope.
+    fn working_reader(&self) -> Result<Reader> {
         let mut reader = self.work.reader(self.lease.clone())?;
         self.state
             .attach_projections(&mut reader, &self.lease, &self.work);
@@ -554,6 +723,51 @@ impl Transaction {
     }
 
     fn write_version(&mut self, intent: &str) -> Result<Head> {
+        if self.work.buffered.is_empty() {
+            return self.write_catalog(intent);
+        }
+        let mut buffers = std::mem::take(&mut self.work.buffered);
+        // Packed parts share one key. A subsequent CLEAR may also have
+        // removed every reference to an uncommitted object.
+        let pending: Vec<_> = self
+            .work
+            .parts
+            .iter()
+            .filter_map(|p| {
+                buffers
+                    .remove(&p.blob.name)
+                    .map(|bytes| (p.blob.clone(), bytes))
+            })
+            .collect();
+        drop(buffers);
+        let db = self.lease.backend.clone();
+        // All workers finish under the writer lease, including on failure.
+        // Only the caller may publish the resulting root via HEAD.
+        std::thread::scope(|scope| {
+            let mut workers = Vec::with_capacity(pending.len());
+            for (blob, bytes) in pending {
+                let db = &db;
+                workers.push(std::thread::Builder::new().spawn_scoped(
+                    scope,
+                    move || -> Result<()> {
+                        if !db.put_immutable(&blob, bytes)? {
+                            blob.load(db, blob.bytes.try_into()?)?;
+                        }
+                        Ok(())
+                    },
+                )?);
+            }
+            let root = self.write_catalog(intent);
+            for worker in workers {
+                worker
+                    .join()
+                    .map_err(|_| anyhow::anyhow!("RDF upload worker failed"))??;
+            }
+            root
+        })
+    }
+
+    fn write_catalog(&mut self, intent: &str) -> Result<Head> {
         let version = self
             .head
             .version
@@ -598,7 +812,12 @@ impl Transaction {
         loop {
             let next = self.write_version(&intent)?;
             let version = next.version;
-            let outcome = publish(&backend, &next, self.tag.as_deref());
+            let outcome = publish(
+                &backend,
+                &next,
+                self.tag.as_deref(),
+                self.writer_usage.as_ref(),
+            );
             if matches!(outcome, Ok(true)) {
                 if self.skipped_bytes != 0 || self.skipped_triples != 0 {
                     backend.count(|io| {
@@ -676,17 +895,24 @@ impl Transaction {
 }
 
 /// Single conditional publication point for individual and grouped writers.
-fn publish(backend: &Backend, head: &Head, tag: Option<&str>) -> Result<bool> {
+fn publish(
+    backend: &Backend,
+    head: &Head,
+    tag: Option<&str>,
+    usage: Option<&query_pin::Usage>,
+) -> Result<bool> {
     let body = head.encode()?;
     #[cfg(test)]
     tests::crash("before");
-    let outcome = backend.put(HEAD, body.into(), tag);
+    let outcome = backend.put_head(body.into(), tag)?;
     #[cfg(test)]
-    let outcome = tests::after(outcome);
-    if matches!(outcome, Ok(false)) {
+    tests::after(Ok(outcome.written))?;
+    if !outcome.written {
         backend.count(|s| s.conflicts += 1);
+    } else if let (Some(usage), Some(tag)) = (usage, outcome.head_tag) {
+        usage.remember_writer_head(head, tag);
     }
-    outcome
+    Ok(outcome.written)
 }
 
 #[cfg(test)]

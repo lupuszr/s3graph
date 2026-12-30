@@ -202,13 +202,50 @@ impl Transaction {
         Ok(removed)
     }
 
+    /// Apply one atomic batch of small updates. Parse each document independently
+    /// so prefixes, base IRIs and blank labels cannot leak into the next one.
+    pub fn apply_batch(&mut self, updates: &[impl AsRef<str>]) -> Result<()> {
+        ensure!(!self.failed, "transaction is aborted");
+        self.failed = true;
+        ensure!(!updates.is_empty(), super::RequestError::EmptyBatch);
+        self.record(b"batch", &(updates.len() as u64).to_le_bytes());
+        for doc in updates {
+            self.record(b"document", doc.as_ref().as_bytes());
+        }
+        if !self.replay() {
+            let parsed = updates
+                .iter()
+                .map(|doc| SparqlParser::new().parse_update(doc.as_ref()))
+                .collect::<Result<Vec<_>, _>>()?;
+            let ops = parsed.iter().flat_map(|u| &u.operations);
+            if ops.clone().any(|op| !matches!(op, Op::InsertData { .. })) {
+                self.state
+                    .prepare_update(&self.lease.backend, &mut self.work, ops)?;
+            }
+            for update in parsed {
+                self.execute_update(update)?;
+            }
+        }
+        self.failed = false;
+        Ok(())
+    }
+
     fn general_update(&mut self, text: &str) -> Result<()> {
         let update = SparqlParser::new().parse_update(text)?;
+        if update
+            .operations
+            .iter()
+            .any(|op| !matches!(op, Op::InsertData { .. }))
+        {
+            self.state
+                .prepare_update(&self.lease.backend, &mut self.work, &update.operations)?;
+        }
+        self.execute_update(update)
+    }
+
+    fn execute_update(&mut self, update: spargebra::Update) -> Result<()> {
         for op in update.operations {
             self.append_only &= matches!(op, Op::InsertData { .. });
-            if !self.append_only {
-                self.expand()?;
-            }
             match op {
                 Op::InsertData { data } => {
                     let mut delta = Delta::new(self, None);
@@ -235,7 +272,7 @@ impl Transaction {
                     delta.flush()?;
                 }
                 Op::DeleteData { data } => {
-                    let reader = self.reader()?;
+                    let reader = self.working_reader()?;
                     let mut delta = Delta::new(self, Some(&reader));
                     for q in data {
                         let graph = match q.graph_name {
@@ -260,7 +297,7 @@ impl Transaction {
                     using,
                     pattern,
                 } => {
-                    let reader = self.reader()?;
+                    let reader = self.working_reader()?;
                     let mut delta = Delta::new(self, Some(&reader));
                     // This reader owns its original masks and catalog. Staging
                     // later batches cannot affect WHERE or its blank nodes.

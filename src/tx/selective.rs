@@ -1,5 +1,5 @@
-//! Conservative routing for a single parsed query. A filtered reader never
-//! escapes the prepared query. Unsupported algebra uses the full snapshot.
+//! Conservative routing for one parsed query or update request.
+//! Unsupported algebra uses the full snapshot.
 use super::{
     Database,
     history::{self, Target},
@@ -156,6 +156,90 @@ impl Selection {
             patterns: Self::graph_patterns(names),
             directory: Directory::All,
         })
+    }
+    /// Every part of each input AND target graph is required. Predicate
+    /// pruning here could miss a duplicate to mask or a section to drop.
+    pub(super) fn update<'a>(
+        operations: impl IntoIterator<Item = &'a spargebra::GraphUpdateOperation>,
+    ) -> Option<Self> {
+        use spargebra::{
+            GraphUpdateOperation as Op,
+            algebra::GraphTarget,
+            term::{GraphName, GraphNamePattern},
+        };
+        fn data_graph(name: &GraphName) -> &str {
+            match name {
+                GraphName::NamedNode(n) => n.as_str(),
+                GraphName::DefaultGraph => "",
+            }
+        }
+        let mut names = BTreeSet::new();
+        for op in operations {
+            match op {
+                Op::Create { graph, .. } => {
+                    names.insert(graph.as_str().to_owned());
+                }
+                Op::Clear { graph, .. } | Op::Drop { graph, .. } => {
+                    let name = match graph {
+                        GraphTarget::NamedNode(n) => n.as_str(),
+                        GraphTarget::DefaultGraph => "",
+                        _ => return None,
+                    };
+                    names.insert(name.to_owned());
+                }
+                Op::InsertData { data } => {
+                    for q in data {
+                        names.insert(data_graph(&q.graph_name).to_owned());
+                    }
+                }
+                Op::DeleteData { data } => {
+                    for q in data {
+                        names.insert(data_graph(&q.graph_name).to_owned());
+                    }
+                }
+                Op::DeleteInsert {
+                    delete,
+                    insert,
+                    pattern,
+                    using: None,
+                } => {
+                    for graph in delete
+                        .iter()
+                        .map(|q| &q.graph_name)
+                        .chain(insert.iter().map(|q| &q.graph_name))
+                    {
+                        let name = match graph {
+                            GraphNamePattern::NamedNode(n) => n.as_str(),
+                            GraphNamePattern::DefaultGraph => "",
+                            GraphNamePattern::Variable(_) => return None,
+                        };
+                        names.insert(name.to_owned());
+                    }
+                    let mut reads = Self {
+                        fingerprint: Default::default(),
+                        patterns: vec![],
+                        directory: Directory::Fixed(names),
+                    };
+                    reads.walk(pattern, Some(""))?;
+                    let Directory::Fixed(fixed) = reads.directory else {
+                        return None;
+                    };
+                    names = fixed;
+                    if reads
+                        .patterns
+                        .iter()
+                        .any(|p| p.graph.as_deref() == Some(""))
+                    {
+                        names.insert(String::new());
+                    }
+                }
+                _ => return None,
+            }
+        }
+        let mut selection = Self::graphs(&names)?;
+        names.remove(""); // The default graph has no directory entry.
+        selection.directory = Directory::Fixed(names);
+        Some(selection)
     }
     fn graph_patterns(names: &BTreeSet<String>) -> Vec<Pattern> {
         names

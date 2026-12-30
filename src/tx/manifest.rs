@@ -50,18 +50,18 @@ impl Blob {
         );
         Ok(b)
     }
+    fn prepare(prefix: &str, bytes: &[u8]) -> Self {
+        Self {
+            name: unique(prefix),
+            bytes: bytes.len() as u64,
+            digest: sha(bytes),
+        }
+    }
     pub(super) fn write(backend: &Backend, prefix: &str, bytes: Bytes) -> Result<Self> {
         let len = bytes.len();
-        let blob = Self {
-            name: unique(prefix),
-            bytes: len as u64,
-            digest: sha(&bytes),
-        };
-        ensure!(
-            backend.put(&blob.name, bytes, None)?,
-            "immutable key collision"
-        );
-        if prefix == VERSION {
+        let blob = Self::prepare(prefix, &bytes);
+        let verified = backend.put_immutable(&blob, bytes)?;
+        if prefix == VERSION && !verified {
             blob.load(backend, len)?;
         }
         Ok(blob)
@@ -130,6 +130,9 @@ pub(super) struct Part {
 }
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub(super) struct Manifest {
+    // Transaction-private buffers. Never serialized into a catalog.
+    #[serde(skip)]
+    pub buffered: BTreeMap<String, Bytes>,
     pub version: u64,
     pub parent: Option<Blob>,
     pub graphs: Vec<String>,
@@ -148,6 +151,7 @@ pub(super) fn object_index(name: &str) -> Result<usize> {
 struct Objects {
     lease: Arc<Lease>,
     keys: Vec<String>,
+    buffered: BTreeMap<String, Bytes>,
 }
 impl Store for Objects {
     fn get(&self, name: &str, offset: u64, len: usize, total: u64) -> Result<Bytes> {
@@ -161,12 +165,14 @@ impl Store for Objects {
         total: u64,
     ) -> Result<crate::store::ReadRange> {
         let i = object_index(name)?;
-        self.lease.backend.rdf_range(
-            self.keys.get(i).context("unknown segment")?,
-            offset,
-            len,
-            total,
-        )
+        let key = self.keys.get(i).context("unknown segment")?;
+        if let Some(bytes) = self.buffered.get(key) {
+            ensure!(total == bytes.len() as u64);
+            crate::store::validate(offset, len, total)?;
+            let start = usize::try_from(offset)?;
+            return Ok(bytes.slice(start..start + len).into());
+        }
+        self.lease.backend.rdf_range(key, offset, len, total)
     }
     fn remote(&self) -> bool {
         self.lease.backend.remote()
@@ -276,7 +282,11 @@ impl Manifest {
         let backend = lease.backend.clone();
         let mut rd = Reader::new(
             catalog,
-            Box::new(Objects { lease, keys }),
+            Box::new(Objects {
+                lease,
+                keys,
+                buffered: self.buffered.clone(),
+            }),
             Policy::default(),
         )?;
         backend.configure_reader(&mut rd);
@@ -389,7 +399,20 @@ impl Manifest {
         pending: &mut Vec<(Segment, Option<PredicateIndex>)>,
     ) -> Result<()> {
         let packed = pending.len() > 1;
-        let blob = Blob::write(backend, DATA, data)?;
+        let blob = Blob::prepare(DATA, &data);
+        // Bound deferred payloads even for long multi-operation requests.
+        let staged = if backend.publication.parallel_uploads
+            // A short prefix split off a much larger encoding still owns
+            // its backing allocation. Do not retain those shared slices.
+            && data.is_unique()
+            && self.buffered.len() < 8
+            && data.len() + self.buffered.values().map(Bytes::len).sum::<usize>() <= 8 << 20
+        {
+            self.buffered.insert(blob.name.clone(), data);
+            false
+        } else {
+            !backend.put_immutable(&blob, data)?
+        };
         let mut offset = 0u64;
         for (segment, index) in pending.drain(..) {
             let extent = if packed {
@@ -402,7 +425,7 @@ impl Manifest {
             };
             offset += segment.bytes;
             self.parts.push(Part {
-                staged: true,
+                staged,
                 extent,
                 tree_id: None,
                 dirty: true,

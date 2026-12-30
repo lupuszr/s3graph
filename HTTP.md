@@ -346,6 +346,55 @@ that an existing receipt supplied the committed version. Metrics expose
 these events separately as `s3graph_cas_conflicts_total`,
 `s3graph_update_retries_total` and `s3graph_update_replays_total`.
 
+## Admission under write bursts
+
+By default, up to 16 requests can run at once. Writes can occupy 12 of
+these slots and up to 256 more writes can wait. Reads can use all 16.
+The automatic read reserve is a quarter of capacity rounded down, with
+a minimum of one and a maximum of four. A single-slot server reserves
+nothing. Set `--read-reserve` to override it and leave at least one slot
+for writes.
+
+Each control can be disabled independently. To reject excess writes
+immediately, share all slots, disable byte accounting and use inline S3
+pin registration, run
+
+```sh
+s3graph serve work/http-db --read-reserve 0 --write-queue 0 \
+  --write-budget-mib 0 --pin-owner=false
+```
+
+A POST with the SPARQL query media type or a request to `/query` takes
+read capacity. Forms on `/sparql` take write capacity during parsing
+because their operation is unknown until the body arrives. Restore takes
+a write slot with no body reservation.
+
+The admission queue waits **before** the HTTP handler reads the body.
+The queue and upload share `--upload-timeout-secs` (408 on timeout).
+When the queue fills, excess writes receive 503. Reads never wait in this
+queue. Clients retrying a write should keep the same idempotency key and
+body. Waiting connections still cost socket and HTTP buffer space. The
+publisher's separate group commit queue only receives complete requests.
+It orders ready requests, so concurrent uploads can finish out of arrival
+order.
+
+The default 8 MiB write budget controls concurrency. A write reserves
+its Content-Length rounded up to KiB, up to the entire budget. Larger
+uploads take the whole budget and can stream to completion. An unknown
+length reserves the smaller of the budget and the per-request limit.
+Only an explicit `--max-request-bytes` imposes a body size limit (413).
+Each reservation is acquired in one step so competing uploads cannot
+deadlock while requesting more credit. It follows the submitted job
+through commit and retries, even if the client disconnects, and stays
+with a running parser on cancellation. The budget does not bound RSS.
+Parsed RDF, storage buffers, caches, connections and reads also use RAM.
+
+`/metrics` exposes `s3graph_queued_writes` and
+`s3graph_write_reserved_bytes` as well as their high-water marks
+`s3graph_peak_queued_writes` and `s3graph_peak_write_reserved_bytes`.
+A zero budget disables byte accounting. A queued writer may already
+hold byte credits while waiting for an operation slot.
+
 ## Group commit
 
 The HTTP server uses group commit by default on disk and S3, including
@@ -356,7 +405,7 @@ target/release/s3graph serve work/http-db
 ```
 
 A single blocking publisher consumes a FIFO of uploaded updates. It pins
-the database and reads HEAD for the first ready request, then collects up
+the database and obtains a base for the first ready request, then collects up
 to seven more ready requests by default. There is no batching timer.
 The limit is capped by `--max-concurrent-requests`. Every queued body holds
 an admission permit, even if its client disconnects. Requests waiting for
@@ -383,6 +432,116 @@ failed attempts. `s3graph_cas_conflicts_total` counts lost races per physical
 publication. `s3graph_update_retries_total` counts individual requests
 re-evaluated, so one lost race can increment it by the group size.
 [Benchmark and reproduction](GROUP_COMMIT.md).
+
+## Catalog reads during updates
+
+Clients that wait for one HTTP response before sending the next update
+cannot share a group commit. These two independent options reduce catalog
+reads across such requests. Both are enabled by default on local and S3
+databases.
+
+* `--writer-cache` lets writers reuse verified immutable B+ pages and
+  packs across commits. Writers share the database's existing metadata LRU
+  (8 MiB by default) with readers. The assembled read view controlled by
+  `--catalog-cache-mib` has a separate budget. Every commit group still
+  pins its base, verifies new objects and publishes conditionally.
+* `--selective-updates` collects the fixed graph names used by the entire
+  SPARQL request, including the WHERE input and the delete and insert
+  templates. It loads every matching part regardless of predicate. The
+  catalog diff touches only loaded keys and new entries. Variable graph
+  names, USING, global graph operations, unsupported patterns and sets
+  larger than 64 graphs use the full catalog. An unfiltered read later
+  in a Rust transaction expands the same pinned snapshot while preserving
+  private edits.
+
+To disable either optimization, pass its flag with `=false`. For example,
+to disable both on the server, run
+
+```sh
+s3graph serve my-prefix --bucket my-bucket --writer-cache=false --selective-updates=false
+```
+
+Rust callers can disable both before cloning the handle.
+
+```rust
+use s3graph::tx::{Database, WriteOptions};
+
+fn open() -> anyhow::Result<Database> {
+    Database::local("work/db")?.with_write_options(WriteOptions {
+        shared_cache: false,
+        selective: false,
+    })
+}
+```
+
+Each sequential HTTP update still has its own receipt and visibility
+boundary. A single SPARQL request with semicolon-separated operations is
+also possible when the application needs one atomic change.
+
+## Atomic workflow saves
+
+Send a nonempty JSON array of SPARQL Update strings to `/update` or
+`/sparql`. Each document has its own prefixes, base IRI and blank labels.
+A later document can read changes from earlier ones. The whole array
+commits as one version with one receipt. If an operation fails, no partial
+version is published. For an ambiguous response, retry the same documents
+in the same order under the same idempotency key.
+
+```sh
+curl --fail-with-body http://127.0.0.1:7878/update \
+  -H 'Content-Type: application/vnd.s3graph.sparql-batch+json' \
+  -H 'Idempotency-Key: workflow-42-save-1' \
+  --data-binary '[
+    "INSERT DATA { GRAPH <urn:draft> { <urn:flow> <urn:revision> 1 } }",
+    "INSERT { GRAPH <urn:live> { ?s ?p ?o } } WHERE { GRAPH <urn:draft> { ?s ?p ?o } }"
+  ]'
+```
+
+Use batches for small, dependent changes. The JSON body and parsed
+operations must fit in memory. Set `--max-request-bytes` to bound the
+incoming body. Each operation uses the general update path and its
+250,000 candidate limit. Large imports should use the streaming N-Quads
+or direct INSERT DATA endpoint. The normal group commit queue can include
+an atomic batch as a single request. Twelve sequential HTTP calls still
+create twelve separate receipts and intermediate versions.
+
+## S3 publication options
+
+The server and Rust S3 handles enable all four options by default. Existing
+clients keep separate receipts for separate requests. Combining documents
+into a single atomic batch always requires an explicit client request.
+
+* `--writer-pin-idle-ms` keeps the registration for 5,000 ms after the last
+  writer. This can delay remote GC while writes keep arriving. Set it to
+  zero to release the registration immediately.
+* `--reuse-writer-head` saves one GET when the next commit group can use
+  the HEAD and ETag from the previous successful publication. Each group
+  still publishes with a conditional PUT. A competing writer can force a
+  retry and extra staging work. The server retries confirmed conflicts up
+  to `--max-update-retries`. Readers still check HEAD on every query.
+  Set `--reuse-writer-head=false` to read HEAD for each group. Either
+  `--writer-pin-idle-ms 0` or `--group-commit 0` also bypasses reuse.
+* `--put-checksum` signs a SHA-256 checksum for immutable uploads. A missing
+  response checksum triggers read-back. On HTTP 501 the writer retries the
+  immutable create once without the checksum and reads the object back.
+  Conflicting acknowledgements and other rejections block publication.
+  Set `--put-checksum=false` if the store does not enforce SHA-256 checksums.
+* `--parallel-uploads` overlaps up to eight small pending RDF uploads
+  with the catalog write. Each transaction defers at most 8 MiB of encoded
+  payload. HEAD still follows successful verification of all dependencies.
+
+To restore serial uploads, full read-back and immediate pin release, run
+
+```sh
+s3graph serve my-prefix --bucket my-bucket \
+    --writer-pin-idle-ms 0 --put-checksum=false --parallel-uploads=false
+```
+
+This leaves [catalog reads during updates](#catalog-reads-during-updates)
+at their defaults.
+
+See [S3 publication and recovery](TRANSACTIONS.md#publication-and-recovery)
+for isolation, retry and collection behavior.
 
 ## Sharing S3 reader pins
 
@@ -665,7 +824,11 @@ late error aborts the body. Discard incomplete responses even after HTTP 200.
 
 | Option | Default | Scope |
 | --- | ---: | --- |
-| `--max-concurrent-requests` | 16 | Concurrent uploads and operation workers. Excess work receives 503. Health, metrics and cancellation remain accessible |
+| `--max-concurrent-requests` | 16 | Concurrent uploads and operation workers. Excess work receives 503 unless admitted to the write queue. Health, metrics and cancellation remain accessible |
+| `--read-reserve` | auto (4 at 16 slots) | Slots protected from writes, zero disables |
+| `--write-queue` | 256 | Additional writes allowed to wait before body parsing, zero disables |
+| `--write-budget-mib` | 8 | Shared write admission credits in MiB, zero disables |
+| `--pin-owner` | on | Dedicated registration table owners for enabled S3 pin pools. Use `--pin-owner=false` for inline registration |
 | `--query-timeout-ms` | 30000 | Query preparation and production, including waits for queue capacity. Zero disables |
 | `--upload-timeout-secs` | 90 | Receiving and preparing a request before submission |
 | `--max-request-bytes` | 0 | POST body or decoded GET query. Zero disables the HTTP byte limit |
@@ -685,6 +848,7 @@ late error aborts the body. Discard incomplete responses even after HTTP 200.
 | `--decoded-cache-mib` | 32 | Shared decoded RDF cache target in MiB |
 | `--workspace-mib` | 0 | Shared logical reservations in MiB, zero keeps local limits |
 | `--group-commit` | 8 | Maximum ready writes per publication. 1 serializes writes. 0 enables independent writers. |
+| `--reuse-writer-head` | on | Let one S3 commit group reuse the previous HEAD and ETag under the same writer pin. |
 | `--insert-filter-mib` | omitted | Use the [persistent membership tree](TRANSACTIONS.md#checking-individual-triples) where indexed. Explicit zero selects segment-only reuse. A positive MiB budget selects the legacy one-graph filter and serializes update application under its cache lock. |
 | `--max-update-retries` | 16 | Extra evaluations after confirmed publication conflicts. Zero disables full reevaluation |
 

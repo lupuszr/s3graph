@@ -277,6 +277,7 @@ impl BinaryVersion {
             })
             .collect();
         let m = Manifest {
+            buffered: Default::default(),
             version: self.version,
             parent: self.parent,
             graphs: c.graphs,

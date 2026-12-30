@@ -12,6 +12,7 @@ pub(super) enum Kind {
     Query,
     Update,
     NQuads,
+    Batch,
 }
 
 const N_QUADS: [&str; 3] = ["application/n-quads", "text/n-quads", "text/x-nquads"];
@@ -24,6 +25,7 @@ pub(super) enum Snapshot {
 pub(super) struct Request {
     pub kind: Kind,
     pub text: Bytes,
+    pub batch: Vec<String>,
     pub upload: Option<s3graph::tx::PreparedUpload>,
     pub snapshot: Option<Snapshot>,
 }
@@ -116,6 +118,7 @@ impl Request {
             kind,
             text,
             upload: None,
+            batch: Vec::new(),
             snapshot: None,
         }
     }
@@ -123,6 +126,11 @@ impl Request {
         use s3graph::tx::GroupUpdate;
         Ok(if let Some(data) = &self.upload {
             GroupUpdate::Upload { id, data }
+        } else if self.kind == Kind::Batch {
+            GroupUpdate::Batch {
+                id,
+                updates: &self.batch,
+            }
         } else if self.kind == Kind::NQuads {
             GroupUpdate::NQuads {
                 id,
@@ -136,7 +144,12 @@ impl Request {
         })
     }
 
-    pub async fn parse(parts: &Parts, body: Body, limit: usize) -> Result<Self, Error> {
+    pub async fn parse(
+        parts: &Parts,
+        body: Body,
+        limit: usize,
+        credit: Option<std::sync::Arc<tokio::sync::OwnedSemaphorePermit>>,
+    ) -> Result<Self, Error> {
         let qs = parts.uri.query().unwrap_or("");
         let mut snapshot = None;
         let missing = Error::bad("expected query or update");
@@ -160,6 +173,7 @@ impl Request {
             let kind = match media.as_str() {
                 "application/sparql-query" => Some(Kind::Query),
                 "application/sparql-update" => Some(Kind::Update),
+                "application/vnd.s3graph.sparql-batch+json" => Some(Kind::Batch),
                 media if N_QUADS.contains(&media) => Some(Kind::NQuads),
                 "application/x-www-form-urlencoded" => None,
                 _ => {
@@ -182,7 +196,7 @@ impl Request {
                 if snapshot.is_some() {
                     return Err(Error::bad("snapshot selection is for queries only"));
                 }
-                super::upload::receive(kind, body, length, limit).await?
+                super::upload::receive(kind, body, length, limit, credit).await?
             } else {
                 let raw = to_bytes(body, limit).await.map_err(|_| {
                     Error(
@@ -223,12 +237,20 @@ impl Request {
         }
         if matches!(
             (parts.uri.path(), request.kind),
-            ("/query", Kind::Update | Kind::NQuads) | ("/update", Kind::Query)
+            ("/query", Kind::Update | Kind::NQuads | Kind::Batch) | ("/update", Kind::Query)
         ) {
             return Err(Error::bad("operation does not match endpoint"));
         }
         if snapshot.is_some() && request.kind != Kind::Query {
             return Err(Error::bad("snapshot selection is for queries only"));
+        }
+        if request.kind == Kind::Batch {
+            request.batch = serde_json::from_slice(&request.text)
+                .map_err(|_| Error::bad("expected a JSON array of SPARQL updates"))?;
+            if request.batch.is_empty() || request.batch.iter().any(|s| s.trim().is_empty()) {
+                return Err(Error::bad("empty SPARQL batch or document"));
+            }
+            request.text = Bytes::new();
         }
         request.snapshot = snapshot;
         Ok(request)

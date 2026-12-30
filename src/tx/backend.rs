@@ -4,6 +4,7 @@ use crate::{
     store::{Local, Store},
 };
 use anyhow::{Context, Result, bail, ensure};
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use bytes::Bytes;
 use reqwest::{Method, header};
 use serde::{Deserialize, Serialize};
@@ -78,6 +79,10 @@ pub(super) struct Backend {
     pub cache: Mutex<super::cache::Shared>,
     pub prepared: super::history::PreparedCache,
     pub options: super::Options,
+    pub writes: super::WriteOptions,
+    pub publication: super::PublicationOptions,
+    pub reuse_writer_head: bool,
+    pub pin_owner: bool,
     pub rdf: super::reads::Reads,
     pub reuse: super::reuse::Reuse,
 }
@@ -121,6 +126,21 @@ fn disk_read(path: &Path, limit: usize) -> Result<Option<Bytes>> {
 }
 
 pub(super) type Tagged = (Bytes, String);
+
+#[derive(Default)]
+pub(super) struct PutOutcome {
+    pub written: bool,
+    pub verified: bool,
+    pub head_tag: Option<String>,
+}
+
+fn head_tag(client: &S3, headers: &header::HeaderMap) -> Result<String> {
+    let mut tags = headers.get_all(header::ETAG).iter();
+    let tag = tags.next().context("missing ETag")?.to_str()?;
+    ensure!(tags.next().is_none(), "multiple HEAD ETags");
+    Ok(client.if_match.value(tag)?.to_owned())
+}
+
 impl Backend {
     pub(super) fn configure_reader(&self, reader: &mut crate::reader::Reader) {
         self.rdf.configure(reader);
@@ -192,13 +212,17 @@ impl Backend {
                 ensure!(r.status() == 200, "GET HTTP {}", r.status());
                 let n = r.content_length().context("missing length")?;
                 ensure!(n <= limit as u64, "object exceeds read budget");
-                let tag = r
-                    .headers()
-                    .get(header::ETAG)
-                    .context("missing ETag")?
-                    .to_str()?
-                    .to_owned();
-                ensure!(!tag.is_empty() && tag != "*", "invalid ETag");
+                let tag = if key == HEAD {
+                    head_tag(s, r.headers())?
+                } else {
+                    let tag = r
+                        .headers()
+                        .get(header::ETAG)
+                        .context("missing ETag")?
+                        .to_str()?;
+                    ensure!(!tag.is_empty() && tag != "*", "invalid ETag");
+                    tag.to_owned()
+                };
                 let b = r.bytes().map_err(|_| anyhow::anyhow!("short S3 read"))?;
                 ensure!(b.len() == n as usize);
                 Some((b, tag))
@@ -235,7 +259,36 @@ impl Backend {
     }
     // None always means create-only. Never implement S3 CAS as GET + unconditional PUT.
     pub fn put(&self, key: &str, bytes: Bytes, expected: Option<&str>) -> Result<bool> {
+        Ok(self.put_inner(key, bytes, expected, None)?.written)
+    }
+
+    pub(super) fn put_head(&self, bytes: Bytes, expected: Option<&str>) -> Result<PutOutcome> {
+        self.put_inner(HEAD, bytes, expected, None)
+    }
+
+    /// Returns true only for an acknowledged full-object checksum. A missing
+    /// acknowledgement requires the original read-back before publication.
+    pub(super) fn put_immutable(&self, blob: &super::manifest::Blob, data: Bytes) -> Result<bool> {
+        ensure!(blob.bytes == data.len() as u64);
+        let checksum = if self.publication.put_checksum && self.remote() {
+            Some(STANDARD.encode(super::wire::raw::<32>(&blob.digest)?))
+        } else {
+            None
+        };
+        let put = self.put_inner(&blob.name, data, None, checksum.as_deref())?;
+        ensure!(put.written, "immutable key collision");
+        Ok(put.verified)
+    }
+
+    fn put_inner(
+        &self,
+        key: &str,
+        bytes: Bytes,
+        expected: Option<&str>,
+        checksum: Option<&str>,
+    ) -> Result<PutOutcome> {
         ensure!(valid_key(key) && (key == HEAD || expected.is_none()));
+        let mut outcome = PutOutcome::default();
         let len = bytes.len() as u64;
         self.count(|s| {
             s.writes += 1;
@@ -258,7 +311,7 @@ impl Backend {
                     lock.lock()?;
                     let old = disk_read(&dir.join(HEAD), 4096)?.map(|b| sha(&b));
                     if old.as_deref() != expected {
-                        return Ok(false);
+                        return Ok(outcome);
                     }
                     file.persist(dir.join(HEAD))?;
                     File::open(dir)?.sync_all()?;
@@ -269,15 +322,42 @@ impl Backend {
                 true
             }
             Medium::S3(s) => {
-                let builder = s.request(Method::PUT, key, "")?;
+                let builder = s.signed_request(Method::PUT, key, "", checksum)?;
                 let builder = if let Some(etag) = expected {
                     builder.header(header::IF_MATCH, etag)
                 } else {
                     builder.header(header::IF_NONE_MATCH, "*")
                 };
+                // Only a create-only immutable upload can retry an explicit
+                // Not Implemented. Never weaken or repeat a HEAD write.
+                let fallback = checksum.map(|_| bytes.clone());
                 let r = send(builder.body(bytes))?;
                 match r.status().as_u16() {
-                    200 | 201 | 204 => true,
+                    200 | 201 | 204 => {
+                        if let Some(want) = checksum {
+                            let mut values = r.headers().get_all("x-amz-checksum-sha256").iter();
+                            if let Some(got) = values.next() {
+                                ensure!(
+                                    got.as_bytes() == want.as_bytes() && values.next().is_none(),
+                                    "invalid S3 checksum acknowledgement"
+                                );
+                                outcome.verified = true;
+                            }
+                        }
+                        // A successful PUT needs no second acknowledgement.
+                        // A missing or unusable validator just prevents reuse.
+                        if key == HEAD && self.reuse_writer_head {
+                            outcome.head_tag = head_tag(s, r.headers()).ok().filter(|tag| {
+                                !matches!(tag.as_str(), "\"\"" | "\"*\"")
+                                    && Some(tag.as_str()) != expected
+                            });
+                        }
+                        true
+                    }
+                    501 if expected.is_none() && key != HEAD && fallback.is_some() => {
+                        drop(r);
+                        return self.put_inner(key, fallback.unwrap(), None, None);
+                    }
                     409 | 412 => false,
                     status => bail!("conditional PUT HTTP {status}"),
                 }
@@ -291,7 +371,8 @@ impl Backend {
                 }
             })
         }
-        Ok(ok)
+        outcome.written = ok;
+        Ok(outcome)
     }
     pub fn remove(&self, key: &str) -> Result<()> {
         ensure!(valid_key(key));

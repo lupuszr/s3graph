@@ -1,6 +1,6 @@
 //! Configurable path-style HTTPS S3 client.
 use crate::store::{self, Store};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use bytes::Bytes;
 use chrono::Utc;
 use hmac::{Hmac, Mac};
@@ -10,7 +10,49 @@ use reqwest::{
     header,
 };
 use sha2::{Digest, Sha256};
-use std::{env, fs, time::Duration};
+use std::{env, ffi::OsStr, fs, time::Duration};
+
+#[derive(Clone, Copy)]
+pub(crate) enum IfMatch {
+    Verbatim,
+    Unquoted,
+}
+impl IfMatch {
+    fn parse(value: Option<&OsStr>) -> Result<Self> {
+        match value {
+            None => Ok(Self::Verbatim),
+            Some(v) if v == "verbatim" => Ok(Self::Verbatim),
+            Some(v) if v == "unquoted" => Ok(Self::Unquoted),
+            _ => bail!("S3GRAPH_S3_IF_MATCH must be verbatim or unquoted"),
+        }
+    }
+
+    /// A single validator for replacing HEAD. Some Ceph RGW versions compare
+    /// If-Match literally against the stored bare tag. Never infer this from
+    /// a failed precondition or turn a quoted opaque value into a wildcard/list.
+    pub(crate) fn value(self, etag: &str) -> Result<&str> {
+        let quoted = etag.strip_prefix('"').and_then(|s| s.strip_suffix('"'));
+        if let (Self::Verbatim, Some(inner)) = (self, quoted) {
+            ensure!(
+                inner.bytes().all(|b| b.is_ascii_graphic() && b != b'"'),
+                "invalid HEAD ETag"
+            );
+            return Ok(etag);
+        }
+        // Preserve case and the full multipart suffix. Only a single safe
+        // token may travel without quotes, including tags already sent bare.
+        let bare = quoted.unwrap_or(etag);
+        ensure!(
+            !bare.is_empty()
+                && bare
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"-._~".contains(&b)),
+            "unsafe unquoted HEAD ETag"
+        );
+        Ok(bare)
+    }
+}
+
 fn hash(b: impl AsRef<[u8]>) -> String {
     hex::encode(Sha256::digest(b))
 }
@@ -37,10 +79,14 @@ pub struct S3 {
     region: String,
     bucket: String,
     pub(crate) prefix: String,
+    pub(crate) if_match: IfMatch,
 }
 impl S3 {
+    /// Read the HTTPS S3 configuration. Transactional HEAD replacements use
+    /// the GET ETag verbatim unless S3GRAPH_S3_IF_MATCH=unquoted is set.
     pub fn from_env(bucket: String, prefix: String) -> Result<Self> {
         let endpoint = env::var("AWS_ENDPOINT_URL_S3")?;
+        let if_match = IfMatch::parse(env::var_os("S3GRAPH_S3_IF_MATCH").as_deref())?;
         let uri = reqwest::Url::parse(&endpoint)?;
         ensure!(
             uri.scheme() == "https"
@@ -93,9 +139,19 @@ impl S3 {
             region: env::var("AWS_DEFAULT_REGION")?,
             bucket,
             prefix,
+            if_match,
         })
     }
     pub fn request(&self, method: Method, name: &str, query: &str) -> Result<RequestBuilder> {
+        self.signed_request(method, name, query, None)
+    }
+    pub(crate) fn signed_request(
+        &self,
+        method: Method,
+        name: &str,
+        query: &str,
+        checksum: Option<&str>,
+    ) -> Result<RequestBuilder> {
         ensure!(
             name.is_empty()
                 || name == "catalog.z"
@@ -119,10 +175,18 @@ impl S3 {
         } else {
             hash([])
         };
-        let signed = "host;x-amz-content-sha256;x-amz-date";
+        let (signed, checksum_header) = if let Some(value) = checksum {
+            ensure!(method == Method::PUT);
+            (
+                "host;x-amz-checksum-sha256;x-amz-content-sha256;x-amz-date",
+                format!("x-amz-checksum-sha256:{value}\n"),
+            )
+        } else {
+            ("host;x-amz-content-sha256;x-amz-date", String::new())
+        };
         let host = &self.host;
         let req = format!(
-            "{method}\n{uri}\n{query}\nhost:{host}\nx-amz-content-sha256:{body}\nx-amz-date:{stamp}\n\n{signed}\n{body}"
+            "{method}\n{uri}\n{query}\nhost:{host}\n{checksum_header}x-amz-content-sha256:{body}\nx-amz-date:{stamp}\n\n{signed}\n{body}"
         );
         let scope = format!("{date}/{}/s3/aws4_request", self.region);
         let msg = format!("AWS4-HMAC-SHA256\n{stamp}\n{scope}\n{}", hash(req));
@@ -140,12 +204,17 @@ impl S3 {
             url.push('?');
             url.push_str(query)
         }
-        Ok(self
+        let req = self
             .client
             .request(method, url)
             .header("x-amz-date", stamp)
             .header("x-amz-content-sha256", body)
-            .header(header::AUTHORIZATION, value))
+            .header(header::AUTHORIZATION, value);
+        Ok(if let Some(value) = checksum {
+            req.header("x-amz-checksum-sha256", value)
+        } else {
+            req
+        })
     }
 }
 impl Store for S3 {
@@ -191,6 +260,9 @@ fn validate_response(
     );
     Ok(())
 }
+#[cfg(test)]
+mod conditional_tests;
+
 #[cfg(test)]
 mod tests {
     use super::validate_response;

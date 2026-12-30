@@ -1,12 +1,13 @@
 //! One blocking publisher per server. The existing admission permits bound
 //! queued plus in-flight work, including clients that disconnect after upload.
+use super::admission::Permit;
 use super::{Error, InsertMode, Shared, protocol::Request};
 use s3graph::tx::{Commit, CommitGroup, Conflict, GroupUpdate, InsertFilter};
 use std::sync::{
     atomic::Ordering::Relaxed,
     mpsc::{Receiver, Sender},
 };
-use tokio::sync::{OwnedSemaphorePermit, oneshot};
+use tokio::sync::oneshot;
 
 type Reply = Result<(Commit, u32), Error>;
 
@@ -14,7 +15,7 @@ pub(super) struct Job {
     state: Shared,
     id: String,
     request: Request,
-    _permit: OwnedSemaphorePermit,
+    _permit: Permit,
     reply: oneshot::Sender<Reply>,
 }
 
@@ -23,7 +24,7 @@ pub(super) async fn submit(
     state: Shared,
     id: String,
     request: Request,
-    permit: OwnedSemaphorePermit,
+    permit: Permit,
 ) -> Reply {
     let (reply, rx) = oneshot::channel();
     sender

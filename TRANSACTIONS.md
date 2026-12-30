@@ -210,6 +210,39 @@ A failed `apply` prevents commit. Reuse a snapshot for repeated reads.
 `snapshot.reader.replay()` resets reader counters and budgets without evicting
 pages. `db.take_io()` returns and resets totals across all database clones.
 
+### Atomic batches and S3 publication
+
+`Database::update_batch` and `Transaction::apply_batch` take ordered SPARQL
+documents. Each is parsed independently. The planner collects the union
+of the required graphs before executing the first operation and expands
+to the full view when a scope is unknown. A single receipt covers the
+document count and the length and bytes of each document in order.
+Use `GroupUpdate::Batch` to include a whole batch as one member of a group.
+There is no time-travel boundary between operations in the same batch.
+
+```rust
+use s3graph::{s3::S3, tx::{Database, PublicationOptions}};
+use std::time::Duration;
+
+fn save(client: S3) -> anyhow::Result<u64> {
+    let db = Database::s3(client)?.with_publication_options(PublicationOptions {
+        writer_pin_idle: Duration::from_secs(5),
+        put_checksum: true,
+        parallel_uploads: true,
+    })?;
+    let commit = db.update_batch("save-1", &[
+        "INSERT DATA { <urn:item> <urn:revision> 1 }",
+        "INSERT { <urn:item> <urn:published> ?v } WHERE { <urn:item> <urn:revision> ?v }",
+    ])?;
+    Ok(commit.version)
+}
+```
+
+The example spells out the S3 defaults. To opt out before cloning a handle,
+call `with_publication_options(PublicationOptions::disabled())`. Local
+databases retain their original durability protocol. The
+[HTTP example](HTTP.md#atomic-workflow-saves) covers the equivalent media type.
+
 ### Selective snapshots and shared metadata
 
 `tx query` and the following Rust API bind a query to one retained snapshot.
@@ -325,8 +358,10 @@ Use `db.io().catalog_hits` and `db.catalog_cache_bytes()` to inspect them.
   a separate snapshot creates no dependency for a later blind append.
 - The [HTTP server](HTTP.md#publication-and-retry) can replay an entire
   read-dependent request on a fresh snapshot after a confirmed conflict.
-  Explicit Rust transactions and the transaction CLI leave that choice to
-  the caller. Failed attempts may leave unreferenced objects for GC.
+  The one-shot Rust methods `update` and `update_batch` also reevaluate
+  once after a confirmed conflict on a reused HEAD for a read-dependent
+  request. Explicit Rust transactions and the transaction CLI leave that
+  choice to the caller. Failed attempts may leave unreferenced objects for GC.
 - These guarantees require all clients to use the protocol, atomic local
   rename and working file locks, or strongly consistent GET and LIST with
   atomic conditional PUT. There is no transaction across separate prefixes.
@@ -506,13 +541,71 @@ The complement catches inconsistent version bytes. Unknown or damaged pins
 stop collection. A pin deleted between LIST and GET no longer protects a
 reader. A transport failure stops collection. The key is never reused.
 
+## Independent S3 pin registration
+
+Each enabled S3 pool uses one table owner and one idle cleanup worker by
+default. To use inline registration with a mutex, call
+`db.with_pin_owner(false)?` before cloning the database or start the
+server with `--pin-owner=false`. Local databases keep their file locks.
+
+The owner hands each caller a reference to the registration for its
+version. One caller creates the remote pin outside the owner. Other
+callers of that version await the same result. A failure propagates
+to every waiter and the last release removes the failed entry so the
+next request can try again. A slow historical registration leaves the
+current version available. Only a successful registration can replace
+the idle latest pin. The writer pool is separate and still hands off
+each acknowledged HEAD at most once.
+
+This changes local coordination. The acquisition fence, latest HEAD
+validation, GC checks, conditional publication and on-disk format stay
+the same. Message passing and same-version initialization can still wait.
+
 ## Publication and recovery
 
-1. Acquire a shared reader lock on disk or create a unique S3 pin. Read
-   HEAD and its root pack. Validate the version, length, digest and accessed pages.
-2. Write each new segment under a fresh name. Before publication, read back
-   and verify the staged segments still referenced by the transaction.
-   Write and verify any bulk membership packs and the new root pack.
+1. Acquire a shared reader lock on disk or an active writer pin on S3.
+   With writer reuse enabled, handles cloned from the same database share
+   an unversioned active pin, separate from reader pins. The idle interval
+   starts after the last writer or commit group releases it. GC on this
+   handle drains an idle registration. Other collectors defer sweeping
+   while the pin exists. Continuous traffic may require a pause for GC.
+   Crash recovery follows the same stale-pin rules as a single writer.
+   A new registration requires a fresh HEAD read after acquiring protection.
+   All paths check the version, digest, length and accessed pages.
+
+   S3 writer HEAD reuse is enabled by default. To disable it, call
+   `db.with_writer_head_reuse(false)?` before cloning the handle.
+   Under one continuously active writer pin, a
+   successful conditional HEAD PUT can supply its published root and one
+   usable response ETag to the next `begin_group`, `update` or `update_batch`.
+   A single writer consumes the pair. Expiring or draining the pin also
+   discards the pair. Missing or unusable PUT validators simply leave the
+   next writer to read HEAD. Acknowledged writes are never repeated to
+   obtain a validator. Explicit `begin` and snapshot reads always read HEAD.
+
+   This base is speculative. Publication still requires the store to enforce
+   the exact `If-Match` condition. A stale base can cost extra uploads before
+   the conflict is detected. Retry a confirmed group conflict with the same
+   IDs and bodies on a new base. When a group only replays or rejects requests,
+   it confirms the base with a GET before returning those outcomes. One-shot
+   updates also validate replays and rejections and reevaluate if necessary.
+2. Write new immutable dependencies under fresh names. By default the
+   writer reads the referenced staged bytes back and verifies their length
+   and digest. With `put_checksum`, a successful single-part PUT with one
+   matching signed-request SHA-256 checksum echoed by the store can replace
+   read-back. A missing checksum requires read-back. HTTP 501 on a
+   checksummed immutable create permits one retry without the checksum,
+   still with `If-None-Match: *` and mandatory read-back. A wrong or repeated
+   checksum, other failed PUT or failed verification blocks HEAD publication.
+   This relies on a trusted store that validates uploaded checksums.
+   With `parallel_uploads`, small RDF objects can stay in transaction-private
+   `Bytes` until commit. Private readers see checked slices of those bytes.
+   Up to eight objects totaling up to 8 MiB of payload can be deferred per
+   transaction. Larger or excess objects use the ordinary staging path.
+   The bound excludes allocator capacity, in-progress encoding and metadata.
+   The writer uploads each surviving deferred key once alongside the catalog
+   and joins the workers before publishing HEAD. Failed writes can leave
+   unreachable immutable objects for a future sweep.
    Previously committed objects remain immutable. The reader verifies
    accessed pages using existing pins.
 3. Locally, sync each temporary file, persist immutable keys without replacing
@@ -520,7 +613,8 @@ reader. A transport failure stops collection. The key is never reused.
    compare the observed HEAD digest to the current one, rename the staged
    HEAD atomically and sync the directory. S3 uses `If-None-Match: *` on all
    creates, including the first HEAD. Replacing HEAD uses `If-Match` with the
-   ETag returned by GET. HTTP 409 and 412 are treated as conflicts.
+   [validator from the original GET](#s3-conditional-writes). HTTP 409 and
+   412 are treated as conflicts.
 4. Drop the lease. An interrupted writer can leave unreachable objects.
    Reopening follows HEAD and never promotes a staged pack on its own.
 
@@ -538,6 +632,39 @@ A lost HEAD response triggers a receipt lookup. If the outcome remains
 uncertain, retry the same ID and contents. Receipts survive collection even
 if their original snapshot has expired. External side effects are outside
 this guarantee.
+
+### S3 conditional writes
+
+`S3::from_env` reads `S3GRAPH_S3_IF_MATCH` once per client. The setting
+applies to the HEAD object for individual commits, grouped commits and GC
+fences. It leaves create-only writes, including pins and immutable data,
+unchanged.
+
+- Unset or `verbatim` sends the original ETag, including the quotes in
+  [standard HTTP entity tags](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1).
+- `unquoted` removes one pair of surrounding double quotes. For example,
+  `"aB12-7"` becomes `If-Match: aB12-7`. The token is opaque. Case and
+  multipart suffixes are preserved. A bare token in either mode must be
+  nonempty and contain only ASCII letters, digits, `-`, `.`, `_` or `~`.
+  An unsafe conversion such as `"*"` fails when reading HEAD. Missing,
+  duplicate, weak or list validators also fail before publication.
+
+Some gateways compare the header literally against a stored bare ETag
+([Ceph RGW 19.2.3](https://github.com/ceph/ceph/blob/v19.2.3/src/rgw/driver/rados/rgw_rados.cc#L6041-L6053)).
+[Hetzner uses Ceph](https://docs.hetzner.com/storage/object-storage/overview/)
+and [excludes conditional PUT on versioned buckets](https://docs.hetzner.com/storage/object-storage/supported-actions/).
+Use an unversioned bucket there. Enable `unquoted` only for an endpoint
+known to require it and to reject stale tags atomically. The client does
+not check bucket versioning or probe the service. The [loopback tests](src/s3/conditional_tests.rs)
+simulate both header conventions without qualifying any live endpoint.
+
+A 412 alone cannot diagnose a quoting problem. Each publication attempt
+sends one conditional PUT. No response causes a change of format or an
+unconditional overwrite. A blind append may still rebase after a conflict
+using the latest HEAD and receipts. On an uncertain PUT outcome, individual
+commits check the request ID and intent, and groups check their exact final
+root in the published history. If publication cannot be confirmed, retry
+with the same IDs and contents. GC stops before sweeping on a failed fence.
 
 ## Packing RDF across graphs
 

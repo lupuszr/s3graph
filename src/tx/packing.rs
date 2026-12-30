@@ -120,10 +120,13 @@ impl Transaction {
                 for &(i, len) in group {
                     let part = &self.work.parts[i];
                     ensure!(len == part.blob.bytes, "bad loose segment size");
-                    let src = part
-                        .blob
-                        .load(db, len.try_into()?)
-                        .context("verifying RDF packing input")?;
+                    let src = if let Some(pending) = self.work.buffered.get(&part.blob.name) {
+                        pending.clone()
+                    } else {
+                        part.blob
+                            .load(db, len.try_into()?)
+                            .context("verifying RDF packing input")?
+                    };
                     data.extend_from_slice(&src);
                 }
                 ensure!(data.len() as u64 == size);

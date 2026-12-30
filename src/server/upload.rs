@@ -49,6 +49,7 @@ pub(super) async fn receive(
     mut body: Body,
     length: Option<u64>,
     limit: usize,
+    credit: Option<std::sync::Arc<tokio::sync::OwnedSemaphorePermit>>,
 ) -> Result<Request, Error> {
     if let Some(n) = length.filter(|&n| n <= SMALL as u64) {
         let bytes = to_bytes(body, SMALL.min(limit))
@@ -86,7 +87,9 @@ pub(super) async fn receive(
                 rx,
                 eof: false,
             };
+            let credit = credit.clone();
             let task = tokio::task::spawn_blocking(move || {
+                let _credit = credit;
                 if kind == Kind::NQuads {
                     PreparedUpload::nquads(src, length).map(ParsedUpload::Insert)
                 } else {

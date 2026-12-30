@@ -62,8 +62,11 @@ pub(super) async fn restore(
     ))?;
     let (version, expected) = versions(req.uri().query().unwrap_or(""), "version", "expected")?;
     let expected = expected.ok_or(Error::bad("restore requires the expected current version"))?;
-    let permit = slot(&s)?;
-    tokio::time::timeout(s.upload_timeout, to_bytes(req.into_body(), 0))
+    let deadline = tokio::time::Instant::now() + s.upload_timeout;
+    let permit = tokio::time::timeout_at(deadline, s.admission.write(&s, 0))
+        .await
+        .map_err(|_| Error(StatusCode::REQUEST_TIMEOUT, "write admission timed out"))??;
+    tokio::time::timeout_at(deadline, to_bytes(req.into_body(), 0))
         .await
         .map_err(|_| Error(StatusCode::REQUEST_TIMEOUT, "request upload timed out"))?
         .map_err(|_| Error::bad("restore expects an empty body"))?;

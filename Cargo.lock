@@ -1630,6 +1630,7 @@ dependencies = [
  "anyhow",
  "async-stream",
  "axum",
+ "base64",
  "bytes",
  "bzip2",
  "chrono",
