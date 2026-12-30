@@ -8,6 +8,8 @@ mod reuse;
 pub use crate::memory::MemoryOptions;
 pub use reads::ReadOptions;
 pub use reuse::{ReuseMetrics, ReuseOptions};
+/// Isolate S3 pin registration by default for the reader and writer pools.
+pub const DEFAULT_PIN_OWNER: bool = true;
 /// Default S3 reader registration reuse between consecutive queries.
 pub const DEFAULT_READ_PIN_IDLE_MS: u64 = 1_000;
 /// Shared raw range cache size for S3 databases and HTTP servers.
@@ -257,6 +259,7 @@ impl Database {
                 prepared: history::PreparedCache::new(options),
                 reuse: Default::default(),
                 writes: Default::default(),
+                pin_owner: false,
                 reuse_writer_head: false,
                 publication: PublicationOptions::disabled(),
                 rdf: reads::Reads::new(Default::default()),
@@ -280,6 +283,7 @@ impl Database {
                 prepared: history::PreparedCache::new(options),
                 reuse: Default::default(),
                 writes: Default::default(),
+                pin_owner: DEFAULT_PIN_OWNER,
                 reuse_writer_head: DEFAULT_REUSE_WRITER_HEAD,
                 publication: PublicationOptions::disabled(),
                 rdf: reads::Reads::new(ReadOptions {
@@ -288,9 +292,11 @@ impl Database {
                 }),
                 options,
             }),
-            Some(query_pin::Pool::new(std::time::Duration::from_millis(
-                DEFAULT_READ_PIN_IDLE_MS,
-            ))),
+            Some(query_pin::Pool::configured(
+                std::time::Duration::from_millis(DEFAULT_READ_PIN_IDLE_MS),
+                false,
+                DEFAULT_PIN_OWNER,
+            )?),
             None,
         )
         .with_publication_options(PublicationOptions::default())
@@ -323,7 +329,10 @@ impl Database {
         if backend.remote() {
             backend.publication = options;
             self.2 = (!options.writer_pin_idle.is_zero())
-                .then(|| query_pin::Pool::writer(options.writer_pin_idle));
+                .then(|| {
+                    query_pin::Pool::configured(options.writer_pin_idle, true, backend.pin_owner)
+                })
+                .transpose()?;
         }
         Ok(self)
     }

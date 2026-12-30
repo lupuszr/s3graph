@@ -644,21 +644,24 @@ fn writer_head_reuses_only_a_successful_put_on_the_same_registration() -> Result
 
 #[test]
 fn only_one_overlapping_group_can_consume_a_writer_head() -> Result<()> {
-    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
-    single(&db, "seed", ADD)?;
-    let first = db.begin_group()?;
-    assert_eq!(store.lock().unwrap().head_gets, 1);
-    let other = db.begin_group()?;
-    assert_eq!(store.lock().unwrap().head_gets, 2);
-    let request = [GroupUpdate::Sparql {
-        id: "second",
-        text: OTHER,
-    }];
-    assert_eq!(other.commit(&request, None)?.pop().unwrap()?.version, 2);
-    assert!(first.commit(&request, None).unwrap_err().is::<Conflict>());
-    // The losing group cannot discard the winner's newer acknowledgement.
-    assert_eq!(single(&db, "third", ADD)?.version, 3);
-    assert_eq!(store.lock().unwrap().head_gets, 2);
+    for owned in [false, true] {
+        let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+        let db = db.with_pin_owner(owned)?;
+        single(&db, "seed", ADD)?;
+        let first = db.begin_group()?;
+        assert_eq!(store.lock().unwrap().head_gets, 1);
+        let other = db.begin_group()?;
+        assert_eq!(store.lock().unwrap().head_gets, 2);
+        let request = [GroupUpdate::Sparql {
+            id: "second",
+            text: OTHER,
+        }];
+        assert_eq!(other.commit(&request, None)?.pop().unwrap()?.version, 2);
+        assert!(first.commit(&request, None).unwrap_err().is::<Conflict>());
+        // The losing group cannot discard the winner's newer acknowledgement.
+        assert_eq!(single(&db, "third", ADD)?.version, 3);
+        assert_eq!(store.lock().unwrap().head_gets, 2);
+    }
     Ok(())
 }
 
@@ -697,44 +700,47 @@ fn invalid_or_missing_put_validator_does_not_retry_a_successful_cas() -> Result<
 
 #[test]
 fn stale_writer_head_cannot_publish_or_hide_a_concurrent_change() -> Result<()> {
-    use crate::query::Answer;
-    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
-    let (other, _server) = client(IfMatch::Verbatim, store.clone())?;
-    single(&db, "seed", ADD)?;
-    other.update(
-        "replace",
-        "CLEAR DEFAULT; INSERT DATA { <urn:a> <urn:p> 42 }",
-    )?;
-    let reads = store.lock().unwrap().head_gets;
-    let copy = "INSERT { <urn:copy> <urn:p> ?o } WHERE { <urn:a> <urn:p> ?o }";
-    assert!(single(&db, "copy", copy).unwrap_err().is::<Conflict>());
-    assert_eq!(store.lock().unwrap().head_gets, reads);
-    assert_eq!(single(&db, "copy", copy)?.version, 3);
-    assert_eq!(store.lock().unwrap().head_gets, reads + 1);
-    let current = db.snapshot(None)?;
-    assert_eq!(
-        current.query("ASK { <urn:copy> <urn:p> 1 }")?,
-        Answer::Ask(false)
-    );
-    assert_eq!(
-        current.query("ASK { <urn:copy> <urn:p> 42 }")?,
-        Answer::Ask(true)
-    );
-    // Both clients use the default. The other writer's last success was v2.
-    let created = other.update("create", "CREATE GRAPH <urn:g>")?;
-    assert_eq!((created.version, created.conflicts), (4, 1));
-    // A stale graph-dependent rejection must not escape without validation.
-    assert!(
-        single(&db, "drop", "DROP GRAPH <urn:g>")
-            .unwrap_err()
-            .is::<Conflict>()
-    );
-    assert_eq!(single(&db, "drop", "DROP GRAPH <urn:g>")?.version, 5);
-    assert_eq!(other.update("recreate", "CREATE GRAPH <urn:g>")?.version, 6);
-    assert_eq!(db.update("direct", "DROP GRAPH <urn:g>")?.version, 7);
-    let gets = store.lock().unwrap().head_gets;
-    assert!(single(&db, "direct", "DROP GRAPH <urn:g>")?.replayed);
-    assert_eq!(store.lock().unwrap().head_gets, gets + 1);
+    for owned in [false, true] {
+        use crate::query::Answer;
+        let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+        let db = db.with_pin_owner(owned)?;
+        let (other, _server) = client(IfMatch::Verbatim, store.clone())?;
+        single(&db, "seed", ADD)?;
+        other.update(
+            "replace",
+            "CLEAR DEFAULT; INSERT DATA { <urn:a> <urn:p> 42 }",
+        )?;
+        let reads = store.lock().unwrap().head_gets;
+        let copy = "INSERT { <urn:copy> <urn:p> ?o } WHERE { <urn:a> <urn:p> ?o }";
+        assert!(single(&db, "copy", copy).unwrap_err().is::<Conflict>());
+        assert_eq!(store.lock().unwrap().head_gets, reads);
+        assert_eq!(single(&db, "copy", copy)?.version, 3);
+        assert_eq!(store.lock().unwrap().head_gets, reads + 1);
+        let current = db.snapshot(None)?;
+        assert_eq!(
+            current.query("ASK { <urn:copy> <urn:p> 1 }")?,
+            Answer::Ask(false)
+        );
+        assert_eq!(
+            current.query("ASK { <urn:copy> <urn:p> 42 }")?,
+            Answer::Ask(true)
+        );
+        // Both clients use the default. The other writer's last success was v2.
+        let created = other.update("create", "CREATE GRAPH <urn:g>")?;
+        assert_eq!((created.version, created.conflicts), (4, 1));
+        // A stale graph-dependent rejection must not escape without validation.
+        assert!(
+            single(&db, "drop", "DROP GRAPH <urn:g>")
+                .unwrap_err()
+                .is::<Conflict>()
+        );
+        assert_eq!(single(&db, "drop", "DROP GRAPH <urn:g>")?.version, 5);
+        assert_eq!(other.update("recreate", "CREATE GRAPH <urn:g>")?.version, 6);
+        assert_eq!(db.update("direct", "DROP GRAPH <urn:g>")?.version, 7);
+        let gets = store.lock().unwrap().head_gets;
+        assert!(single(&db, "direct", "DROP GRAPH <urn:g>")?.replayed);
+        assert_eq!(store.lock().unwrap().head_gets, gets + 1);
+    }
     Ok(())
 }
 

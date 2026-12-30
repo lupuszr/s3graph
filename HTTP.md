@@ -346,6 +346,55 @@ that an existing receipt supplied the committed version. Metrics expose
 these events separately as `s3graph_cas_conflicts_total`,
 `s3graph_update_retries_total` and `s3graph_update_replays_total`.
 
+## Admission under write bursts
+
+By default, up to 16 requests can run at once. Writes can occupy 12 of
+these slots and up to 256 more writes can wait. Reads can use all 16.
+The automatic read reserve is a quarter of capacity rounded down, with
+a minimum of one and a maximum of four. A single-slot server reserves
+nothing. Set `--read-reserve` to override it and leave at least one slot
+for writes.
+
+Each control can be disabled independently. To reject excess writes
+immediately, share all slots, disable byte accounting and use inline S3
+pin registration, run
+
+```sh
+s3graph serve work/http-db --read-reserve 0 --write-queue 0 \
+  --write-budget-mib 0 --pin-owner=false
+```
+
+A POST with the SPARQL query media type or a request to `/query` takes
+read capacity. Forms on `/sparql` take write capacity during parsing
+because their operation is unknown until the body arrives. Restore takes
+a write slot with no body reservation.
+
+The admission queue waits **before** the HTTP handler reads the body.
+The queue and upload share `--upload-timeout-secs` (408 on timeout).
+When the queue fills, excess writes receive 503. Reads never wait in this
+queue. Clients retrying a write should keep the same idempotency key and
+body. Waiting connections still cost socket and HTTP buffer space. The
+publisher's separate group commit queue only receives complete requests.
+It orders ready requests, so concurrent uploads can finish out of arrival
+order.
+
+The default 8 MiB write budget controls concurrency. A write reserves
+its Content-Length rounded up to KiB, up to the entire budget. Larger
+uploads take the whole budget and can stream to completion. An unknown
+length reserves the smaller of the budget and the per-request limit.
+Only an explicit `--max-request-bytes` imposes a body size limit (413).
+Each reservation is acquired in one step so competing uploads cannot
+deadlock while requesting more credit. It follows the submitted job
+through commit and retries, even if the client disconnects, and stays
+with a running parser on cancellation. The budget does not bound RSS.
+Parsed RDF, storage buffers, caches, connections and reads also use RAM.
+
+`/metrics` exposes `s3graph_queued_writes` and
+`s3graph_write_reserved_bytes` as well as their high-water marks
+`s3graph_peak_queued_writes` and `s3graph_peak_write_reserved_bytes`.
+A zero budget disables byte accounting. A queued writer may already
+hold byte credits while waiting for an operation slot.
+
 ## Group commit
 
 The HTTP server uses group commit by default on disk and S3, including
@@ -775,7 +824,11 @@ late error aborts the body. Discard incomplete responses even after HTTP 200.
 
 | Option | Default | Scope |
 | --- | ---: | --- |
-| `--max-concurrent-requests` | 16 | Concurrent uploads and operation workers. Excess work receives 503. Health, metrics and cancellation remain accessible |
+| `--max-concurrent-requests` | 16 | Concurrent uploads and operation workers. Excess work receives 503 unless admitted to the write queue. Health, metrics and cancellation remain accessible |
+| `--read-reserve` | auto (4 at 16 slots) | Slots protected from writes, zero disables |
+| `--write-queue` | 256 | Additional writes allowed to wait before body parsing, zero disables |
+| `--write-budget-mib` | 8 | Shared write admission credits in MiB, zero disables |
+| `--pin-owner` | on | Dedicated registration table owners for enabled S3 pin pools. Use `--pin-owner=false` for inline registration |
 | `--query-timeout-ms` | 30000 | Query preparation and production, including waits for queue capacity. Zero disables |
 | `--upload-timeout-secs` | 90 | Receiving and preparing a request before submission |
 | `--max-request-bytes` | 0 | POST body or decoded GET query. Zero disables the HTTP byte limit |

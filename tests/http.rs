@@ -1659,3 +1659,136 @@ fn atomic_sparql_documents_have_one_version_and_one_receipt() -> Result<()> {
     }
     Ok(())
 }
+
+fn pending_update(s: &Server, length: usize) -> Result<std::net::TcpStream> {
+    use std::io::Write;
+    let mut stream = std::net::TcpStream::connect(s.base.trim_start_matches("http://"))?;
+    write!(
+        stream,
+        "POST /update HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/sparql-update\r\nContent-Length: {length}\r\nConnection: close\r\n\r\n"
+    )?;
+    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
+    Ok(stream)
+}
+
+fn await_metric(s: &Server, name: &str, value: u64) -> Result<()> {
+    let start = Instant::now();
+    while s.metric(name)? != value {
+        ensure!(
+            start.elapsed() < Duration::from_secs(5),
+            "expected {name} = {value}"
+        );
+        thread::sleep(Duration::from_millis(10));
+    }
+    Ok(())
+}
+
+#[test]
+fn queued_uploads_leave_a_query_slot_and_publish_once() -> Result<()> {
+    use std::io::Write;
+    let s = Server::start(&[
+        "--max-concurrent-requests=2",
+        "--read-reserve=1",
+        "--write-queue=1",
+        "--write-budget-mib=1",
+        "--pin-owner",
+    ])?;
+    let add = "INSERT DATA { <urn:x> <urn:p> 1 }";
+    let mut first = pending_update(&s, add.len())?;
+    await_metric(&s, "active_operations", 1)?;
+    let second = s
+        .update("INSERT DATA { <urn:y> <urn:p> 2 }")
+        .header("idempotency-key", "two");
+    let join = thread::spawn(move || second.send());
+    await_metric(&s, "queued_writes", 1)?;
+    assert_eq!(s.update(add).send()?.status(), 503);
+    assert_eq!(s.json("ASK { ?s ?p ?o }")?["boolean"], false);
+    first.write_all(add.as_bytes())?;
+    let mut status = String::new();
+    BufReader::new(first).read_line(&mut status)?;
+    assert!(status.starts_with("HTTP/1.1 204"), "{status}");
+    let r = join.join().unwrap()?;
+    assert_eq!(r.status(), 204);
+    assert_eq!(r.headers()["x-s3graph-version"], "2");
+    assert_eq!(
+        s.json("ASK { <urn:x> <urn:p> 1 . <urn:y> <urn:p> 2 }")?["boolean"],
+        true
+    );
+    assert_eq!(s.metric("peak_queued_writes")?, 1);
+    await_metric(&s, "queued_writes", 0)?;
+    await_metric(&s, "write_reserved_bytes", 0)
+}
+
+#[test]
+fn default_write_budget_queues_large_uploads_without_limiting_their_size() -> Result<()> {
+    let s = Server::start(&[])?;
+    let size = (8 << 20) + 1;
+    let stalled = pending_update(&s, size)?;
+    await_metric(&s, "write_reserved_bytes", 8 << 20)?;
+    let next = s.update("INSERT DATA { <urn:small> <urn:p> 1 }");
+    let join = thread::spawn(move || next.send());
+    await_metric(&s, "queued_writes", 1)?;
+    assert_eq!(s.json("ASK {}")?["boolean"], true);
+    drop(stalled);
+    assert_eq!(join.join().unwrap()?.status(), 204);
+    await_metric(&s, "queued_writes", 0)?;
+
+    for chunked in [false, true] {
+        let mut data = vec![b' '; size];
+        data.extend_from_slice(
+            format!("INSERT DATA {{ <urn:large:{chunked}> <urn:p> 1 }}").as_bytes(),
+        );
+        let body = if chunked {
+            reqwest::blocking::Body::new(std::io::Cursor::new(data))
+        } else {
+            reqwest::blocking::Body::from(data)
+        };
+        assert_eq!(s.update("").body(body).send()?.status(), 204);
+    }
+    assert_eq!(s.json("ASK { <urn:small> <urn:p> 1 . <urn:large:true> <urn:p> 1 . <urn:large:false> <urn:p> 1 }")?["boolean"], true);
+    await_metric(&s, "write_reserved_bytes", 0)
+}
+
+#[test]
+fn write_budget_charges_chunked_uploads_and_returns_cancelled_credits() -> Result<()> {
+    use std::io::Write;
+    let s = Server::start(&[
+        "--write-budget-mib=1",
+        "--write-queue=0",
+        "--max-request-bytes=1048576",
+    ])?;
+    let mut stalled = pending_update(&s, 700_000)?;
+    stalled.write_all(b"INSERT DATA { ")?;
+    await_metric(&s, "write_reserved_bytes", 684 * 1024)?;
+    let other = pending_update(&s, 500_000)?;
+    let mut status = String::new();
+    BufReader::new(other).read_line(&mut status)?;
+    assert!(status.starts_with("HTTP/1.1 503"), "{status}");
+    let add = "INSERT DATA { <urn:x> <urn:p> 1 }";
+    let chunked = || {
+        s.update("")
+            .body(reqwest::blocking::Body::new(std::io::Cursor::new(
+                add.as_bytes(),
+            )))
+    };
+    assert_eq!(chunked().send()?.status(), 503);
+    assert_eq!(s.update(add).send()?.status(), 204);
+    drop(stalled);
+    await_metric(&s, "write_reserved_bytes", 0)?;
+    assert_eq!(chunked().send()?.status(), 204);
+    assert_eq!(s.metric("peak_write_reserved_bytes")?, 1 << 20);
+    let too_large = pending_update(&s, (1 << 20) + 1)?;
+    status.clear();
+    BufReader::new(too_large).read_line(&mut status)?;
+    assert!(status.starts_with("HTTP/1.1 413"), "{status}");
+    assert_eq!(
+        s.update("")
+            .body(reqwest::blocking::Body::new(std::io::Cursor::new(
+                vec![b' '; (1 << 20) + 1]
+            )))
+            .send()?
+            .status(),
+        413
+    );
+    await_metric(&s, "write_reserved_bytes", 0)
+}

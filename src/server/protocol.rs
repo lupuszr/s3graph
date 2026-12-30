@@ -144,7 +144,12 @@ impl Request {
         })
     }
 
-    pub async fn parse(parts: &Parts, body: Body, limit: usize) -> Result<Self, Error> {
+    pub async fn parse(
+        parts: &Parts,
+        body: Body,
+        limit: usize,
+        credit: Option<std::sync::Arc<tokio::sync::OwnedSemaphorePermit>>,
+    ) -> Result<Self, Error> {
         let qs = parts.uri.query().unwrap_or("");
         let mut snapshot = None;
         let missing = Error::bad("expected query or update");
@@ -191,7 +196,7 @@ impl Request {
                 if snapshot.is_some() {
                     return Err(Error::bad("snapshot selection is for queries only"));
                 }
-                super::upload::receive(kind, body, length, limit).await?
+                super::upload::receive(kind, body, length, limit, credit).await?
             } else {
                 let raw = to_bytes(body, limit).await.map_err(|_| {
                     Error(

@@ -1,5 +1,6 @@
 //! HTTP transport for the transactional database. Keep all blocking storage
 //! and evaluation, including S3 pin release, off the async I/O threads.
+mod admission;
 mod dashboard;
 mod group;
 mod history;
@@ -45,6 +46,19 @@ pub struct Options {
     /// Maximum simultaneous operations, including uploads and blocked streams.
     #[arg(long, default_value = "16")]
     max_concurrent_requests: NonZeroUsize,
+    /// Own S3 pin tables on dedicated threads and register distinct versions independently.
+    #[arg(long, action=clap::ArgAction::Set, default_value_t = s3graph::tx::DEFAULT_PIN_OWNER,
+          num_args=0..=1, require_equals=true, default_missing_value="true")]
+    pin_owner: bool,
+    /// Slots protected from uploads and writes. Defaults to 4 at capacity 16, fewer on smaller servers.
+    #[arg(long)]
+    read_reserve: Option<usize>,
+    /// Extra writes waiting before body parsing. Zero rejects excess writes immediately.
+    #[arg(long, default_value_t = 256)]
+    write_queue: usize,
+    /// Shared write admission budget in MiB. Larger uploads run alone. Zero disables accounting.
+    #[arg(long, default_value_t = 8)]
+    write_budget_mib: usize,
     /// Query deadline in milliseconds. Zero disables the deadline.
     #[arg(long, default_value_t = 30_000)]
     query_timeout_ms: u64,
@@ -167,6 +181,7 @@ enum InsertMode {
 struct Server {
     db: Database,
     slots: Arc<Semaphore>,
+    admission: admission::Admission,
     capacity: usize,
     limit: usize,
     timeout: Duration,
@@ -263,6 +278,12 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         capacity <= Semaphore::MAX_PERMITS,
         "too many concurrent requests"
     );
+    let admission = admission::Admission::new(
+        capacity,
+        options.read_reserve,
+        options.write_queue,
+        options.write_budget_mib,
+    )?;
     let db = super::open_database(options.database, options.bucket)?.with_read_options(
         s3graph::tx::ReadOptions {
             rdf_cache_bytes: options
@@ -303,7 +324,8 @@ pub fn run(options: Options) -> anyhow::Result<()> {
     let db = options
         .models
         .configure(db)?
-        .with_query_pin_idle(Duration::from_millis(options.read_pin_idle_ms))?;
+        .with_query_pin_idle(Duration::from_millis(options.read_pin_idle_ms))?
+        .with_pin_owner(options.pin_owner)?;
     let group_limit = options.group_commit.min(capacity);
     let (sender, receiver) = std::sync::mpsc::channel();
     // Keep the last blocking client reference outside the Tokio runtime.
@@ -314,6 +336,7 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         group_sender: (group_limit > 0).then_some(sender),
         capacity,
         slots: Arc::new(Semaphore::new(capacity)),
+        admission,
         limit: if options.max_request_bytes == 0 {
             usize::MAX
         } else {
@@ -376,6 +399,7 @@ pub fn run(options: Options) -> anyhow::Result<()> {
                 #[cfg(not(unix))]
                 let _ = tokio::signal::ctrl_c().await;
                 state.slots.close();
+                state.admission.close();
                 for query in state.queries.lock().unwrap().values() {
                     query.stop(stream::Stop::Cancelled);
                 }
@@ -472,19 +496,19 @@ fn slot(state: &Server) -> Result<tokio::sync::OwnedSemaphorePermit, Error> {
 }
 
 async fn operation(State(state): State<Shared>, req: Request<Body>) -> Result<Response, Error> {
-    let permit = slot(&state)?;
     let (parts, body) = req.into_parts();
-    let request = tokio::time::timeout(
-        state.upload_timeout,
-        protocol::Request::parse(&parts, body, state.limit),
-    )
+    let (permit, request) = tokio::time::timeout(state.upload_timeout, async {
+        let (permit, limit) = state.admission.request(&state, &parts).await?;
+        let request = protocol::Request::parse(&parts, body, limit, permit.bytes.clone()).await?;
+        Ok::<_, Error>((permit, request))
+    })
     .await
     .map_err(|_| Error(StatusCode::REQUEST_TIMEOUT, "request upload timed out"))??;
     match request.kind {
         Kind::Query => {
             let accept = protocol::accept(&parts.headers)?;
             let id = identifier(header_value(&parts.headers, "x-query-id")?)?;
-            stream::query(state, request, id, accept, permit).await
+            stream::query(state, request, id, accept, permit.slot).await
         }
         Kind::Update | Kind::NQuads | Kind::Batch => {
             check_origin(&parts.headers)?;
@@ -564,6 +588,16 @@ async fn metrics(State(state): State<Shared>) -> impl IntoResponse {
             "active_operations",
             (state.capacity - state.slots.available_permits()) as u64,
         ),
+        ("queued_writes", state.admission.queued() as u64),
+        (
+            "peak_queued_writes",
+            state.admission.peak_waiting.load(Relaxed) as u64,
+        ),
+        ("write_reserved_bytes", state.admission.held() as u64),
+        (
+            "peak_write_reserved_bytes",
+            state.admission.peak_bytes.load(Relaxed) as u64,
+        ),
         ("active_queries", state.queries.lock().unwrap().len() as u64),
         ("group_commit_limit", state.group_limit as u64),
         ("queries_total", m.queries.load(Relaxed)),
@@ -636,6 +670,27 @@ mod read_defaults {
             unreachable!()
         };
         options
+    }
+
+    #[test]
+    fn write_admission_and_pin_ownership_default_on_and_allow_opt_out() {
+        let opts = parse(&[]);
+        assert!(opts.pin_owner);
+        assert_eq!(
+            (opts.read_reserve, opts.write_queue, opts.write_budget_mib),
+            (None, 256, 8)
+        );
+        let opts = parse(&[
+            "--pin-owner=false",
+            "--read-reserve=0",
+            "--write-queue=0",
+            "--write-budget-mib=0",
+        ]);
+        assert!(!opts.pin_owner);
+        assert_eq!(
+            (opts.read_reserve, opts.write_queue, opts.write_budget_mib),
+            (Some(0), 0, 0)
+        );
     }
 
     #[test]

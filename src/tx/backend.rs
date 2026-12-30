@@ -82,6 +82,7 @@ pub(super) struct Backend {
     pub writes: super::WriteOptions,
     pub publication: super::PublicationOptions,
     pub reuse_writer_head: bool,
+    pub pin_owner: bool,
     pub rdf: super::reads::Reads,
     pub reuse: super::reuse::Reuse,
 }

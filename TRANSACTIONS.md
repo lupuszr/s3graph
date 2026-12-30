@@ -541,6 +541,26 @@ The complement catches inconsistent version bytes. Unknown or damaged pins
 stop collection. A pin deleted between LIST and GET no longer protects a
 reader. A transport failure stops collection. The key is never reused.
 
+## Independent S3 pin registration
+
+Each enabled S3 pool uses one table owner and one idle cleanup worker by
+default. To use inline registration with a mutex, call
+`db.with_pin_owner(false)?` before cloning the database or start the
+server with `--pin-owner=false`. Local databases keep their file locks.
+
+The owner hands each caller a reference to the registration for its
+version. One caller creates the remote pin outside the owner. Other
+callers of that version await the same result. A failure propagates
+to every waiter and the last release removes the failed entry so the
+next request can try again. A slow historical registration leaves the
+current version available. Only a successful registration can replace
+the idle latest pin. The writer pool is separate and still hands off
+each acknowledged HEAD at most once.
+
+This changes local coordination. The acquisition fence, latest HEAD
+validation, GC checks, conditional publication and on-disk format stay
+the same. Message passing and same-version initialization can still wait.
+
 ## Publication and recovery
 
 1. Acquire a shared reader lock on disk or an active writer pin on S3.
