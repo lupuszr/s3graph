@@ -38,13 +38,24 @@ case "$storage" in
   *) exit 2;;
 esac
 
+# Keep every argument separate. One process owns the disposable RustFS and
+# passes it between sequential suites without exporting an endpoint or keys.
+rustfs_job=("$work/bench-run" rustfs-job)
 suite() {
   local name=$1
   shift
-  printf '\n**%s / %s** `%s`\n\n' "$storage" "$name" "$*" >> "$GITHUB_STEP_SUMMARY"
-  "$work/bench-run" suite --profile "$PROFILE" "${servers[@]}" \
-    --base "$work/base" --candidate "$work/candidate" \
-    --samples "$out/$storage-$name.jsonl" "$@"
+  local args=(--profile "$PROFILE" "${servers[@]}" --base "$work/base" --candidate "$work/candidate"
+              --samples "$out/$storage-$name.jsonl" "$@")
+  if [[ $storage == rustfs && $name != isolated ]]; then
+    rustfs_job+=(-- "${args[@]}")
+  else
+    "$work/bench-run" suite "${args[@]}"
+  fi
+}
+run_rustfs_job() {
+  if [[ $storage == rustfs ]]; then
+    "${rustfs_job[@]}"
+  fi
 }
 
 if [[ $storage == disk ]]; then
@@ -83,9 +94,9 @@ else
   suite core --operation insert/one,select/sp,workflow,concurrent/distributed \
     --rounds 3 --observe --latency-ms 25
 fi
-if [[ $PROFILE == pr ]]; then exit 0; fi
+if [[ $PROFILE == pr ]]; then run_rustfs_job; exit 0; fi
 suite mixed --operation concurrent,multi --clients 16 --instances 4 --operations 80 --observe --rounds 3
-if [[ $PROFILE == main ]]; then exit 0; fi
+if [[ $PROFILE == main ]]; then run_rustfs_job; exit 0; fi
 
 suite all --rounds 3 --observe
 for delay in 5 100; do
@@ -97,6 +108,7 @@ done
 
 # Server experiments land separately. Never relabel a default run as an experiment.
 for bin in base candidate; do "$work/$bin" serve --help > "$work/$bin.flags"; done
+modes_queued=false
 for strategy in inline packed delta graph-log graph-writer local-wal async-wal; do
   case $strategy in
     inline) flag=s3-head-log-kib ;;
@@ -110,10 +122,17 @@ for strategy in inline packed delta graph-log graph-writer local-wal async-wal; 
     echo "Skipped $strategy on $storage. Both builds must support --$flag." >> "$GITHUB_STEP_SUMMARY"
     continue
   fi
-  if [[ ! -f "$out/$storage-modes.jsonl" ]]; then
+  if [[ $modes_queued == false ]]; then
+    modes_queued=true
     suite modes --operation concurrent/graphs,concurrent/hot,multi/owners --latency-ms 25 --rounds 3 --observe
   fi
   ops=workflow,concurrent/graphs,concurrent/hot
   if [[ $strategy == graph-writer ]]; then ops=$ops,concurrent/distributed,multi/owners; fi
   suite "$strategy" --strategy "$strategy" --operation "$ops" --latency-ms 25 --rounds 3 --observe
 done
+
+run_rustfs_job
+# Retain a small, fresh-process control for per-store RSS and disk usage.
+if [[ $storage == rustfs ]]; then
+  suite isolated --operation insert/bulk,stream,concurrent/graphs --rounds 3 --observe
+fi

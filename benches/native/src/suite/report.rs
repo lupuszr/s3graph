@@ -103,11 +103,23 @@ pub(super) struct Summary {
     failures: usize,
 }
 impl Summary {
-    pub fn new(opts: &Options) -> Self {
+    pub fn new(opts: &Options, lifetime: &str) -> Self {
         Self {
             body: format!(
-                "## Engine benchmarks · {} / {} / {} · {} pairs\n\n|Case|Phase|Base ms|Candidate ms|RSS MiB|CPU ms|Disk MiB|GET / PUT|Result|\n|---|---|---:|---:|---:|---:|---:|---:|---|\n",
-                opts.profile, opts.storage, opts.strategy, opts.rounds
+                "## Engine benchmarks · {} / {} / {} · {} pairs · storage per {lifetime}\n\n`{}` · {} ms delay · {} clients · {} operations · {} MiB stream · {} layout\n\n|Case|Phase|Base ms|Candidate ms|RSS MiB|CPU ms|Disk MiB|GET / PUT|Result|\n|---|---|---:|---:|---:|---:|---:|---:|---|\n",
+                opts.profile,
+                opts.storage,
+                opts.strategy,
+                opts.rounds,
+                opts.samples
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy(),
+                opts.latency_ms,
+                opts.clients,
+                opts.operations,
+                opts.stream_mib,
+                opts.layout
             ),
             failures: 0,
         }

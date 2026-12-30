@@ -10,7 +10,7 @@ for (const file of readdirSync(directory).filter(f => f.endsWith('.jsonl')).sort
     instances, operations, stream_mib, strategy} = meta;
   for (const {side, phase, case: operation, sample} of rows) {
     if (side !== 'candidate') continue;
-    const cohort = {schema, candidate_sha256, profile, storage, layout, latency_ms, clients,
+    const cohort = {schema, candidate_sha256, profile, storage, storage_lifetime:meta.storage_lifetime ?? "trial", layout, latency_ms, clients,
       instances, operations, stream_mib, operation, phase};
     const key = JSON.stringify(cohort);
     if (!groups.has(key)) groups.set(key, new Map());

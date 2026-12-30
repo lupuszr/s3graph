@@ -4,6 +4,7 @@ use std::process::ChildStdout;
 // A local TLS observer counts requests outside the engine, including retries
 // and LIST. A pipe controls the delay so fixture and cleanup calls are fast.
 struct Observer {
+    endpoint: String,
     child: store::Process,
     reader: BufReader<ChildStdout>,
 }
@@ -24,17 +25,58 @@ impl Observer {
         reader.read_line(&mut line)?;
         let port: u16 = line.trim().parse().context("observer startup")?;
         ensure!(port > 1024 && port != 9000);
-        db.vars.insert(
-            "AWS_ENDPOINT_URL_S3".into(),
-            format!("https://127.0.0.1:{port}"),
-        );
-        Ok(Self { child, reader })
+        let endpoint = db
+            .vars
+            .insert(
+                "AWS_ENDPOINT_URL_S3".into(),
+                format!("https://127.0.0.1:{port}"),
+            )
+            .context("missing local storage endpoint")?;
+        Ok(Self {
+            endpoint,
+            child,
+            reader,
+        })
     }
     fn command(&mut self, ms: u32) -> Result<BTreeMap<String, u64>> {
         writeln!(self.child.0.stdin.as_mut().unwrap(), "{ms}")?;
         let mut line = String::new();
         self.reader.read_line(&mut line)?;
         Ok(serde_json::from_str(&line)?)
+    }
+}
+
+/// One job owns the process. A trial borrows it exclusively and cannot
+/// return it to the next trial until the bucket has been verified and deleted.
+pub(super) struct Session {
+    pub shared: bool,
+    idle: Option<Store>,
+    buckets: HashSet<String>,
+    pub starts: usize,
+    pub cleaned: usize,
+}
+impl Session {
+    pub fn new(shared: bool) -> Self {
+        Self {
+            shared,
+            idle: None,
+            buckets: HashSet::new(),
+            starts: 0,
+            cleaned: 0,
+        }
+    }
+    pub fn finish(self) -> Result<()> {
+        if let Some(db) = self.idle {
+            db.shutdown()?;
+        }
+        if self.shared {
+            ensure!(self.starts == 1, "expected one RustFS process");
+            ensure!(
+                self.cleaned == self.buckets.len(),
+                "not all trial buckets were cleaned"
+            );
+        }
+        Ok(())
     }
 }
 
@@ -49,15 +91,34 @@ pub(super) struct TrialStore {
     delay: u32,
 }
 impl TrialStore {
-    pub fn create(opts: &Options, exe: &Path, flags: &[String]) -> Result<Self> {
+    pub fn create(
+        opts: &Options,
+        exe: &Path,
+        flags: &[String],
+        session: &mut Session,
+    ) -> Result<Self> {
         let remote = opts.storage != "disk";
         ensure!(remote || opts.latency_ms == 0, "latency requires S3");
         let minio = opts.storage == "minio";
-        let mut db = Store::disposable(
-            if remote { Engine::Rustfs } else { Engine::Disk },
-            opts.s3_bin.as_deref(),
-            minio,
-        )?;
+        let mut db = match session.idle.take() {
+            Some(db) => db,
+            None => {
+                let db = Store::disposable(
+                    if remote { Engine::Rustfs } else { Engine::Disk },
+                    opts.s3_bin.as_deref(),
+                    minio,
+                )?;
+                session.starts += usize::from(remote);
+                db
+            }
+        };
+        if session.shared {
+            db.begin_shared_trial()?;
+            ensure!(
+                session.buckets.insert(db.vars["RFC226_BUCKET"].clone()),
+                "reused trial bucket"
+            );
+        }
         let observer = remote
             .then(|| Observer::new(&mut db, minio))
             .transpose()?
@@ -94,8 +155,27 @@ impl TrialStore {
         }
         Ok(net)
     }
-    pub fn finish(self) -> Result<()> {
-        self.store.finish()?;
+    pub fn finish(mut self, session: &mut Session) -> Result<()> {
+        if session.shared {
+            // Keep cleanup on the same path for shared and isolated measurements.
+            self.command(0)?;
+            self.store.clean_bucket()?;
+            // Never share observer counts, delayed requests or the upstream HTTP pool.
+            let observer = self
+                .observer
+                .context("missing RustFS observer")?
+                .into_inner();
+            self.store
+                .vars
+                .insert("AWS_ENDPOINT_URL_S3".into(), observer.endpoint);
+            drop(observer.child);
+            session.idle = Some(self.store);
+            session.cleaned += 1;
+        } else {
+            let remote = self.store.server.is_some();
+            self.store.finish()?;
+            session.cleaned += usize::from(remote);
+        }
         Ok(())
     }
 }

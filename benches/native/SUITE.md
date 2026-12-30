@@ -26,8 +26,10 @@ sample. Files are flushed after every record and retained for up to 90 days.
 | Monday through Saturday at 02:17 UTC | 4,096 | All 60 cases on disk, RustFS and MinIO, strategy sweeps, injected delays and layout probes |
 | Sunday at 02:17 UTC | 16,384 | Nightly coverage plus larger layouts, longer concurrency runs and an independent LUBM job |
 
-Each PR runs 360 RustFS trials (60 cases × 3 pairs × 2 builds). The RustFS
-step still runs if the disk comparison fails after a successful build.
+Each PR runs 360 RustFS trials (60 cases × 3 pairs × 2 builds) on one
+disposable RustFS process. Every trial gets a new bucket, prefix and working
+directory. The RustFS step still runs if the disk comparison fails after a
+successful build.
 Manual runs expose all four profiles. Fixture size controls the number of
 subjects for scalable requests. Fixed-size cases keep their own sizes.
 The PR base supplies the driver, workload and thresholds after the initial
@@ -91,9 +93,32 @@ data layout and load parameters. The artifact includes `strategies.json` with
 the medians and source filenames. A missing reference or ambiguous match fails
 the comparison.
 
-RustFS and MinIO run on ephemeral loopback ports with per-trial credentials and
-TLS certificates. The [local observer](s3-observer.mjs) counts requests without
-recording keys, headers or RDF. It adds 0, 5, 25 or 100 ms per forwarded request
+### Storage lifetime
+
+The engine job starts one RustFS process for its regular suite groups. It
+creates a private TLS authority and credentials once. The runner keeps the
+process alive between trials to avoid repeated startup and shutdown costs.
+Every side of every pair still opens a new s3graph process, a separate working
+directory for local files such as the WAL and a new request observer. Readers
+and writers inside a multi-process trial intentionally share that trial's data.
+
+Before each trial the runner verifies an empty, randomly named bucket.
+After verification it lists the bucket, rejects unexpected keys, deletes the
+trial's objects, checks for an empty listing and deletes the bucket. A failed
+cleanup aborts the job. The runner rejects duplicate bucket names and multiple
+RustFS starts in shared mode. It stops its own process when the job finishes.
+The Actions summary reports storage process starts, cleaned buckets and total
+elapsed time including setup and teardown.
+
+The JSONL header records `storage_lifetime` as `job` or `trial`. History and
+strategy comparisons keep these populations separate. Scheduled jobs also
+run a small isolated RustFS control for bulk insert, streaming and concurrent
+graph writes. The MinIO and weekly LUBM reference jobs retain their previous
+storage lifetimes.
+
+RustFS and MinIO run on ephemeral loopback ports.
+The [local observer](s3-observer.mjs) counts requests without recording keys,
+headers or RDF. It adds 0, 5, 25 or 100 ms per forwarded request
 during measurement. These are controlled delays on a local object store.
 The observer adds its own overhead. No paid or external object store is used.
 
@@ -127,7 +152,7 @@ a separate RustFS filter trace. The [large named-graph test](JURIJ.md) remains a
 
 ## Timing, resources and thresholds
 
-The timer excludes data generation, server startup, seeding and readback.
+The per-operation timer excludes data generation, server startup, seeding and readback.
 `first` is a query against a newly opened server. `repeat` reuses the same
 server and connection. The host page cache is never cleared. Write timings
 include client retries. Maintenance CLI timing includes process startup.
@@ -142,6 +167,14 @@ and macOS physical footprint. Sampling every 10 ms can miss brief peaks.
 `combined` also includes object storage. The proxy and client are excluded.
 Short CLI runs report timing and storage without process samples. Disk metrics
 cover logical and allocated bytes after the trial. S3 inventory covers payloads.
+
+When `storage_lifetime` is `job`, RustFS memory includes retained cache and
+allocator state from earlier cases. Use the isolated control to measure fresh
+storage RSS. Shared trials measure the active bucket directory
+(`disk.scope = "bucket"`), excluding global RustFS metadata and delayed
+reclamation. Isolated runs measure the full storage directory. Compare payload
+bytes from `disk.s3.payload` across modes.
+
 The `io` object contains server counter deltas. The `wire` object reports HTTP
 methods, LIST separately, and body bytes during measurement including WAL
 flush. Background work outside this interval can add more requests. Ratios
@@ -178,15 +211,20 @@ target/release/bench-run suite --base "$dir/base" --candidate target/release/s3g
   --samples "$dir/disk.jsonl"
 ```
 
-For S3, supply the path of a local executable. The runner starts its own store.
+To compare storage lifetimes, supply a local RustFS executable and run these
+commands sequentially. Both use the PR profile with all 60 cases. The printed
+wall time includes the entire runner invocation after argument parsing. To
+include shell startup, use the shell's `time` command.
 
 ```sh
-target/release/bench-run suite --base "$dir/base" --candidate target/release/s3graph \
-  --storage rustfs --s3-bin /path/to/rustfs --latency-ms 25 \
-  --operation workflow,multi/owners --clients 16 --instances 4 --operations 80 \
-  --rounds 3 --observe --samples "$dir/s3.jsonl"
+set -- --base "$dir/base" --candidate target/release/s3graph \
+  --storage rustfs --s3-bin /path/to/rustfs --latency-ms 25 --rounds 3 --observe
+target/release/bench-run suite "$@" --samples "$dir/fresh.jsonl"
+target/release/bench-run rustfs-job -- "$@" --samples "$dir/shared.jsonl"
 ```
 
-Use `--storage minio --s3-bin /path/to/minio` for MinIO. Select a full group
+For multiple groups in a single RustFS process, append `--` followed by another
+complete set of suite arguments using the same executable and a new output path.
+Use `suite` with `--storage minio --s3-bin /path/to/minio` for MinIO. Select a full group
 or a comma-separated list of case names with `--operation`. An odd number of
 pairs is required. For a quick functional check use `--observe --rounds 1`.

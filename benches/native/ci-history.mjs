@@ -42,7 +42,9 @@ for (const backend of ['disk','rustfs']) {
   const stats = new Map();
   for (const {side, sample, phase, case:name} of rows) {
     if (side !== 'candidate') continue;
-    const key = [meta.schema,backend,meta.latency_ms,meta.operations,meta.clients,meta.instances,meta.stream_mib,meta.layout,name,phase].join('|');
+    // Preserve historical keys for disk and isolated per-trial samples.
+    const lifetime = meta.storage_lifetime === 'job' ? ['job'] : [];
+    const key = [meta.schema,backend,...lifetime,meta.latency_ms,meta.operations,meta.clients,meta.instances,meta.stream_mib,meta.layout,name,phase].join('|');
     if (!stats.has(key)) stats.set(key,[]);
     stats.get(key).push(sample);
   }

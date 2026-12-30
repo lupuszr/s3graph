@@ -271,7 +271,7 @@ impl Server {
     pub(crate) fn spawn(db: &Store, n: u8, mut cmd: Command) -> Result<Self> {
         db.env(&mut cmd);
         let mut child = Process(
-            cmd.current_dir(db.dir.path())
+            cmd.current_dir(db.workdir())
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
                 .spawn()

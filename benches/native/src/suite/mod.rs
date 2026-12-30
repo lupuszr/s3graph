@@ -9,7 +9,7 @@ mod cases;
 mod report;
 mod storage;
 
-#[derive(Args)]
+#[derive(Parser)]
 pub struct Options {
     /// First executable, normally built from the PR's base.
     #[arg(long)]
@@ -28,7 +28,7 @@ pub struct Options {
     strategy: String,
     #[arg(long,default_value="disk",value_parser=["disk","rustfs","minio"])]
     storage: String,
-    /// A local RustFS or MinIO executable. Every trial uses an isolated child.
+    /// A local RustFS or MinIO executable.
     #[arg(long)]
     s3_bin: Option<PathBuf>,
     #[arg(long,default_value_t=0,value_parser=clap::value_parser!(u32).range(0..=1000))]
@@ -256,7 +256,7 @@ fn measure_trial(ctx: &storage::TrialStore, name: &str, t: &Trial) -> Result<Vec
     let mut points = vec![];
     if let Some(args) = &t.maintenance {
         let mut cmd = Command::new(&ctx.exe);
-        cmd.current_dir(db.dir.path()).args(["tx", &ctx.location]);
+        cmd.current_dir(db.workdir()).args(["tx", &ctx.location]);
         if db.server.is_some() {
             cmd.args(["--bucket", &db.vars["RFC226_BUCKET"]]);
         }
@@ -354,7 +354,53 @@ fn measure_trial(ctx: &storage::TrialStore, name: &str, t: &Trial) -> Result<Vec
     }
     Ok(points)
 }
-pub fn run(opts: Options) -> Result<()> {
+pub fn rustfs_suites(args: &[std::ffi::OsString]) -> Result<Vec<Options>> {
+    let mut runs: Vec<Options> = vec![];
+    for group in args.split(|arg| arg == "--") {
+        let opts = Options::try_parse_from(
+            std::iter::once(std::ffi::OsStr::new("rustfs-job"))
+                .chain(group.iter().map(|s| s.as_os_str())),
+        )?;
+        ensure!(
+            opts.storage == "rustfs",
+            "rustfs-job requires --storage rustfs"
+        );
+        let binary = opts.s3_bin.as_ref().context("missing --s3-bin")?;
+        if let Some(first) = runs.first() {
+            ensure!(
+                first.s3_bin.as_ref() == Some(binary),
+                "RustFS executable changed within a job"
+            );
+        }
+        runs.push(opts);
+    }
+    Ok(runs)
+}
+
+pub fn run(runs: Vec<Options>, shared: bool) -> Result<()> {
+    let start = Instant::now();
+    let mut session = storage::Session::new(shared);
+    for opts in runs {
+        run_suite(opts, &mut session)?;
+    }
+    let (starts, cleaned) = (session.starts, session.cleaned);
+    session.finish()?;
+    if starts > 0 {
+        let msg = format!(
+            "Started {starts} storage process(es) and cleaned {cleaned} trial bucket(s). Total time including setup and teardown was {:.2} s.",
+            start.elapsed().as_secs_f64()
+        );
+        eprintln!("{msg}");
+        if let Some(path) = env::var_os("GITHUB_STEP_SUMMARY") {
+            writeln!(
+                File::options().create(true).append(true).open(path)?,
+                "\n{msg}"
+            )?;
+        }
+    }
+    Ok(())
+}
+fn run_suite(opts: Options, session: &mut storage::Session) -> Result<()> {
     ensure!(
         opts.rounds % 2 == 1 && (opts.observe || opts.rounds >= 5),
         "use an odd number of pairs (at least five for gating)"
@@ -363,10 +409,11 @@ pub fn run(opts: Options) -> Result<()> {
     let flags = opts.flags()?;
     let binaries = [opts.base.canonicalize()?, opts.candidate.canonicalize()?];
     let mut file = create(&opts.samples)?;
-    let mut summary = report::Summary::new(&opts);
+    let lifetime = if session.shared { "job" } else { "trial" };
+    let mut summary = report::Summary::new(&opts, lifetime);
     emit(
         &mut file,
-        &json!({"schema":1,"profile":opts.profile,"strategy":opts.strategy,
+        &json!({"schema":1,"storage_lifetime":lifetime,"profile":opts.profile,"strategy":opts.strategy,
         "layout":opts.layout,"storage":opts.storage,"latency_ms":opts.latency_ms,"cases":names,"clients":opts.clients,
         "instances":opts.instances,"rounds":opts.rounds,"operations":opts.operations,"stream_mib":opts.stream_mib,
         "base_sha256":checksum(&binaries[0])?,"candidate_sha256":checksum(&binaries[1])?,"flags":flags}),
@@ -376,10 +423,19 @@ pub fn run(opts: Options) -> Result<()> {
         for &name in &names {
             for side in [round as usize % 2, 1 - round as usize % 2] {
                 let t = cases::build(name, &opts)?;
-                let ctx = storage::TrialStore::create(&opts, &binaries[side], &flags)?;
-                let values = measure_trial(&ctx, name, &t)
-                    .with_context(|| format!("{name}, round {}, side {side}", round + 1))?;
-                ctx.finish()?;
+                let ctx = storage::TrialStore::create(&opts, &binaries[side], &flags, session)?;
+                let result = measure_trial(&ctx, name, &t)
+                    .with_context(|| format!("{name}, round {}, side {side}", round + 1));
+                let cleanup = ctx.finish(session);
+                let values = match (result, cleanup) {
+                    (Err(err), Err(cleanup)) => {
+                        return Err(err.context(format!("cleanup also failed: {cleanup:#}")));
+                    }
+                    (result, cleanup) => {
+                        cleanup?;
+                        result?
+                    }
+                };
                 for value in values {
                     let key = (name, value.phase);
                     emit(
@@ -397,4 +453,55 @@ pub fn run(opts: Options) -> Result<()> {
         summary.compare(name, phase, &both)?;
     }
     summary.finish(&opts)
+}
+
+#[cfg(test)]
+mod job_tests {
+    use super::*;
+    use std::ffi::OsString;
+
+    fn group(storage: &str, executable: &str, operation: &str) -> Vec<OsString> {
+        [
+            "--storage",
+            storage,
+            "--s3-bin",
+            executable,
+            "--operation",
+            operation,
+            "--base",
+            "server A",
+            "--candidate",
+            "server B",
+            "--samples",
+            operation,
+        ]
+        .into_iter()
+        .map(OsString::from)
+        .collect()
+    }
+
+    #[test]
+    fn shared_job_preserves_per_suite_options() -> Result<()> {
+        let mut args = group("rustfs", "local rustfs", "insert");
+        args.extend(["--latency-ms".into(), "25".into(), "--".into()]);
+        args.extend(group("rustfs", "local rustfs", "join"));
+        let runs = rustfs_suites(&args)?;
+        assert_eq!(runs.len(), 2);
+        assert_eq!(runs[0].latency_ms, 25);
+        assert_eq!(runs[1].latency_ms, 0);
+        assert_eq!(runs[1].base, Path::new("server A"));
+        assert_eq!(runs[1].operation, ["join"]);
+        assert_eq!(runs[0].samples, Path::new("insert"));
+        Ok(())
+    }
+
+    #[test]
+    fn shared_job_rejects_backend_and_executable_changes() {
+        for (storage, binary) in [("minio", "rustfs"), ("disk", "rustfs"), ("rustfs", "other")] {
+            let mut args = group("rustfs", "rustfs", "insert");
+            args.push("--".into());
+            args.extend(group(storage, binary, "select"));
+            assert!(rustfs_suites(&args).is_err());
+        }
+    }
 }

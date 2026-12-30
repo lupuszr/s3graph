@@ -77,7 +77,7 @@ jobs:
           cargo test --release --locked --manifest-path candidate/benches/native/Cargo.toml --bin bench-run
       - name: Run paired disk workloads
         run: bash "$DRIVER/benches/native/ci.sh" disk
-      - name: Run isolated RustFS workloads
+      - name: Run RustFS workloads with a fresh bucket per trial
         # A disk regression should not suppress the primary storage measurements.
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: bash "$DRIVER/benches/native/ci.sh" rustfs
