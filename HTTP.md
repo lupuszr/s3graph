@@ -356,7 +356,7 @@ target/release/s3graph serve work/http-db
 ```
 
 A single blocking publisher consumes a FIFO of uploaded updates. It pins
-the database and reads HEAD for the first ready request, then collects up
+the database and obtains a base for the first ready request, then collects up
 to seven more ready requests by default. There is no batching timer.
 The limit is capped by `--max-concurrent-requests`. Every queued body holds
 an admission permit, even if its client disconnects. Requests waiting for
@@ -395,7 +395,7 @@ databases.
   packs across commits. Writers share the database's existing metadata LRU
   (8 MiB by default) with readers. The assembled read view controlled by
   `--catalog-cache-mib` has a separate budget. Every commit group still
-  pins its base, reads HEAD, verifies new objects and publishes conditionally.
+  pins its base, verifies new objects and publishes conditionally.
 * `--selective-updates` collects the fixed graph names used by the entire
   SPARQL request, including the WHERE input and the delete and insert
   templates. It loads every matching part regardless of predicate. The
@@ -458,13 +458,20 @@ create twelve separate receipts and intermediate versions.
 
 ## S3 publication options
 
-The server and Rust S3 handles enable all three options by default. Existing
+The server and Rust S3 handles enable all four options by default. Existing
 clients keep separate receipts for separate requests. Combining documents
 into a single atomic batch always requires an explicit client request.
 
 * `--writer-pin-idle-ms` keeps the registration for 5,000 ms after the last
   writer. This can delay remote GC while writes keep arriving. Set it to
   zero to release the registration immediately.
+* `--reuse-writer-head` saves one GET when the next commit group can use
+  the HEAD and ETag from the previous successful publication. Each group
+  still publishes with a conditional PUT. A competing writer can force a
+  retry and extra staging work. The server retries confirmed conflicts up
+  to `--max-update-retries`. Readers still check HEAD on every query.
+  Set `--reuse-writer-head=false` to read HEAD for each group. Either
+  `--writer-pin-idle-ms 0` or `--group-commit 0` also bypasses reuse.
 * `--put-checksum` signs a SHA-256 checksum for immutable uploads. A missing
   response checksum triggers read-back. On HTTP 501 the writer retries the
   immutable create once without the checksum and reads the object back.
@@ -788,6 +795,7 @@ late error aborts the body. Discard incomplete responses even after HTTP 200.
 | `--decoded-cache-mib` | 32 | Shared decoded RDF cache target in MiB |
 | `--workspace-mib` | 0 | Shared logical reservations in MiB, zero keeps local limits |
 | `--group-commit` | 8 | Maximum ready writes per publication. 1 serializes writes. 0 enables independent writers. |
+| `--reuse-writer-head` | on | Let one S3 commit group reuse the previous HEAD and ETag under the same writer pin. |
 | `--insert-filter-mib` | omitted | Use the [persistent membership tree](TRANSACTIONS.md#checking-individual-triples) where indexed. Explicit zero selects segment-only reuse. A positive MiB budget selects the legacy one-graph filter and serializes update application under its cache lock. |
 | `--max-update-retries` | 16 | Extra evaluations after confirmed publication conflicts. Zero disables full reevaluation |
 

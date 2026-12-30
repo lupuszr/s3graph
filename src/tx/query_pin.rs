@@ -1,5 +1,5 @@
 //! Independent pools for immutable reader versions and active writers.
-//! Writer registration protects unpublished objects. It never caches HEAD.
+//! A writer registration may carry one speculative base for conditional publication.
 use super::{
     Backend, Database, Head, HistoryError, Lease,
     history::{self, Selected, Target},
@@ -158,6 +158,8 @@ struct Shared {
 struct Entry {
     lease: Arc<Lease>,
     users: usize,
+    // Dies with this unique registration. Never carry a base across GC.
+    writer_head: Option<Box<(Head, String)>>,
 }
 
 #[derive(Default)]
@@ -171,6 +173,30 @@ struct State {
 }
 
 pub(super) struct Usage(Arc<Pool>, u64);
+
+impl Usage {
+    /// Transfer the last acknowledgement to just one writer. A conflict,
+    /// abort or ambiguous outcome consumes it without seeding another hint.
+    pub(super) fn take_writer_head(&self) -> Option<(Head, String)> {
+        debug_assert!(self.0.writer);
+        let mut state = self.0.shared.state.lock().unwrap();
+        state
+            .entries
+            .get_mut(&self.1)?
+            .writer_head
+            .take()
+            .map(|b| *b)
+    }
+
+    pub(super) fn remember_writer_head(&self, head: &Head, tag: String) {
+        debug_assert!(self.0.writer);
+        let mut state = self.0.shared.state.lock().unwrap();
+        let slot = &mut state.entries.get_mut(&self.1).unwrap().writer_head;
+        if slot.as_ref().is_none_or(|old| old.0.version < head.version) {
+            *slot = Some(Box::new((head.clone(), tag)));
+        }
+    }
+}
 
 impl Pool {
     pub(super) fn new(idle: Duration) -> Arc<Self> {
@@ -233,6 +259,7 @@ impl Pool {
                     backend.reader_lease(version)?
                 },
                 users: 0,
+                writer_head: None,
             }),
         };
         entry.users += 1;

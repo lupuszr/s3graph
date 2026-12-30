@@ -114,6 +114,9 @@ pub struct PublicationOptions {
 /// Default grace period after the last active writer on an S3 handle.
 pub const DEFAULT_WRITER_PIN_IDLE_MS: u64 = 5_000;
 
+/// Reuse one acknowledged S3 HEAD per active writer registration.
+pub const DEFAULT_REUSE_WRITER_HEAD: bool = true;
+
 impl Default for PublicationOptions {
     fn default() -> Self {
         Self {
@@ -254,6 +257,7 @@ impl Database {
                 prepared: history::PreparedCache::new(options),
                 reuse: Default::default(),
                 writes: Default::default(),
+                reuse_writer_head: false,
                 publication: PublicationOptions::disabled(),
                 rdf: reads::Reads::new(Default::default()),
                 options,
@@ -276,6 +280,7 @@ impl Database {
                 prepared: history::PreparedCache::new(options),
                 reuse: Default::default(),
                 writes: Default::default(),
+                reuse_writer_head: DEFAULT_REUSE_WRITER_HEAD,
                 publication: PublicationOptions::disabled(),
                 rdf: reads::Reads::new(ReadOptions {
                     rdf_cache_bytes: DEFAULT_RDF_CACHE_MIB << 20,
@@ -301,6 +306,15 @@ impl Database {
         Arc::get_mut(&mut self.0)
             .context("database already shared")?
             .writes = options;
+        Ok(self)
+    }
+    /// Let grouped and one-shot S3 updates try the last acknowledged HEAD
+    /// under the same writer registration. Enabled by default on S3.
+    /// Call before cloning the handle. Readers and begin() stay fresh.
+    pub fn with_writer_head_reuse(mut self, enabled: bool) -> Result<Self> {
+        Arc::get_mut(&mut self.0)
+            .context("database already shared")?
+            .reuse_writer_head = enabled;
         Ok(self)
     }
     /// Configure before sharing the database or opening any transactions.
@@ -397,22 +411,65 @@ impl Database {
     /// Use a fresh ID for each logical request. An uncertain retry must
     /// repeat the same ID and sequence of update strings.
     pub fn begin(&self, id: &str) -> Result<Transaction> {
-        let (lease, usage) = self.writer_lease()?;
+        self.begin_request(id, false).map(|(tx, _)| tx)
+    }
+    fn writer_base(
+        &self,
+        usage: Option<&query_pin::Usage>,
+    ) -> Result<(Head, Option<String>, bool)> {
+        if self.0.reuse_writer_head
+            && let Some((head, tag)) = usage.and_then(query_pin::Usage::take_writer_head)
+        {
+            return Ok((head, Some(tag), true));
+        }
         let (head, tag) = Head::read(&self.0)?;
+        Ok((head, tag, false))
+    }
+    fn begin_request(&self, id: &str, allow_hint: bool) -> Result<(Transaction, bool)> {
+        let (lease, usage) = self.writer_lease()?;
+        let (head, tag, speculative) = self.writer_base(usage.as_ref().filter(|_| allow_hint))?;
         let mut tx = Transaction::begin_on(lease, head, tag, id, tree::Cache::default())?;
-        tx._writer_usage = usage;
-        Ok(tx)
+        tx.writer_usage = usage;
+        Ok((tx, speculative))
     }
     pub fn update(&self, id: &str, sparql: &str) -> Result<Commit> {
-        let mut tx = self.begin(id)?;
-        tx.apply(sparql)?;
-        tx.commit()
+        self.update_once(id, |tx| tx.apply(sparql))
     }
     /// Apply separately scoped SPARQL documents in order with one receipt and version.
     pub fn update_batch(&self, id: &str, updates: &[impl AsRef<str>]) -> Result<Commit> {
-        let mut tx = self.begin(id)?;
-        tx.apply_batch(updates)?;
-        tx.commit()
+        self.update_once(id, |tx| tx.apply_batch(updates))
+    }
+
+    fn update_once(
+        &self,
+        id: &str,
+        apply: impl Fn(&mut Transaction) -> Result<()>,
+    ) -> Result<Commit> {
+        let (mut tx, speculative) = self.begin_request(id, true)?;
+        let applied = apply(&mut tx);
+        // Rejections and replays can return without a CAS. Confirm the base
+        // before exposing either, or evaluate once on an authoritative HEAD.
+        if speculative && (applied.is_err() || tx.replay()) && Head::read(&self.0)?.1 != tx.tag {
+            drop(tx);
+            tx = self.begin(id)?;
+            apply(&mut tx)?;
+            return tx.commit();
+        }
+        applied?;
+        // A cached base can predate the call. On a definite conflict give
+        // a read-dependent one-shot request one normal, fresh evaluation.
+        // Blind appends already rebase inside commit().
+        let retry = speculative && !tx.is_append_only();
+        match tx.commit() {
+            Err(e) if retry && e.is::<Conflict>() => {
+                let mut fresh = self.begin(id)?;
+                apply(&mut fresh)?;
+                let mut commit = fresh.commit()?;
+                commit.conflicts += 1;
+                Ok(commit)
+            }
+            result => result,
+        }
     }
     /// Rewrite only visible triples, preserving graph names and blank nodes.
     pub fn compact(&self, id: &str) -> Result<Commit> {
@@ -520,7 +577,7 @@ impl Database {
 /// Dropping without committing leaves unreachable objects for a later GC.
 #[must_use = "commit the transaction to publish its changes"]
 pub struct Transaction {
-    _writer_usage: Option<query_pin::Usage>,
+    writer_usage: Option<query_pin::Usage>,
     lease: Arc<Lease>,
     head: Head,
     tag: Option<String>,
@@ -552,7 +609,7 @@ impl Transaction {
         let (state, work) = history::State::begin_with_cache(&lease.backend, &head, &id, cache)?;
         let first_new = work.parts.len();
         Ok(Transaction {
-            _writer_usage: None,
+            writer_usage: None,
             lease,
             head,
             tag,
@@ -746,7 +803,12 @@ impl Transaction {
         loop {
             let next = self.write_version(&intent)?;
             let version = next.version;
-            let outcome = publish(&backend, &next, self.tag.as_deref());
+            let outcome = publish(
+                &backend,
+                &next,
+                self.tag.as_deref(),
+                self.writer_usage.as_ref(),
+            );
             if matches!(outcome, Ok(true)) {
                 if self.skipped_bytes != 0 || self.skipped_triples != 0 {
                     backend.count(|io| {
@@ -824,17 +886,24 @@ impl Transaction {
 }
 
 /// Single conditional publication point for individual and grouped writers.
-fn publish(backend: &Backend, head: &Head, tag: Option<&str>) -> Result<bool> {
+fn publish(
+    backend: &Backend,
+    head: &Head,
+    tag: Option<&str>,
+    usage: Option<&query_pin::Usage>,
+) -> Result<bool> {
     let body = head.encode()?;
     #[cfg(test)]
     tests::crash("before");
-    let outcome = backend.put(HEAD, body.into(), tag);
+    let outcome = backend.put_head(body.into(), tag)?;
     #[cfg(test)]
-    let outcome = tests::after(outcome);
-    if matches!(outcome, Ok(false)) {
+    tests::after(Ok(outcome.written))?;
+    if !outcome.written {
         backend.count(|s| s.conflicts += 1);
+    } else if let (Some(usage), Some(tag)) = (usage, outcome.head_tag) {
+        usage.remember_writer_head(head, tag);
     }
-    outcome
+    Ok(outcome.written)
 }
 
 #[cfg(test)]

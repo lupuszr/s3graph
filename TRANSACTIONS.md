@@ -358,8 +358,10 @@ Use `db.io().catalog_hits` and `db.catalog_cache_bytes()` to inspect them.
   a separate snapshot creates no dependency for a later blind append.
 - The [HTTP server](HTTP.md#publication-and-retry) can replay an entire
   read-dependent request on a fresh snapshot after a confirmed conflict.
-  Explicit Rust transactions and the transaction CLI leave that choice to
-  the caller. Failed attempts may leave unreferenced objects for GC.
+  The one-shot Rust methods `update` and `update_batch` also reevaluate
+  once after a confirmed conflict on a reused HEAD for a read-dependent
+  request. Explicit Rust transactions and the transaction CLI leave that
+  choice to the caller. Failed attempts may leave unreferenced objects for GC.
 - These guarantees require all clients to use the protocol, atomic local
   rename and working file locks, or strongly consistent GET and LIST with
   atomic conditional PUT. There is no transaction across separate prefixes.
@@ -548,8 +550,25 @@ reader. A transport failure stops collection. The key is never reused.
    handle drains an idle registration. Other collectors defer sweeping
    while the pin exists. Continuous traffic may require a pause for GC.
    Crash recovery follows the same stale-pin rules as a single writer.
-   Every writer or group still reads HEAD after acquiring protection and
-   checks the version, digest, length and accessed pages.
+   A new registration requires a fresh HEAD read after acquiring protection.
+   All paths check the version, digest, length and accessed pages.
+
+   S3 writer HEAD reuse is enabled by default. To disable it, call
+   `db.with_writer_head_reuse(false)?` before cloning the handle.
+   Under one continuously active writer pin, a
+   successful conditional HEAD PUT can supply its published root and one
+   usable response ETag to the next `begin_group`, `update` or `update_batch`.
+   A single writer consumes the pair. Expiring or draining the pin also
+   discards the pair. Missing or unusable PUT validators simply leave the
+   next writer to read HEAD. Acknowledged writes are never repeated to
+   obtain a validator. Explicit `begin` and snapshot reads always read HEAD.
+
+   This base is speculative. Publication still requires the store to enforce
+   the exact `If-Match` condition. A stale base can cost extra uploads before
+   the conflict is detected. Retry a confirmed group conflict with the same
+   IDs and bodies on a new base. When a group only replays or rejects requests,
+   it confirms the base with a GET before returning those outcomes. One-shot
+   updates also validate replays and rejections and reevaluate if necessary.
 2. Write new immutable dependencies under fresh names. By default the
    writer reads the referenced staged bytes back and verifies their length
    and digest. With `put_checksum`, a successful single-part PUT with one

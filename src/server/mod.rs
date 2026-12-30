@@ -80,6 +80,10 @@ pub struct Options {
     #[arg(long, action=clap::ArgAction::Set, default_value_t = s3graph::tx::WriteOptions::default().selective,
           num_args=0..=1, require_equals=true, default_missing_value="true")]
     selective_updates: bool,
+    /// Reuse the last S3 HEAD PUT validator for a conditional group commit.
+    #[arg(long, action=clap::ArgAction::Set, default_value_t = s3graph::tx::DEFAULT_REUSE_WRITER_HEAD,
+          num_args=0..=1, require_equals=true, default_missing_value="true")]
+    reuse_writer_head: bool,
     /// Reuse the S3 writer registration after the last writer. Zero disables reuse.
     #[arg(long, default_value_t = s3graph::tx::DEFAULT_WRITER_PIN_IDLE_MS)]
     writer_pin_idle_ms: u64,
@@ -278,6 +282,7 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         shared_cache: options.writer_cache,
         selective: options.selective_updates,
     })?;
+    let db = db.with_writer_head_reuse(options.reuse_writer_head)?;
     let db = db.with_publication_options(s3graph::tx::PublicationOptions {
         writer_pin_idle: std::time::Duration::from_millis(options.writer_pin_idle_ms),
         put_checksum: options.put_checksum,
@@ -653,8 +658,16 @@ mod read_defaults {
     #[test]
     fn publication_defaults_match_the_library_and_can_be_disabled() {
         let defaults = s3graph::tx::PublicationOptions::default();
-        for args in [&[][..], &["--put-checksum", "--parallel-uploads"]] {
+        for args in [
+            &[][..],
+            &[
+                "--put-checksum",
+                "--parallel-uploads",
+                "--reuse-writer-head",
+            ],
+        ] {
             let opts = parse(args);
+            assert!(opts.reuse_writer_head);
             assert_eq!(opts.writer_pin_idle_ms, 5000);
             assert_eq!(
                 u128::from(opts.writer_pin_idle_ms),
@@ -662,6 +675,9 @@ mod read_defaults {
             );
             assert!(opts.put_checksum && opts.parallel_uploads);
         }
+        let opts = parse(&["--reuse-writer-head=false"]);
+        assert!(!opts.reuse_writer_head && opts.put_checksum && opts.parallel_uploads);
+        assert_eq!(opts.writer_pin_idle_ms, 5000);
         let opts = parse(&[
             "--writer-pin-idle-ms=0",
             "--put-checksum=false",

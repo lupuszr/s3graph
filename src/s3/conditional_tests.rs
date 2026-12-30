@@ -64,6 +64,8 @@ struct Store {
     bare_only: bool,
     head_puts: Vec<String>,
     head_tags: Option<Vec<&'static str>>,
+    put_tags: Option<Vec<&'static str>>,
+    head_gets: usize,
     next: Option<Fault>,
     checksum: Option<&'static str>,
     immutable_puts: usize,
@@ -143,7 +145,23 @@ async fn handle(
                 return StatusCode::SERVICE_UNAVAILABLE.into_response();
             }
             let Some(digest) = headers.get("x-amz-checksum-sha256") else {
-                return store.put(key, &headers, body).into_response();
+                let status = store.put(key, &headers, body);
+                let mut response = status.into_response();
+                if key == "HEAD" && status.is_success() {
+                    if let Some(tags) = &store.put_tags {
+                        for tag in tags {
+                            response
+                                .headers_mut()
+                                .append(header::ETAG, tag.parse().unwrap());
+                        }
+                    } else {
+                        let value = format!("\"{}\"", tag(&store.objects["HEAD"]));
+                        response
+                            .headers_mut()
+                            .insert(header::ETAG, value.parse().unwrap());
+                    }
+                }
+                return response;
             };
             use base64::{Engine as _, engine::general_purpose::STANDARD};
             assert!(key.starts_with("tx-data-") || key.starts_with("tx-version-"));
@@ -187,6 +205,9 @@ async fn handle(
             StatusCode::NO_CONTENT.into_response()
         }
         Method::GET => {
+            if key == "HEAD" {
+                store.head_gets += 1;
+            }
             let Some(data) = store.objects.get(key) else {
                 return StatusCode::NOT_FOUND.into_response();
             };
@@ -226,7 +247,12 @@ fn database(mode: IfMatch, bare_only: bool) -> Result<(Database, Arc<Mutex<Store
         bare_only,
         ..Default::default()
     }));
-    let app = Router::new().fallback(handle).with_state(store.clone());
+    let (db, runtime) = client(mode, store.clone())?;
+    Ok((db, store, runtime))
+}
+
+fn client(mode: IfMatch, store: Arc<Mutex<Store>>) -> Result<(Database, Runtime)> {
+    let app = Router::new().fallback(handle).with_state(store);
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(1)
         .enable_all()
@@ -250,7 +276,7 @@ fn database(mode: IfMatch, bare_only: bool) -> Result<(Database, Arc<Mutex<Store
         prefix: "db/".into(),
         if_match: mode,
     })?;
-    Ok((db, store, runtime))
+    Ok((db, runtime))
 }
 
 #[test]
@@ -275,6 +301,8 @@ fn first_create_and_exact_replacement_in_both_modes() -> Result<()> {
 #[test]
 fn invalid_head_tags_fail_before_staging_or_publishing() -> Result<()> {
     let (db, store, _server) = database(IfMatch::Unquoted, true)?;
+    // Force the next writer to read HEAD even after a successful PUT.
+    store.lock().unwrap().put_tags = Some(vec![]);
     db.update("first", ADD)?;
     for tags in [
         vec![],
@@ -471,8 +499,9 @@ fn failed_parallel_dependency_never_publishes() -> Result<()> {
 }
 
 #[test]
-fn writer_registration_keeps_gc_out_and_never_reuses_head() -> Result<()> {
+fn writer_registration_keeps_gc_out_even_when_head_reuse_is_disabled() -> Result<()> {
     let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    let db = db.with_writer_head_reuse(false)?;
     let pins = || {
         store
             .lock()
@@ -501,7 +530,9 @@ fn writer_registration_keeps_gc_out_and_never_reuses_head() -> Result<()> {
     assert!(db.gc(1).is_err());
     let commit = first.commit()?;
     assert_eq!((commit.version, commit.conflicts), (2, 1));
+    let before = store.lock().unwrap().head_gets;
     assert_eq!(db.update("fresh", "CREATE GRAPH <urn:fresh>")?.version, 3);
+    assert_eq!(store.lock().unwrap().head_gets, before + 1);
     assert_eq!(registration, pins());
     assert_eq!(db.gc(1)?.oldest, 3);
     assert!(pins().is_empty());
@@ -572,5 +603,154 @@ fn deferred_keys_are_bounded_readable_and_survive_late_edits() -> Result<()> {
         crate::query::Answer::Ask(false)
     );
     drop(db);
+    Ok(())
+}
+
+fn single(db: &Database, id: &str, text: &str) -> Result<crate::tx::Commit> {
+    db.begin_group()?
+        .commit(&[GroupUpdate::Sparql { id, text }], None)?
+        .pop()
+        .unwrap()
+}
+
+#[test]
+fn writer_head_reuses_only_a_successful_put_on_the_same_registration() -> Result<()> {
+    for (mode, bare) in [(IfMatch::Verbatim, false), (IfMatch::Unquoted, true)] {
+        let (db, store, _runtime) = database(mode, bare)?;
+        let gets = || store.lock().unwrap().head_gets;
+        assert_eq!(single(&db, "first", ADD)?.version, 1);
+        let first = tag(&store.lock().unwrap().objects["HEAD"]);
+        let expected = if bare { first } else { format!("\"{first}\"") };
+        assert_eq!(single(&db.clone(), "second", OTHER)?.version, 2);
+        assert_eq!(store.lock().unwrap().head_puts, ["*", &expected]);
+        assert_eq!(
+            db.update_batch("batch", &["CREATE GRAPH <urn:g>"])?.version,
+            3
+        );
+        assert_eq!(db.update("drop", "DROP GRAPH <urn:g>")?.version, 4);
+        assert_eq!(gets(), 1);
+        // A snapshot or an interactive transaction exposes the base to the caller.
+        assert_eq!(db.begin("read")?.base_version(), 4);
+        assert_eq!(gets(), 2);
+        assert_eq!(db.snapshot(None)?.version, 4);
+        assert!(gets() > 2);
+        db.gc(1)?;
+        let before = gets();
+        assert_eq!(single(&db, "fenced", ADD)?.version, 5);
+        assert_eq!(gets(), before + 1);
+    }
+    Ok(())
+}
+
+#[test]
+fn only_one_overlapping_group_can_consume_a_writer_head() -> Result<()> {
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    single(&db, "seed", ADD)?;
+    let first = db.begin_group()?;
+    assert_eq!(store.lock().unwrap().head_gets, 1);
+    let other = db.begin_group()?;
+    assert_eq!(store.lock().unwrap().head_gets, 2);
+    let request = [GroupUpdate::Sparql {
+        id: "second",
+        text: OTHER,
+    }];
+    assert_eq!(other.commit(&request, None)?.pop().unwrap()?.version, 2);
+    assert!(first.commit(&request, None).unwrap_err().is::<Conflict>());
+    // The losing group cannot discard the winner's newer acknowledgement.
+    assert_eq!(single(&db, "third", ADD)?.version, 3);
+    assert_eq!(store.lock().unwrap().head_gets, 2);
+    Ok(())
+}
+
+#[test]
+fn writer_head_cannot_cross_independent_pins() -> Result<()> {
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    let db = db.with_publication_options(crate::tx::PublicationOptions::disabled())?;
+    single(&db, "first", ADD)?;
+    single(&db, "second", OTHER)?;
+    assert_eq!(store.lock().unwrap().head_gets, 2);
+    Ok(())
+}
+
+#[test]
+fn invalid_or_missing_put_validator_does_not_retry_a_successful_cas() -> Result<()> {
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    for (i, tags) in [
+        vec![],
+        vec!["\"x\"", "\"y\""],
+        vec!["W/\"x\""],
+        vec!["*"],
+        vec!["\"\""],
+        vec!["\"*\""],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        store.lock().unwrap().put_tags = Some(tags);
+        assert_eq!(single(&db, &format!("id{i}"), ADD)?.version, i as u64 + 1);
+    }
+    assert_eq!(single(&db, "last", OTHER)?.version, 7);
+    let s = store.lock().unwrap();
+    assert_eq!((s.head_gets, s.head_puts.len()), (7, 7));
+    Ok(())
+}
+
+#[test]
+fn stale_writer_head_cannot_publish_or_hide_a_concurrent_change() -> Result<()> {
+    use crate::query::Answer;
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    let (other, _server) = client(IfMatch::Verbatim, store.clone())?;
+    single(&db, "seed", ADD)?;
+    other.update(
+        "replace",
+        "CLEAR DEFAULT; INSERT DATA { <urn:a> <urn:p> 42 }",
+    )?;
+    let reads = store.lock().unwrap().head_gets;
+    let copy = "INSERT { <urn:copy> <urn:p> ?o } WHERE { <urn:a> <urn:p> ?o }";
+    assert!(single(&db, "copy", copy).unwrap_err().is::<Conflict>());
+    assert_eq!(store.lock().unwrap().head_gets, reads);
+    assert_eq!(single(&db, "copy", copy)?.version, 3);
+    assert_eq!(store.lock().unwrap().head_gets, reads + 1);
+    let current = db.snapshot(None)?;
+    assert_eq!(
+        current.query("ASK { <urn:copy> <urn:p> 1 }")?,
+        Answer::Ask(false)
+    );
+    assert_eq!(
+        current.query("ASK { <urn:copy> <urn:p> 42 }")?,
+        Answer::Ask(true)
+    );
+    // Both clients use the default. The other writer's last success was v2.
+    let created = other.update("create", "CREATE GRAPH <urn:g>")?;
+    assert_eq!((created.version, created.conflicts), (4, 1));
+    // A stale graph-dependent rejection must not escape without validation.
+    assert!(
+        single(&db, "drop", "DROP GRAPH <urn:g>")
+            .unwrap_err()
+            .is::<Conflict>()
+    );
+    assert_eq!(single(&db, "drop", "DROP GRAPH <urn:g>")?.version, 5);
+    assert_eq!(other.update("recreate", "CREATE GRAPH <urn:g>")?.version, 6);
+    assert_eq!(db.update("direct", "DROP GRAPH <urn:g>")?.version, 7);
+    let gets = store.lock().unwrap().head_gets;
+    assert!(single(&db, "direct", "DROP GRAPH <urn:g>")?.replayed);
+    assert_eq!(store.lock().unwrap().head_gets, gets + 1);
+    Ok(())
+}
+
+#[test]
+fn lost_ack_and_abandoned_group_discard_the_hint() -> Result<()> {
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    single(&db, "seed", ADD)?;
+    drop(db.begin_group()?);
+    assert_eq!(store.lock().unwrap().head_gets, 1);
+    single(&db, "after-drop", OTHER)?;
+    assert_eq!(store.lock().unwrap().head_gets, 2);
+    store.lock().unwrap().next = Some(Fault::LostAck);
+    assert!(single(&db, "uncertain", ADD)?.replayed);
+    let gets = store.lock().unwrap().head_gets;
+    assert_eq!(single(&db, "last", OTHER)?.version, 4);
+    let s = store.lock().unwrap();
+    assert_eq!((s.head_gets, s.head_puts.len()), (gets + 1, 4));
     Ok(())
 }

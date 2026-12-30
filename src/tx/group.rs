@@ -34,7 +34,8 @@ pub enum GroupUpdate<'a> {
 /// A pinned base for an ordered group. Dropping it publishes nothing.
 #[must_use]
 pub struct CommitGroup {
-    _writer_usage: Option<super::query_pin::Usage>,
+    writer_usage: Option<super::query_pin::Usage>,
+    speculative: bool,
     lease: Arc<Lease>,
     head: Head,
     tag: Option<String>,
@@ -44,13 +45,14 @@ pub struct CommitGroup {
 }
 
 impl Database {
-    /// Pin and read HEAD once. Callers can collect more ready requests during
-    /// this I/O. Only requests not already acknowledged belong in the queue.
+    /// Pin the base for a conditional publication. With writer HEAD reuse
+    /// enabled, this base may be speculative until the group commits.
     pub fn begin_group(&self) -> Result<CommitGroup> {
         let (lease, usage) = self.writer_lease()?;
-        let (head, tag) = Head::read(&self.0)?;
+        let (head, tag, speculative) = self.writer_base(usage.as_ref())?;
         Ok(CommitGroup {
-            _writer_usage: usage,
+            writer_usage: usage,
+            speculative,
             lease,
             head,
             tag,
@@ -104,14 +106,20 @@ impl CommitGroup {
         if self.head.version == base {
             // Requests can join while HEAD is being read. A graph-dependent
             // rejection still needs a linearization point after admission.
-            if results.iter().any(Result::is_err) && Head::read(&self.lease.backend)?.1 != self.tag
+            if (self.speculative || results.iter().any(Result::is_err))
+                && Head::read(&self.lease.backend)?.1 != self.tag
             {
                 return Err(Conflict.into());
             }
             return Ok(results);
         }
         let db = &self.lease.backend;
-        match publish(db, &self.head, self.tag.as_deref()) {
+        match publish(
+            db,
+            &self.head,
+            self.tag.as_deref(),
+            self.writer_usage.as_ref(),
+        ) {
             Ok(true) => (),
             Ok(false) => return Err(Conflict.into()),
             Err(e) => {
