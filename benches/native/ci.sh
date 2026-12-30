@@ -75,8 +75,14 @@ fi
 
 # HTTP 204, receipts and SELECT parity always gate. Collect noisy object-store
 # timings separately from the disk comparison while hosted variance is calibrated.
-suite core --operation insert/one,select/sp,workflow,concurrent/distributed \
-  --rounds 3 --observe --latency-ms 25
+if [[ $storage == rustfs && ( $PROFILE == pr || $PROFILE == main ) ]]; then
+  # Omitting --operation includes every case in the same catalog as disk.
+  suite core --rounds 3 --observe --latency-ms 25
+else
+  # Scheduled runs cover the full catalog at 0 ms and selected cases at extra delays.
+  suite core --operation insert/one,select/sp,workflow,concurrent/distributed \
+    --rounds 3 --observe --latency-ms 25
+fi
 if [[ $PROFILE == pr ]]; then exit 0; fi
 suite mixed --operation concurrent,multi --clients 16 --instances 4 --operations 80 --observe --rounds 3
 if [[ $PROFILE == main ]]; then exit 0; fi

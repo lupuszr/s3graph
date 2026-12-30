@@ -21,11 +21,13 @@ sample. Files are flushed after every record and retained for up to 90 days.
 
 | Trigger | Default fixture size | Coverage |
 | --- | ---: | --- |
-| Pull request to main, merge group, push to `check/**` | 128 | All 60 disk cases in five pairs and five RustFS cases in three pairs at 25 ms |
+| Every pull request, merge group, push to `check/**` | 128 | All 60 cases on both stores. Five pairs on disk and three on RustFS with 25 ms per storage request |
 | Push to main | 1,024 | PR coverage plus larger concurrency tests on disk and RustFS, 20 MiB streams on disk and rolling history |
 | Monday through Saturday at 02:17 UTC | 4,096 | All 60 cases on disk, RustFS and MinIO, strategy sweeps, injected delays and layout probes |
 | Sunday at 02:17 UTC | 16,384 | Nightly coverage plus larger layouts, longer concurrency runs and an independent LUBM job |
 
+Each PR runs 360 RustFS trials (60 cases × 3 pairs × 2 builds). The RustFS
+step still runs if the disk comparison fails after a successful build.
 Manual runs expose all four profiles. Fixture size controls the number of
 subjects for scalable requests. Fixed-size cases keep their own sizes.
 The PR base supplies the driver, workload and thresholds after the initial

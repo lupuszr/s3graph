@@ -2,7 +2,6 @@ name: Engine benchmarks
 
 on:
   pull_request:
-    branches: [main]
   merge_group:
   push:
     branches: [main, 'check/**']
@@ -62,6 +61,7 @@ jobs:
           if [[ ! -f base/benches/native/src/suite/mod.rs ]]; then driver=candidate; fi
           echo "DRIVER=$GITHUB_WORKSPACE/$driver" >> "$GITHUB_ENV"
       - name: Build paired release binaries and test the candidate harness
+        id: build
         run: |
           set -euo pipefail
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt,clippy
@@ -78,6 +78,8 @@ jobs:
       - name: Run paired disk workloads
         run: bash "$DRIVER/benches/native/ci.sh" disk
       - name: Run isolated RustFS workloads
+        # A disk regression should not suppress the primary storage measurements.
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: bash "$DRIVER/benches/native/ci.sh" rustfs
       - name: Compare main with previous runs
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
