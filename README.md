@@ -378,6 +378,13 @@ Configure `AWS_ENDPOINT_URL_S3` (HTTPS, path-style SigV4), `AWS_DEFAULT_REGION`,
 `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in the environment. Set
 `AWS_CA_BUNDLE` if the endpoint uses a private CA.
 
+By default, s3graph sends the ETag from GET verbatim in `If-Match`.
+For a gateway that requires bare ETags, set `S3GRAPH_S3_IF_MATCH=unquoted`
+in the writer's environment before starting it. Use this only with atomic
+conditional PUTs. [Hetzner](https://docs.hetzner.com/storage/object-storage/supported-actions/)
+does not support them on versioned buckets. See [S3 conditional writes](TRANSACTIONS.md#s3-conditional-writes)
+for the compatibility limits and conflict handling.
+
 The server can open an existing database directly from the bucket.
 To seed a fresh prefix with the [example snapshot](#transactions), uncomment
 the import command. Stop the local server first to free port 7878.

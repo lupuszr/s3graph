@@ -192,13 +192,18 @@ impl Backend {
                 ensure!(r.status() == 200, "GET HTTP {}", r.status());
                 let n = r.content_length().context("missing length")?;
                 ensure!(n <= limit as u64, "object exceeds read budget");
-                let tag = r
-                    .headers()
-                    .get(header::ETAG)
-                    .context("missing ETag")?
-                    .to_str()?
-                    .to_owned();
+                let mut tags = r.headers().get_all(header::ETAG).iter();
+                let tag = tags.next().context("missing ETag")?.to_str()?;
                 ensure!(!tag.is_empty() && tag != "*", "invalid ETag");
+                // Derive the CAS token from this exact GET, before staging
+                // writes. A bad validator is a read error, not a lost PUT.
+                let tag = if key == HEAD {
+                    ensure!(tags.next().is_none(), "multiple HEAD ETags");
+                    s.if_match.value(tag)?
+                } else {
+                    tag
+                }
+                .to_owned();
                 let b = r.bytes().map_err(|_| anyhow::anyhow!("short S3 read"))?;
                 ensure!(b.len() == n as usize);
                 Some((b, tag))

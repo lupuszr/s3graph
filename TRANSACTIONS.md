@@ -520,7 +520,8 @@ reader. A transport failure stops collection. The key is never reused.
    compare the observed HEAD digest to the current one, rename the staged
    HEAD atomically and sync the directory. S3 uses `If-None-Match: *` on all
    creates, including the first HEAD. Replacing HEAD uses `If-Match` with the
-   ETag returned by GET. HTTP 409 and 412 are treated as conflicts.
+   [validator from the original GET](#s3-conditional-writes). HTTP 409 and
+   412 are treated as conflicts.
 4. Drop the lease. An interrupted writer can leave unreachable objects.
    Reopening follows HEAD and never promotes a staged pack on its own.
 
@@ -538,6 +539,39 @@ A lost HEAD response triggers a receipt lookup. If the outcome remains
 uncertain, retry the same ID and contents. Receipts survive collection even
 if their original snapshot has expired. External side effects are outside
 this guarantee.
+
+### S3 conditional writes
+
+`S3::from_env` reads `S3GRAPH_S3_IF_MATCH` once per client. The setting
+applies to the HEAD object for individual commits, grouped commits and GC
+fences. It leaves create-only writes, including pins and immutable data,
+unchanged.
+
+- Unset or `verbatim` sends the original ETag, including the quotes in
+  [standard HTTP entity tags](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1).
+- `unquoted` removes one pair of surrounding double quotes. For example,
+  `"aB12-7"` becomes `If-Match: aB12-7`. The token is opaque. Case and
+  multipart suffixes are preserved. A bare token in either mode must be
+  nonempty and contain only ASCII letters, digits, `-`, `.`, `_` or `~`.
+  An unsafe conversion such as `"*"` fails when reading HEAD. Missing,
+  duplicate, weak or list validators also fail before publication.
+
+Some gateways compare the header literally against a stored bare ETag
+([Ceph RGW 19.2.3](https://github.com/ceph/ceph/blob/v19.2.3/src/rgw/driver/rados/rgw_rados.cc#L6041-L6053)).
+[Hetzner uses Ceph](https://docs.hetzner.com/storage/object-storage/overview/)
+and [excludes conditional PUT on versioned buckets](https://docs.hetzner.com/storage/object-storage/supported-actions/).
+Use an unversioned bucket there. Enable `unquoted` only for an endpoint
+known to require it and to reject stale tags atomically. The client does
+not check bucket versioning or probe the service. The [loopback tests](src/s3/conditional_tests.rs)
+simulate both header conventions without qualifying any live endpoint.
+
+A 412 alone cannot diagnose a quoting problem. Each publication attempt
+sends one conditional PUT. No response causes a change of format or an
+unconditional overwrite. A blind append may still rebase after a conflict
+using the latest HEAD and receipts. On an uncertain PUT outcome, individual
+commits check the request ID and intent, and groups check their exact final
+root in the published history. If publication cannot be confirmed, retry
+with the same IDs and contents. GC stops before sweeping on a failed fence.
 
 ## Packing RDF across graphs
 
