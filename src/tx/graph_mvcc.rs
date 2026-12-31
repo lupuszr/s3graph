@@ -7,6 +7,7 @@ mod delta;
 mod directory;
 mod local;
 mod plan;
+mod reclaim;
 mod record;
 mod reverse;
 mod routes;
@@ -205,7 +206,7 @@ impl Database {
             };
             graphs.load_seed(slot, &head)?;
             ensure!(graphs.put_tip(SEED, slot, &head)?, Conflict);
-            let base = graphs.save_cut(&Cut {
+            let base = graphs.save_base(&Cut {
                 tips: BTreeMap::from([(SEED, slot)]),
                 ..Default::default()
             })?;
@@ -500,7 +501,13 @@ impl GraphDatabase {
     ) -> Result<PreparedSnapshot> {
         let plan = self.db.reuse.parse(text, union, true)?;
         let cut = match snapshot {
-            Some(id) => self.load_cut(id)?,
+            Some(id) => {
+                ensure!(
+                    id & storage::BASE_ID == 0,
+                    "internal graph base is not a snapshot"
+                );
+                self.load_cut(id)?
+            }
             None => self.current_for(plan.selection.as_ref())?,
         };
         let (manifest, lease, _) = self.assemble(&cut, plan.selection.as_ref(), false)?;

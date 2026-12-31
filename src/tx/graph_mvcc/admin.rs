@@ -48,7 +48,7 @@ impl GraphDatabase {
             branch.append_only = false;
             let result = edit(self.database(), &mut branch, &snapshot)?;
             self.publish_private(&mut branch, PROJECTIONS, rand::random(), &mut cut, &hash)?;
-            Ok((Some(result), Some(self.save_cut(&cut)?)))
+            Ok((Some(result), Some(self.save_base(&cut)?)))
         })?;
         let version = self.record_cut(request, intent)?.version;
         Ok(IndexReport {

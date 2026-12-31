@@ -171,7 +171,7 @@ impl S3 {
             uri.push_str(&self.prefix);
             uri.push_str(name)
         }
-        let body = if method == Method::PUT {
+        let body = if method == Method::PUT || method == Method::POST {
             "UNSIGNED-PAYLOAD".to_owned()
         } else {
             hash([])

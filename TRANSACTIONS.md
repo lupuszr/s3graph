@@ -133,20 +133,78 @@ an opaque vector handle for `prepare_query`, separate from bookmark IDs.
 ## Compaction and GC
 
 `POST /api/compact-inserts` folds active inserts. `tx ... compact` can
-rewrite visible data, including a single selected graph. Previous
-snapshots keep the original objects. Graph GC first checks active
-readers, publishes a monotonically increasing retention floor, then
-checks again before deleting expired bookmark vectors and their pages.
-Local snapshots hold a shared filesystem lease. Remote historical reads
-register a pin before resolving retention. A busy GC can fail and be
-retried. A live S3 reader only depends on immutable graph data.
+rewrite visible data, including a single selected graph. Retained snapshots
+continue to reference the old objects.
 
-**Space reclamation is conservative.** The first implementation retains
-receipt records, bookmark headers, graph tips, opaque snapshots, seed
-objects, RDF bodies and abandoned staging data. GC bounds reachable
-numbered history but does not bound total storage. Do not expire these
-objects using bucket lifecycle policies. Compaction alone cannot reclaim
-the bytes needed by other snapshots.
+### Expire numbered snapshots online
+
+```sh
+s3graph tx db gc --keep 10
+s3graph serve graphs/ --bucket my-bucket --gc-keep 10 --gc-interval-secs 300
+```
+
+The server never expires history by default. Set a positive `--gc-keep`
+on one server per database. A single worker waits for the interval (default
+300 seconds) before the first pass and between passes. A busy or failed
+pass is logged and retried at the next interval. The count refers to
+numbered bookmarks. S3 HTTP writes do not automatically create one per
+request. A larger keep value cannot recover an expired version.
+
+`GraphDatabase::gc` checks pins, advances a monotonic retention floor, then
+checks pins again before deleting expired bookmark vectors and pages.
+Local readers hold a shared filesystem lease. Historical S3 readers pin
+before checking retention. A late pin can delay deletion after the floor
+advances. Live S3 traffic can continue because the online pass never
+deletes graph data or replaces the live gate. The server does not run
+compaction or create new snapshots as part of GC.
+
+The collector inventories vector and page prefixes once per nonempty
+pass. Only verified expired bookmarks authorize deletion. It reads up to
+eight bookmark headers concurrently and checkpoints progress after at most
+1,000 versions. A separate cursor records completed work, so interruption
+after expiry or a partial delete can be retried. Subsequent passes still
+list bookmark names but skip the headers of already swept versions.
+The headers themselves remain for replay detection.
+
+S3 deletion uses batches of up to 1,000 keys and checks every per-key
+acknowledgement, including on HTTP 200. HTTP 405 or 501 selects bounded
+individual deletes. One key uses a single DELETE. The reported count
+refers to deleted objects, not HTTP requests. Bucket versioning can
+retain older object versions independently.
+
+### Reclaim physical storage offline
+
+**Stop every other client first**, including HTTP servers, readers, writers,
+compactors and collectors. Use a fresh handle on a dedicated prefix.
+Live S3 reads and direct inserts can run without pins. Neither the gate
+nor an empty pin list proves that all clients have stopped.
+
+```sh
+s3graph tx graphs/ --bucket my-bucket gc --keep 10 --reclaim-offline
+```
+
+The CLI expires numbered history first. That step remains effective even
+if physical cleanup fails. The second step, `GraphDatabase::reclaim_offline()`,
+checks pins and takes the epoch barrier. It marks the current cut, the gate
+base, retained bookmarks, opaque snapshots and legacy untagged bases.
+It follows graph tips, catalog trees, projection objects, packed directories
+and standalone RDF references. A membership leaf contains no outgoing
+references, so marking its containing object needs no leaf GET. Internal
+nodes are still traversed. Marking is not an integrity scan of leaf contents.
+
+Only unreachable transaction data, catalog and pack objects, inactive
+epoch slots and obsolete tagged base vectors and pages are eligible.
+Keep all request receipts (including inline RDF), opaque handles, untagged
+bases, current epoch slots and bookmark headers. A store with mostly inline
+insert receipts may therefore reclaim little space. This is not a bound
+on total storage. Never use bucket expiry rules on the transaction prefix.
+A failed sweep can be retried. Recover a stranded fence only after verifying
+that its coordinator stopped.
+
+Pins have no automatic timeout. Inspect `s3graph tx graphs/ --bucket my-bucket pins`
+after a crash. Only after verifying the owner is stopped, release its exact
+key with `s3graph tx graphs/ --bucket my-bucket release-abandoned-pin KEY --owner-stopped`.
+Never release all pins on startup. Another process can still be reading.
 
 ## Publication and recovery
 
@@ -209,6 +267,14 @@ reserves 32 bytes of 0xfe. All keys below are relative to the database.
 | Paged cut directory | `R226CUX1`, SHA-256 per page. Page keys use `tx-gp-` + cut ID + 8 hex digits, page magic `R226CUP1` |
 | `tx-gh-` + version | `R226GBM1`, u64 cut ID, u64 UTC microseconds, 32-byte request hash, 32-byte intent hash. 120 bytes including checksum |
 | `tx-gf-` + oldest retained version | `R226GCF1`. 40 bytes including checksum |
+| `tx-gp-ffffffff` + first version still to sweep | `R226GCS1`. 40 bytes including checksum |
+
+Public snapshot and bookmark cut IDs start with bit 0. New internal gate
+base IDs start with bits 10. The remaining range (bits 11) is reserved
+for control pages. Progress pages use a reserved eight-hex-digit tag
+and a 16-digit version under the same page prefix. Older bases with the
+bit clear remain readable and are conservatively retained. No fields or
+padding were added to the cut or the gate.
 
 Hashes in keys use 64 hex digits, epochs 32, slots and versions 16.
 Cut delta entries encode a graph hash, a request hash and one byte

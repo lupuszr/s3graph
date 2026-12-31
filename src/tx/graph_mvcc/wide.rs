@@ -117,7 +117,7 @@ impl GraphDatabase {
             let base = if n == 0 {
                 None
             } else {
-                Some(self.save_cut(&cut)?)
+                Some(self.save_base(&cut)?)
             };
             Ok((n, base))
         })
@@ -339,7 +339,7 @@ impl GraphDatabase {
                     replayed: false,
                     conflicts: 0,
                 },
-                Some(self.save_cut(&cut)?),
+                Some(self.save_base(&cut)?),
             ));
         }
         let receipt = self.transaction(&cut, RECEIPTS, id)?;
@@ -506,7 +506,7 @@ impl GraphDatabase {
                 replayed: false,
                 conflicts: 0,
             },
-            Some(self.save_cut(&cut)?),
+            Some(self.save_base(&cut)?),
         ))
     }
 }

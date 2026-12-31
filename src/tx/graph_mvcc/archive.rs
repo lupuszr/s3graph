@@ -6,6 +6,7 @@ use crate::format::take;
 use std::fs::File;
 
 const BOOK: &str = "tx-gh-";
+use super::super::graph_keys::SWEEP_PAGE as SWEPT;
 const FLOOR: &str = "tx-gf-";
 
 /// Local bookmarks are create-only, even after GC retires their cuts.
@@ -478,7 +479,7 @@ impl GraphDatabase {
                 }
             }
             self.publish_private(&mut receipt, RECEIPTS, rand::random(), &mut next, &hash)?;
-            let base = self.save_cut(&next)?;
+            let base = self.save_base(&next)?;
             Ok((false, Some(base)))
         })?;
         let version = self.record_cut(req, intent)?.version;
@@ -488,13 +489,30 @@ impl GraphDatabase {
             replayed,
         })
     }
+    pub(super) fn check_retained(&self, cuts: &std::collections::HashSet<u64>) -> Result<()> {
+        let end = self.newest(BOOK)?;
+        for first in (self.oldest()?.max(1)..=end).step_by(8) {
+            (first..=first.saturating_add(7).min(end))
+                .into_par_iter()
+                .try_for_each(|version| -> Result<()> {
+                    ensure!(
+                        cuts.contains(&self.mark(version)?.cut),
+                        "missing retained graph cut"
+                    );
+                    Ok(())
+                })?;
+        }
+        Ok(())
+    }
     /// Prune bookmark vectors and pages. Keep all user receipts, graph
     /// branches and unnumbered handles. Never sweep a live reader's cut.
     pub fn gc(&self, keep: u64) -> Result<Collection> {
         ensure!(keep > 0, "keep must be positive");
         let _guard = self.db.exclusive()?;
-        let floor = || super::super::query_pin::floor(&self.db);
-        ensure!(floor()? == u64::MAX, "active snapshot");
+        // Any registration in a graph store blocks expiry. No per-pin GET
+        // or inference from the age of a remote process is needed.
+        let idle = || self.db.list(backend::PIN).map(|pins| pins.is_empty());
+        ensure!(idle()?, "active snapshot");
         let prior = self.oldest()?;
         let oldest = prior.max(self.newest(BOOK)?.saturating_sub(keep - 1));
         if oldest > prior {
@@ -504,27 +522,63 @@ impl GraphDatabase {
                 Conflict
             );
         }
-        ensure!(floor()? == u64::MAX, "active snapshot, sweep deferred");
+        ensure!(idle()?, "active snapshot, sweep deferred");
+        // The retention fence can advance before a crash or a reader can
+        // delay the sweep. Only a separate, verified cursor proves deletion.
+        let mut next = self.newest(SWEPT)?;
+        if next != 0 {
+            let k = key(SWEPT, next);
+            let (raw, _) = self.db.read(&k, 40)?.context("missing sweep cursor")?;
+            ensure!(storage::open(&k, raw, b"R226GCS1")?.is_empty());
+        }
+        next = next.max(1);
         let mut deleted = 0;
-        for i in 1..oldest {
-            let id = self.mark(i)?.cut;
-            for k in [key("tx-gc-", id), key("tx-gp-", id)] {
-                for name in self.db.list(&k)? {
-                    let Some(rest) = name.strip_prefix(&k) else {
-                        continue;
-                    };
-                    if (k.starts_with("tx-gc-") && rest.is_empty())
-                        || (k.starts_with("tx-gp-")
-                            && rest.len() == 8
-                            && rest.bytes().all(|b| b.is_ascii_hexdigit()))
-                    {
-                        self.db.remove(&name)?;
-                    } else {
-                        continue;
-                    }
-                    deleted += 1;
+        if next >= oldest {
+            return Ok(Collection { oldest, deleted });
+        }
+        // Index by cut ID once per pass. The same namespace also contains
+        // opaque snapshots and gate bases. Only a sealed retired bookmark
+        // authorizes removing a cut, never its absence from a listing.
+        let mut inventory: std::collections::HashMap<u64, Vec<String>> = Default::default();
+        for prefix in [storage::CUT, storage::PAGE] {
+            for name in self.db.list(prefix)? {
+                let suffix = name.strip_prefix(prefix).context("invalid cut key")?;
+                let id = u64::from_str_radix(&suffix[..16], 16)?;
+                if id & storage::BASE_ID == 0 && name.starts_with(&key(prefix, id)) {
+                    inventory.entry(id).or_default().push(name);
                 }
             }
+        }
+        while next < oldest {
+            let end = next.saturating_add(1000).min(oldest);
+            let mut keys = Vec::new();
+            for start in (next..end).step_by(8) {
+                let group = start..start.saturating_add(8).min(end);
+                let expired = if self.remote() {
+                    group
+                        .into_par_iter()
+                        .map(|i| self.mark(i))
+                        .collect::<Result<Vec<_>>>()?
+                } else {
+                    group.map(|i| self.mark(i)).collect::<Result<Vec<_>>>()?
+                };
+                for mark in expired {
+                    if let Some(names) = inventory.remove(&mark.cut) {
+                        keys.extend(names);
+                    }
+                }
+            }
+            self.db.sweep(&keys)?;
+            if let Medium::Disk(path) = &self.db.storage {
+                File::open(path)?.sync_all()?;
+            }
+            deleted += keys.len();
+            let k = key(SWEPT, end);
+            ensure!(
+                self.put_verified(&k, storage::seal(&k, b"R226GCS1".to_vec()))?,
+                Conflict
+            );
+            next = end;
         }
         Ok(Collection { oldest, deleted })
     }

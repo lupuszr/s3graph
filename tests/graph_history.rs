@@ -114,3 +114,133 @@ fn cli_seed_preserves_original_and_can_fork_a_local_graph() -> Result<()> {
     assert_eq!(old.snapshot(None)?.query(ASK)?, Answer::Ask(true));
     Ok(())
 }
+
+#[test]
+fn resumable_gc_only_sweeps_expired_bookmarks() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let open = || GraphDatabase::local(dir.path());
+    let db = open()?;
+    db.update("first", ADD)?;
+    let opaque = db.snapshot()?;
+    for i in 2..=22 {
+        db.update(
+            &format!("change-{i}"),
+            if i % 2 == 0 { REMOVE } else { ADD },
+        )?;
+    }
+    let expired = fs::read(dir.path().join("tx-gh-0000000000000001"))?;
+    let id = u64::from_le_bytes(expired[8..16].try_into()?);
+    let orphan = dir.path().join(format!("tx-gp-{id:016x}00000000"));
+    fs::write(&orphan, b"orphaned page")?;
+    assert_eq!(db.gc(2)?.deleted, 21);
+    assert!(!orphan.exists());
+    let fresh = open()?;
+    let before = fresh.database().io().reads;
+    assert_eq!(fresh.gc(2)?.deleted, 0);
+    assert!(fresh.database().io().reads - before <= 2);
+    // Simulate a crash between physical deletes and the cursor write.
+    let cursor = dir.path().join("tx-gp-ffffffff0000000000000015");
+    fs::remove_file(&cursor)?;
+    fs::write(&orphan, b"remaining page")?;
+    assert_eq!(fresh.gc(2)?.deleted, 1);
+    assert!(!orphan.exists());
+    assert!(fresh.read(Some(20)).is_err());
+    assert!(present(&fresh, Some(21))?);
+    assert!(!present(&fresh, Some(22))?);
+    assert!(fresh.prepare_query(Some(opaque), ASK, false).is_ok());
+    assert!(fresh.update("first", ADD)?.replayed);
+    fs::write(cursor, [0u8; 40])?;
+    assert!(fresh.gc(2).is_err());
+    assert!(!present(&fresh, None)?);
+    Ok(())
+}
+
+#[test]
+fn offline_sweep_keeps_handles_restores_and_idempotency() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let open = || GraphDatabase::local(dir.path());
+    let db = open()?;
+    let both =
+        "INSERT DATA { GRAPH <urn:g> { <urn:s> <urn:p> 1 } GRAPH <urn:b> { <urn:s> <urn:q> 2 } }";
+    db.update("both", both)?;
+    let opaque = db.snapshot()?;
+    db.update("mask", REMOVE)?;
+    db.compact("compact", None)?;
+    let empty = db.update("clear", "CLEAR ALL")?.version;
+    db.update("again", ADD)?;
+    let held = db.read(Some(empty))?;
+    assert!(db.reclaim_offline().is_err());
+    drop(held);
+    assert_eq!(db.gc(2)?.oldest, empty);
+    let orphan = dir.path().join(format!("tx-data-{}", "a".repeat(32)));
+    fs::write(&orphan, b"unreachable")?;
+    let spare = dir.path().join("tx-data-not-a-transaction-object");
+    fs::write(&spare, b"user file")?;
+    drop(db);
+    let reclaimed = open()?.reclaim_offline()?;
+    assert!(reclaimed > 1);
+    assert!(!orphan.exists() && spare.exists());
+    assert_eq!(open()?.reclaim_offline()?, 0);
+    let db = open()?;
+    assert_eq!(
+        db.prepare_query(Some(opaque), ASK, false)?.execute()?,
+        Answer::Ask(true)
+    );
+    assert!(!present(&db, Some(empty))?);
+    assert!(present(&db, None)?);
+    assert!(db.update("both", both)?.replayed);
+    db.restore("revert", empty, None)?;
+    assert!(!present(&db, None)?);
+    db.update("new", ADD)?;
+    assert!(present(&db, None)?);
+    Ok(())
+}
+
+#[test]
+fn broken_retained_cut_aborts_reclamation_before_any_delete() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = GraphDatabase::local(dir.path())?;
+    db.update("a", ADD)?;
+    let handle = db.snapshot()?;
+    let orphan = dir.path().join(format!("tx-data-{}", "b".repeat(32)));
+    fs::write(&orphan, b"unreachable")?;
+    fs::write(dir.path().join(format!("tx-gc-{handle:016x}")), b"corrupt")?;
+    assert!(db.reclaim_offline().is_err());
+    assert!(orphan.exists());
+    assert!(present(&db, None)?);
+    Ok(())
+}
+
+#[test]
+fn physical_reclamation_preserves_shared_segments_and_masks_across_epochs() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let open = || Database::local(dir.path())?.into_shared_inserts(None);
+    let db = open()?;
+    let both =
+        "INSERT DATA { GRAPH <urn:g> { <urn:s> <urn:p> 1 } GRAPH <urn:b> { <urn:s> <urn:q> 2 } }";
+    db.update("both", both)?;
+    db.update("one-mask", REMOVE)?;
+    let h = db.snapshot()?;
+    db.compact_inserts()?;
+    db.update("new-add", ADD)?;
+    db.update("move", "MOVE GRAPH <urn:b> TO GRAPH <urn:c>")?;
+    db.gc(1)?;
+    drop(db);
+    open()?.reclaim_offline()?;
+    let db = open()?;
+    assert!(present(&db, None)?);
+    let q = "ASK {GRAPH <urn:c> {<urn:s> <urn:q> 2}}";
+    assert_eq!(db.read(None)?.query(q)?, Answer::Ask(true));
+    assert_eq!(
+        db.prepare_query(Some(h), ASK, false)?.execute()?,
+        Answer::Ask(false)
+    );
+    assert_eq!(
+        db.prepare_query(Some(h), "ASK {GRAPH <urn:b> {<urn:s> <urn:q> 2}}", false)?
+            .execute()?,
+        Answer::Ask(true)
+    );
+    db.update("new-mask", REMOVE)?;
+    assert!(!present(&db, None)?);
+    Ok(())
+}

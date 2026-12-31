@@ -6,8 +6,9 @@ use bytes::Bytes;
 use sha2::{Digest, Sha256};
 
 const SLOT: &str = "tx-gv-";
-const CUT: &str = "tx-gc-";
-const PAGE: &str = "tx-gp-";
+pub(super) const BASE_ID: u64 = 1 << 63;
+pub(super) const CUT: &str = "tx-gc-";
+pub(super) const PAGE: &str = "tx-gp-";
 const PAGE_BYTES: usize = 4 << 20;
 const MAX_CUT: usize = 64 << 20;
 pub(super) type Epoch = [u8; 16];
@@ -490,7 +491,23 @@ impl GraphDatabase {
     // Limit individual transfers. Commit the directory after every referenced
     // page has been verified. Pages are not valid standalone snapshot handles.
     pub(super) fn write_cut(&self, cut: &Cut, size: usize) -> Result<u64> {
-        let id = rand::random_range(1..=i64::MAX as u64);
+        self.write_vector(cut, size, 0)
+    }
+
+    // The high bit has never been issued by snapshot(). Older untagged
+    // bases cannot be distinguished from user handles and stay protected.
+    pub(super) fn save_base(&self, cut: &Cut) -> Result<u64> {
+        self.write_vector(cut, PAGE_BYTES, BASE_ID)
+    }
+
+    fn write_vector(&self, cut: &Cut, size: usize, tag: u64) -> Result<u64> {
+        // Public IDs start with a zero bit. Internal bases start with
+        // binary 10. Binary 11 is reserved for control pages.
+        let id = if tag == BASE_ID {
+            BASE_ID | rand::random_range(1..1u64 << 62)
+        } else {
+            rand::random_range(1..=i64::MAX as u64)
+        };
         let key = format!("{CUT}{id:016x}");
         let mut tips = cut.tips.iter().peekable();
         ensure!(cut.removes.is_empty() || self.independent_deletes());
@@ -562,7 +579,7 @@ impl GraphDatabase {
         }
         Ok(result.written)
     }
-    fn slot_key(&self, graph: Graph, slot: Slot) -> String {
+    pub(super) fn slot_key(&self, graph: Graph, slot: Slot) -> String {
         if self.mode != Mode::Inserts {
             format!(
                 "{}{}{}{}{:016x}",

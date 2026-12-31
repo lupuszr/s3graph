@@ -613,6 +613,40 @@ impl Cache {
             .map(|e| e.1))
     }
 
+    /// Mark a tree whose leaf values contain no further object references.
+    /// The parent already names the containing pack of each child. Never
+    /// prefetch a leaf when only reachability is required.
+    pub fn mark_members(
+        &mut self,
+        db: &Backend,
+        root: Page,
+        seen: &mut HashSet<Page>,
+    ) -> Result<()> {
+        let mut stack = vec![root];
+        while let Some(page) = stack.pop() {
+            if !seen.insert(page) {
+                continue;
+            }
+            ensure!(seen.len() <= 1_000_000, "tree traversal budget exceeded");
+            if page.level == 0 {
+                continue;
+            }
+            let start = stack.len();
+            for (_, value) in self.page(db, page, Kind::Members)? {
+                let child = Page::read(&mut value.as_ref())?;
+                ensure!(
+                    child.level + 1 == page.level,
+                    "invalid membership child level"
+                );
+                stack.push(child);
+            }
+            if page.level > 1 {
+                self.prefetch(db, stack[start..].iter().copied())?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn visit(
         &mut self,
         db: &Backend,
@@ -1281,6 +1315,36 @@ mod tests {
                 .unwrap_err();
             assert!(err.to_string().contains("digest mismatch"));
         }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod gc_tests {
+    use super::*;
+    #[test]
+    fn membership_leaves_are_marked_without_loading_their_pack() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let db = crate::tx::Database::local(dir.path())?;
+        let page = Page {
+            id: [55; 16],
+            total: 128,
+            start: 40,
+            size: 88,
+            digest: [3; 32],
+            level: 0,
+        };
+        let mut seen = HashSet::new();
+        let mut cache = Cache::default();
+        cache.mark_members(&db.0, page, &mut seen)?;
+        assert!(seen.contains(&page));
+        assert_eq!(db.io().reads, 0);
+        // An internal node cannot be skipped. Its children may live elsewhere.
+        assert!(
+            cache
+                .mark_members(&db.0, Page { level: 1, ..page }, &mut seen)
+                .is_err()
+        );
         Ok(())
     }
 }

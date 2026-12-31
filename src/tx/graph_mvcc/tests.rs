@@ -647,7 +647,11 @@ fn insert_after_a_frozen_delete_cut_survives_the_gate_swap() -> Result<()> {
     let (_, base) = a.stage_wide(a.frozen_cut(gate)?, req, route(req)?.as_ref())?;
     let base = base.unwrap();
     let pat = "GRAPH <urn:a> {<urn:x> <urn:p> 1}";
-    assert!(!ask(&a, Some(base), pat)?);
+    // This is an unpublished internal base. Exercise the exact staged cut
+    // through a public snapshot handle, as an ordinary reader would.
+    assert!(ask(&a, Some(base), pat).is_err());
+    let staged = a.save_cut(&a.load_cut(base)?)?;
+    assert!(!ask(&a, Some(staged), pat)?);
     write(&b, "new", A)?;
     assert!(
         a.db.put_head(Gate::new(base, Mode::Inserts).bytes(), Some(&tag))?

@@ -40,6 +40,7 @@ pub use diff::Diff;
 mod manifest;
 mod membership;
 pub mod projection;
+mod sweep;
 mod tree;
 mod update;
 mod upload;
@@ -589,9 +590,8 @@ impl Database {
             Head::read(&self.0)?.0.fence == head.fence,
             "concurrent publication: sweep deferred"
         );
-        for key in &candidates {
-            self.0.remove(key)?
-        }
+        let candidates: Vec<_> = candidates.into_iter().collect();
+        self.0.sweep(&candidates)?;
         if let Medium::Disk(dir) = &self.0.storage {
             for file in fs::read_dir(dir)? {
                 let file = file?;

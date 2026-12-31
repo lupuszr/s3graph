@@ -40,6 +40,12 @@ pub struct Options {
     database: String,
     #[arg(long)]
     bucket: Option<String>,
+    /// Periodically expire numbered bookmarks, keeping at least this many. Off by default.
+    #[arg(long)]
+    gc_keep: Option<std::num::NonZeroU64>,
+    /// Delay between bookmark collections, in seconds.
+    #[arg(long, requires = "gc_keep", default_value = "300")]
+    gc_interval_secs: std::num::NonZeroU64,
     /// Separate additions and graph tips from removal keys in a fresh prefix.
     #[arg(long, requires = "bucket")]
     split_delta_prefixes: bool,
@@ -448,6 +454,34 @@ pub fn run(options: Options) -> anyhow::Result<()> {
                 .spawn(move || group::run(receiver, group_limit))
         })
         .transpose()?;
+    // Use a dedicated blocking worker so a slow object store cannot stall
+    // request dispatch. Never overlap passes or drop the last client in Tokio.
+    let (gc_stop, gc_shutdown) = std::sync::mpsc::channel::<()>();
+    let collector = options
+        .gc_keep
+        .map(|keep| {
+            let graphs = state.graphs.clone();
+            let interval = Duration::from_secs(options.gc_interval_secs.get());
+            std::thread::Builder::new()
+                .name("s3graph-gc".into())
+                .spawn(move || {
+                    while let Err(std::sync::mpsc::RecvTimeoutError::Timeout) =
+                        gc_shutdown.recv_timeout(interval)
+                    {
+                        match graphs.gc(keep.get()) {
+                            Ok(report) if report.deleted > 0 => eprintln!(
+                                "GC retained from version {}, deleted {} bookmark objects",
+                                report.oldest, report.deleted
+                            ),
+                            Ok(_) => (),
+                            Err(e) => {
+                                eprintln!("Bookmark GC deferred until the next interval: {e:#}")
+                            }
+                        }
+                    }
+                })
+        })
+        .transpose()?;
     let result = runtime.block_on(async move {
         state.dashboard.start();
         let app = Router::new()
@@ -488,7 +522,13 @@ pub fn run(options: Options) -> anyhow::Result<()> {
             .await?;
         Ok(())
     });
+    drop(gc_stop);
     drop(runtime);
+    if let Some(worker) = collector {
+        worker
+            .join()
+            .map_err(|_| anyhow::anyhow!("GC worker panicked"))?;
+    }
     if let Some(worker) = worker {
         worker
             .join()
@@ -773,6 +813,26 @@ mod read_defaults {
             unreachable!()
         };
         options
+    }
+
+    #[test]
+    fn retention_requires_explicit_positive_settings() {
+        assert!(parse(&[]).gc_keep.is_none());
+        assert_eq!(parse(&["--gc-keep=7"]).gc_interval_secs.get(), 300);
+        for bad in [
+            &["--gc-keep=0"][..],
+            &["--gc-interval-secs=1"],
+            &["--gc-keep=1", "--gc-interval-secs=0"],
+        ] {
+            assert!(
+                super::super::Cli::try_parse_from(
+                    ["s3graph", "serve", "db"]
+                        .into_iter()
+                        .chain(bad.iter().copied())
+                )
+                .is_err()
+            );
+        }
     }
 
     #[test]
