@@ -30,7 +30,8 @@ pub(super) fn matches_key(name: &str, prefix: &str) -> bool {
 }
 pub(crate) fn valid_key(name: &str) -> bool {
     name == HEAD
-        || [DATA, VERSION, PIN]
+        || super::graph_keys::is_key(name)
+        || [DATA, VERSION, "tx-pack-", PIN]
             .iter()
             .any(|prefix| matches_key(name, prefix))
 }
