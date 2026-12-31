@@ -67,7 +67,12 @@ a new series. Increment the JSONL schema when changing workload semantics.
 The [case generator](src/suite/cases.rs) defines all requests and expected
 RDF bindings. It checks the entire result multiset, including unbound values,
 duplicates and explicit ordering where requested. Successful writes must return
-the expected receipt keys and contiguous versions. Readback uses a fresh
+the expected receipt keys and exactly one valid receipt header. The driver
+checks contiguous numbered versions on disk. On S3 it also accepts unique
+high-bit delta IDs and graph-local stream ordinals. Retries must match the
+original receipt, including its kind. For unnumbered S3 writes the maintenance
+fixture explicitly bookmarks each historical snapshot during setup.
+Readback uses a fresh
 process after the measured servers close. Retry, conflict, compaction and GC
 have additional assertions. An incorrect response, exhausted retry, failed
 worker or failed cleanup always fails the run, including with `--observe`.

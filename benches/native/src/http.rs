@@ -119,21 +119,39 @@ impl Connection {
                         .is_some_and(|h| h == job.replay.to_string().as_str()),
                     "wrong replay status"
                 );
-                for (k, h) in [
+                let mut receipts = [
                     ("version", "x-s3graph-version"),
-                    ("retries", "x-s3graph-retries"),
-                ] {
-                    stats[k] = headers
-                        .get(h)
-                        .context("missing receipt header")?
-                        .to_str()?
-                        .parse::<u64>()?
-                        .into();
-                }
+                    ("delta", "x-s3graph-delta-id"),
+                    ("stream", "x-s3graph-stream-version"),
+                ]
+                .into_iter()
+                .filter_map(|(key, h)| headers.get(h).map(|v| (key, v)));
+                let (kind, value) = receipts.next().context("missing receipt header")?;
+                ensure!(receipts.next().is_none(), "ambiguous receipt headers");
+                let number = value.to_str()?.parse::<u64>()?;
+                ensure!(
+                    number > 0 && ((kind == "delta") == (number >> 63 != 0)),
+                    "invalid receipt ID"
+                );
+                stats[kind] = number.into();
+                stats["retries"] = headers
+                    .get("x-s3graph-retries")
+                    .context("missing retry header")?
+                    .to_str()?
+                    .parse::<u64>()?
+                    .into();
             }
             return Ok(Reply { data, stats });
         }
         bail!("exhausted retries")
+    }
+    pub(crate) fn checkpoint(&self) -> Result<u64> {
+        let r = self
+            .client
+            .post(format!("{}/api/snapshot", self.url))
+            .send()?
+            .error_for_status()?;
+        Ok(r.text()?.trim().parse()?)
     }
     pub(crate) fn flush_wal(&self) -> Result<()> {
         let data = self

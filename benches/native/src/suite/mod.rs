@@ -174,8 +174,21 @@ fn trial_server(
 fn number(v: &Value, key: &str) -> Result<u64> {
     v[key].as_u64().with_context(|| format!("missing {key}"))
 }
-fn receipt(reply: &Reply) -> Result<u64> {
-    number(&reply.stats, "version")
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Receipt {
+    Numbered(u64),
+    Delta(u64),
+    Stream(u64),
+}
+fn receipt(reply: &Reply, remote: bool) -> Result<Receipt> {
+    if let Some(v) = reply.stats["version"].as_u64() {
+        return Ok(Receipt::Numbered(v));
+    }
+    ensure!(remote, "local response missing numbered bookmark");
+    if let Some(id) = reply.stats["delta"].as_u64() {
+        return Ok(Receipt::Delta(id));
+    }
+    Ok(Receipt::Stream(number(&reply.stats, "stream")?))
 }
 
 fn invoke(servers: &[Server], trial: &Trial) -> Result<(Vec<Reply>, u64)> {
@@ -208,9 +221,15 @@ fn invoke(servers: &[Server], trial: &Trial) -> Result<(Vec<Reply>, u64)> {
     }
 }
 
-fn check_replies(trial: &Trial, replies: &[Reply]) -> Result<()> {
+fn check_replies(
+    trial: &Trial,
+    replies: &[Reply],
+    remote: bool,
+    seed: Option<Receipt>,
+) -> Result<()> {
     ensure!(trial.jobs.len() == replies.len());
     let mut versions = Vec::new();
+    let mut deltas = std::collections::BTreeSet::new();
     for (job, r) in trial.jobs.iter().zip(replies) {
         if job.query() {
             trial
@@ -221,9 +240,13 @@ fn check_replies(trial: &Trial, replies: &[Reply]) -> Result<()> {
         } else if trial.reject {
             ensure!(r.stats["status"] == 409)
         } else if job.replay {
-            ensure!(receipt(r)? == 1, "retry published again")
+            ensure!(Some(receipt(r, remote)?) == seed, "retry changed receipt")
         } else {
-            versions.push(receipt(r)?)
+            match receipt(r, remote)? {
+                Receipt::Numbered(v) => versions.push(v),
+                Receipt::Delta(id) => ensure!(deltas.insert(id), "duplicate delta ID"),
+                Receipt::Stream(_) => {} // Stream ordinals are scoped by graph.
+            }
         }
     }
     versions.sort_unstable();
@@ -240,16 +263,30 @@ fn measure_trial(ctx: &storage::TrialStore, name: &str, t: &Trial) -> Result<Vec
     let open = |n| trial_server(db, &ctx.exe, &ctx.location, n, &ctx.flags);
     if let Some(layout) = t.layout {
         let server = open(1)?;
-        layout.load(&server)?;
+        layout.load(&server, db.server.is_some())?;
         server.close()?;
     }
+    let remote = db.server.is_some();
+    let mut seed = None;
     if !t.seed.is_empty() {
         let init = open(1)?;
         for (i, job) in t.seed.iter().enumerate() {
-            ensure!(
-                receipt(&init.conns[0].send(job)?)? == i as u64 + 1,
-                "seed version"
-            );
+            let r = receipt(&init.conns[0].send(job)?, remote)?;
+            if i == 0 {
+                seed = Some(r);
+            }
+            match r {
+                Receipt::Numbered(v) => ensure!(v == i as u64 + 1, "seed version"),
+                _ if name.starts_with("maintenance/") => {
+                    // Historical cases need eight durable numbered points.
+                    // Keep their creation in setup on both protocols.
+                    ensure!(
+                        init.conns[0].checkpoint()? == i as u64 + 1,
+                        "seed checkpoint"
+                    );
+                }
+                _ => {}
+            }
         }
         init.close()?;
     }
@@ -332,7 +369,7 @@ fn measure_trial(ctx: &storage::TrialStore, name: &str, t: &Trial) -> Result<Vec
                         v.as_u64().context("non-numeric metric")?;
                 }
             }
-            check_replies(t, &replies)?;
+            check_replies(t, &replies, remote, seed)?;
             let mut point = report::Point::sample(phase, us, &replies, stats, counts, net)?;
             point.wal_flush_us = flush;
             points.push(point);
@@ -459,6 +496,28 @@ fn run_suite(opts: Options, session: &mut storage::Session) -> Result<()> {
 mod job_tests {
     use super::*;
     use std::ffi::OsString;
+
+    #[test]
+    fn require_numbered_local_bookmarks_and_distinguish_remote_receipts() {
+        let reply = |stats| Reply {
+            data: Default::default(),
+            stats,
+        };
+        let numbered = reply(serde_json::json!({"version": 1}));
+        let delta = reply(serde_json::json!({"delta": (1_u64 << 63) + 5}));
+        let stream = reply(serde_json::json!({"stream": 1}));
+        for remote in [false, true] {
+            assert_eq!(receipt(&numbered, remote).unwrap(), Receipt::Numbered(1));
+            assert!(receipt(&reply(serde_json::json!({})), remote).is_err());
+        }
+        assert!(receipt(&delta, false).is_err());
+        assert!(receipt(&stream, false).is_err());
+        assert_eq!(
+            receipt(&delta, true).unwrap(),
+            Receipt::Delta((1_u64 << 63) + 5)
+        );
+        assert_eq!(receipt(&stream, true).unwrap(), Receipt::Stream(1));
+    }
 
     fn group(storage: &str, executable: &str, operation: &str) -> Vec<OsString> {
         [

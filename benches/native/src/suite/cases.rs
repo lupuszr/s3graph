@@ -695,7 +695,7 @@ impl Layout {
     fn graph(self, i: usize) -> String {
         iri(format!("layout-{}", self.graph_id(i)))
     }
-    pub fn load(self, server: &Server) -> Result<()> {
+    pub fn load(self, server: &Server, remote: bool) -> Result<()> {
         let mut expected = vec![0usize; self.graphs];
         for (index, start) in (0..self.rows).step_by(self.batch).enumerate() {
             use std::fmt::Write as _;
@@ -705,7 +705,9 @@ impl Layout {
                 writeln!(nq, "{} <urn:p> {} {} .", subject(i), item(i), self.graph(i))?;
             }
             let reply = server.conns[0].send(&Job::nq(nq).key(format!("batch-{index}")))?;
-            ensure!(receipt(&reply)? == index as u64 + 1);
+            if let Receipt::Numbered(v) = receipt(&reply, remote)? {
+                ensure!(v == index as u64 + 1);
+            }
         }
         let check = Check::new(
             "SELECT ?g (COUNT(*) AS ?n) WHERE {GRAPH ?g {?s ?p ?o}} GROUP BY ?g",
