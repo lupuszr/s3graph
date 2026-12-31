@@ -14,6 +14,7 @@ use std::{
     io::{Read, Write},
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
+    time::{Duration, Instant},
 };
 use tempfile::Builder;
 
@@ -221,6 +222,19 @@ fn disk_read(path: &Path, limit: usize) -> Result<Option<Bytes>> {
 }
 
 pub(super) type Tagged = (Bytes, String);
+
+/// One ListObjectsV2 response. A truncated response supplies cost hints only.
+#[derive(Default)]
+pub(super) struct RevisionPage {
+    pub tag: String,
+    pub bytes: usize,
+    pub keys: usize,
+    pub graph_keys: usize,
+    pub latency: Duration,
+    pub transfer_and_decode: Duration,
+    pub names: Option<Vec<String>>,
+    max_keys: Option<usize>,
+}
 
 #[derive(Default)]
 pub(super) struct PutOutcome {
@@ -683,7 +697,8 @@ impl Backend {
     // traversal or readdir is not. For append-only keys compare two passes.
     pub(super) fn observed_keys(&self, filter: &str) -> Result<Vec<String>> {
         let mut names = Vec::new();
-        let single = self.inventory_pass(filter, false, |k, _, _| names.push(k.to_owned()))?;
+        let single =
+            self.inventory_pass(filter, false, None, |k, _, _| names.push(k.to_owned()))?;
         if !single {
             let mut again = self.list(filter)?;
             names.sort_unstable();
@@ -701,13 +716,34 @@ impl Backend {
         details: bool,
         visit: impl FnMut(&str, u64, i64),
     ) -> Result<()> {
-        self.inventory_pass(filter, details, visit).map(|_| ())
+        self.inventory_pass(filter, details, None, visit)
+            .map(|_| ())
     }
 
+    // A single ListObjectsV2 page can validate the cached HEAD and
+    // discover immutable keys in one observation. Never use a partial page.
+    pub(super) fn revision_page(
+        &self,
+        prefix: &str,
+        max_keys: Option<usize>,
+    ) -> Result<RevisionPage> {
+        let mut page = RevisionPage {
+            max_keys,
+            ..Default::default()
+        };
+        let mut names = Vec::new();
+        if self.inventory_pass(prefix, false, Some(&mut page), |name, _, _| {
+            names.push(name.to_owned())
+        })? {
+            page.names = Some(names);
+        }
+        Ok(page)
+    }
     fn inventory_pass(
         &self,
         filter: &str,
         details: bool,
+        mut revision: Option<&mut RevisionPage>,
         mut visit: impl FnMut(&str, u64, i64),
     ) -> Result<bool> {
         match &self.storage {
@@ -753,13 +789,20 @@ impl Backend {
                     key: String,
                     #[serde(rename = "Size")]
                     size: Option<u64>,
+                    #[serde(rename = "ETag")]
+                    etag: Option<String>,
                     #[serde(rename = "LastModified")]
                     modified: Option<String>,
                 }
                 let mut next = String::new();
+                let limit = revision
+                    .as_ref()
+                    .and_then(|r| r.max_keys)
+                    .map(|n| format!("max-keys={n}&"))
+                    .unwrap_or_default();
                 for _ in 0..1000 {
                     let q = format!(
-                        "{next}list-type=2&prefix={}{}",
+                        "{next}list-type=2&{limit}prefix={}{}",
                         s.prefix.replace('/', "%2F"),
                         filter
                     );
@@ -767,14 +810,46 @@ impl Backend {
                         io.lists += 1;
                         io.gets += 1
                     });
-                    let r = send(s.request(Method::GET, "", &q)?)?;
+                    let request = s.request(Method::GET, "", &q)?;
+                    let start = revision.as_ref().map(|_| Instant::now());
+                    let r = send(request)?;
+                    let headers = start.map(|t| (t.elapsed(), Instant::now()));
                     ensure!(r.status() == 200, "LIST HTTP {}", r.status());
                     let mut body = Vec::new();
                     r.take(4 << 20).read_to_end(&mut body)?;
                     self.count(|io| io.read_bytes += body.len() as u64);
                     let page: Page = quick_xml::de::from_reader(body.as_slice())?;
+                    if let (Some(stats), Some((latency, since_headers))) =
+                        (revision.as_mut(), headers)
+                    {
+                        stats.latency = latency;
+                        stats.transfer_and_decode = since_headers.elapsed();
+                        stats.bytes = body.len();
+                        stats.keys = page.contents.len();
+                        stats.graph_keys = page
+                            .contents
+                            .iter()
+                            .filter(|item| {
+                                item.key
+                                    .strip_prefix(&s.prefix)
+                                    .is_some_and(|k| k.starts_with("tx-g"))
+                            })
+                            .count();
+                        if page.is_truncated {
+                            return Ok(false);
+                        }
+                    }
                     for item in page.contents {
                         let key = item.key.strip_prefix(&s.prefix).context("unexpected key")?;
+                        if key == HEAD
+                            && let Some(stats) = revision.as_mut()
+                            && let Some(value) = item.etag.as_deref()
+                        {
+                            ensure!(stats.tag.is_empty(), "duplicate HEAD in inventory");
+                            if let Ok(parsed) = s.if_match.value(value) {
+                                stats.tag = parsed.to_owned();
+                            }
+                        }
                         ensure!(key.starts_with(filter));
                         if valid_key(key) {
                             if details {

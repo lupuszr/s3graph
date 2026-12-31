@@ -53,6 +53,7 @@ impl GraphDatabase {
         let version = self.record_cut(request, intent)?.version;
         Ok(IndexReport {
             commit: Commit {
+                revision: None,
                 version,
                 replayed: counts.is_none(),
                 conflicts: 0,

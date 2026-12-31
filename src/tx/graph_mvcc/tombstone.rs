@@ -12,7 +12,27 @@ use delta::Key;
 use spargebra::{GraphUpdateOperation as Op, SparqlParser, algebra::GraphPattern};
 
 pub(super) const MAGIC: &[u8; 8] = b"R226DEL1";
-const LIMIT: usize = 64 << 20;
+pub(super) const LIMIT: usize = 64 << 20;
+const REVISED: &[u8; 8] = b"R226DEL2";
+
+// The original intent and masks stay contiguous for the ordinary reader.
+pub(super) fn open(path: &str, raw: Bytes) -> Result<(Bytes, Option<Bytes>)> {
+    let revised = raw.starts_with(REVISED);
+    let mut b = storage::open(path, raw, if revised { REVISED } else { MAGIC })?;
+    ensure!(b.len() >= 32, "truncated removal");
+    if !revised {
+        return Ok((b, None));
+    }
+    let end = b.len() - 4;
+    let n = u32::from_le_bytes(b[end..].try_into()?) as usize;
+    ensure!(
+        (40..=revisions::LIMIT).contains(&n) && end >= 32 + n,
+        "invalid removal revision"
+    );
+    let ext = b.slice(end - n..end);
+    b.truncate(end - n);
+    Ok((b, Some(ext)))
+}
 
 fn target(p: &Part) -> Graph {
     // Object names are fresh even for two byte-identical copies. Physical
@@ -84,21 +104,32 @@ impl GraphDatabase {
         let Some((raw, _)) = self.db.read_physical(&path, LIMIT)? else {
             return Ok(None);
         };
-        let body = storage::open(&path, raw, MAGIC)?;
-        ensure!(body.len() >= 32, "truncated removal");
+        let (body, _) = open(&path, raw)?;
         self.removes.remember(key, body.clone());
         Ok(Some(body))
     }
 
     pub(super) fn publish_removal(
         &self,
-        mut cut: Cut,
+        cut: Cut,
         graph_name: &str,
         id: &str,
         text: &str,
     ) -> Result<Commit> {
+        self.write_removal(cut, graph_name, id, text, false)
+    }
+
+    pub(super) fn write_removal(
+        &self,
+        mut cut: Cut,
+        graph_name: &str,
+        id: &str,
+        text: &str,
+        inline: bool,
+    ) -> Result<Commit> {
+        let parent = inline.then(|| cut.clone());
         let seen = std::mem::take(&mut cut.removes);
-        self.remove_one(&seen, graph_name, id, text, || {
+        self.remove_one(&seen, graph_name, id, text, parent, || {
             let (work, lease, _) =
                 self.assemble(&cut, Selection::one(graph_name).as_ref(), true)?;
             Ok((work, lease))
@@ -122,7 +153,9 @@ impl GraphDatabase {
                 let GroupUpdate::Sparql { id, text } = r else {
                     unreachable!()
                 };
-                self.remove_one(&seen, name, id, text, || Ok((work.clone(), lease.clone())))
+                self.remove_one(&seen, name, id, text, None, || {
+                    Ok((work.clone(), lease.clone()))
+                })
             })
             .collect())
     }
@@ -133,6 +166,7 @@ impl GraphDatabase {
         graph_name: &str,
         id: &str,
         text: &str,
+        parent: Option<Cut>,
         view: impl FnOnce() -> Result<(Manifest, Arc<Lease>)>,
     ) -> Result<Commit> {
         ensure!(!id.is_empty() && id.len() <= 1024, "invalid removal ID");
@@ -153,6 +187,7 @@ impl GraphDatabase {
                 RequestError::RequestIdMismatch
             );
             return Ok(Commit {
+                revision: None,
                 version,
                 replayed: true,
                 conflicts: 0,
@@ -200,6 +235,21 @@ impl GraphDatabase {
             }
         }
         let path = name(key, self.mode);
+        let mut revision = None;
+        let masks_end = record.len();
+        if let Some(mut cut) = parent {
+            cut.removes.insert(key);
+            let scope = std::collections::BTreeSet::from([key.0]);
+            let id = revisions::revision_id(&scope, key.1);
+            let bytes = self.encode_revision(&scope, &id, intent, cut, version)?;
+            if record.len() + bytes.len() + 36 <= LIMIT {
+                self.mark_embedded()?;
+                record[..8].copy_from_slice(REVISED);
+                record.extend_from_slice(&bytes);
+                record.extend(u32::try_from(bytes.len())?.to_le_bytes());
+                revision = Some(id);
+            }
+        }
         let body = storage::seal(&path, record);
         let blob = Blob {
             name: path,
@@ -213,7 +263,7 @@ impl GraphDatabase {
         let outcome = self.db.upload(&blob, body.clone());
         let replayed = if outcome.as_ref().is_ok_and(|o| o.written && o.verified) {
             if self.cache_written_deltas {
-                self.removes.remember(key, body.slice(8..body.len() - 32));
+                self.removes.remember(key, body.slice(8..masks_end));
             }
             false
         } else {
@@ -242,6 +292,7 @@ impl GraphDatabase {
             packs.confirm(self, key, body);
         }
         Ok(Commit {
+            revision: if replayed { None } else { revision },
             version,
             replayed,
             conflicts: 0,

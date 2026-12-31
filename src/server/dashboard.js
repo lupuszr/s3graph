@@ -332,6 +332,7 @@ function chooseGraph(name) {
     setQuery();
   }
   table();
+  if (snapshotMode === "revision") loadGraphRevisions(name ?? "");
   showEditor();
 }
 
@@ -415,14 +416,50 @@ function setQuery() {
 // Keep the query snapshot independent of the activity window. A version is
 // a decimal string, and a commit timestamp can be more precise than JS Date.
 let snapshotMode = "latest", lastSnapshot, resolved, restoring = false;
+let revisionRequest = 0;
+
+function clearRevisions(label) {
+  revisionRequest++;
+  $("revision").disabled = true;
+  $("revision").replaceChildren(new Option(label, ""));
+  resetResult();
+}
+
+async function loadGraphRevisions(name) {
+  $("revisionGraph").value = name;
+  clearRevisions("Loading…");
+  const requestId = revisionRequest;
+  try {
+    const rows = await get("/api/revisions?graph=" + encodeURIComponent(name));
+    if (requestId !== revisionRequest) return;
+    if (!rows.length) return clearRevisions("No retained revisions");
+    const options = document.createDocumentFragment();
+    for (const { id, timestamp_micros } of rows) {
+      const stamp = new Date(timestamp_micros / 1000).toISOString();
+      options.append(new Option(stamp + " · " + id.slice(-8), id));
+    }
+    $("revision").replaceChildren(options);
+    $("revision").disabled = false;
+  } catch (e) {
+    if (requestId === revisionRequest) clearRevisions("Could not load revisions");
+  }
+}
 
 function snapshotHint() {
+  if (snapshotMode === "revision") return put("snapshotHint", "Only the selected graph is visible. Leave the IRI blank for the default graph.");
   const bounds = report ? "Retained v" + report.oldest_version + "–v" + report.version : "";
   put("snapshotHint", snapshotMode === "at" ? "At or before · RFC 3339 with time zone" : bounds);
 }
 
 function queryPath() {
   if (snapshotMode === "latest") return "/query";
+  if (snapshotMode === "revision") {
+    if (!$("revision").value) {
+      put("status", "Choose a retained graph revision first.");
+      return null;
+    }
+    return "/query?graph=" + encodeURIComponent($("revisionGraph").value.trim()) + "&revision=" + $("revision").value;
+  }
   const input = $(snapshotMode === "version" ? "version" : "asOf");
   const value = input.value.trim();
   const invalid = snapshotMode === "version" ? !/^\d+$/.test(value) : !value;
@@ -438,6 +475,9 @@ function queryPath() {
 function selectSnapshot(mode) {
   if (snapshotMode === mode) return;
   snapshotMode = mode;
+  revisionRequest++;
+  $("revisionControls").hidden = mode !== "revision";
+  if (mode === "revision") loadGraphRevisions(selected ?? "");
   $("versionControls").hidden = mode !== "version";
   $("asOf").hidden = mode !== "at";
   if (mode === "version" && !$("version").value)
@@ -460,6 +500,14 @@ function stepVersion(step) {
 function showSnapshot(response) {
   const version = response.headers.get("x-s3graph-version");
   const time = response.headers.get("x-s3graph-timestamp");
+  const revision = response.headers.get("x-s3graph-revision");
+  $("compare").hidden = Boolean(revision);
+  if (revision) {
+    put("resolvedVersion", "Graph revision · " + revision.slice(-8));
+    put("resolvedTime", time || "");
+    $("snapshotInfo").hidden = false;
+    return;
+  }
   if (!version) return;
   resolved = lastSnapshot = { version, time };
   put("resolvedVersion", "v" + version);
@@ -791,9 +839,13 @@ $("restore").onclick = () => {
   $("restore").hidden = true;
   $("query").oninput();
   table();
+  if (snapshotMode === "revision") loadGraphRevisions(selected ?? "");
   showEditor();
 };
 switches("snapshotMode", selectSnapshot);
+$("loadRevisions").onclick = () => loadGraphRevisions($("revisionGraph").value.trim());
+$("revisionGraph").oninput = () => clearRevisions("Load revisions to select one");
+$("revision").onchange = resetResult;
 $("version").oninput = $("asOf").oninput = resetResult;
 $("older").onclick = () => stepVersion(-1n);
 $("newer").onclick = () => stepVersion(1n);

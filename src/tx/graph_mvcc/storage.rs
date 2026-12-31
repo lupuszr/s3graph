@@ -9,8 +9,8 @@ const SLOT: &str = "tx-gv-";
 pub(super) const BASE_ID: u64 = 1 << 63;
 pub(super) const CUT: &str = "tx-gc-";
 pub(super) const PAGE: &str = "tx-gp-";
-const PAGE_BYTES: usize = 4 << 20;
-const MAX_CUT: usize = 64 << 20;
+pub(super) const PAGE_BYTES: usize = 4 << 20;
+pub(super) const MAX_CUT: usize = 64 << 20;
 pub(super) type Epoch = [u8; 16];
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) struct Slot {
@@ -306,6 +306,16 @@ impl GraphDatabase {
             }
             names
         };
+        self.resolve_names(gate, only, cut, names)
+    }
+
+    pub(super) fn resolve_names(
+        &self,
+        gate: Gate,
+        only: Option<Graph>,
+        mut cut: Cut,
+        names: Vec<String>,
+    ) -> Result<Cut> {
         let mut directories = BTreeMap::<Graph, (u64, u64)>::new();
         for name in names {
             let suffix = &name[delta::PREFIX.len()..];
@@ -414,15 +424,24 @@ impl GraphDatabase {
             .db
             .read(&key, MAX_CUT)?
             .ok_or(super::super::HistoryError::NotFound)?;
+        let magic = if bytes.starts_with(b"R226CUX1") {
+            b"R226CUX1"
+        } else {
+            b"R226CUD1"
+        };
+        let body = open(&key, bytes, magic)?;
+        self.decode_vector(body, magic == b"R226CUX1", &format!("{PAGE}{id:016x}"))
+    }
+    pub(super) fn decode_vector(&self, body: Bytes, paged: bool, pages: &str) -> Result<Cut> {
         let mut cut = Cut::default();
-        if bytes.starts_with(b"R226CUX1") {
-            let directory = open(&key, bytes, b"R226CUX1")?;
+        if paged {
+            let directory = body;
             ensure!(
-                !directory.is_empty() && directory.len() % 32 == 0,
+                !directory.is_empty() && directory.len().is_multiple_of(32),
                 "invalid cut directory"
             );
             for (i, digest) in directory.chunks_exact(32).enumerate() {
-                let name = format!("{PAGE}{id:016x}{i:08x}");
+                let name = format!("{pages}{i:08x}");
                 let (page, _) = self
                     .db
                     .read(&name, PAGE_BYTES)?
@@ -434,7 +453,7 @@ impl GraphDatabase {
                 self.decode_page(&mut cut, open(&name, page, b"R226CUP1")?)?;
             }
         } else {
-            self.decode_page(&mut cut, open(&key, bytes, b"R226CUD1")?)?;
+            self.decode_page(&mut cut, body)?;
         }
         Ok(cut)
     }
@@ -497,7 +516,13 @@ impl GraphDatabase {
     // The high bit has never been issued by snapshot(). Older untagged
     // bases cannot be distinguished from user handles and stay protected.
     pub(super) fn save_base(&self, cut: &Cut) -> Result<u64> {
-        self.write_vector(cut, PAGE_BYTES, BASE_ID)
+        let id = self.write_vector(cut, PAGE_BYTES, BASE_ID)?;
+        if self.graph_history {
+            // The cache is keyed by immutable ID. A failed gate CAS cannot
+            // make a staged base visible to another transaction.
+            *self.base.lock().unwrap() = Some((id, Arc::new(cut.clone())));
+        }
+        Ok(id)
     }
 
     fn write_vector(&self, cut: &Cut, size: usize, tag: u64) -> Result<u64> {
@@ -509,6 +534,11 @@ impl GraphDatabase {
             rand::random_range(1..=i64::MAX as u64)
         };
         let key = format!("{CUT}{id:016x}");
+        let body = self.encode_vector(cut, size, &format!("{PAGE}{id:016x}"))?;
+        ensure!(self.put_verified(&key, seal(&key, body))?, Conflict);
+        Ok(id)
+    }
+    pub(super) fn encode_vector(&self, cut: &Cut, size: usize, pages: &str) -> Result<Vec<u8>> {
         let mut tips = cut.tips.iter().peekable();
         ensure!(cut.removes.is_empty() || self.independent_deletes());
         let mut inserts = cut
@@ -555,7 +585,7 @@ impl GraphDatabase {
             }
             ensure!(dir.len() + 64 <= MAX_CUT, "graph vector too large");
             let index = (dir.len() - 8) / 32;
-            let name = format!("{PAGE}{id:016x}{index:08x}");
+            let name = format!("{pages}{index:08x}");
             b[..8].copy_from_slice(b"R226CUP1");
             let page = seal(&name, b);
             dir.extend(Sha256::digest(&page));
@@ -564,8 +594,7 @@ impl GraphDatabase {
                 break dir;
             }
         };
-        ensure!(self.put_verified(&key, seal(&key, body))?, Conflict);
-        Ok(id)
+        Ok(body)
     }
     pub(super) fn put_verified(&self, key: &str, bytes: Bytes) -> Result<bool> {
         let blob = super::super::manifest::Blob {

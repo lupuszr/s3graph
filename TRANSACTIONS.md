@@ -104,8 +104,198 @@ On a fresh shared INSERT store, choose one of the following approaches.
 
 ## Time travel
 
-A bookmark stores an immutable cut. Local HTTP writes and CLI updates
-record bookmarks automatically. Local recorded writes serialize numbering
+### Graph revisions
+
+Use `--graph-history` with `serve` or `tx ... update` on disk or S3.
+Each successful application records one immutable observation, with no
+database-wide sequence allocation or mutable per-graph counter. Use the
+same setting on all writers if you need history for every application.
+Reading an existing revision does not require the flag. Use the
+[HTTP endpoints](HTTP.md#graph-revisions) or the CLI.
+
+```sh
+s3graph tx db update --graph-history --id edit-1 add.ru
+s3graph tx db revisions --graph urn:people
+s3graph tx db query --graph urn:people --revision "$target" people.rq
+s3graph tx db restore-graph --graph urn:people --id undo-1 --expected "$reviewed" "$target"
+s3graph tx db gc-graph --graph urn:people --keep 10
+```
+
+Use an empty string for the default graph. A named graph retains its IRI
+in the historical dataset. The Rust API has the same scope.
+
+```rust
+use s3graph::tx::GraphDatabase;
+
+let db = GraphDatabase::local("db")?.with_graph_history(true);
+let write = db.update("edit-1", "INSERT DATA { GRAPH <urn:people> { <urn:alice> <urn:age> 40 } }")?;
+let id = write.revision.as_deref().unwrap();
+let snapshot = db.read_revision("urn:people", id)?;
+let answer = snapshot.query("ASK { GRAPH <urn:people> { <urn:alice> <urn:age> 40 } }")?;
+```
+
+* `apply` and `update` honor the setting. `commit` remains a low-level
+  publication without history. `update_recorded` explicitly creates a
+  numbered bookmark. In graph mode `Commit.version` is a storage receipt.
+  Use `Commit.revision` for time travel. A graph-only `Snapshot` has
+  version zero as a sentinel. Its ID is supplied by the caller.
+* A fixed update records the participating graphs. A multi-graph write
+  has one ID that each participating graph can open independently. A
+  dynamic scope or more than 64 distinct graphs conservatively records
+  the whole RDF cut. Such records can appear even in the history of an
+  unchanged graph. Use a numbered bookmark for a join across graphs or
+  for projection metadata.
+* Recording reuses the observed inputs and published tip for fixed
+  edits and the committed cut for coordinated writes. On the default
+  layout, a single-graph insert records the observed parent and its own
+  new receipt. An insert racing another writer can therefore have a sibling
+  revision. Neither sibling has to include the other. The live graph still
+  contains both additions. Shared receipts and recovery of missing journals
+  can observe the graph after publication. Clocks are for display and
+  retention, with IDs breaking ties. They do not establish a serial order.
+* A crash between publishing data and publishing history can leave a
+  visible change without a revision. Retry the same request, body and
+  key. A missing history record can then capture a later observation.
+  Once published, retries return the same ID, even after expiry.
+* Restore uses the existing cross-graph fence. It compares only the
+  reviewed graph's observed references, including the seed, live inserts
+  and removals. A different cut can conflict even if the RDF is equal.
+  It preserves other graphs and records a new observation. It does not
+  reapply a previously consumed receipt.
+* `gc-graph` expires handles by observation time for one graph. A pinned
+  snapshot can prevent expiry. The numbered `--gc-keep` setting does not
+  expire graph revisions. Physical reclamation still requires **all clients
+  offline** and a binary that understands graph roots. Upgrade maintenance
+  tools before enabling recording. The sweep preserves shared dependencies
+  of all live and retained views. Journal records, their pages and expiry
+  markers persist for replay. Unpublished pages can also remain after a
+  crash. A dynamic scope conservatively retains its seed.
+
+#### Revision write defaults
+
+Enable graph history with `--graph-history` on `serve` or `tx ... update`.
+On disk and S3, the writer embeds a revision in an eligible single-graph
+insert or observed removal. S3 writers also decide when to use a broader
+LIST to avoid separate GETs. Disk defaults to graph-scoped discovery.
+Slot edits, coordinated updates and other layouts keep separate journals.
+Upgrade readers and maintenance tools to support embedded revisions
+before enabling graph history on a shared store.
+
+```sh
+# Use the defaults.
+s3graph serve graphs/ --bucket my-bucket --graph-history
+# Keep embedded revisions but always discover just the target graph.
+s3graph serve graphs/ --bucket my-bucket --graph-history --revision-probe=false --revision-parent=false
+```
+
+The three flags require `--graph-history`. A bare flag requests the
+optimization explicitly. Append `=false` to disable it. In Rust,
+`RevisionOptions::default()` sets `inline: true`, `probe: None` and
+`parent: None`. Pass `Some(true)` or `Some(false)` for a discovery override
+via `with_revision_options`.
+
+* `--revision-probe` checks the journal key in a complete inventory
+  that already supplies the graph inputs. A missing key saves one GET.
+  A positive lookup still verifies the receipt and intent. The conditional
+  create remains authoritative when writers race.
+* `--revision-inline` publishes a revision with its immutable delta.
+  A single successful conditional PUT publishes both, after any referenced
+  pages and the store's one-time format marker are durable. The separate
+  journal is still used if embedding would exceed the existing object or
+  in-memory chunk limit. Staged inserts extend just the prefix. In-memory
+  inserts may move the payload within the allocation.
+* `--revision-parent` compares the ETag of HEAD in a complete S3 LIST with
+  the validator of a previously decoded gate. A match saves a HEAD read.
+  The listing itself supplies the current delta keys, including other
+  servers' completed writes. A changed or missing validator requires
+  verification. Disk has no S3 validator.
+
+The S3 writer first tries one LIST of the database prefix for both checks.
+The cold probe requests up to 256 keys per potential GET saved, or 512
+for both checks. It uses the elapsed time until the response headers as an
+estimate of one round trip. Effective throughput includes reading the body
+and parsing its XML. Both measurements come from the existing request.
+Server processing, buffering and local load can affect them.
+
+The writer estimates how many keys it can read in 75% of a round trip
+using the observed bytes per key and effective throughput. The remaining
+25% allows for variability. A complete page is usable for the current
+write even when the body exceeds the estimated saving. Later probes use
+a moving average of key capacity (25% weight for the latest sample, ignoring
+bodies under 8 KiB for this average) and request at most 1,000 keys.
+
+When the broad LIST costs too much or lacks a HEAD validator, the next
+write can still use the narrower `tx-g` prefix for the journal check alone.
+If even that prefix looks too large, the writer switches to graph-specific
+discovery and separate journal validation. It always discards a truncated
+page and falls back for that write. These estimates never limit graph size,
+payloads or ordinary LIST pagination.
+
+The same database handle retries a backed-off strategy after 128 eligible
+discovery attempts. A retry allows at least the cold probe size so that the
+writer can detect an improved connection. A new process starts with a fresh
+estimate. Explicit discovery flags can bypass the cost estimate but never
+the completeness or validator checks. Never reuse one idempotency key for
+different operations.
+
+#### Graph revision storage
+
+A revision ID is 128 lowercase hex characters. The first half identifies
+one graph or the shared namespace. The second half is the request digest.
+A point lookup uses this ID directly. History listing scans the graph
+and shared journal prefixes, then verifies records in groups of up to eight.
+The record stores references to immutable objects, without copying triples.
+A point read checks the standalone key first, then the corresponding
+insert and removal keys. After the first embedded write, graph history
+listing also inspects the graph's eligible delta headers and removal
+records. Offline reclamation checks these records across all graphs
+to protect retained dependencies. Maintenance I/O can increase.
+
+| Bytes in `tx-gj-<id>` | Encoding |
+| --- | --- |
+| 0–7 | `R226REV1` |
+| 8–39 | Request intent digest |
+| 40–47 | Publication receipt, u64 LE |
+| 48–55 | Observation time in Unix microseconds, u64 LE |
+| 56 | Scope size N, u8. Zero denotes dynamic scope |
+| 57 through 56 + 32N | N sorted graph digests |
+| Next 16 | Random page namespace |
+| Next variable bytes | Inline vector or page directory |
+| Last 32 | SHA-256 of object key followed by all preceding bytes |
+
+An inline vector starts with `R226CUD1` and a u32 LE tip count. Each
+56-byte tip contains a graph digest, a 16-byte epoch and a u64 LE ordinal.
+Each remaining 65-byte entry contains graph and request digests and a
+tag (1 active insert, 2 removal, 4 shared insert). A single graph with
+one insert and no tip takes 214 bytes including the digest. There is no
+alignment padding. The vector size grows with outstanding deltas. Many
+repeated inserts without folding can yield quadratic cumulative metadata.
+
+For vectors that span pages, `R226CUX1` precedes the ordered SHA-256
+digests of sealed pages. Each `tx-gk-<nonce><index>` uses a 32-hex nonce,
+an eight-hex zero-based page index, `R226CUP1` in place of the inline
+magic and its own 32-byte checksum. The page budget is 4 MiB. A verified
+40-byte `R226EXP1` record under `tx-ge-` retires a (graph, revision) pair.
+
+An embedded revision is an entire sealed `R226REV1` record of length R,
+including its original checksum over the logical journal key. It has no
+alignment padding. The physical container checksum covers the extension.
+
+| Container | Location and encoding |
+| --- | --- |
+| `tx-gb-01` | One store marker, `R226EMB1` and its 32-byte key-bound checksum |
+| `R226INS4` | First 100 bytes as in INS3 with the new magic. At byte 100, u32 LE R followed by R bytes. The unchanged K-byte catalog starts at 104 + R, the 32-byte checksum follows it, and RDF starts at 136 + R + K |
+| `R226DEL2` | DEL1 intent and masks after the new magic, followed by R bytes, u32 LE R and the 32-byte checksum |
+
+The extension costs four bytes in addition to the revision. It adds no
+fields to RDF rows. A reader can borrow both the catalog and revision
+as slices of a verified metadata buffer. Existing INS2, INS3 and DEL1
+receipts remain readable.
+
+### Database bookmarks
+
+A bookmark stores an immutable cut. By default, local HTTP writes and CLI
+updates record bookmarks automatically. Local recorded writes serialize numbering
 and receipt checks with a cross-process file lock. Direct S3 HTTP writes
 and `GraphDatabase::commit` avoid global numbering. Capture a numbered
 view with `checkpoint()`, `tx ... snapshot` or `POST /api/snapshot`.
@@ -261,8 +451,8 @@ reserves 32 bytes of 0xfe. All keys below are relative to the database.
 | Default key | Record before the final 32-byte key-bound checksum |
 |---|---|
 | `tx-gi-` + graph hash + epoch + slot | `R226LOC1`, u32 observed ID count, 32 bytes per ID, encoded B+ head with optional inline data |
-| `tx-gi-` + graph hash + request hash | `R226INS3`, described below, with RDF after the checksum |
-| Same insert key plus `01` | `R226DEL1`, observed masks |
+| `tx-gi-` + graph hash + request hash | `R226INS3` or `R226INS4` with embedded revision, RDF after the checksum |
+| Same insert key plus `01` | `R226DEL1` or `R226DEL2` with embedded revision, observed masks |
 | `tx-gc-` + cut ID | `R226CUD1`, u32 tip count, 56 bytes per tip, then 65 bytes per delta |
 | Paged cut directory | `R226CUX1`, SHA-256 per page. Page keys use `tx-gp-` + cut ID + 8 hex digits, page magic `R226CUP1` |
 | `tx-gh-` + version | `R226GBM1`, u64 cut ID, u64 UTC microseconds, 32-byte request hash, 32-byte intent hash. 120 bytes including checksum |

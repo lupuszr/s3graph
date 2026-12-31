@@ -270,6 +270,7 @@
         padding-left: 13px;
       }
       #filter,
+      #snapshotControls select,
       #snapshotControls input {
         min-width: 0;
         width: min(290px, 100%);
@@ -343,8 +344,12 @@
         padding-top: 12px;
         border-top: 1px solid var(--edge);
       }
-      #snapshotControls input {
+      #snapshotControls input,
+      #snapshotControls select {
         font: 13px/1.6 var(--mono);
+      }
+      #snapshotControls select {
+        width: min(39ch, 100%);
       }
       #snapshotControls #version {
         width: 12ch;
@@ -707,8 +712,15 @@
           <strong>Time travel</strong>
           <div class="switch" id="snapshotMode" role="group" aria-label="Query snapshot">
             <button data-value="latest" aria-pressed="true">Latest</button>
+            <button data-value="revision" aria-pressed="false">Graph revision</button>
             <button data-value="version" aria-pressed="false">Version</button>
             <button data-value="at" aria-pressed="false">Time</button>
+          </div>
+          <div class="tools" id="revisionControls" hidden>
+            <input id="revisionGraph" aria-label="Graph IRI, blank for default graph"
+              placeholder="Graph IRI (blank for default)" spellcheck="false" />
+            <button class="button" id="loadRevisions">Load revisions</button>
+            <select id="revision" aria-label="Retained graph revision" disabled></select>
           </div>
           <div class="tools" id="versionControls" hidden>
             <button class="button" id="older" aria-label="Previous version">−</button>

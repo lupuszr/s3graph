@@ -59,7 +59,7 @@ fn key(prefix: &str, n: u64) -> String {
     format!("{prefix}{n:016x}")
 }
 
-fn operation(r: GroupUpdate<'_>) -> (Graph, Graph) {
+pub(super) fn operation(r: GroupUpdate<'_>) -> (Graph, Graph) {
     match r {
         GroupUpdate::Sparql { id, text } => (graph(id), graph(text)),
         GroupUpdate::Upload { id, data } => (
@@ -222,6 +222,7 @@ impl GraphDatabase {
             if m.request == req {
                 ensure!(m.intent == intent, RequestError::RequestIdMismatch);
                 return Ok(Some(Commit {
+                    revision: None,
                     version: i,
                     conflicts: 0,
                     replayed: true,
@@ -275,9 +276,12 @@ impl GraphDatabase {
         }
         Err(Conflict.into())
     }
-    /// Number every local edit and every explicit CLI update. Remote HTTP
-    /// requests retain graph-scoped acknowledgement and batch publication.
+    /// With graph history, return one revision per successful request. Otherwise
+    /// number local edits and publish remote requests without bookmarks.
     pub fn apply(&self, requests: &[GroupUpdate<'_>], retries: u32) -> Vec<Result<Commit>> {
+        if self.graph_history {
+            return self.apply_revised(requests, retries);
+        }
         if self.remote() {
             return self.commit(requests, retries);
         }
@@ -286,9 +290,13 @@ impl GraphDatabase {
             .map(|&r| self.update_recorded(r, retries))
             .collect()
     }
-    /// Record a SPARQL update and return its durable bookmark.
+    /// Record a SPARQL update and return a graph revision or a numbered bookmark.
     pub fn update(&self, id: &str, text: &str) -> Result<Commit> {
-        self.update_recorded(GroupUpdate::Sparql { id, text }, 16)
+        let request = GroupUpdate::Sparql { id, text };
+        if self.graph_history {
+            return self.apply_revised(&[request], 16).pop().unwrap();
+        }
+        self.update_recorded(request, 16)
     }
     pub fn update_recorded(&self, r: GroupUpdate<'_>, retries: u32) -> Result<Commit> {
         let _pin = self.db.lease()?;
@@ -399,7 +407,7 @@ impl GraphDatabase {
                 (m, self.archived(m)?)
             }
             (None, None) => {
-                let version = if self.remote() {
+                let version = if self.remote() || self.graph_history {
                     None
                 } else {
                     Some(self.newest(BOOK)?)
@@ -484,6 +492,7 @@ impl GraphDatabase {
         })?;
         let version = self.record_cut(req, intent)?.version;
         Ok(Commit {
+            revision: None,
             version,
             conflicts: 0,
             replayed,

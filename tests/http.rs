@@ -1845,3 +1845,83 @@ fn optimistic_write_is_explicit_and_acknowledges_the_published_version() -> Resu
     }
     Ok(())
 }
+
+#[test]
+fn per_graph_history_uses_explicit_selectors_and_guards_restore() -> Result<()> {
+    let s = Server::start(&["--graph-history"])?;
+    let write = |id: &str, text: &str| -> Result<String> {
+        let r = s
+            .update(text)
+            .header("idempotency-key", id)
+            .send()?
+            .error_for_status()?;
+        assert!(!r.headers().contains_key("x-s3graph-version"));
+        Ok(r.headers()["x-s3graph-revision"].to_str()?.to_owned())
+    };
+    let a = write("one", "INSERT DATA {GRAPH <urn:g> {<urn:s> <urn:p> 1}}")?;
+    let b = write("two", "DELETE WHERE { GRAPH <urn:g> { ?s ?p ?o } }")?;
+    let q = "ASK {GRAPH <urn:g> {<urn:s> <urn:p> 1}}";
+    let query =
+        |selector: &str| s.post(&format!("/query?{selector}"), "application/sparql-query", q);
+    let selected = format!("revision={a}&graph=urn%3Ag");
+    let r = query(&selected).send()?.error_for_status()?;
+    assert_eq!(r.headers()["x-s3graph-revision"], a);
+    assert!(!r.headers().contains_key("x-s3graph-version"));
+    assert_eq!(
+        serde_json::from_slice::<Value>(&r.bytes()?)?["boolean"],
+        true
+    );
+    assert_eq!(s.json(q)?["boolean"], false);
+    for bad in [
+        "graph=urn:g",
+        "graph=bad&revision=abc",
+        &format!("revision={a}"),
+        &format!("{selected}&version=1"),
+        &format!("{selected}&graph=urn:g"),
+    ] {
+        assert_eq!(query(bad).send()?.status(), 400);
+    }
+    assert_eq!(
+        query(&format!("graph=urn:missing&revision={a}"))
+            .send()?
+            .status(),
+        404
+    );
+    let records = s
+        .get("/api/revisions?graph=urn:g")
+        .send()?
+        .error_for_status()?
+        .bytes()?;
+    let records: Value = serde_json::from_slice(&records)?;
+    assert_eq!(records[0]["id"], b);
+    assert_eq!(records[1]["id"], a);
+    let restore = |expected: &str| {
+        s.post(
+            &format!("/api/restore-graph?graph=urn:g&revision={a}&expected={expected}"),
+            "text/plain",
+            "",
+        )
+    };
+    assert_eq!(restore(&b).send()?.status(), 400);
+    assert_eq!(
+        restore(&a)
+            .header("idempotency-key", "stale")
+            .send()?
+            .status(),
+        409
+    );
+    let r = restore(&b)
+        .header("idempotency-key", "reviewed")
+        .send()?
+        .error_for_status()?;
+    assert!(r.headers().contains_key("x-s3graph-revision"));
+    assert_eq!(s.json(q)?["boolean"], true);
+    assert_eq!(
+        restore(&b)
+            .header("idempotency-key", "reviewed")
+            .send()?
+            .headers()["x-s3graph-replayed"],
+        "true"
+    );
+    Ok(())
+}

@@ -12,6 +12,7 @@ use std::{
 use tempfile::NamedTempFile;
 
 const MAGIC: &[u8; 8] = b"R226INS3";
+const REVISED: &[u8; 8] = b"R226INS4";
 const LEGACY: &[u8; 8] = b"R226INS2";
 const HEADER: usize = 100;
 const OVERHEAD: usize = HEADER + 32;
@@ -242,11 +243,76 @@ pub(super) fn encode(
     })
 }
 
+// INS4 adds a length and a sealed revision between the fixed header and
+// the catalog. Both sizes are available in the first prefix read.
+fn extra_bytes(b: &[u8]) -> Result<usize> {
+    if !b.starts_with(REVISED) {
+        return Ok(0);
+    }
+    let n = u32::from_le_bytes(
+        b.get(100..104)
+            .context("short revision length")?
+            .try_into()?,
+    ) as usize;
+    ensure!((40..=revisions::LIMIT).contains(&n), "bad revision length");
+    Ok(n + 4)
+}
+
+pub(super) fn catalog_bytes(b: &Bytes, n: usize) -> Result<Bytes> {
+    let start = HEADER + extra_bytes(b)?;
+    ensure!(start + n + 32 <= b.len(), "short insert catalog");
+    Ok(b.slice(start..start + n))
+}
+
+pub(super) fn revision(b: &Bytes) -> Result<Option<Bytes>> {
+    let extra = extra_bytes(b)?;
+    if extra == 0 {
+        return Ok(None);
+    }
+    ensure!(HEADER + extra <= b.len(), "short embedded revision");
+    Ok(Some(b.slice(HEADER + 4..HEADER + extra)))
+}
+
+pub(super) fn embed(body: &mut Body, path: &str, revision: Bytes, chunk: usize) -> Result<bool> {
+    let extra = 4 + revision.len();
+    if body.len() + extra > MAX_OBJECT
+        || (matches!(body, Body::Small(_)) && body.len() + extra > chunk)
+    {
+        return Ok(false);
+    }
+    let payload = match body {
+        Body::Small(b) => b,
+        Body::Staged { prefix, len, .. } => {
+            *len += extra;
+            prefix
+        }
+    };
+    let start = bounds(payload)?.0 + extra;
+    let mut data = Vec::from(std::mem::take(payload));
+    let old = data.len();
+    data.try_reserve_exact(extra)?;
+    data.resize(old + extra, 0);
+    data.copy_within(HEADER..old, HEADER + extra);
+    data[..8].copy_from_slice(REVISED);
+    data[100..104].copy_from_slice(&u32::try_from(revision.len())?.to_le_bytes());
+    data[104..HEADER + extra].copy_from_slice(&revision);
+    let digest = Sha256::new()
+        .chain_update(path)
+        .chain_update(&data[..start - 32])
+        .finalize();
+    data[start - 32..start].copy_from_slice(&digest);
+    *payload = data.into();
+    Ok(true)
+}
+
 fn bounds(b: &[u8]) -> Result<(usize, usize)> {
     ensure!(b.len() >= HEADER, "short insert header");
     let size = usize::try_from(u64::from_le_bytes(b[88..96].try_into()?))?;
     let n = u32::from_le_bytes(b[96..100].try_into()?) as usize;
-    Ok((offset(n, size)?, size))
+    let start = offset(n, size)?;
+    let extra = extra_bytes(b)?;
+    ensure!(extra <= MAX_OBJECT - start - size, "invalid revision size");
+    Ok((start + extra, size))
 }
 
 // A warm large insert must not pin the whole upload behind a small slice.
@@ -288,7 +354,12 @@ pub(super) fn try_load(db: &Backend, path: &str) -> Result<Option<Bytes>> {
         ensure!(bytes.len() >= OVERHEAD, "short legacy insert");
         return Ok(Some(bytes));
     }
-    ensure!(bytes.starts_with(MAGIC), "invalid insert version");
+    let magic = if bytes.starts_with(REVISED) {
+        REVISED
+    } else {
+        MAGIC
+    };
+    ensure!(bytes.starts_with(magic), "invalid insert version");
     let (start, size) = bounds(&bytes)?;
     ensure!(start + size == total, "insert length mismatch");
     if start > bytes.len() {
@@ -304,7 +375,7 @@ pub(super) fn try_load(db: &Backend, path: &str) -> Result<Option<Bytes>> {
         joined.extend_from_slice(&tail);
         bytes = joined.into();
     }
-    storage::open(path, bytes.slice(..start), MAGIC)?;
+    storage::open(path, bytes.slice(..start), magic)?;
     if bytes.len() == total {
         ensure!(
             Sha256::digest(&bytes[start..])[..] == bytes[56..88],
@@ -330,7 +401,7 @@ pub(super) fn source(path: String, bytes: &Bytes, n: usize, size: u64) -> Result
         ensure!(body.is_empty(), "unexpected legacy payload");
         return Ok(Source::Standalone);
     }
-    let start = offset(n, size)?;
+    let start = bounds(bytes)?.0;
     if bytes.len() == start {
         return Ok(Source::embedded(
             path,
@@ -423,6 +494,32 @@ mod tests {
                 panic!("missing small catalog");
             }
         }
+        Ok(())
+    }
+
+    #[test]
+    fn revised_staged_body_keeps_the_rdf_range_and_exact_object_limit() -> Result<()> {
+        let mut data = SegmentBuffer::new(32);
+        data.write_all(&[42; 8192])?;
+        let mut staged = encode("key", [1; 32], [2; 16], b"catalog", data)?;
+        let rev = Bytes::from(vec![5; 5000]);
+        assert!(embed(&mut staged, "key", rev.clone(), 32)?);
+        let mut raw = Vec::new();
+        staged.reader()?.read_to_end(&mut raw)?;
+        assert_eq!(raw.len(), staged.len());
+        let bytes = Bytes::from(raw);
+        let (start, size) = bounds(&bytes)?;
+        assert_eq!(start, 132 + 7 + 4 + rev.len());
+        assert_eq!(size, 8192);
+        assert_eq!(revision(&bytes)?, Some(rev));
+        assert_eq!(catalog_bytes(&bytes, 7)?, "catalog");
+        assert_eq!(&bytes[start..], &[42; 8192]);
+        storage::open("key", bytes.slice(..start), REVISED)?;
+        let mut header = bytes[..104].to_vec();
+        header[88..96].copy_from_slice(&((MAX_OBJECT - start) as u64).to_le_bytes());
+        assert!(bounds(&header).is_ok());
+        header[88..96].copy_from_slice(&((MAX_OBJECT - start + 1) as u64).to_le_bytes());
+        assert!(bounds(&header).is_err());
         Ok(())
     }
 

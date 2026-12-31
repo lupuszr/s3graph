@@ -86,7 +86,7 @@ window. The latter works on an idle database. A URL ending in
   Use **Copy curl** to stream larger responses. The preview limit applies
   only to the dashboard.
 - **Time travel** controls the SPARQL editor independently of the charts
-  and graph list. Choose **Latest**, enter a **Version** number, or enter a
+  and graph list. Choose **Latest** or **Graph revision**, enter a **Version** number, or enter a
   **Time** with a UTC offset. The result shows the resolved version and
   commit timestamp when available. **Copy curl** keeps the selector.
   **Compare with latest** compares the entire database from that version
@@ -136,6 +136,8 @@ query and update operations supported by s3graph.
 | `/query` | Query-only alias for GET and POST |
 | `/update` | Update-only alias for POST |
 | `/queries/{id}` | DELETE to cancel an active query |
+| `/api/revisions` | GET retained revisions for one graph |
+| `/api/restore-graph` | POST a conditional restore of one graph |
 | `/api/snapshot` | POST a numbered bookmark of the current graph state |
 | `/api/compact-inserts` | POST to fold independent inserts |
 | `/api/diff` | GET changes between retained versions |
@@ -192,14 +194,15 @@ typed RDF terms on both query plans. A query returns `X-Query-Id`. Numbered view
 
 ## Time travel
 
-Use one optional selector on `/query` or `/sparql`. Omit both for the
+Use one optional selector on `/query` or `/sparql`. Omit all selectors for the
 latest commit. The selector goes in the URL for GET and direct POST. A
 URL-encoded POST can also put it in the form body.
 
 | Selector | Snapshot |
 | --- | --- |
 | `version=1` | Exact retained version. Version 0 is the initial empty database. |
-| `at=2026-12-24T12:00:00Z` | Last commit at or before this RFC 3339 instant, with microsecond resolution. |
+| `at=2026-12-24T12:00:00Z` | Last numbered snapshot at or before this RFC 3339 instant, with microsecond resolution. |
+| `graph=urn%3Apeople&revision=ID` | One retained graph only. Use `graph=` for the default graph. |
 
 ```sh
 curl -i "$url/query?version=1" -H 'Content-Type: application/sparql-query' \
@@ -221,6 +224,47 @@ Malformed, repeated or combined selectors and selectors on SPARQL
 Update or N-Quads writes return 400. A version newer than HEAD returns
 404. An expired snapshot returns 410. A timestamp lookup that requires
 undated history returns 409. Select such a version by number.
+
+### Graph revisions
+
+Start `serve` with `--graph-history` on each writer to record one immutable
+observation per update. Each successful write returns `X-S3Graph-Revision`.
+Readers can open those observations without enabling recording. The dashboard
+lists them under **Graph revision**. Selecting a graph in the graph table
+also selects its history when in that mode.
+
+With graph history enabled, eligible single-graph inserts and removals
+store the revision in the same immutable object. On S3, the server also
+uses complete LIST responses to save GETs when the inventory is small.
+See [revision write defaults](TRANSACTIONS.md#revision-write-defaults)
+for overrides and reader compatibility before upgrading a shared store.
+
+```sh
+curl -fsSG "$url/api/revisions" --data-urlencode 'graph=urn:people'
+curl -fsSG "$url/query" --data-urlencode 'graph=urn:people' \
+  --data-urlencode "revision=$target" \
+  --data-urlencode 'query=SELECT * WHERE { GRAPH <urn:people> { ?s ?p ?o } }'
+```
+
+The list contains `id` and `timestamp_micros` in descending observation
+time. Always select by ID. The query echoes the revision header. Other
+graphs and current projections are outside this view. A graph outside the
+recorded scope returns 404. A retired revision returns 410.
+
+To restore one graph, set `target` to the desired revision and `expected`
+to the revision whose state you reviewed. Send a new key for the operation.
+
+```sh
+curl -i -X POST -G "$url/api/restore-graph" \
+  -H 'Idempotency-Key: restore-people-1' \
+  --data-urlencode 'graph=urn:people' \
+  --data-urlencode "revision=$target" --data-urlencode "expected=$expected"
+```
+
+A changed graph state returns 409. Changes to other graphs do not invalidate
+the precondition. Restore records a fresh revision. Retry an uncertain
+response with the same key and parameters. See [publication and retention
+semantics](TRANSACTIONS.md#graph-revisions).
 
 ## Compare and restore
 
@@ -320,13 +364,15 @@ See [measurements and limits](evidence/http-stream/README.md).
 Keep the same idempotency key and bytes after a lost acknowledgement.
 Generate a new ID for a different operation, including one that changes
 graph, media type or route. The response is 204 with `Idempotency-Key`,
-`X-S3graph-Replayed`, conflict and retry counters and one identifier.
+`X-S3graph-Replayed`, conflict and retry counters and a publication identifier.
+Graph history also returns an opaque revision ID.
 
 | Response header | Meaning |
 |---|---|
-| `X-S3graph-Version` | Local numbered write or a successful guarded restore |
-| `X-S3graph-Delta-Id` | S3 independent insert or observed removal receipt |
-| `X-S3graph-Stream-Version` | S3 branch or coordinated edit receipt |
+| `X-S3graph-Version` | Numbered write or a successful whole-database restore |
+| `X-S3graph-Revision` | One graph observation, also returned for a graph restore |
+| `X-S3graph-Delta-Id` | Independent insert or observed removal receipt |
+| `X-S3graph-Stream-Version` | Branch or coordinated edit receipt |
 
 Never pass a delta ID or stream version as `?version=`. For remote
 writes use a separate bookmark. It can include concurrent commits.
@@ -337,8 +383,8 @@ curl -fsSG "$url/query" --data-urlencode "version=$version" \
   --data-urlencode 'query=SELECT ?s ?p ?o WHERE { ?s ?p ?o } LIMIT 5'
 ```
 
-A latest S3 query has no global version header. Local queries report the
-matching bookmark. Time selection is by bookmark timestamp. Guarded
+Latest S3 queries and latest queries in graph history mode omit the global
+version header. Other local queries report the matching bookmark. Time selection is by bookmark timestamp. Guarded
 restore rejects a stale review, including an intervening unnumbered
 S3 change. A single request or an atomic batch can change several graphs.
 See [conflict semantics](TRANSACTIONS.md#visibility-and-conflicts).
@@ -434,10 +480,10 @@ hold byte credits while waiting for an operation slot.
 
 ## Group commit
 
-The queue admits independent requests together. Compatible remote
-inserts can upload in parallel. Every operation keeps its own receipt,
-result and conflict handling. On disk the server serializes recorded
-updates so that it can issue a numbered bookmark per write. Setting
+The queue admits independent requests together. Compatible inserts can
+publish in parallel on S3 or in graph history mode. Every operation keeps
+its own receipt, result and conflict handling. By default the local server
+serializes writes to issue a numbered bookmark per update. Setting
 `--group-commit 0` bypasses the queue and uses the same graph engine.
 
 ## Catalog reads during updates

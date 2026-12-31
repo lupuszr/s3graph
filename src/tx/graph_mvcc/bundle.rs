@@ -69,11 +69,7 @@ impl GraphDatabase {
             let key = Key(anchor.0, id);
             let n = data.get_u32_le() as usize;
             ensure!(n <= MAX_RECORD && n <= data.len(), "invalid removal size");
-            let record = storage::open(
-                &tombstone::name(key, self.mode),
-                data.split_to(n),
-                tombstone::MAGIC,
-            )?;
+            let (record, _) = tombstone::open(&tombstone::name(key, self.mode), data.split_to(n))?;
             ensure!(
                 record.len() >= 32 && entries.insert(key, record).is_none(),
                 "invalid removal entry"

@@ -127,6 +127,34 @@ enum Command {
         options: BuildOptions,
     },
 }
+#[derive(clap::Args)]
+struct GraphHistoryArgs {
+    /// Record an immutable graph revision for each update on disk or S3.
+    #[arg(long)]
+    graph_history: bool,
+    /// Check for a journal receipt in a complete LIST (adaptive on S3 by default).
+    #[arg(long, requires = "graph_history", num_args=0..=1, require_equals=true, default_missing_value="true")]
+    revision_probe: Option<bool>,
+    /// Embed graph revisions in compatible immutable deltas (default true).
+    #[arg(long, requires = "graph_history", num_args=0..=1, require_equals=true, default_missing_value="true")]
+    revision_inline: Option<bool>,
+    /// Validate the cached HEAD against its listed ETag (adaptive on S3 by default).
+    #[arg(long, requires = "graph_history", num_args=0..=1, require_equals=true, default_missing_value="true")]
+    revision_parent: Option<bool>,
+}
+
+impl GraphHistoryArgs {
+    fn options(&self) -> s3graph::tx::RevisionOptions {
+        s3graph::tx::RevisionOptions {
+            probe: self.revision_probe,
+            inline: self
+                .revision_inline
+                .unwrap_or(s3graph::tx::RevisionOptions::default().inline),
+            parent: self.revision_parent,
+        }
+    }
+}
+
 #[derive(Subcommand)]
 enum TransactionCommand {
     /// Build and search RDF triple projections.
@@ -139,6 +167,8 @@ enum TransactionCommand {
         #[arg(long)]
         id: String,
         file: PathBuf,
+        #[command(flatten)]
+        history: GraphHistoryArgs,
         /// Local only. Skip commit fsync. A system crash can lose or corrupt the database.
         #[arg(long)]
         optimistic_write: bool,
@@ -146,9 +176,35 @@ enum TransactionCommand {
         #[arg(long)]
         insert_filter_mib: Option<u32>,
     },
+    /// List retained revisions for one graph (empty IRI selects the default graph).
+    Revisions {
+        #[arg(long)]
+        graph: String,
+    },
+    /// Restore one graph if its current state still matches the expected revision.
+    RestoreGraph {
+        #[arg(long)]
+        graph: String,
+        #[arg(long)]
+        id: String,
+        #[arg(long)]
+        expected: String,
+        revision: String,
+    },
+    /// Retire older revisions for one graph independently of database snapshots.
+    GcGraph {
+        #[arg(long)]
+        graph: String,
+        #[arg(long)]
+        keep: usize,
+    },
     /// Read a consistent snapshot. Omit --version for the current version.
     Query {
         file: PathBuf,
+        #[arg(long, requires = "revision")]
+        graph: Option<String>,
+        #[arg(long, requires="graph", conflicts_with_all=["version","at"])]
+        revision: Option<String>,
         #[arg(long)]
         version: Option<u64>,
         /// RFC 3339 instant, for example 2026-01-21T12:00:00Z.
@@ -447,6 +503,12 @@ fn transact(
             db.into_graph_tombstones(Some(&std::fs::read(head)?))?
         }
         _ => db.into_graph_store()?,
+    };
+    let db = if let TransactionCommand::Update { history, .. } = &op {
+        db.with_graph_history(history.graph_history)
+            .with_revision_options(history.options())
+    } else {
+        db
     }
     .with_insert_filter(filter);
     let open = |version, at: Option<String>| -> Result<s3graph::tx::Snapshot> {
@@ -459,18 +521,22 @@ fn transact(
         TransactionCommand::Projection { action } => action.execute(&db)?,
         TransactionCommand::Diff { from, to } => json!(db.diff(from, Some(to))?),
         TransactionCommand::Restore { id, version } => json!(db.restore(&id, version, None)?),
+        TransactionCommand::Revisions { graph } => json!(db.graph_revisions(&graph)?),
+        TransactionCommand::RestoreGraph {
+            graph,
+            id,
+            expected,
+            revision,
+        } => json!(db.restore_graph(&id, &graph, &revision, &expected)?),
+        TransactionCommand::GcGraph { graph, keep } => json!({"expired":db.gc_graph(&graph,keep)?}),
         TransactionCommand::Update { id, file, .. } => {
             let text = std::fs::read_to_string(file)?;
-            json!(db.update_recorded(
-                s3graph::tx::GroupUpdate::Sparql {
-                    id: &id,
-                    text: &text
-                },
-                16
-            )?)
+            json!(db.update(&id, &text)?)
         }
         TransactionCommand::Query {
             file,
+            graph,
+            revision,
             version,
             at,
             union,
@@ -478,17 +544,25 @@ fn transact(
             optimize,
         } => {
             let text = std::fs::read_to_string(file)?;
-            let mut prepared = db.query(
-                version,
-                at.as_deref().map(parse_timestamp).transpose()?,
-                &text,
-                union,
-            )?;
+            let mut prepared = if let (Some(graph), Some(id)) = (graph, revision.as_ref()) {
+                db.query_revision(&graph, id, &text, union)?
+            } else {
+                db.query(
+                    version,
+                    at.as_deref().map(parse_timestamp).transpose()?,
+                    &text,
+                    union,
+                )?
+            };
             prepared.set_planner(planner)?;
             prepared.set_optimizations(strategies(&optimize)?);
             let stream = prepared.execute_stream()?;
             let mut out = BufWriter::new(io::stdout().lock());
-            write!(out, "{{\"version\":{},\"timestamp\":", prepared.version)?;
+            if let Some(id) = revision {
+                write!(out, "{{\"revision\":\"{id}\",\"timestamp\":")?;
+            } else {
+                write!(out, "{{\"version\":{},\"timestamp\":", prepared.version)?;
+            }
             serde_json::to_writer(&mut out, &timestamp(prepared.timestamp_micros))?;
             out.write_all(br#","answer":"#)?;
             stream.write_json(&mut out)?;
@@ -670,6 +744,48 @@ fn main() -> Result<()> {
     };
     println!("{}", serde_json::to_string_pretty(&sizes)?);
     Ok(())
+}
+
+#[cfg(test)]
+mod revision_tests {
+    use super::*;
+    use s3graph::tx::RevisionOptions;
+
+    #[test]
+    fn graph_history_defaults_and_overrides() -> Result<()> {
+        let parse = |flags: &[&str]| -> Result<RevisionOptions> {
+            let args = ["s3graph", "tx", "db", "update", "--id", "edit"]
+                .into_iter()
+                .chain(flags.iter().copied())
+                .chain(["add.ru"]);
+            let Command::Tx {
+                op: TransactionCommand::Update { history, file, .. },
+                ..
+            } = Cli::try_parse_from(args)?.command
+            else {
+                unreachable!()
+            };
+            assert_eq!(file, PathBuf::from("add.ru"));
+            Ok(history.options())
+        };
+        assert_eq!(parse(&["--graph-history"])?, RevisionOptions::default());
+        assert_eq!(
+            parse(&[
+                "--graph-history",
+                "--revision-probe=false",
+                "--revision-inline=false",
+                "--revision-parent",
+            ])?,
+            RevisionOptions {
+                probe: Some(false),
+                inline: false,
+                parent: Some(true),
+            }
+        );
+        assert!(parse(&["--revision-inline"]).is_err());
+        assert!(Cli::try_parse_from(["s3graph", "serve", "db", "--revision-parent"]).is_err());
+        Ok(())
+    }
 }
 
 #[cfg(test)]

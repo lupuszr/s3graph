@@ -23,8 +23,24 @@ impl GraphDatabase {
         Ok(true)
     }
 
-    pub(super) fn wide(&self, r: GroupUpdate<'_>, scope: Option<&Selection>) -> Result<Commit> {
-        self.barrier(|cut| self.stage_wide(cut, r, scope))
+    pub(super) fn wide(
+        &self,
+        r: GroupUpdate<'_>,
+        scope: Option<&Selection>,
+        history: bool,
+    ) -> Result<(Commit, Option<Cut>)> {
+        let (commit, id) = self.barrier(|cut| {
+            let (commit, id) = self.stage_wide(cut, r, scope)?;
+            Ok(((commit, id), id))
+        })?;
+        // Reuse the exact published vector even if another writer has
+        // already superseded the gate. Never sample the new live state.
+        let cut = if history && let Some(id) = id {
+            Some((*self.inherited(id)?).clone())
+        } else {
+            None
+        };
+        Ok((commit, cut))
     }
     pub(super) fn barrier<T>(
         &self,
@@ -335,6 +351,7 @@ impl GraphDatabase {
             cut.insert(SEED, slot);
             return Ok((
                 Commit {
+                    revision: None,
                     version: next.version,
                     replayed: false,
                     conflicts: 0,
@@ -502,6 +519,7 @@ impl GraphDatabase {
         }
         Ok((
             Commit {
+                revision: None,
                 version,
                 replayed: false,
                 conflicts: 0,
