@@ -5,7 +5,21 @@ use anyhow::{Result, ensure};
 use bytes::Bytes;
 use std::str::from_utf8;
 
-pub(super) fn write(out: &mut Vec<u8>, index: &PredicateIndex) -> Result<()> {
+/// One width per table. The ordinal is always u32, even for tiny sections
+/// spread over more than 65,535 segments.
+pub(super) fn compact(index: &PredicateIndex) -> bool {
+    crate::planner::paths::Strategy::CompactStatistics.enabled()
+        && !index.frequencies.is_empty()
+        && index
+            .frequencies
+            .values()
+            .flatten()
+            .all(|&Frequency(_, n, s, o, b)| {
+                [n, s, o, b].into_iter().all(|x| u16::try_from(x).is_ok())
+            })
+}
+
+pub(super) fn write(out: &mut Vec<u8>, index: &PredicateIndex, compact: bool) -> Result<()> {
     table::write(out, index.entries.iter(), |out, (key, list)| {
         table::put_block(out, key.as_bytes())?;
         for id in list {
@@ -21,7 +35,11 @@ pub(super) fn write(out: &mut Vec<u8>, index: &PredicateIndex) -> Result<()> {
         for &Frequency(i, n, s, o, b) in records {
             out.extend(i.to_le_bytes());
             for v in [n, s, o, b] {
-                out.extend(v.to_le_bytes());
+                if compact {
+                    out.extend(u16::try_from(v)?.to_le_bytes());
+                } else {
+                    out.extend(v.to_le_bytes());
+                }
             }
         }
         Ok(())
@@ -59,10 +77,15 @@ fn frequency(b: &[u8; 36]) -> Frequency {
     let read = |at| u64::from_le_bytes(b[at..at + 8].try_into().unwrap());
     Frequency(ordinal(b), read(4), read(12), read(20), read(28))
 }
+fn small_frequency(b: &[u8; 12]) -> Frequency {
+    let read = |at| u64::from(u16::from_le_bytes(b[at..at + 2].try_into().unwrap()));
+    Frequency(ordinal(b), read(4), read(6), read(8), read(10))
+}
 #[cfg(feature = "lateral")]
 pub(crate) enum Statistics<'a> {
     Shards(&'a super::Shards, &'a str),
     Borrowed(&'a [[u8; 36]]),
+    Compact(&'a [[u8; 12]]),
     Native(&'a [Frequency]),
 }
 #[cfg(feature = "lateral")]
@@ -70,6 +93,10 @@ impl Statistics<'_> {
     pub(crate) fn find(&self, id: u32) -> Option<Frequency> {
         match self {
             Self::Shards(s, key) => s.frequency(key, id as usize),
+            Self::Compact(rows) => rows
+                .binary_search_by_key(&id, |r| ordinal(r))
+                .ok()
+                .map(|i| small_frequency(&rows[i])),
             Self::Borrowed(rows) => rows
                 .binary_search_by_key(&id, |r| ordinal(r))
                 .ok()
@@ -85,6 +112,7 @@ pub(super) struct Index {
     pub mode: PredicateMode,
     pub postings: Table,
     pub frequencies: Table,
+    compact: bool,
     bloom: Bytes,
     values: Bytes,
 }
@@ -115,6 +143,7 @@ impl Index {
         mode: PredicateMode,
         sections: usize,
         has_values: bool,
+        compact: bool,
     ) -> Result<Self> {
         let postings = Table::read(owner, src)?;
         let bloom = if mode == PredicateMode::BloomV1 {
@@ -134,7 +163,12 @@ impl Index {
         } else {
             8
         };
-        for (table, stride) in [(&postings, width), (&frequencies, 36)] {
+        let record = if compact { 12 } else { 36 };
+        ensure!(
+            !compact || frequencies.len() > 0,
+            "empty compact statistics"
+        );
+        for (table, stride) in [(&postings, width), (&frequencies, record)] {
             let mut prev = None;
             for mut row in table.rows().iter() {
                 let key = from_utf8(table::block(&mut row)?)?;
@@ -157,8 +191,12 @@ impl Index {
                         "invalid section ordinal"
                     );
                     last = Some(id);
-                    if stride == 36 {
-                        let Frequency(_, n, s, o, b) = frequency(r.try_into()?);
+                    if stride == record {
+                        let Frequency(_, n, s, o, b) = if compact {
+                            small_frequency(r.try_into()?)
+                        } else {
+                            frequency(r.try_into()?)
+                        };
                         ensure!(
                             b > 0 && (1..=n).contains(&s) && (1..=n).contains(&o),
                             "invalid frequency"
@@ -187,6 +225,7 @@ impl Index {
             Bytes::new()
         };
         Ok(Self {
+            compact,
             values,
             mode,
             postings,
@@ -222,9 +261,12 @@ impl Index {
     }
     #[cfg(feature = "lateral")]
     pub fn stats(&self, term: &str) -> Option<Statistics<'_>> {
-        Some(Statistics::Borrowed(
-            search(&self.frequencies, term)?.as_chunks().0,
-        ))
+        let b = search(&self.frequencies, term)?;
+        Some(if self.compact {
+            Statistics::Compact(b.as_chunks().0)
+        } else {
+            Statistics::Borrowed(b.as_chunks().0)
+        })
     }
     pub fn owned(&self) -> PredicateIndex {
         let entries = self
@@ -251,7 +293,11 @@ impl Index {
                 let (key, b) = split(r);
                 (
                     key.to_owned(),
-                    b.as_chunks::<36>().0.iter().map(frequency).collect(),
+                    if self.compact {
+                        b.as_chunks::<12>().0.iter().map(small_frequency).collect()
+                    } else {
+                        b.as_chunks::<36>().0.iter().map(frequency).collect()
+                    },
                 )
             })
             .collect();

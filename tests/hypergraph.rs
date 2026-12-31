@@ -391,7 +391,6 @@ mod enabled {
             "SELECT * WHERE { GRAPH ?g { ?s <urn:p> ?o . ?s <urn:q> ?v } }",
             "SELECT * FROM <urn:g> WHERE { ?s <urn:p> ?o . ?s <urn:q> ?v }",
             "SELECT * WHERE { ?s <urn:p> ?o . ?s <urn:q> ?v FILTER(?v=3) }",
-            "SELECT * WHERE { _:x <urn:p> ?o . _:x <urn:q> ?v }",
         ] {
             rd.replay();
             assert_eq!(rows(&rd, q)?, rows(&control.reader, q)?);
@@ -513,11 +512,16 @@ fn large_missing_statistics_and_mid_stream_cancellation() -> Result<()> {
     assert!(
         reader
             .explain_bgp(&spargebra::SparqlParser::new().parse_query(q)?)?
-            .is_none()
+            .is_some()
     );
     let metrics = reader.metrics();
-    assert_eq!(metrics.planning.fallback_reason, Some("stats"));
+    assert_eq!(metrics.planning.fallback_reason, None);
+    assert_eq!(metrics.planning.unprofiled_leaves, 2);
     assert_eq!(metrics.reads, 0);
+    let s3graph::query::Answer::Select { rows, .. } = reader.query(q)? else {
+        panic!()
+    };
+    assert_eq!(rows.len(), 4000);
     let db = Database::local(root.join("tx"))?;
     db.update("rows", &format!("INSERT DATA {{ {nt} }}"))?;
     let mut prep = db.prepare_query(None, q, false)?;

@@ -266,15 +266,18 @@ impl Graph {
                         let (count, subjects, objects, bytes) = match f {
                             Some(Frequency(_, n, s, o, bytes)) => (n, s, o, bytes),
                             None => {
-                                // Single-page sections deliberately omit frequencies.
-                                // Charge the whole section, even for a bound value.
-                                // Limit the unknown contribution per leaf to one page.
+                                // Older snapshots, incomplete indexes and exhausted
+                                // statistics budgets can leave a posting unprofiled.
+                                // Charge a full section even for a bound endpoint.
+                                // This affects cost only, never membership.
                                 leaf.unknown_rows =
                                     leaf.unknown_rows.saturating_add(section.triples);
-                                if leaf.unknown_rows > crate::format::ROWS as u64 {
+                                if leaf.unknown_rows > crate::format::ROWS as u64
+                                    && !super::paths::Strategy::EstimateUnknown.enabled()
+                                {
                                     return Err("stats");
                                 }
-                                (section.triples, 1, 1, section.triples * 12)
+                                (section.triples, 1, 1, section.triples.saturating_mul(12))
                             }
                         };
                         *upper = upper.saturating_add(count);

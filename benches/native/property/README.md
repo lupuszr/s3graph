@@ -1,6 +1,6 @@
 # Comparing property graph traversal with s3graph
 
-[Measurements](../../../evidence/graph-property/README.md) · [HTTP harness](../GRAPH_HTTP.md)
+[Measurements](../../../evidence/graph-property/README.md) · [HTTP harness](../GRAPH_HTTP.md) · [Fixed-length path controls](PATHS.md)
 
 The Rust clients share [the graph generator and process sampler](../examples/graph_http/common.rs).
 The Cypher client calls Neo4j Community and Memgraph via Bolt and links
