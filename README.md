@@ -361,7 +361,7 @@ s3graph compact "$demo/snapshot" "$demo/packed"
 s3graph inspect "$demo/packed" --segment 1
 ```
 
-For versioned data, see [incremental maintenance](TRANSACTIONS.md#incremental-maintenance).
+For versioned data, see [incremental maintenance](TRANSACTIONS.md#compaction-and-gc).
 Stop the quick-start server before running `s3graph serve "$demo/db"` on the same port.
 
 </details>
@@ -523,7 +523,7 @@ on the same reader required zero GETs in all three layouts.
 - **Writes.** Each operation accepts up to 250,000 candidate changes before
   deduplication. Serialized terms must be shorter than 65,535 bytes.
   Large direct N-Quads and `INSERT DATA` requests can use temporary disk.
-  General updates still need the full body. [Transaction limits](TRANSACTIONS.md#limits)
+  General updates still need the full body. [Transaction limits](HTTP.md#independent-insert-data)
 - **Reads.** Results have no default row or byte ceiling. The dashboard preview
   has a separate 64 MiB limit. A reader budget interval allows 32,768 reads,
   128 MiB transferred and 512 MiB decoded. The server defaults to a 30-second

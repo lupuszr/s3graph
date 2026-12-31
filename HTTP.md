@@ -491,7 +491,7 @@ See [retention](TRANSACTIONS.md#compaction-and-gc).
 
 ## Sharing immutable reads
 
-The HTTP server retains the last [prepared catalog](TRANSACTIONS.md#prepared-catalog-reuse)
+The HTTP server retains the last [prepared catalog](TRANSACTIONS.md#selective-snapshots-and-shared-metadata)
 that fits `--catalog-cache-mib` (32 by default). This saves directory
 assembly and page decoding on a matching version and graph selection.
 Every request still validates its snapshot and executes its own query.
@@ -760,7 +760,7 @@ late error aborts the body. Discard incomplete responses even after HTTP 200.
 | `--workspace-mib` | 0 | Shared logical reservations in MiB, zero keeps local limits |
 | `--group-commit` | 8 | Maximum ready writes per publication. 1 serializes writes. 0 enables independent writers. |
 | `--reuse-writer-head` | on | Let one S3 commit group reuse the previous HEAD and ETag under the same writer pin. |
-| `--insert-filter-mib` | omitted | Use the [persistent membership tree](TRANSACTIONS.md#checking-individual-triples) where indexed. Explicit zero selects segment-only reuse. A positive MiB budget selects the legacy one-graph filter and serializes update application under its cache lock. |
+| `--insert-filter-mib` | omitted | Check overlaps on the read-dependent path. Zero selects segment-only reuse. A positive MiB budget selects the one-graph filter. Blind inserts deduplicate during reads. |
 | `--max-update-retries` | 16 | Extra evaluations after confirmed publication conflicts. Zero disables full reevaluation |
 
 The [engine limits](README.md#limits) still apply. Malformed requests
