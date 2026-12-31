@@ -13,6 +13,10 @@ transaction, and rerun yesterday's query against the exact version it saw.
 
 ## Quick start
 
+> **Upgrading from 0.3** — The CLI and HTTP server now use immutable graph
+> transactions. [Migrate to a fresh directory or S3 prefix](TRANSACTIONS.md#moving-an-older-store)
+> before switching. Keep the original store for its version history.
+
 Install the CLI and start a local SPARQL server. This creates a database
 on disk without requiring S3 credentials.
 
@@ -431,7 +435,7 @@ The package is `s3graph-db`. Import it as `s3graph` in your application.
 ```toml
 [dependencies]
 anyhow = "1"
-s3graph = { package = "s3graph-db", version = "0.3" }
+s3graph = { package = "s3graph-db", version = "0.4" }
 ```
 
 ### Streaming results
