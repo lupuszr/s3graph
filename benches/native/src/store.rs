@@ -71,7 +71,7 @@ impl Drop for Staged {
     }
 }
 
-// Every trial has its own directory, TLS trust root, account, bucket and prefix.
+// A disposable storage process owns its directory, TLS trust root and account.
 // Credentials are passed only to children, never in the command line or evidence.
 pub struct Process(pub Child);
 impl Process {
@@ -114,15 +114,21 @@ impl Drop for Process {
 pub struct Store {
     pub server: Option<Process>,
     pub dir: TempDir,
+    // The RustFS data and CA live in dir. Never carry a local WAL between trials.
+    workspace: Option<TempDir>,
     pub engine: Engine,
     pub nonce: String,
     pub vars: BTreeMap<String, String>,
 }
 impl Store {
     pub fn new(engine: Engine, binary: Option<&Path>) -> Result<Self> {
+        Self::disposable(engine, binary, false)
+    }
+    pub(crate) fn disposable(engine: Engine, binary: Option<&Path>, minio: bool) -> Result<Self> {
         let mut db = Self {
             server: None,
             dir: TempDir::new()?,
+            workspace: None,
             engine,
             nonce: hex::encode(rand::random::<[u8; 16]>()),
             vars: BTreeMap::new(),
@@ -162,18 +168,40 @@ impl Store {
         ensure!(addr.port() > 1024 && addr.port() != 9000);
         let access = hex::encode(rand::random::<[u8; 9]>());
         let secret = hex::encode(rand::random::<[u8; 24]>());
-        db.server = Some(Process(
-            Command::new(binary)
-                .args(["server", "--address", &addr.to_string()])
-                .arg(root.join("data"))
-                .env_clear()
-                .env("PATH", env::var_os("PATH").unwrap_or_default())
-                .env("HOME", root)
+        let mut cmd = Command::new(binary);
+        cmd.env_clear()
+            .env("PATH", env::var_os("PATH").unwrap_or_default())
+            .env("HOME", root);
+        if minio {
+            fs::rename(
+                root.join("tls/rustfs_key.pem"),
+                root.join("tls/private.key"),
+            )?;
+            fs::rename(
+                root.join("tls/rustfs_cert.pem"),
+                root.join("tls/public.crt"),
+            )?;
+            cmd.args([
+                "server",
+                "--address",
+                &addr.to_string(),
+                "--certs-dir",
+                "tls",
+            ])
+            .env("MINIO_BROWSER", "off")
+            .env("MINIO_ROOT_USER", &access)
+            .env("MINIO_ROOT_PASSWORD", &secret)
+            .env("MINIO_UPDATE", "off");
+        } else {
+            cmd.args(["server", "--address", &addr.to_string()])
                 .env("RUSTFS_ACCESS_KEY", &access)
                 .env("RUSTFS_SECRET_KEY", &secret)
                 .env("RUSTFS_CONSOLE_ENABLE", "false")
                 .env("RUSTFS_REGION", "us-east-1")
-                .env("RUSTFS_TLS_PATH", root.join("tls"))
+                .env("RUSTFS_TLS_PATH", root.join("tls"));
+        }
+        db.server = Some(Process(
+            cmd.arg(root.join("data"))
                 .current_dir(root)
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
@@ -187,8 +215,6 @@ impl Store {
             ("AWS_CA_BUNDLE", root.join("ca.crt").display().to_string()),
             ("AWS_ENDPOINT_URL_S3", format!("https://{addr}")),
             ("S3GRAPH_RUSTFS", "1".into()),
-            ("RFC226_BUCKET", format!("trial-{}", &db.nonce[..20])),
-            ("HG_PREFIX", format!("bench/rfc226/{}/s3graph/", db.nonce)),
         ] {
             db.vars.insert(key.to_owned(), v);
         }
@@ -202,8 +228,46 @@ impl Store {
             }
             thread::sleep(Duration::from_millis(150));
         }
-        db.admin("init")?;
+        db.init_bucket()?;
         Ok(db)
+    }
+    fn init_bucket(&mut self) -> Result<()> {
+        self.vars.insert(
+            "RFC226_BUCKET".into(),
+            format!("trial-{}", &self.nonce[..20]),
+        );
+        self.vars.insert(
+            "HG_PREFIX".into(),
+            format!("bench/rfc226/{}/s3graph/", self.nonce),
+        );
+        self.admin("init")?;
+        Ok(())
+    }
+    pub fn workdir(&self) -> &Path {
+        self.workspace.as_ref().unwrap_or(&self.dir).path()
+    }
+    pub fn begin_shared_trial(&mut self) -> Result<()> {
+        ensure!(
+            self.server
+                .as_mut()
+                .context("missing RustFS")?
+                .0
+                .try_wait()?
+                .is_none(),
+            "RustFS exited between trials"
+        );
+        if let Some(previous) = self.workspace.take() {
+            previous.close()?;
+            self.nonce = hex::encode(rand::random::<[u8; 16]>());
+            self.init_bucket()?;
+        }
+        self.workspace = Some(TempDir::new_in(self.dir.path())?);
+        Ok(())
+    }
+    pub fn clean_bucket(&self) -> Result<Value> {
+        let result = self.admin("clean")?;
+        ensure!(result["remaining"] == 0, "trial bucket cleanup failed");
+        Ok(result)
     }
     pub fn env(&self, cmd: &mut Command) {
         for (key, _) in env::vars_os() {
@@ -242,8 +306,15 @@ impl Store {
             Engine::Blazegraph => "db.jnl",
             _ => "rocks",
         };
-        let dir = self.dir.path().join(name);
+        let mut dir = self.dir.path().join(name);
+        if self.workspace.is_some() {
+            // A shared data root also contains server metadata and pending reclamation.
+            dir.push(&self.vars["RFC226_BUCKET"]);
+        }
         let mut data = measure::disk(&dir)?;
+        if self.workspace.is_some() {
+            data["scope"] = json!("bucket");
+        }
         if self.server.is_some() {
             data["s3"] = self.admin("inventory")?;
         }
@@ -261,17 +332,24 @@ impl Store {
         }
         Ok(data)
     }
-    pub fn finish(mut self) -> Result<Value> {
+    pub fn finish(self) -> Result<Value> {
         let result = if self.server.is_some() {
-            self.admin("clean")?
+            self.clean_bucket()?
         } else {
             Value::Null
         };
+        self.shutdown()?;
+        Ok(result)
+    }
+    pub fn shutdown(mut self) -> Result<()> {
         if let Some(mut server) = self.server.take() {
             server.stop(true)?;
         }
+        if let Some(workspace) = self.workspace.take() {
+            workspace.close()?;
+        }
         self.dir.close()?;
-        Ok(result)
+        Ok(())
     }
 }
 

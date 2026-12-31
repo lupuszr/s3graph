@@ -4,6 +4,9 @@ Use Criterion for repeated operations inside one Rust process. Use `bench-run`
 for experiments where the lifetime of a process, HTTP connection, object store,
 or snapshot is part of the experiment. Both paths run without Python.
 
+[Continuous engine benchmarks](SUITE.md) run paired disk and isolated S3
+workloads. See the workload matrix, regression thresholds and local commands.
+
 [Jurij bench](JURIJ.md) compares large named-graph SELECT requests on two
 release binaries. It runs on pull requests to main.
 
