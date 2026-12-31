@@ -1,5 +1,9 @@
 //! Wire names shared by the graph engine and the isolated S3 benchmark client.
 //! Only fixed-width hex IDs are valid under these prefixes.
+// Reserved control pages share the fixed-width graph page key format.
+// A cut ID with this prefix is never allocated, even for internal bases.
+pub(super) const SWEEP_PAGE: &str = "tx-gp-ffffffff";
+
 pub(super) fn is_key(name: &str) -> bool {
     let Some((prefix, suffix)) = name.rsplit_once('-') else {
         return false;

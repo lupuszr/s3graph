@@ -681,7 +681,7 @@ pub(super) fn mark(
         Ok(())
     })?;
     for p in pages {
-        cache.visit(db, Kind::Members, Some(p), seen, &mut |_, _| Ok(()))?;
+        cache.mark_members(db, p, seen)?;
     }
     Ok(())
 }

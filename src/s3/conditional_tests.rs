@@ -62,6 +62,9 @@ enum Fault {
 struct Store {
     repeat_journal_keys: bool,
     reject_delta_list: bool,
+    fail_one_delete: bool,
+    reject_delete_objects: bool,
+    bulk_deletes: usize,
     delta_lists: Vec<String>,
     reject_directory: bool,
     lose_directory: bool,
@@ -194,6 +197,43 @@ async fn handle(
             }
         }
         xml.push_str("</ListBucketResult>");
+        return xml.into_response();
+    }
+    if uri.path() == "/bucket" && method == Method::POST {
+        use base64::{Engine as _, engine::general_purpose::STANDARD};
+        use md5::{Digest, Md5};
+        assert_eq!(uri.query(), Some("delete="));
+        assert_eq!(headers["content-md5"], STANDARD.encode(Md5::digest(&body)));
+        #[derive(serde::Deserialize)]
+        struct Batch {
+            #[serde(rename = "Object")]
+            entries: Vec<Item>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Item {
+            #[serde(rename = "Key")]
+            key: String,
+        }
+        let batch: Batch = quick_xml::de::from_reader(body.as_ref()).unwrap();
+        assert!((1..=1000).contains(&batch.entries.len()));
+        store.bulk_deletes += 1;
+        if store.reject_delete_objects {
+            return StatusCode::NOT_IMPLEMENTED.into_response();
+        }
+        let mut xml = String::from("<DeleteResult>");
+        for entry in batch.entries {
+            let key = entry.key.strip_prefix("db/").unwrap();
+            assert!(key.starts_with("tx-") && !key.starts_with("tx-pin-"));
+            if std::mem::take(&mut store.fail_one_delete) {
+                xml.push_str(&format!(
+                    "<Error><Key>db/{key}</Key><Code>AccessDenied</Code></Error>"
+                ));
+            } else {
+                store.objects.remove(key);
+                xml.push_str(&format!("<Deleted><Key>db/{key}</Key></Deleted>"));
+            }
+        }
+        xml.push_str("</DeleteResult>");
         return xml.into_response();
     }
     let key = uri.path().strip_prefix("/bucket/db/").unwrap();
@@ -1285,5 +1325,66 @@ fn remote_graph_bookmarks_guard_restore_and_gc_across_clients() -> Result<()> {
         peer.read(Some(result.version))?.query("ASK {?s ?p ?o}")?,
         crate::query::Answer::Ask(true)
     );
+    Ok(())
+}
+
+#[test]
+fn partial_delete_does_not_advance_gc_and_retry_preserves_new_writes() -> Result<()> {
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    let db = db.into_graph_store()?;
+    for i in 1..=5 {
+        db.update(
+            &format!("id-{i}"),
+            &format!("INSERT DATA {{ <urn:item{i}> <urn:p> 1 }}"),
+        )?;
+    }
+    store.lock().unwrap().fail_one_delete = true;
+    let e = db.gc(2).unwrap_err();
+    assert!(e.to_string().contains("rejected"), "{e}");
+    {
+        let s = store.lock().unwrap();
+        assert_eq!(s.bulk_deletes, 1);
+        assert!(!s.objects.keys().any(|k| k.starts_with("tx-gp-ffffffff")));
+    }
+    assert!(db.read(Some(3)).is_err());
+    db.update("extra", OTHER)?;
+    assert_eq!(db.gc(2)?.deleted, 2);
+    assert_eq!(db.gc(2)?.deleted, 0);
+    assert_eq!(store.lock().unwrap().bulk_deletes, 2);
+    assert_eq!(
+        db.read(Some(6))?.query("ASK { <urn:b> <urn:p> 2 }")?,
+        crate::query::Answer::Ask(true)
+    );
+    assert_eq!(
+        db.read(Some(5))?.query("ASK { <urn:b> <urn:p> 2 }")?,
+        crate::query::Answer::Ask(false)
+    );
+    Ok(())
+}
+
+#[test]
+fn graph_reclamation_splits_large_batches_and_handles_unsupported_delete_objects() -> Result<()> {
+    for (unsupported, count, batches) in [(false, 1002, 2), (true, 11, 1)] {
+        let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+        let db = db.into_graph_store()?;
+        db.update("live", ADD)?;
+        {
+            let mut server = store.lock().unwrap();
+            server.reject_delete_objects = unsupported;
+            for i in 0..count {
+                server.objects.insert(
+                    format!("tx-version-{i:032x}"),
+                    Bytes::from_static(b"orphan"),
+                );
+            }
+        }
+        assert_eq!(db.reclaim_offline()?, count);
+        assert_eq!(store.lock().unwrap().bulk_deletes, batches);
+        assert_eq!(
+            db.read(Some(1))?.query("ASK { <urn:a> <urn:p> 1 }")?,
+            crate::query::Answer::Ask(true)
+        );
+        assert_eq!(db.reclaim_offline()?, 0);
+    }
     Ok(())
 }

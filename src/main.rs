@@ -215,10 +215,13 @@ enum TransactionCommand {
     Recover,
     /// Start a new graph store from a plain HEAD after copying immutable dependencies.
     Seed { head: PathBuf },
-    /// Retain the newest N versions and reclaim unreachable objects.
+    /// Expire older numbered bookmarks. Physical reclamation requires offline access.
     Gc {
         #[arg(long)]
         keep: u64,
+        /// Also reclaim unreachable graph storage. Stop ALL other clients first, including readers.
+        #[arg(long)]
+        reclaim_offline: bool,
     },
     /// List persistent S3 reader/writer pins.
     Pins,
@@ -520,7 +523,16 @@ fn transact(
         TransactionCommand::Snapshot | TransactionCommand::Seed { .. } => {
             json!({"version":db.checkpoint()?})
         }
-        TransactionCommand::Gc { keep } => json!(db.gc(keep)?),
+        TransactionCommand::Gc {
+            keep,
+            reclaim_offline,
+        } => {
+            let mut report = db.gc(keep)?;
+            if reclaim_offline {
+                report.deleted += db.reclaim_offline()?;
+            }
+            json!(report)
+        }
         TransactionCommand::Pins => json!(db.database().pins()?),
         TransactionCommand::ReleaseAbandonedPin {
             name,

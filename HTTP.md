@@ -30,8 +30,8 @@ For S3, configure the [S3 environment](README.md#s3-reads), then run
 target/release/s3graph serve graphs/live/ --bucket "$RFC226_BUCKET"
 ```
 
-The prefix must be dedicated to the database and end with a slash. Reads
-create and delete pins. The object store must support conditional writes
+The prefix must be dedicated to the database and end with a slash. Historical
+reads create and delete pins. The object store must support conditional writes
 and consistent reads. See [transaction guarantees](TRANSACTIONS.md#visibility-and-conflicts).
 
 **No authentication or HTTP TLS is provided.** Every reachable client can
@@ -485,9 +485,11 @@ using `--recover-graph-epoch` after stopping the previous coordinator.
 ## Sharing S3 reader pins
 
 Live views retain immutable dependencies. Historical reads register a
-storage pin before checking retention. GC leaves graph data in place and
-can reject a sweep while any historical reader is using the archive.
-See [retention](TRANSACTIONS.md#compaction-and-gc).
+storage pin before checking retention. To expire numbered history in the
+background, run one server with `--gc-keep 10 --gc-interval-secs 300`.
+Automatic expiry is off by default. The worker defers a busy sweep and
+leaves graph data in place. Stop all clients before running physical
+reclamation. See [retention and crash recovery](TRANSACTIONS.md#compaction-and-gc).
 
 ## Sharing immutable reads
 

@@ -58,6 +58,15 @@ fn validate_rows(rows: &[u8]) -> Result<()> {
     Ok(())
 }
 impl Directory {
+    pub(in crate::tx) fn protect(&self, candidates: &mut std::collections::HashSet<String>) {
+        for run in &self.0 {
+            candidates.remove(&key(&run.id));
+            for row in run.rows.chunks_exact(ROW) {
+                candidates.remove(&key(&row[KEY..KEY + 16]));
+            }
+        }
+    }
+
     pub(super) fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
