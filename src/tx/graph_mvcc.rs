@@ -27,7 +27,6 @@ use std::{
     collections::BTreeMap,
     sync::{Arc, Mutex},
 };
-pub(super) use storage::is_key;
 use storage::{Cut, Gate, Mode, Slot};
 type Graph = [u8; 32];
 const PROJECTIONS: Graph = [254; 32];

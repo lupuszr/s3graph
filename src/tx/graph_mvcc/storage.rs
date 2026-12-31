@@ -10,29 +10,6 @@ const CUT: &str = "tx-gc-";
 const PAGE: &str = "tx-gp-";
 const PAGE_BYTES: usize = 4 << 20;
 const MAX_CUT: usize = 64 << 20;
-pub(in crate::tx) fn is_key(name: &str) -> bool {
-    routes::is_route(name)
-        || [
-            ("tx-gh-", 16),
-            ("tx-gf-", 16),
-            (SLOT, 112),
-            (CUT, 16),
-            (PAGE, 24),
-            (bundle::PREFIX, 128),
-            (delta::PREFIX, 128),
-            (delta::PREFIX, 130),
-            (delta::PREFIX, 112),
-            (delta::PREFIX, 114),
-            (delta::PREFIX, 80),
-            (delta::PREFIX, 82),
-            (directory::STAGED, 128),
-        ]
-        .into_iter()
-        .any(|(prefix, len)| {
-            name.strip_prefix(prefix)
-                .is_some_and(|s| s.len() == len && s.bytes().all(|b| b.is_ascii_hexdigit()))
-        })
-}
 pub(super) type Epoch = [u8; 16];
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) struct Slot {

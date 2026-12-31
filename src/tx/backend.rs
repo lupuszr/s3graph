@@ -51,7 +51,7 @@ pub(super) fn matches_key(name: &str, prefix: &str) -> bool {
 }
 pub(crate) fn valid_key(name: &str) -> bool {
     name == HEAD
-        || super::graph_mvcc::is_key(name)
+        || super::graph_keys::is_key(name)
         || [DATA, VERSION, PACK, PIN]
             .iter()
             .any(|prefix| matches_key(name, prefix))
@@ -587,7 +587,7 @@ impl Backend {
                 } else {
                     match file.persist_noclobber(dir.join(key)) {
                         Err(e)
-                            if (super::graph_mvcc::is_key(key) || matches_key(key, DATA))
+                            if (super::graph_keys::is_key(key) || matches_key(key, DATA))
                                 && e.error.kind() == std::io::ErrorKind::AlreadyExists =>
                         {
                             return Ok(outcome);
