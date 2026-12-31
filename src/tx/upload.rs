@@ -10,7 +10,7 @@ use oxrdf::{BlankNode, Term};
 use sha2::{Digest, Sha256};
 use std::{
     borrow::Cow,
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     io::{self, BufReader, BufWriter, Read, Seek, Write},
     sync::Mutex,
 };
@@ -99,7 +99,7 @@ impl<R: Read> Read for Input<R> {
 /// membership again against the new snapshot. The scratch file, if any, is
 /// anonymous and is released with the last owner of this request.
 pub struct PreparedUpload {
-    pub(super) single_graph: Option<String>,
+    pub(super) graphs: Option<BTreeSet<String>>,
     pub(super) sparql_digest: Option<[u8; 32]>,
 
     data: Mutex<SpooledTempFile>,
@@ -114,7 +114,7 @@ pub enum ParsedUpload {
 }
 
 struct Stager {
-    single_graph: Option<String>,
+    graphs: Option<BTreeSet<String>>,
     batches: BTreeMap<String, Batch<String>>,
     out: BufWriter<Encoder>,
     count: usize,
@@ -124,7 +124,7 @@ struct Stager {
 impl Stager {
     fn new() -> Result<Self> {
         Ok(Self {
-            single_graph: None,
+            graphs: Some(BTreeSet::new()),
             batches: BTreeMap::new(),
             out: BufWriter::with_capacity(CHUNK, encoder()?),
             count: 0,
@@ -133,10 +133,16 @@ impl Stager {
         })
     }
     fn push(&mut self, graph: &str, words: [Cow<'_, str>; 3]) -> Result<()> {
-        if self.count == 0 {
-            self.single_graph = Some(graph.to_owned());
-        } else if self.single_graph.as_deref() != Some(graph) {
-            self.single_graph = None;
+        // Preserve the exact write scope across flushes. Losing this when
+        // the second graph arrives would materialize the whole seed.
+        if let Some(names) = &mut self.graphs
+            && !names.contains(graph)
+        {
+            if names.len() == 64 {
+                self.graphs = None;
+            } else {
+                names.insert(graph.to_owned());
+            }
         }
         self.count += 1;
         ensure!(self.count <= MAX_CHANGES, RequestError::TooManyChanges);
@@ -182,7 +188,7 @@ impl Stager {
             .map_err(|e| e.into_error())?
             .finish()?;
         Ok(PreparedUpload {
-            single_graph: self.single_graph,
+            graphs: self.graphs,
             sparql_digest: None,
 
             data: Mutex::new(data),

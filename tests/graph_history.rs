@@ -82,3 +82,35 @@ fn a_plain_head_is_never_overwritten_on_open() -> Result<()> {
     assert_eq!(old, fs::read(path)?);
     Ok(())
 }
+
+#[test]
+fn cli_seed_preserves_original_and_can_fork_a_local_graph() -> Result<()> {
+    let source = tempfile::tempdir()?;
+    let target = tempfile::tempdir()?;
+    let old = Database::local(source.path())?;
+    old.update("seed", ADD)?;
+    let head = source.path().join("HEAD");
+    for item in fs::read_dir(source.path())? {
+        let item = item?;
+        if item.file_name().to_string_lossy().starts_with("tx-") {
+            fs::copy(item.path(), target.path().join(item.file_name()))?;
+        }
+    }
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_s3graph"))
+        .arg("tx")
+        .arg(target.path())
+        .arg("seed")
+        .arg(head)
+        .output()?;
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let db = GraphDatabase::local(target.path())?;
+    assert!(present(&db, Some(1))?);
+    db.update("clear", REMOVE)?;
+    assert!(!present(&db, None)?);
+    assert_eq!(old.snapshot(None)?.query(ASK)?, Answer::Ask(true));
+    Ok(())
+}

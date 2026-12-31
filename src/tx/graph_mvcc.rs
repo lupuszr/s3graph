@@ -217,7 +217,12 @@ fn route(update: GroupUpdate<'_>) -> Result<Option<Selection>> {
             Selection::update(docs.iter().flat_map(|d| &d.operations))
         }
         GroupUpdate::Upload { data, .. } => {
-            return Ok(data.single_graph.as_deref().and_then(Selection::one));
+            return Ok(data
+                .graphs
+                .as_ref()
+                .filter(|g| !g.is_empty())
+                .cloned()
+                .and_then(Selection::exact));
         }
         GroupUpdate::NQuads { bytes, .. } => {
             let mut names = std::collections::BTreeSet::new();

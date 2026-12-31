@@ -111,7 +111,12 @@ impl Insert {
                 .map(Some)
             }
             GroupUpdate::Upload { id, data } => {
-                let (Some(name), Some(intent)) = (&data.single_graph, data.sparql_digest) else {
+                let name = data
+                    .graphs
+                    .as_ref()
+                    .filter(|g| g.len() == 1)
+                    .and_then(|g| g.first());
+                let (Some(name), Some(intent)) = (name, data.sparql_digest) else {
                     return Ok(None);
                 };
                 data.with_groups(|groups| Self::build(mode, chunk, id, intent, name, groups))

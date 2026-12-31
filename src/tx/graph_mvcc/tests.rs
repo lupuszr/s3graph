@@ -1919,3 +1919,45 @@ fn streamed_insert_keeps_batched_dictionaries_in_one_receipt() -> Result<()> {
     )?);
     Ok(())
 }
+
+#[test]
+fn streamed_multi_graph_writes_keep_their_exact_scope() -> Result<()> {
+    use crate::tx::{ParsedUpload, PreparedUpload};
+    let text = b"INSERT DATA { <urn:s> <urn:p> 1 . GRAPH <urn:a> { <urn:s> <urn:p> 2 } }";
+    let ParsedUpload::Insert(upload) = PreparedUpload::sparql(text.as_slice(), None)? else {
+        anyhow::bail!("expected a streamed insert")
+    };
+    let request = GroupUpdate::Upload {
+        id: "pair",
+        data: &upload,
+    };
+    assert_eq!(
+        route(request)?.unwrap().exact_names().unwrap(),
+        [graph(""), graph("urn:a")].into_iter().collect()
+    );
+    let dir = tempdir()?;
+    let db = GraphDatabase::local(dir.path())?;
+    db.update(
+        "unrelated",
+        "INSERT DATA { GRAPH <urn:b> { <urn:s> <urn:p> 3 } }",
+    )?;
+    let result = db.update_recorded(request, 1)?;
+    assert!(db.update_recorded(request, 1)?.replayed);
+    assert_eq!(db.diff(1, Some(result.version))?.added.len(), 2);
+    assert_eq!(db.read(None)?.query("ASK { <urn:s> <urn:p> 1 GRAPH <urn:a> { <urn:s> <urn:p> 2 } GRAPH <urn:b> { <urn:s> <urn:p> 3 } }")?,Answer::Ask(true));
+
+    // Stop retaining names once the selection budget is exceeded. The
+    // fallback must never accidentally treat a later graph as the only one.
+    let wide = (0..66)
+        .map(|i| format!("<urn:s> <urn:p> <urn:o> <urn:g{i}> .\n"))
+        .collect::<String>();
+    let nq = PreparedUpload::nquads(wide.as_bytes(), None)?;
+    assert!(
+        route(GroupUpdate::Upload {
+            id: "bulk",
+            data: &nq
+        })?
+        .is_none()
+    );
+    Ok(())
+}
