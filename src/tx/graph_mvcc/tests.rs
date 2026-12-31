@@ -24,6 +24,32 @@ const MOVED: &str =
     "GRAPH <urn:b> { <urn:x> <urn:p> 1 } FILTER NOT EXISTS { GRAPH <urn:a> { <urn:x> <urn:p> 1 } }";
 
 #[test]
+fn replay_hints_verify_hits_and_observe_peers_after_gc() -> Result<()> {
+    let dir = tempdir()?;
+    let db = GraphDatabase::local(dir.path())?;
+    let peer = GraphDatabase::local(dir.path())?;
+    assert_eq!(db.update("first", A)?.version, 1);
+    let mut collision = graph("first");
+    collision[31] ^= 1;
+    let before = db.database().io().reads;
+    assert!(db.replay(graph("other"), graph(A))?.is_none());
+    assert_eq!(db.database().io().reads, before);
+    assert!(db.replay(collision, graph(A))?.is_none());
+    assert_eq!(db.database().io().reads, before + 1);
+    assert_eq!(peer.update("peer", B)?.version, 2);
+    let retry = db.update("peer", B)?;
+    assert!(retry.replayed && retry.version == 2);
+    assert!(db.update("peer", A).is_err());
+    db.gc(1)?;
+    let replay = db.update("first", A)?;
+    assert!(replay.replayed && replay.version == 1);
+    let reopened = GraphDatabase::local(dir.path())?;
+    assert!(reopened.update("first", A)?.replayed);
+    assert!(reopened.update("first", B).is_err());
+    Ok(())
+}
+
+#[test]
 fn independent_slots_retry_and_snapshot_survive_restart() -> Result<()> {
     let dir = tempdir()?;
     let a = local_updates(&dir)?;

@@ -7,6 +7,40 @@ use std::fs::File;
 
 const BOOK: &str = "tx-gh-";
 const FLOOR: &str = "tx-gf-";
+
+/// Local bookmarks are create-only, even after GC retires their cuts.
+/// A tag can only rule out an ID. A possible hit still needs the verified
+/// bookmark, including both full request and intent hashes.
+#[derive(Default)]
+pub(super) struct ReplayHints {
+    slots: Vec<(u64, [u8; 8])>,
+}
+
+impl ReplayHints {
+    const CAPACITY: usize = 65_536; // At most 1 MiB per open writer.
+
+    fn slot(version: u64) -> usize {
+        (version - 1) as usize % Self::CAPACITY
+    }
+
+    fn excludes(&self, version: u64, request: &Graph) -> bool {
+        self.slots
+            .get(Self::slot(version))
+            .is_some_and(|(n, tag)| *n == version && *tag != request[..8])
+    }
+
+    fn remember(&mut self, version: u64, request: &Graph) {
+        let i = Self::slot(version);
+        if i >= self.slots.len() {
+            self.slots.resize((i + 1).next_power_of_two(), (0, [0; 8]));
+        }
+        // Walking older history must not evict a more recent entry.
+        if self.slots[i].0 < version {
+            self.slots[i] = (version, request[..8].try_into().unwrap());
+        }
+    }
+}
+
 #[derive(Clone, Copy, Default)]
 pub(super) struct Mark {
     pub version: u64,
@@ -172,8 +206,18 @@ impl GraphDatabase {
         self.load_cut(m.cut)
     }
     pub(super) fn replay(&self, req: Graph, intent: Graph) -> Result<Option<Commit>> {
-        for i in (1..=self.newest(BOOK)?).rev() {
+        let newest = self.newest(BOOK)?;
+        // Local writers already hold the interprocess bookmark lock.
+        // Always discover peer commits before consulting process-local hints.
+        let mut hints = (!self.remote()).then(|| self.replay_hints.lock().unwrap());
+        for i in (1..=newest).rev() {
+            if hints.as_ref().is_some_and(|h| h.excludes(i, &req)) {
+                continue;
+            }
             let m = self.mark(i)?;
+            if let Some(hints) = &mut hints {
+                hints.remember(i, &m.request);
+            }
             if m.request == req {
                 ensure!(m.intent == intent, RequestError::RequestIdMismatch);
                 return Ok(Some(Commit {
@@ -202,6 +246,9 @@ impl GraphDatabase {
         b.extend(req);
         b.extend(intent);
         ensure!(self.put_verified(&name, storage::seal(&name, b))?, Conflict);
+        if !self.remote() {
+            self.replay_hints.lock().unwrap().remember(version, &req);
+        }
         Ok(Mark {
             version,
             micros,
@@ -480,5 +527,21 @@ impl GraphDatabase {
             }
         }
         Ok(Collection { oldest, deleted })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn replay_hints_never_hide_older_versions_after_slot_reuse() {
+        let mut hints = ReplayHints::default();
+        let newer = ReplayHints::CAPACITY as u64 + 1;
+        hints.remember(1, &graph("first"));
+        hints.remember(newer, &graph("last"));
+        hints.remember(1, &graph("first"));
+        assert!(hints.excludes(newer, &graph("first")));
+        assert!(!hints.excludes(newer, &graph("last")));
+        assert!(!hints.excludes(1, &graph("first")));
     }
 }

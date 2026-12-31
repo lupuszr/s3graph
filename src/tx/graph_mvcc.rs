@@ -81,6 +81,7 @@ pub struct GraphDatabase {
     shared_scopes: Mutex<LruCache<Graph, Arc<[Graph]>>>,
     catalog: Mutex<Option<archive::Cached>>,
     local_mark: Mutex<Option<(archive::Mark, Cut)>>,
+    replay_hints: Mutex<archive::ReplayHints>,
 }
 
 impl Database {
@@ -190,6 +191,7 @@ impl Database {
             shared_scopes: Mutex::new(LruCache::new(std::num::NonZeroUsize::new(1024).unwrap())),
             catalog: Mutex::default(),
             local_mark: Mutex::default(),
+            replay_hints: Mutex::default(),
         };
         if let Some(head) = seed {
             ensure!(

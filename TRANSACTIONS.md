@@ -114,6 +114,13 @@ search selects a retained bookmark at or before that time. It cannot
 reconstruct intermediate unbookmarked S3 states. The activity dashboard
 can also create bookmarks when sampling a changed database.
 
+For local idempotency checks, an open writer keeps up to 65,536 verified
+bookmark hints (16 bytes each). Every attempt discovers the latest version.
+Only a different request hash prefix at the exact version can skip a file
+read. A possible match requires the full verified record. A restart drops
+the hints and older versions fall back to reading the files. History length
+is unbounded by the cache. This does not change the S3 write protocol.
+
 The live data publish and recording a bookmark are separate operations.
 An interruption can leave visible data without a bookmark. Resolve
 ambiguous writes by retrying the same ID. An explicit S3 bookmark
