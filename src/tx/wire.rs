@@ -24,6 +24,55 @@ const VERSION_MAGIC: &[u8; 8] = b"R226TXN1";
 const PART: usize = 16 + 32;
 const RECEIPT: usize = 32 + 8 + 32;
 
+pub(super) fn restore_indexes(parts: &mut [Part], index: Option<PredicateIndex>) -> Result<()> {
+    // Restore section-local IDs only on the mutation path. Keep expansion
+    // bounded when a long predicate key occurs in many segments.
+    if let Some(idx) = index {
+        ensure!(idx.mode == PredicateMode::Local);
+        for p in parts.iter_mut() {
+            p.index = Some(PredicateIndex {
+                mode: PredicateMode::Local,
+                entries: vec![],
+                rare: None,
+                frequencies: BTreeMap::new(),
+                values: vec![],
+            });
+        }
+        let mut budget = catalog::MAX_EXPANDED;
+        for (term, list) in idx.entries {
+            for pair in list.chunks_exact(2) {
+                budget = budget
+                    .checked_sub(term.len() + 8)
+                    .context("predicate expansion budget")?;
+                let index = parts[pair[0] as usize].index.as_mut().unwrap();
+                index.entries.push((term.clone(), vec![0, pair[1]]));
+            }
+        }
+        for (i, k, n) in idx.values {
+            budget = budget
+                .checked_sub(16)
+                .context("statistics expansion budget")?;
+            parts[i as usize]
+                .index
+                .as_mut()
+                .unwrap()
+                .values
+                .push((0, k, n));
+        }
+        for (term, records) in idx.frequencies {
+            for mut f in records {
+                budget = budget
+                    .checked_sub(term.len() + 36)
+                    .context("statistics expansion budget")?;
+                let index = parts[f.0 as usize].index.as_mut().unwrap();
+                f.0 = 0;
+                index.frequencies.insert(term.clone(), vec![f]);
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn raw<const N: usize>(s: &str) -> Result<[u8; N]> {
     let mut b = [0; N];
     hex::decode_to_slice(s, &mut b)?;
@@ -59,7 +108,7 @@ impl Head {
         if let Some(root) = &self.root {
             reference(&mut b, root)?;
         }
-        Ok(b)
+        self.tail.encode(b)
     }
     pub(super) fn decode(body: &[u8]) -> Result<Self> {
         let Some(mut src) = body.strip_prefix(HEAD_MAGIC) else {
@@ -215,52 +264,12 @@ impl BinaryVersion {
                         digest: hex::encode(&record[16..PART]),
                     },
                     segment,
-                    index: c.predicate_index.as_ref().map(|_| PredicateIndex {
-                        mode: PredicateMode::Local,
-                        entries: vec![],
-                        rare: None,
-                        frequencies: BTreeMap::new(),
-                        values: vec![],
-                    }),
+                    index: None,
                     deleted: mask(record).iter().map(|r| pack::row(r)).collect(),
                 }
             })
             .collect();
-        // Restore section-local IDs only on the mutation path. Keep expansion
-        // bounded when a long predicate key occurs in many segments.
-        if let Some(idx) = c.predicate_index.take() {
-            let mut budget = catalog::MAX_EXPANDED;
-            for (term, list) in idx.entries {
-                for pair in list.chunks_exact(2) {
-                    budget = budget
-                        .checked_sub(term.len() + 8)
-                        .context("predicate expansion budget")?;
-                    let index = parts[pair[0] as usize].index.as_mut().unwrap();
-                    index.entries.push((term.clone(), vec![0, pair[1]]));
-                }
-            }
-            for (i, k, n) in idx.values {
-                budget = budget
-                    .checked_sub(16)
-                    .context("statistics expansion budget")?;
-                parts[i as usize]
-                    .index
-                    .as_mut()
-                    .unwrap()
-                    .values
-                    .push((0, k, n));
-            }
-            for (term, records) in idx.frequencies {
-                for mut f in records {
-                    budget = budget
-                        .checked_sub(term.len() + 36)
-                        .context("statistics expansion budget")?;
-                    let index = parts[f.0 as usize].index.as_mut().unwrap();
-                    f.0 = 0;
-                    index.frequencies.insert(term.clone(), vec![f]);
-                }
-            }
-        }
+        restore_indexes(&mut parts, c.predicate_index.take())?;
         let receipts = self
             .receipts
             .as_chunks::<RECEIPT>()

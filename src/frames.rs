@@ -1,12 +1,13 @@
 //! Optional R226DIC1 extension. Each page starts with compressed offsets.
-//! SHA-256 still covers the entire page, including the seek table.
+//! Full scans authenticate the page. Large pages may also have frame pins.
+pub(crate) mod pins;
 use crate::format::*;
 use anyhow::{Result, ensure};
 use std::ops::Range;
 
 pub fn frame_terms(flags: u8) -> Result<usize> {
-    match (flags & !WIDE) >> 3 {
-        0 => Ok(TERMS),
+    match (flags & !(WIDE | FRAME_PINS)) >> 3 {
+        0 if flags & FRAME_PINS == 0 => Ok(TERMS),
         code @ 1..=4 if flags & ZSTD != 0 => Ok(RESTART << (code - 1)),
         _ => anyhow::bail!("invalid dictionary frame flags"),
     }
@@ -93,6 +94,16 @@ pub fn decoded_len(frame: &[u8]) -> Result<usize> {
     Ok(n.try_into()?)
 }
 
+fn check_sizes(terms: usize, flags: u8, decoded: usize, stored: usize) -> Result<()> {
+    let min = 4 * (terms.div_ceil(RESTART) - 1) + 2 * terms;
+    ensure!(
+        (min..=dictionary_bound(terms, flags) - 4).contains(&decoded)
+            && stored <= zstd::zstd_safe::compress_bound(decoded),
+        "invalid dictionary frame size"
+    );
+    Ok(())
+}
+
 // Check all boundaries and expansion limits before allocating any frame.
 pub fn validate(data: &[u8], count: usize, flags: u8, total: u32) -> Result<()> {
     let width = frame_terms(flags)?;
@@ -102,11 +113,9 @@ pub fn validate(data: &[u8], count: usize, flags: u8, total: u32) -> Result<()> 
         let frame = &data[range(data, frames, i)?];
         let n = decoded_len(frame)?;
         let terms = width.min(count - i * width);
-        let min = 4 * (terms.div_ceil(RESTART) - 1) + 2 * terms;
+        check_sizes(terms, flags, n, frame.len())?;
         ensure!(
-            (min..=dictionary_bound(terms, flags) - 4).contains(&n)
-                && frame.len() <= zstd::zstd_safe::compress_bound(n)
-                && zstd::zstd_safe::find_frame_compressed_size(frame).ok() == Some(frame.len()),
+            zstd::zstd_safe::find_frame_compressed_size(frame).ok() == Some(frame.len()),
             "invalid dictionary frame"
         );
         sum += n;

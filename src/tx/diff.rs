@@ -71,35 +71,39 @@ impl Database {
         let to = to.unwrap_or(head.version);
         let a = self.read_snapshot(lease.clone(), &head, super::history::Target::Version(from))?;
         let b = self.read_snapshot(lease, &head, super::history::Target::Version(to))?;
-        let (left, right) = (groups(&a), groups(&b));
-        let mut d = Diff {
-            from,
-            to,
-            created_graphs: vec![],
-            dropped_graphs: vec![],
-            added: vec![],
-            removed: vec![],
-        };
-        let mut budget = 32 << 20;
-        for g in left
-            .keys()
-            .chain(right.keys())
-            .copied()
-            .collect::<BTreeSet<_>>()
-        {
-            match (left.get(g), right.get(g)) {
-                (Some(x), Some(y)) if equal(&a, &b, x, y) => continue,
-                (None, _) => d.created_graphs.push(g.to_owned()),
-                (_, None) => d.dropped_graphs.push(g.to_owned()),
-                _ => {}
-            }
-            let x = lines(&a, g, &mut budget)?;
-            let y = lines(&b, g, &mut budget)?;
-            d.added.extend(y.difference(&x).cloned());
-            d.removed.extend(x.difference(&y).cloned());
-        }
-        d.added.sort_unstable();
-        d.removed.sort_unstable();
-        Ok(d)
+        between(a, b)
     }
+}
+pub(super) fn between(a: Snapshot, b: Snapshot) -> Result<Diff> {
+    let (from, to) = (a.version, b.version);
+    let (left, right) = (groups(&a), groups(&b));
+    let mut d = Diff {
+        from,
+        to,
+        created_graphs: vec![],
+        dropped_graphs: vec![],
+        added: vec![],
+        removed: vec![],
+    };
+    let mut budget = 32 << 20;
+    for g in left
+        .keys()
+        .chain(right.keys())
+        .copied()
+        .collect::<BTreeSet<_>>()
+    {
+        match (left.get(g), right.get(g)) {
+            (Some(x), Some(y)) if equal(&a, &b, x, y) => continue,
+            (None, _) => d.created_graphs.push(g.to_owned()),
+            (_, None) => d.dropped_graphs.push(g.to_owned()),
+            _ => {}
+        }
+        let x = lines(&a, g, &mut budget)?;
+        let y = lines(&b, g, &mut budget)?;
+        d.added.extend(y.difference(&x).cloned());
+        d.removed.extend(x.difference(&y).cloned());
+    }
+    d.added.sort_unstable();
+    d.removed.sort_unstable();
+    Ok(d)
 }

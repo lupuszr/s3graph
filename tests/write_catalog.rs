@@ -62,12 +62,22 @@ fn scoped_updates_preserve_other_parts_graph_existence_and_history() -> Result<(
     for (i, case) in cases.iter().enumerate() {
         control.update(&format!("save{i}"), case)?;
     }
-    for (shared_cache, selective) in [(true, false), (false, true), (true, true)] {
-        let path = dir.path().join(format!("{shared_cache}-{selective}"));
-        let db = Database::local(&path)?.with_write_options(WriteOptions {
-            shared_cache,
-            selective,
-        })?;
+    for (shared_cache, selective, prune) in [
+        (true, false, false),
+        (false, true, false),
+        (true, true, false),
+        (true, true, true),
+        (false, true, true),
+    ] {
+        let path = dir
+            .path()
+            .join(format!("{shared_cache}-{selective}-{prune}"));
+        let db = Database::local(&path)?
+            .with_write_options(WriteOptions {
+                shared_cache,
+                selective,
+            })?
+            .with_writer_graph_pruning(prune)?;
         for (i, case) in cases.iter().enumerate() {
             let id = format!("save{i}");
             let commit = db.update(&id, case)?;
@@ -207,8 +217,8 @@ fn fixed_graph_skips_catalog_ranges_but_variable_graph_visits_every_part() -> Re
         "tail",
         "INSERT DATA { GRAPH <urn:zzz> { <urn:s> <urn:q> 5 } }",
     )?;
-    let inspect = |selective, update: &str| -> Result<u64> {
-        let db = Database::local(dir.path())?;
+    let inspect = |selective, prune, update: &str| -> Result<u64> {
+        let db = Database::local(dir.path())?.with_writer_graph_pruning(prune)?;
         let db = if selective {
             db
         } else {
@@ -224,8 +234,20 @@ fn fixed_graph_skips_catalog_ranges_but_variable_graph_visits_every_part() -> Re
     };
     let fixed = "DROP GRAPH <urn:g0000>";
     let dynamic = "DELETE WHERE { GRAPH ?g { <urn:s> <urn:unrelated> ?o } }";
-    assert!(inspect(true, fixed)? < inspect(false, fixed)?);
-    assert_eq!(inspect(true, dynamic)?, inspect(false, dynamic)?);
+    assert!(inspect(true, false, fixed)? < inspect(false, false, fixed)?);
+    assert_eq!(
+        inspect(true, true, dynamic)?,
+        inspect(false, false, dynamic)?
+    );
+    // Many absent keys make the approximate part summaries admit unrelated
+    // leaves, while the exact directory can rule out the entire parts tree.
+    let missing = (0..64)
+        .map(|i| format!("DROP SILENT GRAPH <urn:g{i:04}-absent>"))
+        .collect::<Vec<_>>()
+        .join(";");
+    let with = inspect(true, true, &missing)?;
+    let without = inspect(true, false, &missing)?;
+    assert!(with < without, "pruned {with} B, baseline {without} B");
     assert_eq!(
         setup
             .snapshot(None)?
@@ -264,5 +286,47 @@ fn batch_isolates_blank_labels_scopes_and_retries() -> Result<()> {
     db.update("win", "CREATE GRAPH <urn:w>")?;
     assert!(stale.commit().unwrap_err().is::<Conflict>());
     assert_eq!(db.snapshot(None)?.query(q)?, Answer::Ask(true));
+    Ok(())
+}
+
+#[test]
+fn missing_graph_pruning_is_pinned_and_keeps_default_and_batch_edits() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?.with_writer_graph_pruning(true)?;
+    db.update("seed", SEED)?;
+    let edit = "DROP SILENT GRAPH <urn:new>";
+    let mut stale = db.begin("drop")?;
+    stale.apply(edit)?;
+    Database::local(dir.path())?.update(
+        "create",
+        "INSERT DATA { GRAPH <urn:new> { <urn:n> <urn:p> 1 } }",
+    )?;
+    assert!(stale.commit().unwrap_err().is::<Conflict>());
+    db.update("drop", edit)?;
+    assert!(db.update("absent", "DROP GRAPH <urn:new>").is_err());
+    assert_eq!(
+        db.snapshot(Some(2))?
+            .query("ASK { GRAPH <urn:new> { ?s ?p 1 } }")?,
+        Answer::Ask(true)
+    );
+    db.update_batch(
+        "mixed",
+        &[
+            "DROP SILENT GRAPH <urn:missing>; CREATE GRAPH <urn:new>",
+            "INSERT { GRAPH <urn:new> { ?s <urn:x> ?o } } WHERE { ?s <urn:p> ?o }",
+            "CLEAR DEFAULT; INSERT { ?s <urn:q> ?o } WHERE { GRAPH <urn:new> { ?s <urn:x> ?o } }",
+            "DROP GRAPH <urn:new>; DROP SILENT GRAPH <urn:missing>",
+        ],
+    )?;
+    let reader = db.snapshot(None)?;
+    assert_eq!(
+        reader.query("ASK { <urn:s> <urn:q> 10 . GRAPH <urn:b> { <urn:s> <urn:p> 12 } }")?,
+        Answer::Ask(true)
+    );
+    assert_eq!(reader.query("ASK { ?s <urn:p> ?o }")?, Answer::Ask(false));
+    assert_eq!(
+        reader.query("ASK { GRAPH <urn:new> {} }")?,
+        Answer::Ask(false)
+    );
     Ok(())
 }

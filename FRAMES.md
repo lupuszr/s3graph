@@ -11,6 +11,10 @@ changes the conclusion. The original 512-term layout is the baseline.
 
 [Raw pairs](evidence/frame-pairs.jsonl) · [Storage](evidence/frame-storage.jsonl) · [Cache trace](evidence/frame-trace.jsonl) · [Checks and cleanup](evidence/frame-checks.json) · [Replay](benches/README.md#dictionary-frame-comparison)
 
+The measurements below predate [authenticated frame ranges](FORMAT.md#authenticated-frame-ranges).
+They measure independent decoding with whole-page reads. New large pages
+can also be fetched and verified one frame at a time.
+
 ## Workload and correctness
 
 23 December 2026, Apple M3, macOS arm64. The same 544 unsplit snapshot

@@ -13,9 +13,11 @@ use std::io::Write;
 
 mod batch;
 mod build;
+mod grouped;
 mod read;
 pub(crate) use build::{Builder, local, seal};
 pub use build::{reindex, reindex_with_target};
+pub(crate) use grouped::FilterGroups;
 pub(super) use read::Routing;
 
 pub const OBJECT: &str = "ibf.bin";
@@ -25,7 +27,14 @@ const ENTRY: usize = 40;
 const EXTERNAL: u8 = 0;
 const INLINE: u8 = 1;
 const PREFIX: u8 = 2;
+const GROUPED: u8 = 3;
 const MAX_BUCKETS: usize = 65536;
+
+// Eligibility hint only. Directory::local still validates the section binding
+// and page bounds before a negative probe can exclude a section.
+pub(super) fn has_inline_filter(section: SectionRef<'_>) -> bool {
+    section.ibf().get(MAGIC.len()) == Some(&INLINE)
+}
 
 // Hash independently of Rust's Hash/DefaultHasher implementation. The high
 // bits select the range. Mix before computing the seven in-range positions.
@@ -115,7 +124,7 @@ impl<'a> Directory<'a> {
             if external {
                 mode == EXTERNAL
             } else {
-                matches!(mode, INLINE | PREFIX)
+                matches!(mode, INLINE | PREFIX | GROUPED)
             },
             "wrong IBF location"
         );
@@ -145,6 +154,17 @@ impl<'a> Directory<'a> {
             inline: src,
             ..
         } = dir;
+        if mode == GROUPED {
+            ensure!(src.is_empty(), "trailing grouped IBF bytes");
+            for i in 0..2 * buckets {
+                let (_, n) = dir.grouped_page(i);
+                ensure!(
+                    n <= crate::format::max_stored_bytes(),
+                    "invalid grouped IBF length"
+                );
+            }
+            return Ok(dir);
+        }
         let mut start = 0;
         for i in 0..2 * buckets {
             let end = dir.end(i);
@@ -168,10 +188,19 @@ impl<'a> Directory<'a> {
         u64::from_le_bytes(self.entries[i * ENTRY..i * ENTRY + 8].try_into().unwrap())
     }
     fn len(&self) -> u64 {
+        debug_assert_ne!(self.mode, GROUPED);
         self.end(2 * self.buckets - 1)
+    }
+    fn grouped_page(&self, i: usize) -> (u64, usize) {
+        let pair = self.end(i);
+        (pair & 0xffff_ffff, (pair >> 32) as usize)
     }
     fn range(&self, role: usize, h: u64) -> (u64, usize, &[u8]) {
         let i = role * self.buckets + bucket(h, self.buckets);
+        if self.mode == GROUPED {
+            let (start, len) = self.grouped_page(i);
+            return (start, len, &self.entries[i * ENTRY + 8..(i + 1) * ENTRY]);
+        }
         let start = if i == 0 { 0 } else { self.end(i - 1) };
         (
             start,

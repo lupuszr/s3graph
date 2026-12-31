@@ -236,10 +236,56 @@ impl Selection {
                 _ => return None,
             }
         }
-        let mut selection = Self::graphs(&names)?;
-        names.remove(""); // The default graph has no directory entry.
-        selection.directory = Directory::Fixed(names);
-        Some(selection)
+        Self::exact(names)
+    }
+    // Only for Selection::update, whose patterns are exact graphs with no
+    // predicate restriction. The directory and part roots must be siblings
+    // in the same snapshot. Default graph data has no directory key.
+    pub(super) fn existing_update_graphs(&self, names: &[bytes::Bytes]) -> Result<Self> {
+        let mut existing = BTreeSet::new();
+        for name in names {
+            existing.insert(from_utf8(name)?.to_owned());
+        }
+        if self.patterns.iter().any(|p| p.graph.as_deref() == Some("")) {
+            existing.insert(String::new());
+        }
+        Ok(Self {
+            fingerprint: Default::default(),
+            patterns: Self::graph_patterns(&existing),
+            directory: Directory::Fixed(existing),
+        })
+    }
+    pub(super) fn exact(mut names: BTreeSet<String>) -> Option<Self> {
+        let mut s = Self::graphs(&names)?;
+        names.remove("");
+        s.directory = Directory::Fixed(names);
+        Some(s)
+    }
+    pub(super) fn one(name: &str) -> Option<Self> {
+        Self::exact(BTreeSet::from([name.to_owned()]))
+    }
+    pub(super) fn exact_names(&self) -> Option<std::collections::HashSet<[u8; 32]>> {
+        let names = self.fixed_graphs()?;
+        if self.patterns.iter().any(|p| p.graph.is_none()) {
+            return None;
+        }
+        let mut out = names
+            .iter()
+            .map(|n| Sha256::digest(n.as_bytes()).into())
+            .collect::<std::collections::HashSet<_>>();
+        if self.patterns.iter().any(|p| p.graph.as_deref() == Some("")) {
+            out.insert(Sha256::digest(b"").into());
+        }
+        Some(out)
+    }
+    pub(super) fn single_graph(&self) -> Option<&str> {
+        match self.patterns.as_slice() {
+            [pattern] => pattern.graph.as_deref(),
+            _ => None,
+        }
+    }
+    pub(super) fn has_patterns(&self) -> bool {
+        !self.patterns.is_empty()
     }
     fn graph_patterns(names: &BTreeSet<String>) -> Vec<Pattern> {
         names
@@ -475,6 +521,21 @@ pub struct PreparedSnapshot {
     _pin_usage: Option<super::query_pin::Usage>,
 }
 impl PreparedSnapshot {
+    pub(super) fn graph_view(
+        plan: &super::reuse::Parsed,
+        mut reader: crate::reader::Reader,
+        version: u64,
+        union: bool,
+    ) -> Result<Self> {
+        reader.policy.union = union;
+        Ok(Self {
+            version,
+            timestamp_micros: None,
+            reader,
+            query: plan.query.clone(),
+            _pin_usage: None,
+        })
+    }
     /// Configure execution for this prepared query on its existing snapshot.
     pub fn set_optimizations(&mut self, options: crate::reader::ReadOptimizations) {
         self.reader.set_optimizations(options);

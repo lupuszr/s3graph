@@ -1623,3 +1623,79 @@ fn stream_cancellation_and_output_errors_stop_scanning() -> Result<()> {
     assert!(reader.query(q).is_err());
     Ok(())
 }
+
+#[test]
+fn frame_pins_authenticate_only_requested_ranges_and_full_scans_verify_everything() -> Result<()> {
+    use rand::{RngCore, SeedableRng, rngs::StdRng};
+    use std::fmt::Write;
+    let mut rng = StdRng::seed_from_u64(0x226);
+    let mut nt = String::new();
+    let mut target = String::new();
+    for i in 0..245 {
+        let mut noise = [0u8; 5000];
+        rng.fill_bytes(&mut noise);
+        let term = format!("\"{i:03}-{}\"", hex::encode(noise));
+        writeln!(nt, "<urn:s{i:03}> <urn:p> {term} .")?;
+        if i == 170 {
+            target = term;
+        }
+    }
+    let tmp = dataset(&[("urn:g", &nt)], Options::default())?;
+    let rd = open(&tmp, Policy::default())?;
+    let view = rd.section(0, &rd.catalog.segments[0].sections[0]);
+    let d = view.dict()?;
+    assert_eq!(d.pages.len(), 1);
+    assert_ne!(d.flags & FRAME_PINS, 0);
+    assert!(d.pages[0].1 > 1 << 20);
+    let before = rd.metrics();
+    assert_eq!(view.lookup(&d, target.as_bytes())?, Some(170));
+    let stats = rd.metrics();
+    assert_eq!(stats.reads - before.reads, 1);
+    assert_eq!(stats.dictionary_frames, 1);
+    assert!(stats.bytes - before.bytes < u64::from(d.pages[0].1) / 2);
+    assert_eq!(view.lookup(&d, target.as_bytes())?, Some(170));
+    assert_eq!(rd.metrics().reads, stats.reads);
+    assert_eq!(view.lookup(&d, b"<urn:s244>")?, Some(490));
+    assert_eq!(
+        rd.metrics().reads,
+        stats.reads,
+        "tail already arrived with root"
+    );
+    let direct = open(
+        &tmp,
+        Policy {
+            max_gap_bytes: 0,
+            ..Default::default()
+        },
+    )?;
+    let single = direct.section(0, &direct.catalog.segments[0].sections[0]);
+    let dict = single.dict()?;
+    let reads = direct.metrics().reads;
+    assert_eq!(single.lookup(&dict, b"<urn:s244>")?, Some(490));
+    assert_eq!(direct.metrics().reads, reads + 1);
+
+    let mut full = open(&tmp, Policy::default())?;
+    full.replay(); // Exclude the initial catalog fetch.
+    let scan = full.section(0, &full.catalog.segments[0].sections[0]);
+    let mut count = 0;
+    scan.scan_terms(|_| {
+        count += 1;
+        Ok(())
+    })?;
+    assert_eq!(count, d.n);
+    assert_eq!(full.metrics().reads, 2, "one root and one page");
+
+    // A corrupt final frame is present in the coalesced tail. A different
+    // frame remains usable. Consuming the bad frame or whole page must fail.
+    let file = tmp.path().join("store").join(object(0));
+    let mut bytes = fs::read(&file)?;
+    bytes[d.pages[0].end()? as usize - 1] ^= 1;
+    fs::write(&file, bytes)?;
+    let bad = open(&tmp, Policy::default())?;
+    let v = bad.section(0, &bad.catalog.segments[0].sections[0]);
+    let dict = v.dict()?;
+    assert_eq!(v.lookup(&dict, target.as_bytes())?, Some(170));
+    assert!(v.dictionary_block(&dict, 490).is_err());
+    assert!(v.scan_terms(|_| Ok(())).is_err());
+    Ok(())
+}

@@ -70,6 +70,7 @@ pub(crate) fn send(r: RequestBuilder) -> Result<Response> {
         )
     })
 }
+#[derive(Clone)]
 pub struct S3 {
     host: String,
     endpoint: String,

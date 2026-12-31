@@ -74,6 +74,7 @@ impl SharedRoots {
             + size_of::<DictionaryData>()
             + 128
             + graph.len()
+            + data.frames.allocated()
             + data.pages.capacity() * size_of::<Pin>()
             + (data.prefixes.capacity() + data.keys.capacity()) * size_of::<Vec<u8>>()
             + data
@@ -123,6 +124,7 @@ mod tests {
             keys: vec![b"<urn:a>".to_vec()],
             pages: vec![p.clone()],
             sparse_at: 1,
+            frames: Default::default(),
         });
         let roots = SharedRoots::new(4096);
         roots.insert(&p, "urn:g", 80, 5, &data);

@@ -70,6 +70,8 @@ impl Blob {
 
 #[derive(Clone, Serialize, Deserialize)]
 pub(super) struct Head {
+    #[serde(skip)]
+    pub tail: super::head_log::Tail,
     pub format: String,
     pub version: u64,
     pub oldest: u64,
@@ -80,6 +82,7 @@ impl Default for Head {
     fn default() -> Self {
         Self {
             format: "s3graph-head-1".to_owned(),
+            tail: Default::default(),
             version: 0,
             oldest: 0,
             root: None,
@@ -89,10 +92,13 @@ impl Default for Head {
 }
 impl Head {
     pub fn read(backend: &Backend) -> Result<(Self, Option<String>)> {
-        let Some((body, tag)) = backend.read(HEAD, 4096)? else {
+        let Some((body, tag)) = backend.read(HEAD, super::head_log::MAX_HEAD)? else {
             return Ok((Self::default(), None));
         };
-        let head = Self::decode(&body)?;
+        Ok((Self::validated(&body)?, Some(tag)))
+    }
+    pub(super) fn validated(body: &[u8]) -> Result<Self> {
+        let head = Self::decode(body)?;
         ensure!(
             head.format == "s3graph-head-1"
                 && head.oldest <= head.version
@@ -103,7 +109,7 @@ impl Head {
         if let Some(blob) = &head.root {
             blob.validate(VERSION)?
         }
-        Ok((head, Some(tag)))
+        Ok(head)
     }
 }
 
@@ -173,6 +179,19 @@ impl Store for Objects {
             return Ok(bytes.slice(start..start + len).into());
         }
         self.lease.backend.rdf_range(key, offset, len, total)
+    }
+    fn cached_subrange(
+        &self,
+        name: &str,
+        offset: u64,
+        n: usize,
+        total: u64,
+    ) -> Option<crate::store::ReadRange> {
+        let key = self.keys.get(object_index(name).ok()?)?;
+        if self.buffered.contains_key(key) {
+            return None;
+        }
+        self.lease.backend.cached_subrange(key, offset, n, total)
     }
     fn remote(&self) -> bool {
         self.lease.backend.remote()

@@ -37,6 +37,7 @@ fn graph_key(name: &str) -> &[u8] {
 struct Edit {
     id: u64,
     reset: bool,
+    sparse_masks: bool,
     keys: BTreeMap<Bytes, u64>,
     runs: Vec<Run>,
 }
@@ -65,6 +66,16 @@ fn key([s, p, o]: [&[u8]; 3]) -> Bytes {
 }
 
 impl Pending {
+    pub(super) fn take_graph(&mut self, name: &str) -> Option<Self> {
+        if self.scratch.is_some() {
+            return None;
+        }
+        let mut result = Self::default();
+        if let Some(edit) = self.edits.remove(name) {
+            result.edits.insert(name.to_owned(), edit);
+        }
+        Some(result)
+    }
     pub fn begin_operation(&mut self) {
         self.operation += 2;
     }
@@ -123,6 +134,19 @@ impl Pending {
                     )
                 }))?;
             }
+        }
+        Ok(())
+    }
+
+    pub(super) fn masked_section(
+        &mut self,
+        graph: &str,
+        terms: &[String],
+        rows: Vec<Row>,
+    ) -> Result<()> {
+        if !rows.is_empty() {
+            self.edit(graph).sparse_masks = true;
+            self.section(graph, terms, rows, false)?;
         }
         Ok(())
     }
@@ -271,7 +295,27 @@ impl Pending {
             } else if !edit.runs.is_empty() {
                 ensure!(edit.keys.is_empty(), "mixed membership staging");
                 let mut merge = Merge::new(&edit.runs)?;
-                page = writer.merge_members(page, || merge.next())?;
+                // Group the paths of sparse removals before the streaming merge.
+                // Move the lookahead back into the merge without cloning keys.
+                let mut ahead = Vec::new();
+                if edit.sparse_masks
+                    && writer.db.remote()
+                    && let Some(p) = page
+                    && p.level > 0
+                {
+                    let mut bytes = 0;
+                    while ahead.len() < 4096 && bytes < 1 << 20 {
+                        let Some(next) = merge.next()? else { break };
+                        bytes += next.0.len();
+                        ahead.push(next);
+                    }
+                    prefetch_paths(writer, p, &ahead)?;
+                }
+                let mut ahead = ahead.into_iter();
+                page = writer.merge_members(page, || match ahead.next() {
+                    Some(item) => Ok(Some(item)),
+                    None => merge.next(),
+                })?;
             } else if !edit.keys.is_empty() {
                 let mut iter = edit.keys.iter();
                 page =
@@ -314,6 +358,39 @@ impl Pending {
         writer.finish_members()?;
         writer.apply(Kind::Activity, stats, None)
     }
+}
+
+// Match merge_path's upper-exclusive routing, including insertions below
+// the first separator. Preserve all separators and let the normal traversal
+// verify the selected pages before using them.
+fn prefetch_paths(writer: &mut Builder<'_>, page: Page, changes: &[(Bytes, u64)]) -> Result<()> {
+    if changes.is_empty() || page.level == 0 {
+        return Ok(());
+    }
+    let entries = writer.cache.page(writer.db, page, Kind::Members)?;
+    let mut children = Vec::new();
+    let mut rest = changes;
+    for (i, (_, reference)) in entries.iter().enumerate() {
+        if rest.is_empty() {
+            break;
+        }
+        let n = entries.get(i + 1).map_or(rest.len(), |(upper, _)| {
+            rest.partition_point(|(key, _)| key < upper)
+        });
+        if n > 0 {
+            children.push((Page::read(&mut reference.as_ref())?, &rest[..n]));
+            rest = &rest[n..];
+        }
+    }
+    writer
+        .cache
+        .prefetch(writer.db, children.iter().map(|e| e.0))?;
+    if page.level > 1 {
+        for (child, range) in children {
+            prefetch_paths(writer, child, range)?;
+        }
+    }
+    Ok(())
 }
 
 /// The dictionary and rows have already been sorted by Batch::finish.

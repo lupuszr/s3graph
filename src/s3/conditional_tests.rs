@@ -60,6 +60,15 @@ enum Fault {
 
 #[derive(Default)]
 struct Store {
+    repeat_journal_keys: bool,
+    reject_delta_list: bool,
+    delta_lists: Vec<String>,
+    reject_directory: bool,
+    lose_directory: bool,
+    page_deltas: bool,
+    omit_first_delta_once: bool,
+    delta_gets: usize,
+    offers_ready: Option<Arc<tokio::sync::Barrier>>,
     objects: HashMap<String, Bytes>,
     bare_only: bool,
     head_puts: Vec<String>,
@@ -69,6 +78,13 @@ struct Store {
     next: Option<Fault>,
     checksum: Option<&'static str>,
     immutable_puts: usize,
+    reject_route: Option<String>,
+    lose_pack: bool,
+    lose_removal: bool,
+    reject_bundle: bool,
+    removal_gets: usize,
+    bundle_gets: usize,
+    version_gets: usize,
     reject: Option<&'static str>,
 }
 
@@ -124,16 +140,58 @@ async fn handle(
     headers: HeaderMap,
     body: Bytes,
 ) -> Response {
+    if uri.query().is_some_and(|q| q.contains("tx-pack-")) {
+        let barrier = store.lock().unwrap().offers_ready.clone();
+        if let Some(gate) = barrier {
+            tokio::time::timeout(Duration::from_secs(3), gate.wait())
+                .await
+                .unwrap();
+        }
+    }
     let mut store = store.lock().unwrap();
     if uri.path() == "/bucket" && method == Method::GET {
-        let filter = uri
-            .query()
-            .unwrap()
+        let query = uri.query().unwrap();
+        let second = query.strip_prefix("continuation-token=page2&");
+        let filter = second
+            .unwrap_or(query)
             .strip_prefix("list-type=2&prefix=db%2F")
             .unwrap();
-        let mut xml = String::from("<ListBucketResult><IsTruncated>false</IsTruncated>");
-        for key in store.objects.keys().filter(|k| k.starts_with(filter)) {
+        if filter.starts_with("tx-gi-") {
+            store.delta_lists.push(filter.to_owned());
+        }
+        if store.reject_delta_list && filter.starts_with("tx-gi-") {
+            return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        }
+        let paged = store.page_deltas && filter.starts_with("tx-gi-");
+        let first = paged && second.is_none();
+        let missing = first && std::mem::take(&mut store.omit_first_delta_once);
+        let mut xml = if first {
+            String::from(
+                "<ListBucketResult><IsTruncated>true</IsTruncated><NextContinuationToken>page2</NextContinuationToken>",
+            )
+        } else {
+            String::from("<ListBucketResult><IsTruncated>false</IsTruncated>")
+        };
+        let mut keys: Vec<_> = store
+            .objects
+            .keys()
+            .filter(|k| k.starts_with(filter))
+            .collect();
+        if paged {
+            keys.sort_unstable();
+            if first {
+                // An append before the first key after page one can be missed
+                // by this pass and must be caught by the second full pass.
+                keys.truncate(usize::from(!missing));
+            } else {
+                keys.remove(0);
+            }
+        }
+        for key in keys {
             xml.push_str(&format!("<Contents><Key>db/{key}</Key></Contents>"));
+            if store.repeat_journal_keys && key.starts_with("tx-pack-") {
+                xml.push_str(&format!("<Contents><Key>db/{key}</Key></Contents>"));
+            }
         }
         xml.push_str("</ListBucketResult>");
         return xml.into_response();
@@ -141,7 +199,9 @@ async fn handle(
     let key = uri.path().strip_prefix("/bucket/db/").unwrap();
     match method {
         Method::PUT => {
-            if store.reject.is_some_and(|prefix| key.starts_with(prefix)) {
+            if store.reject.is_some_and(|prefix| {
+                key.starts_with(prefix) && !(prefix == "tx-pack-" && key.len() > 40)
+            }) {
                 return StatusCode::SERVICE_UNAVAILABLE.into_response();
             }
             let Some(digest) = headers.get("x-amz-checksum-sha256") else {
@@ -164,7 +224,17 @@ async fn handle(
                 return response;
             };
             use base64::{Engine as _, engine::general_purpose::STANDARD};
-            assert!(key.starts_with("tx-data-") || key.starts_with("tx-version-"));
+            assert!(
+                key.starts_with("tx-data-")
+                    || key.starts_with("tx-version-")
+                    || key.starts_with("tx-pack-")
+                    || [
+                        "tx-gi-", "tx-ga-", "tx-gm-", "tx-gp-", "tx-gv-", "tx-gc-", "tx-gh-",
+                        "tx-gf-"
+                    ]
+                    .iter()
+                    .any(|p| key.starts_with(p))
+            );
             assert!(
                 headers[header::AUTHORIZATION]
                     .to_str()
@@ -173,6 +243,40 @@ async fn handle(
             );
             assert_eq!(digest, &STANDARD.encode(hex::decode(hash(&body)).unwrap()));
             store.immutable_puts += 1;
+            if key.starts_with("tx-gi-") && matches!(key.len(), 86 | 88) {
+                if store.reject_directory {
+                    return StatusCode::SERVICE_UNAVAILABLE.into_response();
+                }
+                if std::mem::take(&mut store.lose_directory) {
+                    assert_eq!(store.put(key, &headers, body), StatusCode::OK);
+                    return StatusCode::SERVICE_UNAVAILABLE.into_response();
+                }
+            }
+            if key.starts_with("tx-gm-") && store.reject_bundle {
+                return StatusCode::SERVICE_UNAVAILABLE.into_response();
+            }
+            if key.starts_with("tx-pack-")
+                && store
+                    .reject_route
+                    .as_ref()
+                    .is_some_and(|r| r == &key[key.len() - 10..key.len() - 4])
+            {
+                return StatusCode::SERVICE_UNAVAILABLE.into_response();
+            }
+            if key.starts_with("tx-pack-")
+                && key.len() == 40
+                && std::mem::take(&mut store.lose_pack)
+            {
+                assert_eq!(store.put(key, &headers, body), StatusCode::OK);
+                return StatusCode::SERVICE_UNAVAILABLE.into_response();
+            }
+            if key.starts_with("tx-gi-")
+                && key.len() == 136
+                && std::mem::take(&mut store.lose_removal)
+            {
+                assert_eq!(store.put(key, &headers, body), StatusCode::OK);
+                return StatusCode::SERVICE_UNAVAILABLE.into_response();
+            }
             if store.checksum == Some("unsupported") {
                 return StatusCode::NOT_IMPLEMENTED.into_response();
             }
@@ -205,6 +309,12 @@ async fn handle(
             StatusCode::NO_CONTENT.into_response()
         }
         Method::GET => {
+            store.bundle_gets += usize::from(key.starts_with("tx-gm-"));
+            store.removal_gets += usize::from(key.starts_with("tx-gi-") && key.len() == 136);
+            store.version_gets += usize::from(key.starts_with("tx-version-"));
+            if key.starts_with("tx-gi-") && key.len() == 134 {
+                store.delta_gets += 1;
+            }
             if key == "HEAD" {
                 store.head_gets += 1;
             }
@@ -225,12 +335,13 @@ async fn handle(
             if let Some(range) = headers.get(header::RANGE) {
                 let range = range.to_str().unwrap().strip_prefix("bytes=").unwrap();
                 let (a, b) = range.split_once('-').unwrap();
-                let bytes = data.slice(a.parse::<usize>().unwrap()..=b.parse::<usize>().unwrap());
+                let end = b.parse::<usize>().unwrap().min(data.len() - 1);
+                let bytes = data.slice(a.parse::<usize>().unwrap()..=end);
                 return (
                     StatusCode::PARTIAL_CONTENT,
                     [(
                         header::CONTENT_RANGE,
-                        format!("bytes {range}/{}", data.len()),
+                        format!("bytes {a}-{end}/{}", data.len()),
                     )],
                     bytes,
                 )
@@ -252,6 +363,11 @@ fn database(mode: IfMatch, bare_only: bool) -> Result<(Database, Arc<Mutex<Store
 }
 
 fn client(mode: IfMatch, store: Arc<Mutex<Store>>) -> Result<(Database, Runtime)> {
+    let (s3, runtime) = endpoint(mode, store)?;
+    Ok((Database::s3(s3)?, runtime))
+}
+
+fn endpoint(mode: IfMatch, store: Arc<Mutex<Store>>) -> Result<(S3, Runtime)> {
     let app = Router::new().fallback(handle).with_state(store);
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(1)
@@ -260,7 +376,10 @@ fn client(mode: IfMatch, store: Arc<Mutex<Store>>) -> Result<(Database, Runtime)
     let listener = runtime.block_on(tokio::net::TcpListener::bind("127.0.0.1:0"))?;
     let host = listener.local_addr()?.to_string();
     runtime.spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let db = Database::s3(S3 {
+    Ok((connection(host, mode)?, runtime))
+}
+fn connection(host: String, mode: IfMatch) -> Result<S3> {
+    Ok(S3 {
         endpoint: format!("http://{host}"),
         host,
         client: Client::builder()
@@ -275,8 +394,7 @@ fn client(mode: IfMatch, store: Arc<Mutex<Store>>) -> Result<(Database, Runtime)
         bucket: "bucket".into(),
         prefix: "db/".into(),
         if_match: mode,
-    })?;
-    Ok((db, runtime))
+    })
 }
 
 #[test]
@@ -758,5 +876,414 @@ fn lost_ack_and_abandoned_group_discard_the_hint() -> Result<()> {
     assert_eq!(single(&db, "last", OTHER)?.version, 4);
     let s = store.lock().unwrap();
     assert_eq!((s.head_gets, s.head_puts.len()), (gets + 1, 4));
+    Ok(())
+}
+
+#[test]
+fn optimistic_writes_cannot_weaken_remote_publication() -> Result<()> {
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    assert!(!db.optimistic_write());
+    assert!(db.with_optimistic_write(true).is_err());
+    assert!(store.lock().unwrap().objects.is_empty());
+    Ok(())
+}
+
+#[test]
+fn delta_cache_and_single_page_discovery_are_independent() -> Result<()> {
+    use crate::query::Answer;
+    for cache in [false, true] {
+        for fast in [false, true] {
+            let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+            store.lock().unwrap().checksum = Some("ok");
+            let db = db
+                .into_graph_updates(None)?
+                .with_delta_write_cache(cache)
+                .with_fast_delta_discovery(fast);
+            let put = |id, text| {
+                db.commit(&[GroupUpdate::Sparql { id, text }], 0)
+                    .pop()
+                    .unwrap()
+            };
+            assert!(!put("first", ADD)?.replayed);
+            assert_eq!(store.lock().unwrap().delta_gets, 0);
+            let lists = db.database().io().lists;
+            let heads = store.lock().unwrap().head_gets;
+            let saved = db.snapshot()?;
+            assert_eq!(db.database().io().lists - lists, if fast { 1 } else { 2 });
+            assert_eq!(store.lock().unwrap().head_gets - heads, 2);
+            let lists = db.database().io().lists;
+            put("remove", "DELETE WHERE { ?s <urn:p> ?o }")?;
+            assert_eq!(db.database().io().lists - lists, 1);
+            assert_eq!(store.lock().unwrap().delta_gets, usize::from(!cache));
+            let query = "ASK { <urn:a> <urn:p> 1 }";
+            for cut in [None, Some(saved)] {
+                assert_eq!(
+                    db.prepare_query(cut, query, false)?.execute()?,
+                    Answer::Ask(cut.is_some())
+                );
+            }
+            assert!(put("first", ADD)?.replayed);
+            assert!(put("first", OTHER).is_err());
+            assert_eq!(store.lock().unwrap().delta_gets, usize::from(!cache));
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn delta_cache_does_not_trust_unverified_or_losing_puts() -> Result<()> {
+    use crate::query::Answer;
+    for mode in [None, Some("ok"), Some("wrong")] {
+        let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+        store.lock().unwrap().checksum = mode;
+        let writer = db.into_insert_deltas(None)?.with_delta_write_cache(true);
+        let (peer, _peer_runtime) = client(IfMatch::Verbatim, store.clone())?;
+        let peer = peer
+            .into_insert_deltas(None)?
+            .with_delta_write_cache(true)
+            .with_fast_delta_discovery(true);
+        let submit = |db: &crate::tx::GraphDatabase, text| {
+            db.commit(&[GroupUpdate::Sparql { id: "same", text }], 0)
+                .pop()
+                .unwrap()
+        };
+        submit(&writer, ADD)?;
+        let expected = usize::from(mode != Some("ok"));
+        assert_eq!(store.lock().unwrap().delta_gets, expected);
+        let err = submit(&peer, OTHER).unwrap_err();
+        assert!(matches!(
+            err.downcast_ref(),
+            Some(RequestError::RequestIdMismatch)
+        ));
+        assert_eq!(store.lock().unwrap().delta_gets, expected + 1);
+        assert!(submit(&peer, ADD)?.replayed);
+        let lists = peer.database().io().lists;
+        let query = "ASK { <urn:a> <urn:p> 1 FILTER NOT EXISTS { <urn:b> <urn:p> 2 } }";
+        assert_eq!(
+            peer.prepare_query(None, query, false)?.execute()?,
+            Answer::Ask(true)
+        );
+        assert_eq!(peer.database().io().lists - lists, 1);
+        assert_eq!(store.lock().unwrap().delta_gets, expected + 1);
+    }
+    Ok(())
+}
+
+#[test]
+fn delta_failed_discovery_releases_fence_without_consuming_inserts() -> Result<()> {
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    store.lock().unwrap().checksum = Some("ok");
+    let db = db
+        .into_graph_updates(None)?
+        .with_delta_write_cache(true)
+        .with_fast_delta_discovery(true);
+    db.commit(
+        &[GroupUpdate::Sparql {
+            id: "first",
+            text: ADD,
+        }],
+        0,
+    )
+    .pop()
+    .unwrap()?;
+    store.lock().unwrap().reject_delta_list = true;
+    assert!(db.compact_inserts().is_err());
+    store.lock().unwrap().reject_delta_list = false;
+    assert!(!db.recover()?);
+    assert_eq!(db.compact_inserts()?, 1);
+    assert_eq!(db.compact_inserts()?, 0);
+    Ok(())
+}
+
+#[test]
+fn delta_discovery_retries_changed_paged_list_and_rechecks_gate() -> Result<()> {
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    store.lock().unwrap().checksum = Some("ok");
+    let db = db.into_insert_deltas(None)?.with_fast_delta_discovery(true);
+    for (id, text) in [("a", ADD), ("b", OTHER)] {
+        db.commit(&[GroupUpdate::Sparql { id, text }], 0)
+            .pop()
+            .unwrap()?;
+    }
+    {
+        let mut s = store.lock().unwrap();
+        s.page_deltas = true;
+        s.omit_first_delta_once = true;
+    }
+    let before = db.database().io().lists;
+    let snapshot = db.snapshot()?;
+    assert_eq!(db.database().io().lists - before, 8);
+    let q = "ASK { <urn:a> <urn:p> 1 . <urn:b> <urn:p> 2 }";
+    for cut in [Some(snapshot), None] {
+        let before = db.database().io().lists;
+        assert_eq!(
+            db.prepare_query(cut, q, false)?.execute()?,
+            crate::query::Answer::Ask(true)
+        );
+        assert_eq!(
+            db.database().io().lists - before,
+            if cut.is_some() { 0 } else { 4 }
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn removal_recovers_lost_reply_without_removing_a_reinsert() -> Result<()> {
+    use crate::query::Answer;
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    store.lock().unwrap().checksum = Some("ok");
+    let db = db.into_graph_tombstones(None)?.with_delta_write_cache(true);
+    let (peer, _peer_runtime) = client(IfMatch::Verbatim, store.clone())?;
+    let peer = peer
+        .into_graph_tombstones(None)?
+        .with_fast_delta_discovery(true);
+    let submit = |db: &crate::tx::GraphDatabase, id, text| {
+        db.commit(&[GroupUpdate::Sparql { id, text }], 0)
+            .pop()
+            .unwrap()
+    };
+    submit(&db, "initial", ADD)?;
+    store.lock().unwrap().lose_removal = true;
+    let delete = "DELETE DATA { <urn:a> <urn:p> 1 }";
+    let removed = submit(&db, "remove", delete)?;
+    assert!(!store.lock().unwrap().lose_removal);
+    let ask = "ASK { <urn:a> <urn:p> 1 }";
+    assert_eq!(
+        peer.prepare_query(None, ask, false)?.execute()?,
+        Answer::Ask(false)
+    );
+    submit(&db, "insert-again", ADD)?;
+    let replay = submit(&peer, "remove", delete)?;
+    assert!(replay.replayed && replay.version == removed.version);
+    assert_eq!(
+        peer.prepare_query(None, ask, false)?.execute()?,
+        Answer::Ask(true)
+    );
+    assert!(submit(&peer, "remove", "DELETE WHERE { ?s ?p ?o }").is_err());
+    Ok(())
+}
+
+#[test]
+fn sparse_membership_merges_remote_ranges_and_survives_failed_pack_puts() -> Result<()> {
+    use crate::query::Answer;
+    use crate::tx::GraphDatabase;
+    fn apply(db: &GraphDatabase, id: &str, text: &str) -> Result<bool> {
+        Ok(db
+            .commit(&[GroupUpdate::Sparql { id, text }], 0)
+            .pop()
+            .unwrap()?
+            .replayed)
+    }
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    store.lock().unwrap().checksum = Some("ok");
+    let db = db
+        .into_graph_tombstones(None)?
+        .with_tombstone_packs(true)
+        .with_delta_write_cache(true);
+    // Distribute the affected keys across multiple leaves.
+    let seed: String = (0..50000)
+        .map(|i| format!("<urn:s{i}> <urn:p> 1 . "))
+        .collect();
+    apply(&db, "seed", &format!("INSERT {{ {seed} }} WHERE {{}}"))?;
+    for i in 0..64 {
+        store.lock().unwrap().reject_bundle = i >= 48;
+        let sql = format!("DELETE DATA {{ <urn:s{i}> <urn:p> 1 }}");
+        let id = format!("d{i}");
+        assert!(!apply(&db, &id, &sql)?);
+        if i == 63 {
+            assert!(apply(&db, &id, &sql)?);
+        }
+    }
+    let (peer, _peer_runtime) = client(IfMatch::Verbatim, store.clone())?;
+    let peer = peer
+        .into_graph_tombstones(None)?
+        .with_tombstone_packs(true)
+        .with_incremental_membership(true);
+    {
+        let mut s = store.lock().unwrap();
+        s.version_gets = 0;
+        s.removal_gets = 0;
+        s.bundle_gets = 0;
+    }
+    apply(&peer, "follow", "INSERT { <urn:z> <urn:p> 2 } WHERE {}")?;
+    {
+        let s = store.lock().unwrap();
+        assert_eq!(s.bundle_gets, 3);
+        assert_eq!(s.removal_gets, 16);
+        assert!(
+            s.version_gets < 16,
+            "expected grouped membership reads, got {}",
+            s.version_gets
+        );
+    }
+    let ask = "ASK { <urn:z> <urn:p> 2 . <urn:s64> <urn:p> 1 . FILTER NOT EXISTS { <urn:s63> <urn:p> 1 } }";
+    assert_eq!(
+        db.prepare_query(None, ask, false)?.execute()?,
+        Answer::Ask(true)
+    );
+    Ok(())
+}
+
+#[test]
+fn staged_insert_is_invisible_and_delete_directory_works_without_list() -> Result<()> {
+    use crate::query::Answer;
+    use crate::tx::GraphDatabase;
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    store.lock().unwrap().checksum = Some("ok");
+    let open = |db: Database| db.into_graph_tombstones_with_layout(None, true, true);
+    let writer = open(db)?;
+    let (db, _peer) = client(IfMatch::Verbatim, store.clone())?;
+    let peer = open(db)?.with_shared_delete_reads(true);
+    fn apply(db: &GraphDatabase, id: &str, text: &str) -> Result<bool> {
+        Ok(db
+            .commit(&[GroupUpdate::Sparql { id, text }], 0)
+            .pop()
+            .unwrap()?
+            .replayed)
+    }
+    let ask = "ASK { <urn:a> <urn:p> 1 }";
+    store.lock().unwrap().reject_directory = true;
+    assert!(apply(&writer, "x", ADD).is_err());
+    assert_eq!(
+        peer.prepare_query(None, ask, false)?.execute()?,
+        Answer::Ask(false)
+    );
+    let before = peer.snapshot()?;
+    {
+        let mut s = store.lock().unwrap();
+        s.reject_directory = false;
+        s.lose_directory = true;
+    }
+    apply(&peer, "x", ADD)?;
+    assert!(apply(&writer, "x", ADD)?);
+    assert!(apply(&writer, "x", OTHER).is_err());
+    assert_eq!(
+        peer.prepare_query(Some(before), ask, false)?.execute()?,
+        Answer::Ask(false)
+    );
+    assert_eq!(
+        writer.prepare_query(None, ask, false)?.execute()?,
+        Answer::Ask(true)
+    );
+    apply(&writer, "slot", "INSERT { <urn:y> <urn:p> 1 } WHERE {}")?;
+    apply(&writer, "z", OTHER)?;
+    let before = writer.snapshot()?;
+    store.lock().unwrap().reject_delta_list = true;
+    let acks = peer
+        .commit(
+            &[
+                GroupUpdate::Sparql {
+                    id: "mask-1",
+                    text: "DELETE DATA { <urn:a> <urn:p> 1 }",
+                },
+                GroupUpdate::Sparql {
+                    id: "mask-2",
+                    text: "DELETE DATA { <urn:b> <urn:p> 2 }",
+                },
+                GroupUpdate::Sparql {
+                    id: "mask-3",
+                    text: "DELETE DATA { <urn:y> <urn:p> 1 }",
+                },
+            ],
+            0,
+        )
+        .into_iter()
+        .collect::<Result<Vec<_>>>()?;
+    assert_eq!(acks.len(), 3);
+    store.lock().unwrap().reject_delta_list = false;
+    assert_eq!(
+        writer
+            .prepare_query(None, "ASK { ?s ?p ?o }", false)?
+            .execute()?,
+        Answer::Ask(false)
+    );
+    assert_eq!(
+        peer.prepare_query(Some(before), ask, false)?.execute()?,
+        Answer::Ask(true)
+    );
+    let s = store.lock().unwrap();
+    assert_eq!(
+        s.objects
+            .keys()
+            .filter(|k| k.starts_with("tx-gi-") && k.len() == 88)
+            .count(),
+        2
+    );
+    Ok(())
+}
+
+#[test]
+fn shared_split_delete_batch_uses_one_scoped_list_and_one_gate_check() -> Result<()> {
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    let db = db
+        .into_graph_tombstones_with_layout(None, true, false)?
+        .with_shared_delete_reads(true);
+    db.commit(
+        &[GroupUpdate::Sparql {
+            id: "seed",
+            text: ADD,
+        }],
+        0,
+    )
+    .pop()
+    .unwrap()?;
+    {
+        let mut s = store.lock().unwrap();
+        s.delta_lists.clear();
+        s.head_gets = 0;
+    }
+    let ids: Vec<_> = (0..8).map(|i| format!("mask-{i}")).collect();
+    let jobs: Vec<_> = ids
+        .iter()
+        .map(|id| GroupUpdate::Sparql {
+            id,
+            text: "DELETE DATA { <urn:a> <urn:p> 1 }",
+        })
+        .collect();
+    let replies = db
+        .commit(&jobs, 0)
+        .into_iter()
+        .collect::<Result<Vec<_>>>()?;
+    assert!(replies.iter().all(|r| !r.replayed));
+    let s = store.lock().unwrap();
+    assert_eq!(s.delta_lists.len(), 1);
+    assert!(s.delta_lists[0].ends_with('a'));
+    assert_eq!(s.head_gets, 1);
+    Ok(())
+}
+
+#[test]
+fn remote_graph_bookmarks_guard_restore_and_gc_across_clients() -> Result<()> {
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    store.lock().unwrap().checksum = Some("ok");
+    let db = db.into_graph_store()?;
+    let (peer, _peer_runtime) = client(IfMatch::Verbatim, store)?;
+    let peer = peer.into_graph_store()?;
+    let put = |id, text| {
+        db.apply(&[GroupUpdate::Sparql { id, text }], 16)
+            .pop()
+            .unwrap()
+    };
+    put("add", ADD)?;
+    let first = peer.checkpoint()?;
+    assert_eq!(db.checkpoint()?, first);
+    let pin = peer.read(Some(first))?;
+    put("remove", "DELETE DATA { <urn:a> <urn:p> 1 }")?;
+    assert!(peer.restore("revert", first, Some(first)).is_err());
+    let second = db.checkpoint()?;
+    assert_eq!(second, first + 1);
+    let result = peer.restore("revert", first, Some(second))?;
+    assert!(db.restore("revert", first, Some(second))?.replayed);
+    assert_eq!(db.diff(first, Some(result.version))?.added.len(), 0);
+    assert_eq!(db.diff(second, Some(result.version))?.added.len(), 1);
+    assert!(db.gc(1).is_err());
+    drop(pin);
+    assert_eq!(db.gc(1)?.oldest, result.version);
+    assert!(peer.read(Some(first)).is_err());
+    assert_eq!(
+        peer.read(Some(result.version))?.query("ASK {?s ?p ?o}")?,
+        crate::query::Answer::Ask(true)
+    );
     Ok(())
 }

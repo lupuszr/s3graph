@@ -410,76 +410,167 @@ impl Database {
                 };
                 Ok(Some(Sample { snapshot, members }))
             };
-        let first = std::rc::Rc::new(sample(start_ms, None, &mut cache)?.unwrap());
-        let mut prev = first.clone();
-        let mut activity = Activity {
-            storage: match self.0.storage {
-                Medium::Disk(_) => "Local",
-                Medium::S3(_) => "S3",
+        report(
+            self,
+            scan,
+            &mut cache,
+            Window {
+                start_ms,
+                end_ms,
+                width,
+                oldest,
+                oldest_version: head.oldest,
+                version: head.version,
             },
-            start_ms,
-            end_ms,
-            oldest_ms: oldest.map(|t| (t / 1000) as i64),
-            oldest_version: head.oldest,
-            from_version: prev.snapshot.version,
-            indexed: false,
-            version: head.version,
-            total_bytes: 0,
-            total_objects: 0,
-            bins: vec![],
-            graphs: BTreeMap::new(),
-            changes: Changes::default(),
-        };
-
-        for n in 1..=10 {
-            let mut bin = Bucket {
-                end_ms: start_ms + width * n,
-                ..Default::default()
-            };
-            if let Some(next) = sample(bin.end_ms, Some(prev.snapshot.version), &mut cache)? {
-                bin.changes = prev.changes(&next, self, &mut cache, scan, None)?;
-                prev = std::rc::Rc::new(next);
-            }
-            bin.changes.partial |= prev.undated();
-            bin.version = prev.snapshot.version;
-            activity.bins.push(bin);
-        }
-        // Headline and table count only differences between endpoints.
-        // An insertion followed by a deletion may still appear on the line.
-        activity.indexed = prev.members.is_some();
-        if first.snapshot.version != prev.snapshot.version || first.undated() {
-            activity.changes =
-                first.changes(&prev, self, &mut cache, scan, Some(&mut activity.graphs))?;
-        }
-        for (name, indices) in diff::groups(&prev.snapshot) {
-            if name.is_empty() && indices.is_empty() {
-                continue;
-            }
-            let graph = activity.graphs.entry(name.to_owned()).or_default();
-            graph.quads = prev.exact_count(name, &indices).or(graph.quads);
-            graph.active_bytes = indices
-                .into_iter()
-                .map(|i| prev.snapshot.reader.catalog.segment_bytes(i))
-                .sum();
-        }
-        self.0.inventory("", true, |key, size, ms| {
-            if key.starts_with(backend::PIN) {
-                return;
-            }
-            activity.total_bytes += size;
-            activity.total_objects += 1;
-            if key != backend::HEAD && ms > start_ms && ms <= end_ms {
-                let bin = &mut activity.bins[((ms - start_ms - 1) / width) as usize];
-                bin.objects += 1;
-                if key.starts_with(backend::DATA) {
-                    bin.data += size
-                } else {
-                    bin.catalog += size
-                }
-            }
-        })?;
-        Ok(activity)
+            sample,
+        )
     }
+}
+struct Window {
+    start_ms: i64,
+    end_ms: i64,
+    width: i64,
+    oldest: Option<u64>,
+    oldest_version: u64,
+    version: u64,
+}
+impl super::GraphDatabase {
+    pub fn activity_with_cache(
+        &self,
+        minutes: u8,
+        end: WindowEnd,
+        scan: &mut ActivityCache,
+    ) -> Result<Activity> {
+        ensure!(matches!(minutes, 1 | 5 | 10), "unknown activity window");
+        if scan.rows >= 1_500_000 || scan.ids.len() >= 400_000 || scan.decoded >= 32 << 20 {
+            *scan = ActivityCache::default();
+        }
+        let version = self.checkpoint()?;
+        let last = self.read(Some(version))?;
+        let oldest_version = self.oldest()?;
+        let oldest = self.read(Some(oldest_version))?.timestamp_micros;
+        let now = chrono::Utc::now().timestamp_millis();
+        let end_ms = match end {
+            WindowEnd::Now => now,
+            WindowEnd::LastCommit => last
+                .timestamp_micros
+                .map_or(now, |t| t.div_ceil(1000) as i64),
+        };
+        let width = i64::from(minutes) * 6000;
+        let start_ms = end_ms - width * 10;
+        let db = self.database();
+        report(
+            db,
+            scan,
+            &mut tree::Cache::reader(&db.0),
+            Window {
+                start_ms,
+                end_ms,
+                width,
+                oldest,
+                oldest_version,
+                version,
+            },
+            |ms, previous, _| {
+                let snapshot = if ms == end_ms {
+                    self.read(Some(version))?
+                } else {
+                    self.read_at(((ms.max(0) as u64) * 1000).max(oldest.unwrap_or(0)))?
+                };
+                if Some(snapshot.version) == previous {
+                    return Ok(None);
+                }
+                Ok(Some(Sample {
+                    snapshot,
+                    members: None,
+                }))
+            },
+        )
+    }
+}
+fn report(
+    db: &Database,
+    scan: &mut ActivityCache,
+    cache: &mut tree::Cache,
+    window: Window,
+    sample: impl Fn(i64, Option<u64>, &mut tree::Cache) -> Result<Option<Sample>>,
+) -> Result<Activity> {
+    let Window {
+        start_ms,
+        end_ms,
+        width,
+        oldest,
+        oldest_version,
+        version,
+    } = window;
+    let first = std::rc::Rc::new(sample(start_ms, None, cache)?.unwrap());
+    let mut prev = first.clone();
+    let mut activity = Activity {
+        storage: match db.0.storage {
+            Medium::Disk(_) => "Local",
+            Medium::S3(_) => "S3",
+        },
+        start_ms,
+        end_ms,
+        oldest_ms: oldest.map(|t| (t / 1000) as i64),
+        oldest_version,
+        from_version: prev.snapshot.version,
+        indexed: false,
+        version,
+        total_bytes: 0,
+        total_objects: 0,
+        bins: vec![],
+        graphs: BTreeMap::new(),
+        changes: Changes::default(),
+    };
+
+    for n in 1..=10 {
+        let mut bin = Bucket {
+            end_ms: start_ms + width * n,
+            ..Default::default()
+        };
+        if let Some(next) = sample(bin.end_ms, Some(prev.snapshot.version), cache)? {
+            bin.changes = prev.changes(&next, db, cache, scan, None)?;
+            prev = std::rc::Rc::new(next);
+        }
+        bin.changes.partial |= prev.undated();
+        bin.version = prev.snapshot.version;
+        activity.bins.push(bin);
+    }
+    // Headline and table count only differences between endpoints.
+    // An insertion followed by a deletion may still appear on the line.
+    activity.indexed = prev.members.is_some();
+    if first.snapshot.version != prev.snapshot.version || first.undated() {
+        activity.changes = first.changes(&prev, db, cache, scan, Some(&mut activity.graphs))?;
+    }
+    for (name, indices) in diff::groups(&prev.snapshot) {
+        if name.is_empty() && indices.is_empty() {
+            continue;
+        }
+        let graph = activity.graphs.entry(name.to_owned()).or_default();
+        graph.quads = prev.exact_count(name, &indices).or(graph.quads);
+        graph.active_bytes = indices
+            .into_iter()
+            .map(|i| prev.snapshot.reader.catalog.segment_bytes(i))
+            .sum();
+    }
+    db.0.inventory("", true, |key, size, ms| {
+        if key.starts_with(backend::PIN) {
+            return;
+        }
+        activity.total_bytes += size;
+        activity.total_objects += 1;
+        if key != backend::HEAD && ms > start_ms && ms <= end_ms {
+            let bin = &mut activity.bins[((ms - start_ms - 1) / width) as usize];
+            bin.objects += 1;
+            if key.starts_with(backend::DATA) || key.starts_with("tx-gi-") {
+                bin.data += size
+            } else {
+                bin.catalog += size
+            }
+        }
+    })?;
+    Ok(activity)
 }
 
 #[cfg(test)]

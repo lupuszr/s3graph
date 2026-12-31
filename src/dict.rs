@@ -143,6 +143,7 @@ pub struct DictionaryData {
     pub keys: Vec<Vec<u8>>,
     pub pages: Vec<Pin>,
     pub sparse_at: usize,
+    pub(crate) frames: crate::frames::pins::Directory,
 }
 pub struct Dict {
     pub(crate) data: std::sync::Arc<DictionaryData>,
@@ -219,7 +220,12 @@ impl Dict {
             next = pin.end()?;
             pages.push(pin)
         }
-        ensure!(b.is_empty());
+        let frames = if flags & FRAME_PINS != 0 {
+            crate::frames::pins::Directory::parse(b, flags, n, &pages, &keys)?
+        } else {
+            ensure!(b.is_empty(), "unexpected dictionary trailer");
+            Default::default()
+        };
         Ok(Self::shared(std::sync::Arc::new(DictionaryData {
             flags,
             frame_terms,
@@ -228,6 +234,7 @@ impl Dict {
             keys,
             pages,
             sparse_at,
+            frames,
         })))
     }
     pub fn candidate(&self, key: &[u8]) -> Option<usize> {
@@ -269,6 +276,14 @@ impl Dict {
                     first.as_ref() == key
                 },
                 "wrong dictionary first key"
+            );
+        }
+        if frame != 0
+            && let Some(group) = self.frames.page(i)
+        {
+            ensure!(
+                group[frame].matches_first(&page.word(0)?),
+                "wrong frame separator"
             );
         }
         Ok(page)

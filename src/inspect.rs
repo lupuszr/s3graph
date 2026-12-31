@@ -107,7 +107,7 @@ pub fn inspect(rd: &Reader, i: usize) -> Result<serde_json::Value> {
         }
         let header = 16 + v.graph().len();
         let root = sec.root();
-        sections.push(json!({"graph":v.graph(),"terms":d.n,"triples":sec.triples,"indexes":indexes,"dictionary":{"flags":d.flags,"frame_terms":d.frame_terms,"pages":d.pages.len(),"payload":[d.pages[0].0,d.pages.last().unwrap().end()?-1],"root":[root.0,root.end()?-1],"header":header,"prefixes":d.prefixes.len()-1,"prefix_bytes":d.sparse_at-header,"sparse_bytes":root.1 as usize-d.sparse_at}}))
+        sections.push(json!({"graph":v.graph(),"terms":d.n,"triples":sec.triples,"indexes":indexes,"dictionary":{"flags":d.flags,"frame_terms":d.frame_terms,"pages":d.pages.len(),"payload":[d.pages[0].0,d.pages.last().unwrap().end()?-1],"root":[root.0,root.end()?-1],"header":header,"prefixes":d.prefixes.len()-1,"prefix_bytes":d.sparse_at-header,"sparse_bytes":root.1 as usize-d.sparse_at-d.frames.bytes,"frame_directory_bytes":d.frames.bytes}}))
     }
     let range = rd.catalog.range(i, 0, bytes)?;
     Ok(

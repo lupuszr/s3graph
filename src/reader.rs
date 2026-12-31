@@ -471,7 +471,6 @@ impl Reader {
         self.optimizations.cost_joins |= options.io_joins;
     }
 
-    #[cfg(feature = "lateral")]
     pub(crate) fn remaining_io(&self) -> (u64, u64) {
         let used = self.stats.borrow();
         (
@@ -808,7 +807,11 @@ impl View<'_> {
         );
         let out = match kind {
             Kind::Dictionary(true) => {
-                ensure!(crate::frames::decoded_len(&b)? == n);
+                ensure!(
+                    crate::frames::decoded_len(&b)? == n
+                        && zstd::zstd_safe::find_frame_compressed_size(&b).ok() == Some(b.len()),
+                    "invalid dictionary frame"
+                );
                 if self.rd.diagnostics {
                     stats.dictionary_frames += 1;
                 }
@@ -875,6 +878,10 @@ impl View<'_> {
         }
         let raw = if let Some(b) = &self.small {
             self.verified_slice(b, self.s.start, p)?
+        } else if matches!(kind, Kind::Dictionary(true))
+            && let Some((tail, start)) = self.dictionary_tail(p)
+        {
+            self.verified_slice(&tail, start, p)?
         } else {
             let b = self.rd.read_segment(self.i, p.0, p.1.into())?;
             self.verified_slice(&b, p.0, p)?
@@ -960,15 +967,64 @@ impl View<'_> {
         }
         Ok(Some(size as usize))
     }
+    // A zero-length key at the dictionary root is distinct from both the
+    // section start and the synthetic frame keys inside the offset table.
+    fn dictionary_tail(&self, pin: &Pin) -> Option<(ReadRange, u64)> {
+        let end = self.s.root().0;
+        if end.checked_sub(pin.0)? > DEFAULT_GAP || pin.end().ok()? > end {
+            return None;
+        }
+        let tail = self.rd.cache.borrow_mut().get_range((self.i, end, 0))?;
+        let start = end.checked_sub(tail.len() as u64)?;
+        (pin.0 >= start).then_some((tail, start))
+    }
+
+    fn dictionary_root(&self, p: &Pin, lo: u64) -> Result<Bytes> {
+        let policy = self.rd.policy;
+        let n = u64::from(p.1);
+        // Large dictionaries can end in several tiny, contiguous IRI
+        // frames. Read no more than 1/8 extra and keep that tail untrusted
+        // until a specific frame pin is verified against this response.
+        let extra = DEFAULT_GAP
+            .min(policy.max_gap_bytes)
+            .min(n / 8)
+            .min(policy.max_range_bytes.saturating_sub(n));
+        if extra == 0
+            || policy.single
+            || policy.copy
+            || self.small.is_some()
+            || p.0.saturating_sub(lo) <= DEFAULT_RANGE
+            || self.rd.limits.bytes < ReadLimits::default().bytes
+            || n + extra > self.rd.remaining_io().1
+            || n + extra > self.rd.cache.borrow().limit as u64
+            || self.rd.cache.borrow().items.contains(&key(self.i, p))
+        {
+            return self.page(p, Kind::Directory);
+        }
+        p.check_metadata(lo, self.s.root().end()?)?;
+        let start = p.0 - extra;
+        let range = self.rd.read_segment(self.i, start, n + extra)?;
+        let root = self.decode(self.verified_slice(&range, start, p)?, p, Kind::Directory)?;
+        self.rd.record(|m| m.gap_bytes += extra);
+        self.rd.cache.borrow_mut().put_shared(
+            range.len(),
+            vec![
+                ((self.i, p.0, 0), range.subrange(0..extra as usize)),
+                (key(self.i, p), root.clone().into()),
+            ],
+        );
+        Ok(root)
+    }
+
     pub fn dict(&self) -> Result<Rc<Dict>> {
         let k = (self.i, self.s.start);
         if let Some(d) = self.rd.roots.borrow_mut().get(&k) {
             return Ok(d.clone());
         }
         let p = &self.s.root();
-        let page = self.page(p, Kind::Directory)?;
-        let graph = self.graph();
         let lo = self.s.index(2).end()?;
+        let page = self.dictionary_root(p, lo)?;
+        let graph = self.graph();
         let shared = self.rd.shared_roots.as_ref();
         let mut d = if let Some(data) = shared.and_then(|cache| cache.get(p, graph, lo, page.len()))
         {
@@ -997,10 +1053,26 @@ impl View<'_> {
         }
         let count = TERMS.min(d.n - i * TERMS);
         let frame = id % TERMS / d.frame_terms;
+        // Use the same verified read, decompression limits and shared cache
+        // as a single-frame page. Prefer a resident or prefetched full page.
+        let indexed = d.frames.page(i).map(|group| &group[frame].pin);
+        if let Some(pin) = indexed {
+            let whole = key(self.i, p);
+            if self.small.is_none()
+                && !self.rd.cache.borrow().items.contains(&whole)
+                && self
+                    .large
+                    .borrow()
+                    .as_ref()
+                    .is_none_or(|(k, _)| *k != whole)
+            {
+                return self.page(pin, Kind::Dictionary(true));
+            }
+        }
         let offset =
             p.0.checked_add(1 + frame as u64)
                 .context("frame key overflow")?;
-        let k = (self.i, offset, 0);
+        let k = indexed.map_or((self.i, offset, 0), |pin| key(self.i, pin));
         if let Some(data) = self.rd.cache.borrow_mut().get(k) {
             self.rd.record(|m| m.hits += 1);
             return Ok(self.copy_if_requested(data));
@@ -1024,6 +1096,14 @@ impl View<'_> {
         let range = crate::frames::range(&stored, count.div_ceil(d.frame_terms), frame)?;
         let data = &stored[range.clone()];
         let n = crate::frames::decoded_len(data)?;
+        if let Some(pin) = indexed {
+            ensure!(
+                pin.0 == p.0 + range.start as u64
+                    && pin.1 as usize == range.len()
+                    && pin.2 as usize == n,
+                "frame directory disagrees with page"
+            );
+        }
         let mut stats = self.rd.stats.borrow_mut();
         if self.rd.diagnostics {
             stats.dictionary_frames += 1;
@@ -1055,7 +1135,12 @@ impl View<'_> {
         let base = i * TERMS;
         let mut lo = 0;
         let mut hi = TERMS.min(d.n - base).div_ceil(d.frame_terms);
-        // Search the first key of each frame, then only its local terms.
+        // The root can identify a frame without decoding its neighbors.
+        if let Some(frame) = d.frames.candidate(i, key) {
+            lo = frame;
+            hi = frame + 1;
+        }
+        // Older or small pages use their first words as fence keys.
         while hi - lo > 1 {
             let mid = (lo + hi) / 2;
             let data = self.dictionary_block(d, base + mid * d.frame_terms)?;

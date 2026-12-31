@@ -14,9 +14,9 @@ const G: &str = "urn:one";
 fn iri(s: &str) -> NamedNode {
     NamedNode::new(format!("urn:{s}")).unwrap()
 }
-fn fixture() -> Result<(tempfile::TempDir, Database)> {
+fn fixture() -> Result<(tempfile::TempDir, s3graph::tx::GraphDatabase)> {
     let dir = tempfile::tempdir()?;
-    let db = Database::local(dir.path())?;
+    let db = Database::local(dir.path())?.into_graph_store()?;
     let mut body = String::new();
     for i in 0..139 {
         body.push_str(&format!(
@@ -105,10 +105,10 @@ fn exercise(source: Source<'_>) -> Result<()> {
 #[test]
 fn masks_local_ids_continuations_and_retained_snapshot() -> Result<()> {
     let (_dir, db) = fixture()?;
-    let snapshot = db.snapshot(None)?;
+    let snapshot = db.read(None)?;
     db.update("clear", "CLEAR GRAPH <urn:one>")?;
     exercise(Source::local(&snapshot.reader, G)?)?;
-    let now = db.snapshot(None)?;
+    let now = db.read(None)?;
     let mut c = GraphCursor::new(
         Source::local(&now.reader, G)?,
         iri("a"),
@@ -154,7 +154,7 @@ fn pinned_http_graph_has_the_same_inventory_and_pages() -> Result<()> {
 #[test]
 fn budget_pause_resumes_one_page_without_rereading_the_previous_page() -> Result<()> {
     let (_dir, db) = fixture()?;
-    let snap = db.snapshot(None)?;
+    let snap = db.read(None)?;
     let mut c = GraphCursor::new(
         Source::local(&snap.reader, G)?,
         iri("a"),
@@ -210,7 +210,7 @@ impl DecisionModel for Recorder {
 #[test]
 fn direction_model_sees_late_and_inverse_options_before_reading_values() -> Result<()> {
     let (_dir, db) = fixture()?;
-    let snap = db.snapshot(None)?;
+    let snap = db.read(None)?;
     let schema = Ontology::new(&[]);
     let judge = Recorder::default();
     let mut z = SemanticZipper::new(
@@ -247,7 +247,7 @@ fn direction_model_sees_late_and_inverse_options_before_reading_values() -> Resu
 #[test]
 fn bounded_pages_can_be_exhausted_without_pruning_the_tail() -> Result<()> {
     let (_dir, db) = fixture()?;
-    let snap = db.snapshot(None)?;
+    let snap = db.read(None)?;
     let schema = Ontology::new(&[]);
     for broad in [true, false] {
         let base = SemanticZipper::new(

@@ -64,8 +64,10 @@ request with the same key. Give each new write a fresh key.
 
 ### Time travel over HTTP
 
-Version `0.2.0` adds historical queries, comparisons and guarded restores
-to the HTTP server and dashboard.
+Local HTTP updates record a numbered snapshot automatically. Remote HTTP
+writes return graph-scoped receipts. On S3, take a numbered snapshot with
+`curl -fsS -X POST "$url/api/snapshot"` and use that number for time travel.
+See [moving an older store](TRANSACTIONS.md#moving-an-older-store) before upgrading.
 
 In the dashboard's SPARQL editor, switch **Latest** to **Version** or
 **Time** and run the same query again. The result shows the exact commit
@@ -224,15 +226,13 @@ a model by substituting your graph IRIs and version in this command.
 
 ## Architecture
 
-Every query pins one version. When a writer replaces segment A with C,
-the running query finishes on version 2. New queries see version 3.
-The unchanged segment B stays in place and both versions share it.
-
-![An earlier query pins the v2 catalog and reads segments A and B. After the commit, HEAD points to v3 and new queries read B and C.](assets/architecture.svg)
+Every query reads one immutable set of graph versions. If a writer
+changes a graph during a query, the query keeps its original segments.
+Unchanged graphs can share their catalog pages across versions.
 
 ### How a query reaches S3
 
-1. **Choose the data.** The reader follows `HEAD` into a [persistent B+ tree](TRANSACTIONS.md#persistent-catalog-pack).
+1. **Choose the data.** The reader resolves a graph cut and reads each relevant [persistent B+ tree](TRANSACTIONS.md#persistent-catalog-pack).
    Graph and predicate summaries let it skip unrelated parts of the catalog
    for [selective queries](TRANSACTIONS.md#selective-snapshots-and-shared-metadata).
    For a bound subject or object, a [paged interleaved Bloom filter](FORMAT.md#paged-interleaved-bloom-filters)
@@ -272,19 +272,20 @@ In Rust, use `ReadOptimizations::NONE` as the base for a custom subset.
 
 ### How a commit becomes visible
 
-Writers stage immutable objects and copy the changed paths in the catalog.
-One conditional PUT of `HEAD` publishes the new roots on S3. A writer that
-loses the race must retry against the new state or report a conflict.
-[Group commit](HTTP.md#group-commit) lets up to eight ready updates share a
-publication. Each successful write gets its own version and receipt.
+A single-graph INSERT DATA can publish one immutable object. A simple
+delete masks the occurrences it saw, so a later insert survives. More
+complex writes append graph versions. A cross-graph update publishes
+its changes together through a conditional change to an 80-byte gate.
+[Group commit](HTTP.md#group-commit) lets independent requests share
+the queue. Use [a batch](HTTP.md#atomic-workflow-saves) for atomicity.
 
 [Binary format](FORMAT.md) · [Isolation and recovery](TRANSACTIONS.md#visibility-and-conflicts) · [Retention and garbage collection](TRANSACTIONS.md#compaction-and-gc)
 
 ## Transactions
 
 Use the CLI to query any **retained version**. Choose
-`--version N` for an exact commit or `--at` with an RFC 3339 timestamp for
-the last commit at or before that instant. Omit both for the latest version.
+`--version N` for an exact bookmark or `--at` with an RFC 3339 timestamp for
+the last bookmark at or before that instant. Omit both for the latest version.
 
 ### See how an answer changes
 
@@ -439,18 +440,18 @@ Write a named graph, then stream a query against the exact version returned
 by the commit. Later writes can proceed while the stream is open.
 
 ```rust
-use s3graph::tx::Database;
+use s3graph::tx::GraphDatabase;
 
 fn main() -> anyhow::Result<()> {
-    let db = Database::local("work/rust-example")?;
+    let db = GraphDatabase::local("work/rust-example")?;
     let commit = db.update(
         "part-42",
         r#"INSERT DATA { GRAPH <urn:factory> {
             <urn:part:42> <urn:property:quantity> "12"
         } }"#,
     )?;
-    let query = db.prepare_query(
-        Some(commit.version),
+    let query = db.query(
+        Some(commit.version), None,
         "SELECT ?qty WHERE {
             GRAPH <urn:factory> { <urn:part:42> <urn:property:quantity> ?qty }
         }",

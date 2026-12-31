@@ -6,7 +6,10 @@ use anyhow::{Context, Result, ensure};
 use std::collections::HashMap;
 
 pub const DEFAULT_OBJECT_BYTES: u32 = 8 << 20;
-const MAX_OBJECT_BYTES: u32 = 16 << 20;
+const MAX_PACK_TARGET: u32 = 16 << 20;
+/// Physical bound for immutable RDF extents, including streamed inserts.
+/// This is independent of the target size for background repacking.
+pub(super) const MAX_OBJECT_BYTES: u32 = 1 << 30;
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Extent {
@@ -80,7 +83,7 @@ impl Transaction {
         ensure!(!self.failed, "transaction is aborted");
         self.failed = true;
         ensure!(
-            (1..=MAX_OBJECT_BYTES).contains(&object_bytes),
+            (1..=MAX_PACK_TARGET).contains(&object_bytes),
             "RDF object target outside 1..=16 MiB"
         );
         self.record(b"pack-rdf-v1", &object_bytes.to_le_bytes());

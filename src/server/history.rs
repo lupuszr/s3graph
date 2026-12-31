@@ -32,11 +32,7 @@ pub(super) async fn diff(
     let permit = slot(&s)?;
     tokio::task::spawn_blocking(move || {
         let _permit = permit;
-        let diff = match to {
-            Some(to) => s.db.diff(from, to),
-            None => s.db.diff_to_latest(from),
-        }
-        .map_err(Error::database)?;
+        let diff = s.graphs.diff(from, to).map_err(Error::database)?;
         let body = serde_json::to_vec(&diff).map_err(|_| Error::INTERNAL)?;
         Ok((
             [
@@ -72,16 +68,16 @@ pub(super) async fn restore(
         .map_err(|_| Error::bad("restore expects an empty body"))?;
 
     // A restore cannot be grouped with, or rebased over, another write.
-    let db = s.db.clone();
+    let db = s.graphs.clone();
     let key = id.clone();
     s.metrics.updates.fetch_add(1, Relaxed);
     let result = tokio::task::spawn_blocking(move || {
         let _permit = permit;
-        db.restore_if_current(&key, version, expected)
+        db.restore(&key, version, Some(expected))
             .map(|commit| (commit, 0))
             .map_err(Error::database)
     })
     .await
     .map_err(|_| Error::INTERNAL)?;
-    write_response(&s, &id, result)
+    write_response(&s, &id, true, result)
 }

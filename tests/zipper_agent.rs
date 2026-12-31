@@ -241,7 +241,7 @@ fn verification_respects_pinned_http_source_and_request_cap() -> Result<()> {
     let (_dir, db) = setup()?;
     let local = db.snapshot(None)?;
     let remote_dir = tempfile::tempdir()?;
-    let remote = Database::local(remote_dir.path())?;
+    let remote = Database::local(remote_dir.path())?.into_graph_store()?;
     let v = remote
         .update(
             "old",

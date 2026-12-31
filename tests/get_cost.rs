@@ -257,7 +257,7 @@ fn racing_repack_and_append_cannot_overwrite_each_other() -> Result<()> {
 #[test]
 fn cli_thresholds_and_default_graph_merge() -> Result<()> {
     let tmp = tempfile::tempdir()?;
-    let db = Database::local(tmp.path())?;
+    let db = Database::local(tmp.path())?.into_graph_store()?;
     db.update("d1", "INSERT DATA { <urn:a> <urn:p> 1 }")?;
     db.update("d2", "INSERT DATA { <urn:b> <urn:p> 2 }")?;
     let run = |id: &str| -> Result<serde_json::Value> {
@@ -284,8 +284,8 @@ fn cli_thresholds_and_default_graph_merge() -> Result<()> {
     assert_eq!(run("pass")?["version"], 3);
     assert_eq!(run("pass")?["replayed"], true);
     assert!(run("skip")?.is_null());
-    assert_eq!(db.snapshot(None)?.reader.catalog.segment_count(), 1);
-    let diff = db.diff(2, 3)?;
+    assert_eq!(db.read(None)?.reader.catalog.segment_count(), 1);
+    let diff = db.diff(2, Some(3))?;
     assert!(diff.added.is_empty() && diff.removed.is_empty());
     Ok(())
 }

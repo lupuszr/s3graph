@@ -2,7 +2,7 @@
 
 `s3graph serve` opens one transactional database. Its clients share the
 database handle, immutable catalog page cache and S3 transport. Each query
-pins its own snapshot. The server checks HEAD and retention for each request.
+uses a stable graph snapshot. Historical requests also check retention.
 A slow reader can keep an old version alive while writers commit.
 
 The standard server uses [Hypergraph](HYPERGRAPH.md) for eligible SELECT
@@ -64,7 +64,7 @@ window. The latter works on an idle database. A URL ending in
   already collected, count overwrites, or measure network traffic. Copying
   files without preserving modification times changes this chart.
 - **RDF quads** compares the visible sets at both ends of the window under
-  one pinned HEAD. Repeated triples count once per graph. Each point on the
+  a stable graph cut. Repeated triples count once per graph. Each point on the
   line compares adjacent sample boundaries. An add followed by a delete can
   appear in two points while the window total is zero. Changes reversed
   inside a single interval are invisible. The display marks clipped retention
@@ -109,12 +109,9 @@ pre-index snapshot can also read RDF. A busy refresh returns 503.
 The page pauses polling while hidden. The server shares reports for 15
 seconds and releases idle report caches after about a minute.
 
-The `indexed` field describes graph membership coverage at HEAD. New
-databases maintain it automatically. For an older database, see
-[one-time initialization and compatibility](ACTIVITY.md#existing-databases).
-Covered comparisons read graph counts and changed membership pages under
-the same pinned HEAD. The API returns `quads` independently of whether
-an older boundary makes `added` and `removed` unavailable.
+The dashboard compares endpoint snapshots subject to its scan budget.
+Graph cuts can include overlays, so the report sets `indexed` to false.
+An activity sample can create a numbered bookmark on a changed database.
 
 Comparisons involving unindexed, dated endpoints retain the legacy scan
 limits of 500,000 distinct fingerprints, 2 million scanned rows, 500,000
@@ -139,6 +136,8 @@ query and update operations supported by s3graph.
 | `/query` | Query-only alias for GET and POST |
 | `/update` | Update-only alias for POST |
 | `/queries/{id}` | DELETE to cancel an active query |
+| `/api/snapshot` | POST a numbered bookmark of the current graph state |
+| `/api/compact-inserts` | POST to fold independent inserts |
 | `/api/diff` | GET changes between retained versions |
 | `/api/restore` | POST a conditional restore of the entire database |
 | `/health` | GET for HTTP liveness |
@@ -189,8 +188,7 @@ Both queries produce one RDF graph. Its N-Triples lines are also valid
 [N-Quads](https://www.w3.org/TR/n-quads/) with the graph label omitted.
 Use `SELECT ?g ?s ?p ?o WHERE { GRAPH ?g { ?s ?p ?o } }` to retrieve source
 graph IRIs. CONSTRUCT retains graph deduplication. The protocol serializer receives
-typed RDF terms on both query plans. A query returns `X-Query-Id` and
-`X-S3graph-Version` in its response headers.
+typed RDF terms on both query plans. A query returns `X-Query-Id`. Numbered views also return `X-S3graph-Version`.
 
 ## Time travel
 
@@ -279,9 +277,8 @@ curl "$url/query" -H 'Content-Type: application/sparql-query' \
 
 The server handles direct POSTs of N-Quads and single SPARQL `INSERT DATA`
 operations incrementally. This works with both Content-Length and chunked
-transfer. Bodies up to 512 KiB use the in-memory parser. A known larger
-length starts the worker on the first data frame. With an unknown length
-the server holds up to 512 KiB before choosing a path. Two queued slices
+transfer. The first nonempty frame starts the same streaming parser for
+that media type, regardless of the declared length. Two queued slices
 of at most 64 KiB each provide backpressure. The worker, transport and
 allocator have their own buffers. The upload timeout includes preparation.
 
@@ -320,31 +317,71 @@ See [measurements and limits](evidence/http-stream/README.md).
 
 ## Publication and retry
 
-An update is one transaction and returns 204 with `Idempotency-Key`,
-`X-S3graph-Version`, `X-S3graph-Replayed`, `X-S3graph-Conflicts` and
-`X-S3graph-Retries`.
-Send a unique key before a write so a lost response can be resolved by
-repeating the exact same operation, body and key. The server generates a key
-when omitted. Once submitted, an update can commit after a client disconnects.
+Keep the same idempotency key and bytes after a lost acknowledgement.
+Generate a new ID for a different operation, including one that changes
+graph, media type or route. The response is 204 with `Idempotency-Key`,
+`X-S3graph-Replayed`, conflict and retry counters and one identifier.
 
-With independent writers, on a confirmed stale publication of a read-dependent operation, the server
-opens a new transaction and evaluates the whole request again with the same
-key on the latest snapshot. WHERE results can change. Each retry waits a
-random 1 to 64 ms with an exponentially increasing upper bound. The default
-allows 16 extra attempts. Exhaustion returns 409. Blind INSERT DATA and
-N-Quads appends already reuse staged segments inside the transaction engine
-and stop at 16 conflicts. The server does not multiply that retry budget.
-Skipping a duplicate before upload depends on the current snapshot. A
-stale publication then follows the read-dependent retry path, so a
-concurrent delete cannot hide a requested insertion.
-Conflicting key reuse, graph precondition failures and uncertain storage
-outcomes do not trigger automatic reevaluation.
+| Response header | Meaning |
+|---|---|
+| `X-S3graph-Version` | Local numbered write or a successful guarded restore |
+| `X-S3graph-Delta-Id` | S3 independent insert or observed removal receipt |
+| `X-S3graph-Stream-Version` | S3 branch or coordinated edit receipt |
 
-`X-S3graph-Conflicts` counts lost publication races for this request.
-`X-S3graph-Retries` counts full reevaluations. `X-S3graph-Replayed` indicates
-that an existing receipt supplied the committed version. Metrics expose
-these events separately as `s3graph_cas_conflicts_total`,
-`s3graph_update_retries_total` and `s3graph_update_replays_total`.
+Never pass a delta ID or stream version as `?version=`. For remote
+writes use a separate bookmark. It can include concurrent commits.
+
+```sh
+version=$(curl -fsS -X POST "$url/api/snapshot")
+curl -fsSG "$url/query" --data-urlencode "version=$version" \
+  --data-urlencode 'query=SELECT ?s ?p ?o WHERE { ?s ?p ?o } LIMIT 5'
+```
+
+A latest S3 query has no global version header. Local queries report the
+matching bookmark. Time selection is by bookmark timestamp. Guarded
+restore rejects a stale review, including an intervening unnumbered
+S3 change. A single request or an atomic batch can change several graphs.
+See [conflict semantics](TRANSACTIONS.md#visibility-and-conflicts).
+
+### Independent INSERT DATA
+
+With the default layout, a qualifying single-graph insert publishes one
+immutable object, up to **1 GiB including the catalog**. Encoded bodies
+over `S3GRAPH_MAX_CHUNK_BYTES` (default 33554432) spill to a temporary
+file and use one streamed PUT. This is a memory setting, independent of
+HTTP upload size. Use `--insert-filter-mib` for overlap checks on the
+read-dependent path. Direct blind inserts deduplicate at read time.
+`POST /api/compact-inserts` folds outstanding insert receipts.
+
+### Independent deletes
+
+Simple deletes record exactly the occurrences visible to that request.
+A reinsert is a separate occurrence. A replacement or complex update
+uses a graph tip or coordinated publication. For a fresh S3 prefix,
+`--split-delta-prefixes` separates receipt types and `--graph-delta-index`
+adds an insert directory. These change the persisted layout. All peers
+must agree. For the CLI use the default layout. `--share-delete-reads`,
+`--incremental-membership` and `--pack-tombstones` are optional S3 tuning
+settings. See [storage](TRANSACTIONS.md#storage-format) before migrating.
+
+## Buffered writes on local disk
+
+```sh
+s3graph serve work/rebuildable-db --optimistic-write
+```
+
+**Use only with data you can rebuild.** A system crash or power loss can
+lose acknowledged writes or leave the database unreadable. Keep the
+default for durable local commits. This flag cannot be used with
+`--bucket`.
+
+A successful write returns HTTP 204 with
+`X-S3graph-Durability: os-buffered` and the committed version. The server
+still validates and publishes each operation before
+responding. It leaves file and directory writeback to the OS. A read
+started after the response can observe the new version. Reopening the
+store after an ordinary restart does not prove power-loss safety.
+See [local commit durability](TRANSACTIONS.md#local-commit-durability).
 
 ## Admission under write bursts
 
@@ -397,86 +434,18 @@ hold byte credits while waiting for an operation slot.
 
 ## Group commit
 
-The HTTP server uses group commit by default on disk and S3, including
-RustFS. It publishes up to eight ready updates per conditional HEAD write.
-
-```sh
-target/release/s3graph serve work/http-db
-```
-
-A single blocking publisher consumes a FIFO of uploaded updates. It pins
-the database and obtains a base for the first ready request, then collects up
-to seven more ready requests by default. There is no batching timer.
-The limit is capped by `--max-concurrent-requests`. Every queued body holds
-an admission permit, even if its client disconnects. Requests waiting for
-a slow update can take longer, and each client still needs to bound its
-upload size appropriately. Reads continue on independently pinned versions.
-
-The publisher evaluates the group in order. Invalid requests receive their
-own errors. Fresh successes receive distinct versions. All successful new
-versions become visible with one conditional HEAD write. A successful
-response waits for that publication. The HTTP response fields and client
-idempotency contract are unchanged. See [transaction semantics](TRANSACTIONS.md#group-commit).
-
-Each server has its own queue. An external writer can still win the CAS.
-The server then retries the entire group up to `--max-update-retries` times
-on fresh state, including blind appends. An unresolved storage error never
-triggers an automatic retry. Clients should keep their original keys and
-bodies. Use `--group-commit 1` to serialize updates with a separate
-publication per update or `--group-commit 0` for independent writers.
-
-`s3graph_group_commit_limit` reports the effective limit after applying the
-concurrency cap. A value of zero means independent writers.
-`s3graph_head_puts_total` counts conditional HEAD write attempts, including
-failed attempts. `s3graph_cas_conflicts_total` counts lost races per physical
-publication. `s3graph_update_retries_total` counts individual requests
-re-evaluated, so one lost race can increment it by the group size.
-[Benchmark and reproduction](GROUP_COMMIT.md).
+The queue admits independent requests together. Compatible remote
+inserts can upload in parallel. Every operation keeps its own receipt,
+result and conflict handling. On disk the server serializes recorded
+updates so that it can issue a numbered bookmark per write. Setting
+`--group-commit 0` bypasses the queue and uses the same graph engine.
 
 ## Catalog reads during updates
 
-Clients that wait for one HTTP response before sending the next update
-cannot share a group commit. These two independent options reduce catalog
-reads across such requests. Both are enabled by default on local and S3
-databases.
-
-* `--writer-cache` lets writers reuse verified immutable B+ pages and
-  packs across commits. Writers share the database's existing metadata LRU
-  (8 MiB by default) with readers. The assembled read view controlled by
-  `--catalog-cache-mib` has a separate budget. Every commit group still
-  pins its base, verifies new objects and publishes conditionally.
-* `--selective-updates` collects the fixed graph names used by the entire
-  SPARQL request, including the WHERE input and the delete and insert
-  templates. It loads every matching part regardless of predicate. The
-  catalog diff touches only loaded keys and new entries. Variable graph
-  names, USING, global graph operations, unsupported patterns and sets
-  larger than 64 graphs use the full catalog. An unfiltered read later
-  in a Rust transaction expands the same pinned snapshot while preserving
-  private edits.
-
-To disable either optimization, pass its flag with `=false`. For example,
-to disable both on the server, run
-
-```sh
-s3graph serve my-prefix --bucket my-bucket --writer-cache=false --selective-updates=false
-```
-
-Rust callers can disable both before cloning the handle.
-
-```rust
-use s3graph::tx::{Database, WriteOptions};
-
-fn open() -> anyhow::Result<Database> {
-    Database::local("work/db")?.with_write_options(WriteOptions {
-        shared_cache: false,
-        selective: false,
-    })
-}
-```
-
-Each sequential HTTP update still has its own receipt and visibility
-boundary. A single SPARQL request with semicolon-separated operations is
-also possible when the application needs one atomic change.
+For a fixed graph the server limits catalog discovery to the selected
+graph where possible. Multi-graph edits capture their dependencies
+under the shared epoch barrier. A conflict can cause reevaluation.
+An active query continues with its original immutable references.
 
 ## Atomic workflow saves
 
@@ -507,81 +476,18 @@ create twelve separate receipts and intermediate versions.
 
 ## S3 publication options
 
-The server and Rust S3 handles enable all four options by default. Existing
-clients keep separate receipts for separate requests. Combining documents
-into a single atomic batch always requires an explicit client request.
-
-* `--writer-pin-idle-ms` keeps the registration for 5,000 ms after the last
-  writer. This can delay remote GC while writes keep arriving. Set it to
-  zero to release the registration immediately.
-* `--reuse-writer-head` saves one GET when the next commit group can use
-  the HEAD and ETag from the previous successful publication. Each group
-  still publishes with a conditional PUT. A competing writer can force a
-  retry and extra staging work. The server retries confirmed conflicts up
-  to `--max-update-retries`. Readers still check HEAD on every query.
-  Set `--reuse-writer-head=false` to read HEAD for each group. Either
-  `--writer-pin-idle-ms 0` or `--group-commit 0` also bypasses reuse.
-* `--put-checksum` signs a SHA-256 checksum for immutable uploads. A missing
-  response checksum triggers read-back. On HTTP 501 the writer retries the
-  immutable create once without the checksum and reads the object back.
-  Conflicting acknowledgements and other rejections block publication.
-  Set `--put-checksum=false` if the store does not enforce SHA-256 checksums.
-* `--parallel-uploads` overlaps up to eight small pending RDF uploads
-  with the catalog write. Each transaction defers at most 8 MiB of encoded
-  payload. HEAD still follows successful verification of all dependencies.
-
-To restore serial uploads, full read-back and immediate pin release, run
-
-```sh
-s3graph serve my-prefix --bucket my-bucket \
-    --writer-pin-idle-ms 0 --put-checksum=false --parallel-uploads=false
-```
-
-This leaves [catalog reads during updates](#catalog-reads-during-updates)
-at their defaults.
-
-See [S3 publication and recovery](TRANSACTIONS.md#publication-and-recovery)
-for isolation, retry and collection behavior.
+Use `--put-checksum=false` to require a read-back instead of relying
+on upload checksum confirmation. `--parallel-uploads=false` disables
+parallel staging for catalog updates. The [graph protocol](TRANSACTIONS.md#publication-and-recovery)
+requires conditional writes. A stranded epoch can be recovered on startup
+using `--recover-graph-epoch` after stopping the previous coordinator.
 
 ## Sharing S3 reader pins
 
-The HTTP server enables a 32 MiB shared raw RDF range cache and, on S3,
-one second of pin reuse by default. The budget caps retained bytes and
-does not reserve 32 MiB at startup. To disable both, run
-
-```sh
-target/release/s3graph serve graphs/live/ --bucket "$RFC226_BUCKET" \
-    --read-pin-idle-ms 0 --rdf-cache-mib 0
-```
-
-Each prepared query reads HEAD and checks retention. Concurrent readers
-on a handle can share the registration for the same version. The first
-reader of a new version registers a unique pin and verifies HEAD again.
-On an unchanged version a cache hit needs just the fresh HEAD read.
-A commit can move new requests to a newer pin while old streams keep
-their own version. Historical lookups also take a short-lived guard
-while resolving the version in the history index.
-
-Only the latest observed version can stay pinned while idle. Its
-countdown starts when the final prepared reader releases it. A new
-reader on that version cancels the countdown. No active stream expires.
-One lazily started thread per enabled S3 handle releases the idle pin.
-Graceful shutdown joins the thread. The PUT and eventual DELETE appear
-in the server counters, even when the DELETE follows the response.
-
-[GC](TRANSACTIONS.md#compaction-and-gc) can reclaim objects older than
-the oldest reader and the configured retention window during continuous
-reads. An idle pin can briefly extend that window after a commit.
-Writers, history resolution and unversioned clients can still defer GC.
-
-In Rust, `Database::s3` and `s3_with_options` use these same defaults.
-Set `db.with_query_pin_idle(std::time::Duration::ZERO)?` before cloning
-to disable sharing. Ordinary snapshots own independent version pins.
-Local databases keep their file locks. Using `with_read_options` replaces
-the raw cache configuration.
-
-[Earlier HTTP measurements](evidence/shared-query-pin/README.md) compare
-cache sizes and reuse with the earlier unversioned pin protocol.
+Live views retain immutable dependencies. Historical reads register a
+storage pin before checking retention. GC leaves graph data in place and
+can reject a sweep while any historical reader is using the archive.
+See [retention](TRANSACTIONS.md#compaction-and-gc).
 
 ## Sharing immutable reads
 
@@ -825,6 +731,11 @@ late error aborts the body. Discard incomplete responses even after HTTP 200.
 | Option | Default | Scope |
 | --- | ---: | --- |
 | `--max-concurrent-requests` | 16 | Concurrent uploads and operation workers. Excess work receives 503 unless admitted to the write queue. Health, metrics and cancellation remain accessible |
+| `--optimistic-write` | off | Local disk only. Skip per-commit sync barriers, risking loss or corruption after a system crash |
+| `--durability` | remote or local with a WAL | S3 acknowledgement policy. Choose remote, local or async |
+| `--s3-wal` | off | Journal file for one exclusive S3 publisher |
+| `--wal-sync-ms` | 10 | Async checkpoint delay, 1–60,000 ms |
+| `--s3-wal-mib` | 256 | Backpressure threshold for pending WAL payloads in MiB. Zero disables the threshold |
 | `--read-reserve` | auto (4 at 16 slots) | Slots protected from writes, zero disables |
 | `--write-queue` | 256 | Additional writes allowed to wait before body parsing, zero disables |
 | `--write-budget-mib` | 8 | Shared write admission credits in MiB, zero disables |

@@ -15,6 +15,17 @@ pub trait Store: Sync {
     fn get_range(&self, name: &str, offset: u64, n: usize, total: u64) -> Result<ReadRange> {
         self.get(name, offset, n, total).map(ReadRange::from)
     }
+    /// Optional zero-I/O lookup inside a larger cached response. Consume
+    /// the slice immediately so it cannot outlive the cache's byte charge.
+    fn cached_subrange(
+        &self,
+        _name: &str,
+        _offset: u64,
+        _n: usize,
+        _total: u64,
+    ) -> Option<ReadRange> {
+        None
+    }
     fn remote(&self) -> bool {
         false
     }

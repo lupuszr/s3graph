@@ -188,6 +188,7 @@ impl Reader {
                 }))
             }
             Routing::Local => {
+                let mut pending = grouped::Probes::default();
                 let mut hits = vec![];
                 let postings = pat[1].as_deref().and_then(|p| self.catalog.lookup(p));
                 for (i, first) in self.segments_for(graph, true) {
@@ -211,6 +212,13 @@ impl Reader {
                         // Legacy or uncovered sections always go to exact lookup.
                         if !s.ibf().is_empty() {
                             let dir = Directory::local(s, self.catalog.ibf_check(i, j))?;
+                            if dir.mode == GROUPED {
+                                pending.push(self, (i, j, ordinal), dir)?;
+                                if pending.full() {
+                                    pending.flush(self, &keys, &mut hits)?;
+                                }
+                                continue;
+                            }
                             let mut matched = true;
                             for (role, key) in keys.iter().enumerate() {
                                 let Some(&h) = key.as_ref() else { continue };
@@ -234,9 +242,11 @@ impl Reader {
                                 continue;
                             }
                         }
+                        pending.flush(self, &keys, &mut hits)?;
                         hits.push((i, j, ordinal));
                     }
                 }
+                pending.flush(self, &keys, &mut hits)?;
                 Ok(Some(hits))
             }
         }

@@ -181,3 +181,30 @@ fn explicit_budgets_keep_the_ordinary_scan() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn narrow_graph_uses_only_resident_filters_to_skip_unrelated_dictionaries() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let db = Database::local(tmp.path())?;
+    for i in 0..5 {
+        db.update(
+            &format!("batch{i}"),
+            &format!("INSERT DATA {{ GRAPH <urn:g> {{ <urn:s{i}> <urn:p> <urn:o{i}> }} }}"),
+        )?;
+    }
+    let mut snapshot = db.snapshot(None)?;
+    let reader = &mut snapshot.reader;
+    for pattern in ["<urn:s2> <urn:p> ?o", "?s <urn:p> <urn:o2>"] {
+        let q = format!("SELECT * WHERE {{ GRAPH <urn:g> {{ {pattern} }} }}");
+        reader.set_adaptive_ibf(false);
+        let expected = results(reader, &q)?;
+        assert_eq!(expected.len(), 1);
+        reader.set_adaptive_ibf(true);
+        assert_eq!(results(reader, &q)?, expected);
+        let m = reader.metrics();
+        assert_eq!(m.ibf_page_reads, 0);
+        assert_eq!(m.ibf_probes, 1);
+        assert!((1..5).contains(&m.ibf_candidates));
+    }
+    Ok(())
+}

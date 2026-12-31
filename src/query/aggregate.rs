@@ -278,16 +278,20 @@ pub(super) fn execute<'a, T: 'a>(
                 && !rd.policy.single
                 && !rd.has_small(i, s)
             {
-                let needed: BTreeSet<_> = range
+                let ids = range
                     .rows(&data)
                     .filter(|r| !deleted.is_some_and(|m| m.contains(r)))
-                    .map(|r| r[j] as usize / TERMS)
-                    .collect();
-                let pins = needed
-                    .into_iter()
-                    .map(|idx| &dict.pages[idx])
-                    .collect::<Vec<_>>();
-                view.gather(&pins, Kind::dictionary(&dict))?;
+                    .map(|r| r[j]);
+                if dict.frames.bytes > 0 {
+                    view.gather_frames(&dict, ids)?;
+                } else {
+                    let needed: BTreeSet<_> = ids.map(|id| id as usize / TERMS).collect();
+                    let pins = needed
+                        .into_iter()
+                        .map(|idx| &dict.pages[idx])
+                        .collect::<Vec<_>>();
+                    view.gather(&pins, Kind::dictionary(&dict))?;
+                }
             }
             for row in range.rows(&data) {
                 if deleted.is_some_and(|m| m.contains(&row)) {
