@@ -178,9 +178,10 @@ pub(super) async fn activity(
     let permit = s.slots.clone().try_acquire_owned().map_err(|_| busy())?;
     tokio::task::spawn_blocking(move || {
         let _permit = permit;
-        let report =
-            s.db.activity_with_cache(minutes, end, &mut reports.cache)
-                .map_err(Error::database)?;
+        let report = s
+            .graphs
+            .activity_with_cache(minutes, end, &mut reports.cache)
+            .map_err(Error::database)?;
         let data: Bytes = serde_json::to_vec(&report)
             .map_err(|_| Error::INTERNAL)?
             .into();

@@ -10,7 +10,7 @@ use oxrdf::{BlankNode, Term};
 use sha2::{Digest, Sha256};
 use std::{
     borrow::Cow,
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     io::{self, BufReader, BufWriter, Read, Seek, Write},
     sync::Mutex,
 };
@@ -34,6 +34,9 @@ struct Input<R> {
     src: R,
     copy: Option<Encoder>,
     intent: Sha256,
+    // Independent receipts identify the original SPARQL document even
+    // when the HTTP framing or the staging batch boundaries change.
+    document: Option<Sha256>,
     length: Option<u64>,
     seen: u64,
 }
@@ -49,6 +52,7 @@ impl<R: Read> Input<R> {
             src,
             length,
             intent,
+            document: sparql.then(Sha256::new),
             copy: (sparql || length.is_none()).then(encoder).transpose()?,
             seen: 0,
         })
@@ -78,6 +82,9 @@ impl<R: Read> Read for Input<R> {
     fn read(&mut self, b: &mut [u8]) -> io::Result<usize> {
         let n = self.src.read(b)?;
         self.seen += n as u64;
+        if let Some(digest) = &mut self.document {
+            digest.update(&b[..n]);
+        }
         if self.length.is_some() {
             self.intent.update(&b[..n]);
         }
@@ -92,9 +99,12 @@ impl<R: Read> Read for Input<R> {
 /// membership again against the new snapshot. The scratch file, if any, is
 /// anonymous and is released with the last owner of this request.
 pub struct PreparedUpload {
+    pub(super) graphs: Option<BTreeSet<String>>,
+    pub(super) sparql_digest: Option<[u8; 32]>,
+
     data: Mutex<SpooledTempFile>,
     groups: usize,
-    intent: Sha256,
+    intent: Box<Sha256>,
 }
 
 /// A general update still requires the complete SPARQL grammar.
@@ -104,6 +114,7 @@ pub enum ParsedUpload {
 }
 
 struct Stager {
+    graphs: Option<BTreeSet<String>>,
     batches: BTreeMap<String, Batch<String>>,
     out: BufWriter<Encoder>,
     count: usize,
@@ -113,6 +124,7 @@ struct Stager {
 impl Stager {
     fn new() -> Result<Self> {
         Ok(Self {
+            graphs: Some(BTreeSet::new()),
             batches: BTreeMap::new(),
             out: BufWriter::with_capacity(CHUNK, encoder()?),
             count: 0,
@@ -121,6 +133,17 @@ impl Stager {
         })
     }
     fn push(&mut self, graph: &str, words: [Cow<'_, str>; 3]) -> Result<()> {
+        // Preserve the exact write scope across flushes. Losing this when
+        // the second graph arrives would materialize the whole seed.
+        if let Some(names) = &mut self.graphs
+            && !names.contains(graph)
+        {
+            if names.len() == 64 {
+                self.graphs = None;
+            } else {
+                names.insert(graph.to_owned());
+            }
+        }
         self.count += 1;
         ensure!(self.count <= MAX_CHANGES, RequestError::TooManyChanges);
         let batch = match self.batches.get_mut(graph) {
@@ -165,9 +188,12 @@ impl Stager {
             .map_err(|e| e.into_error())?
             .finish()?;
         Ok(PreparedUpload {
+            graphs: self.graphs,
+            sparql_digest: None,
+
             data: Mutex::new(data),
             groups: self.groups,
-            intent,
+            intent: Box::new(intent),
         })
     }
 }
@@ -205,6 +231,27 @@ fn read_group(r: &mut impl io::BufRead) -> Result<Group> {
 }
 
 impl PreparedUpload {
+    pub(super) fn intent_digest(&self) -> [u8; 32] {
+        (*self.intent).clone().finalize().into()
+    }
+
+    pub(super) fn with_groups<T>(
+        &self,
+        f: impl FnOnce(&mut dyn ExactSizeIterator<Item = Result<Group>>) -> Result<T>,
+    ) -> Result<T> {
+        let mut file = self
+            .data
+            .lock()
+            .map_err(|_| anyhow::anyhow!("upload lock poisoned"))?;
+        file.rewind()?;
+        let mut reader =
+            BufReader::with_capacity(CHUNK, zstd::stream::read::Decoder::new(&mut *file)?);
+        let mut groups = (0..self.groups).map(|_| read_group(&mut reader));
+        let result = f(&mut groups)?;
+        ensure!(reader.read(&mut [0; 1])? == 0, "trailing upload data");
+        Ok(result)
+    }
+
     /// Parse one N-Quads document, preserving blank identity across flushes.
     pub fn nquads(source: impl Read, length: Option<u64>) -> Result<Self> {
         let mut input = Input::new(source, length, false)?;
@@ -231,6 +278,7 @@ impl PreparedUpload {
                 .map(Cow::Owned),
             )?;
         }
+
         stage.finish(input.finish(false)?.0)
     }
 
@@ -298,7 +346,11 @@ impl PreparedUpload {
             io::copy(&mut input, &mut io::sink())?;
             return Ok(ParsedUpload::General(input.finish(true)?.1.unwrap()));
         }
-        Ok(ParsedUpload::Insert(stage.finish(input.finish(false)?.0)?))
+        let digest = input.document.take().map(|s| s.finalize().into());
+
+        let mut upload = stage.finish(input.finish(false)?.0)?;
+        upload.sparql_digest = digest;
+        Ok(ParsedUpload::Insert(upload))
     }
 }
 
@@ -314,42 +366,36 @@ impl Transaction {
             "upload requires a fresh transaction"
         );
         self.recorded = true;
-        self.intent = upload.intent.clone();
+        self.intent = (*upload.intent).clone();
         if self.replay() {
             return Ok(());
         }
         self.failed = true;
         self.pending.begin_operation();
-        let mut file = upload
-            .data
-            .lock()
-            .map_err(|_| anyhow::anyhow!("upload lock poisoned"))?;
-        file.rewind()?;
-        let mut reader =
-            BufReader::with_capacity(CHUNK, zstd::stream::read::Decoder::new(&mut *file)?);
-        let groups = (0..upload.groups).map(|_| read_group(&mut reader));
-        if filter.is_none() && (self.state.indexed() || self.head.version == 0) {
-            let (bytes, triples) = self.work.append_sorted(
-                &self.lease.backend,
-                groups,
-                super::DEFAULT_OBJECT_BYTES,
-                Dedup::Indexed(&mut self.state),
-                &mut self.pending,
-            )?;
-            self.skipped_bytes += bytes;
-            self.skipped_triples += triples;
-        } else {
-            for group in groups {
-                let (name, terms, rows) = group?;
-                let groups = BTreeMap::from([(name, Batch::from_sorted(terms, rows))]);
-                if let Some(f) = filter.as_deref_mut() {
-                    f.append(self, groups)?;
-                } else {
-                    self.append(groups)?;
+        upload.with_groups(|groups| {
+            if filter.is_none() && (self.state.indexed() || self.head.version == 0) {
+                let (bytes, triples) = self.work.append_sorted(
+                    &self.lease.backend,
+                    groups,
+                    super::DEFAULT_OBJECT_BYTES,
+                    Dedup::Indexed(&mut self.state),
+                    &mut self.pending,
+                )?;
+                self.skipped_bytes += bytes;
+                self.skipped_triples += triples;
+            } else {
+                for group in groups {
+                    let (name, terms, rows) = group?;
+                    let groups = BTreeMap::from([(name, Batch::from_sorted(terms, rows))]);
+                    if let Some(f) = filter.as_deref_mut() {
+                        f.append(self, groups)?;
+                    } else {
+                        self.append(groups)?;
+                    }
                 }
             }
-        }
-        ensure!(reader.read(&mut [0; 1])? == 0, "trailing upload data");
+            Ok(())
+        })?;
         self.failed = false;
         Ok(())
     }

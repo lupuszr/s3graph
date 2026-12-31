@@ -433,7 +433,7 @@ fn stalled_stream_keeps_one_snapshot_across_an_http_commit() -> Result<()> {
         .error_for_status()?;
     assert_eq!(r.headers()["x-s3graph-version"], "2");
     assert_eq!(s.json("ASK { ?s <urn:p> ?o }")?["boolean"], false);
-    let db = s3graph::tx::Database::local(s.dir.path())?;
+    let db = s3graph::tx::Database::local(s.dir.path())?.into_graph_store()?;
     assert!(db.gc(1).is_err());
     let mut rows = 0;
     let mut bytes = 0;
@@ -683,8 +683,8 @@ fn dashboard_reports_inventory_duplicate_savings_and_process_samples() -> Result
         assert_eq!(report["version"], 2);
         assert_eq!(report["oldest_version"], 0);
         assert_eq!(report["storage"], "Local");
-        assert_eq!(report["total_objects"], 4);
-        assert_eq!(report["indexed"], true);
+        assert_eq!(report["total_objects"], 7); // gate, two deltas, cuts and bookmarks
+        assert_eq!(report["indexed"], false); // blind deltas use the exact endpoint comparison
         assert_eq!(report["graphs"]["urn:g"]["partial"], false);
         assert_eq!(report["graphs"]["urn:g"]["added"], 2);
         assert_eq!(report["graphs"]["urn:g"]["quads"], 2);
@@ -704,8 +704,8 @@ fn dashboard_reports_inventory_duplicate_savings_and_process_samples() -> Result
         let samples = usage["samples"].as_array().unwrap();
         let skipped = usage["deduplicated_bytes"].as_u64().unwrap();
         assert_eq!(skipped, 0);
-        assert_eq!(usage["deduplicated_triples"], 2);
-        assert_eq!(server.metric("deduplicated_triples_total")?, 2);
+        assert_eq!(usage["deduplicated_triples"], 0);
+        assert_eq!(server.metric("deduplicated_triples_total")?, 0);
         assert_eq!(skipped, server.metric("deduplicated_bytes_total")?);
         if samples.len() >= 2 {
             assert!(samples[0]["cpu"].is_null());
@@ -788,8 +788,8 @@ fn partial_overlap_across_http_formats() -> Result<()> {
             )
             .send()?
             .error_for_status()?;
-        let db = s3graph::tx::Database::local(server.dir.path())?;
-        let snapshot = db.snapshot(None)?;
+        let db = s3graph::tx::Database::local(server.dir.path())?.into_graph_store()?;
+        let snapshot = db.read(None)?;
         let c = &snapshot.reader.catalog;
         assert_eq!(
             (0..c.segment_count())
@@ -1160,7 +1160,9 @@ fn historical_get_post_and_forms_resolve_the_same_pinned_commit() -> Result<()> 
         404
     );
     s.await_idle()?;
-    s3graph::tx::Database::local(s.dir.path())?.gc(1)?;
+    s3graph::tx::Database::local(s.dir.path())?
+        .into_graph_store()?
+        .gc(1)?;
     for sel in [
         "version=0".to_owned(),
         "version=1".to_owned(),
@@ -1286,7 +1288,9 @@ fn http_diff_and_guarded_restore_check_head_and_replay_receipts() -> Result<()> 
         .send()?
         .error_for_status()?;
     s.await_idle()?;
-    s3graph::tx::Database::local(s.dir.path())?.gc(1)?;
+    s3graph::tx::Database::local(s.dir.path())?
+        .into_graph_store()?
+        .gc(1)?;
     let replay = reviewed().send()?.error_for_status()?;
     assert_eq!(replay.headers()["x-s3graph-replayed"], "true");
     assert_eq!(replay.headers()["x-s3graph-version"], "4");
@@ -1391,7 +1395,9 @@ fn triple_projection_cli_and_http_share_the_pinned_graph() -> Result<()> {
     // The service is already running. Publish the extra concept rows in
     // a new snapshot with a separate passage-side provider.
     let passage = tempfile::NamedTempFile::new()?;
-    let binding = s3graph::tx::Database::local(server.dir.path())?.snapshot(None)?;
+    let binding = s3graph::tx::Database::local(server.dir.path())?
+        .into_graph_store()?
+        .read(None)?;
     for text in binding.projection_concepts("urn:trips")?.values() {
         vectors["vectors"][text] = serde_json::json!([0, 1]);
     }
@@ -1660,12 +1666,16 @@ fn atomic_sparql_documents_have_one_version_and_one_receipt() -> Result<()> {
     Ok(())
 }
 
-fn pending_update(s: &Server, length: usize) -> Result<std::net::TcpStream> {
+fn pending_update(s: &Server, length: Option<usize>) -> Result<std::net::TcpStream> {
     use std::io::Write;
     let mut stream = std::net::TcpStream::connect(s.base.trim_start_matches("http://"))?;
+    let framing = match length {
+        Some(n) => format!("Content-Length: {n}"),
+        None => "Transfer-Encoding: chunked".to_owned(),
+    };
     write!(
         stream,
-        "POST /update HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/sparql-update\r\nContent-Length: {length}\r\nConnection: close\r\n\r\n"
+        "POST /update HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/sparql-update\r\n{framing}\r\nConnection: close\r\n\r\n"
     )?;
     stream.set_read_timeout(Some(Duration::from_secs(5)))?;
     Ok(stream)
@@ -1694,7 +1704,7 @@ fn queued_uploads_leave_a_query_slot_and_publish_once() -> Result<()> {
         "--pin-owner",
     ])?;
     let add = "INSERT DATA { <urn:x> <urn:p> 1 }";
-    let mut first = pending_update(&s, add.len())?;
+    let mut first = pending_update(&s, Some(add.len()))?;
     await_metric(&s, "active_operations", 1)?;
     let second = s
         .update("INSERT DATA { <urn:y> <urn:p> 2 }")
@@ -1723,7 +1733,7 @@ fn queued_uploads_leave_a_query_slot_and_publish_once() -> Result<()> {
 fn default_write_budget_queues_large_uploads_without_limiting_their_size() -> Result<()> {
     let s = Server::start(&[])?;
     let size = (8 << 20) + 1;
-    let stalled = pending_update(&s, size)?;
+    let stalled = pending_update(&s, Some(size))?;
     await_metric(&s, "write_reserved_bytes", 8 << 20)?;
     let next = s.update("INSERT DATA { <urn:small> <urn:p> 1 }");
     let join = thread::spawn(move || next.send());
@@ -1757,28 +1767,26 @@ fn write_budget_charges_chunked_uploads_and_returns_cancelled_credits() -> Resul
         "--write-queue=0",
         "--max-request-bytes=1048576",
     ])?;
-    let mut stalled = pending_update(&s, 700_000)?;
+    let mut stalled = pending_update(&s, Some(700_000))?;
     stalled.write_all(b"INSERT DATA { ")?;
     await_metric(&s, "write_reserved_bytes", 684 * 1024)?;
-    let other = pending_update(&s, 500_000)?;
-    let mut status = String::new();
-    BufReader::new(other).read_line(&mut status)?;
-    assert!(status.starts_with("HTTP/1.1 503"), "{status}");
+    // Admission must reject both requests before the first body byte.
+    // A blocking reqwest sender can lose the early 503 to a body send error.
+    for length in [Some(500_000), None] {
+        let other = pending_update(&s, length)?;
+        let mut status = String::new();
+        BufReader::new(other).read_line(&mut status)?;
+        assert!(status.starts_with("HTTP/1.1 503 "), "{length:?}: {status}");
+    }
     let add = "INSERT DATA { <urn:x> <urn:p> 1 }";
-    let chunked = || {
-        s.update("")
-            .body(reqwest::blocking::Body::new(std::io::Cursor::new(
-                add.as_bytes(),
-            )))
-    };
-    assert_eq!(chunked().send()?.status(), 503);
     assert_eq!(s.update(add).send()?.status(), 204);
     drop(stalled);
     await_metric(&s, "write_reserved_bytes", 0)?;
-    assert_eq!(chunked().send()?.status(), 204);
+    let chunked = reqwest::blocking::Body::new(std::io::Cursor::new(add.as_bytes()));
+    assert_eq!(s.update("").body(chunked).send()?.status(), 204);
     assert_eq!(s.metric("peak_write_reserved_bytes")?, 1 << 20);
-    let too_large = pending_update(&s, (1 << 20) + 1)?;
-    status.clear();
+    let too_large = pending_update(&s, Some((1 << 20) + 1))?;
+    let mut status = String::new();
     BufReader::new(too_large).read_line(&mut status)?;
     assert!(status.starts_with("HTTP/1.1 413"), "{status}");
     assert_eq!(
@@ -1791,4 +1799,49 @@ fn write_budget_charges_chunked_uploads_and_returns_cancelled_credits() -> Resul
         413
     );
     await_metric(&s, "write_reserved_bytes", 0)
+}
+
+#[test]
+fn optimistic_write_is_explicit_and_acknowledges_the_published_version() -> Result<()> {
+    let rejected = Command::new(env!("CARGO_BIN_EXE_s3graph"))
+        .args([
+            "serve",
+            "prefix",
+            "--bucket",
+            "unused",
+            "--optimistic-write",
+        ])
+        .output()?;
+    assert_eq!(rejected.status.code(), Some(2));
+    for opts in [
+        &[][..],
+        &["--optimistic-write"],
+        &["--optimistic-write", "--group-commit=0"],
+    ] {
+        let s = Server::start(opts)?;
+        let update = || {
+            s.update("INSERT DATA { <urn:x> <urn:p> 3 }")
+                .header("idempotency-key", "once")
+        };
+        for replay in ["false", "true"] {
+            let result = update().send()?;
+            assert_eq!(result.status(), 204);
+            let headers = result.headers();
+            assert_eq!(headers["x-s3graph-version"], "1");
+            assert_eq!(headers["x-s3graph-replayed"], replay);
+            assert_eq!(
+                headers
+                    .get("x-s3graph-durability")
+                    .map(|x| x.to_str().unwrap()),
+                (!opts.is_empty()).then_some("os-buffered")
+            );
+            assert_eq!(s.json("ASK { <urn:x> <urn:p> 3 }")?["boolean"], true);
+        }
+        assert_eq!(s.update("not sparql").send()?.status(), 400);
+        assert_eq!(
+            s.query("ASK {}").send()?.headers()["x-s3graph-version"],
+            "1"
+        );
+    }
+    Ok(())
 }

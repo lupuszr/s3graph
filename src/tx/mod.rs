@@ -30,8 +30,11 @@ pub use maintenance::Maintenance;
 pub use selective::PreparedSnapshot;
 mod dedup;
 mod diff;
+mod graph_mvcc;
 mod group;
+pub use graph_mvcc::GraphDatabase;
 pub use group::{CommitGroup, GroupUpdate};
+mod head_log;
 mod history;
 pub use diff::Diff;
 mod manifest;
@@ -51,7 +54,7 @@ use crate::{
     s3::S3,
 };
 use anyhow::{Context, Result, ensure};
-use backend::{Backend, DATA, HEAD, Lease, Medium, PIN, VERSION, matches_key, sha, unique};
+use backend::{Backend, DATA, HEAD, Lease, Medium, PACK, PIN, VERSION, matches_key, sha, unique};
 use manifest::{Head, Manifest, Receipt};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -212,6 +215,7 @@ pub enum RequestError {
     BlankGraphName,
     TermTooLong,
     TooManyChanges,
+    InsertObjectTooLarge,
 }
 impl std::fmt::Display for RequestError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -224,6 +228,7 @@ impl std::fmt::Display for RequestError {
             Self::InvalidNQuads => "invalid N-Quads",
             Self::BlankGraphName => "graph names must be IRIs",
             Self::TermTooLong => "term exceeds dictionary contract",
+            Self::InsertObjectTooLarge => "encoded INSERT object exceeds 1 GiB",
             Self::TooManyChanges => {
                 return write!(
                     f,
@@ -252,7 +257,8 @@ impl Database {
             File::open(parent)?.sync_all()?
         }
         Ok(Self(
-            Arc::new(Backend {
+            Arc::new(Backend::new(backend::Shared {
+                log: Default::default(),
                 models: Default::default(),
                 storage: Medium::Disk(dir),
                 io: Default::default(),
@@ -260,12 +266,14 @@ impl Database {
                 prepared: history::PreparedCache::new(options),
                 reuse: Default::default(),
                 writes: Default::default(),
+                prune_missing_graphs: false,
                 pin_owner: false,
+                optimistic_write: false,
                 reuse_writer_head: false,
                 publication: PublicationOptions::disabled(),
                 rdf: reads::Reads::new(Default::default()),
                 options,
-            }),
+            })),
             None,
             None,
         ))
@@ -276,7 +284,8 @@ impl Database {
     pub fn s3_with_options(client: S3, options: Options) -> Result<Self> {
         ensure!(!client.prefix.is_empty(), "dedicated S3 prefix required");
         Self(
-            Arc::new(Backend {
+            Arc::new(Backend::new(backend::Shared {
+                log: Default::default(),
                 models: Default::default(),
                 storage: Medium::S3(client),
                 io: Default::default(),
@@ -284,7 +293,9 @@ impl Database {
                 prepared: history::PreparedCache::new(options),
                 reuse: Default::default(),
                 writes: Default::default(),
+                prune_missing_graphs: false,
                 pin_owner: DEFAULT_PIN_OWNER,
+                optimistic_write: false,
                 reuse_writer_head: DEFAULT_REUSE_WRITER_HEAD,
                 publication: PublicationOptions::disabled(),
                 rdf: reads::Reads::new(ReadOptions {
@@ -292,7 +303,7 @@ impl Database {
                     ..Default::default()
                 }),
                 options,
-            }),
+            })),
             Some(query_pin::Pool::configured(
                 std::time::Duration::from_millis(DEFAULT_READ_PIN_IDLE_MS),
                 false,
@@ -310,23 +321,43 @@ impl Database {
     }
     /// Configure before cloning the handle.
     pub fn with_write_options(mut self, options: WriteOptions) -> Result<Self> {
-        Arc::get_mut(&mut self.0)
-            .context("database already shared")?
-            .writes = options;
+        crate::tx::Backend::configure(&mut self.0)?.writes = options;
+        Ok(self)
+    }
+    /// Allow local commits to complete after atomic publication in the OS cache.
+    /// Configure before cloning the handle. Only use for rebuildable data.
+    /// A machine crash may lose acknowledged changes or leave HEAD pointing
+    /// at missing objects. Enabling this for S3 returns an error.
+    pub fn with_optimistic_write(mut self, enabled: bool) -> Result<Self> {
+        ensure!(
+            !enabled || !self.0.remote(),
+            "optimistic writes require a local database"
+        );
+        Backend::configure(&mut self.0)?.optimistic_write = enabled;
+        Ok(self)
+    }
+
+    /// Whether this handle skips local file and directory sync on commit.
+    pub fn optimistic_write(&self) -> bool {
+        self.0.optimistic_write
+    }
+
+    /// For scoped updates, exclude missing named graphs before scanning part summaries.
+    /// Configure before cloning the handle. This does not affect query planning.
+    pub fn with_writer_graph_pruning(mut self, enabled: bool) -> Result<Self> {
+        Backend::configure(&mut self.0)?.prune_missing_graphs = enabled;
         Ok(self)
     }
     /// Let grouped and one-shot S3 updates try the last acknowledged HEAD
     /// under the same writer registration. Enabled by default on S3.
     /// Call before cloning the handle. Readers and begin() stay fresh.
     pub fn with_writer_head_reuse(mut self, enabled: bool) -> Result<Self> {
-        Arc::get_mut(&mut self.0)
-            .context("database already shared")?
-            .reuse_writer_head = enabled;
+        crate::tx::Backend::configure(&mut self.0)?.reuse_writer_head = enabled;
         Ok(self)
     }
     /// Configure before sharing the database or opening any transactions.
     pub fn with_publication_options(mut self, options: PublicationOptions) -> Result<Self> {
-        let backend = Arc::get_mut(&mut self.0).context("database already shared")?;
+        let backend = crate::tx::Backend::configure(&mut self.0)?;
         if backend.remote() {
             backend.publication = options;
             self.2 = (!options.writer_pin_idle.is_zero())
@@ -339,8 +370,7 @@ impl Database {
     }
     /// Set before cloning. Zero disables retention of assembled catalog views.
     pub fn with_catalog_cache_bytes(mut self, bytes: usize) -> Result<Self> {
-        Arc::get_mut(&mut self.0)
-            .context("database already shared")?
+        crate::tx::Backend::configure(&mut self.0)?
             .prepared
             .set_budget(bytes);
         Ok(self)
@@ -539,7 +569,7 @@ impl Database {
             .0
             .list("tx-")?
             .into_iter()
-            .filter(|k| matches_key(k, DATA) || matches_key(k, VERSION))
+            .filter(|k| matches_key(k, DATA) || matches_key(k, VERSION) || matches_key(k, PACK))
             .collect();
         head.oldest = head
             .oldest
@@ -615,7 +645,16 @@ impl Transaction {
             !id.is_empty() && id.len() <= 1024,
             "expected a nonempty request ID up to 1024 bytes"
         );
-        let id = sha(id.as_bytes());
+        Self::begin_digest(lease, head, tag, sha(id.as_bytes()), cache)
+    }
+
+    fn begin_digest(
+        lease: Arc<Lease>,
+        head: Head,
+        tag: Option<String>,
+        id: String,
+        cache: tree::Cache,
+    ) -> Result<Self> {
         let (state, work) = history::State::begin_with_cache(&lease.backend, &head, &id, cache)?;
         let first_new = work.parts.len();
         Ok(Transaction {
@@ -699,7 +738,9 @@ impl Transaction {
         };
         ensure!(r.intent == intent, RequestError::RequestIdMismatch);
         // A previous writer may have exited between rename and sync.
-        if let Medium::Disk(dir) = &self.lease.backend.storage {
+        if let Medium::Disk(dir) = &self.lease.backend.storage
+            && !self.lease.backend.optimistic_write
+        {
             File::open(dir)?.sync_all()?;
         }
         Ok(Some(Commit {
@@ -792,6 +833,7 @@ impl Transaction {
         Ok(Head {
             version,
             oldest: self.head.oldest,
+            tail: self.head.tail.clone(),
             root: Some(blob),
             ..Default::default()
         })

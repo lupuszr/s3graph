@@ -139,7 +139,10 @@ enum TransactionCommand {
         #[arg(long)]
         id: String,
         file: PathBuf,
-        /// Override the membership tree. Zero selects whole segments, positive MiB a one-graph RAM cache.
+        /// Local only. Skip commit fsync. A system crash can lose or corrupt the database.
+        #[arg(long)]
+        optimistic_write: bool,
+        /// Set a per-request INSERT overlap filter budget.
         #[arg(long)]
         insert_filter_mib: Option<u32>,
     },
@@ -198,11 +201,6 @@ enum TransactionCommand {
         #[arg(long,default_value_t = s3graph::tx::DEFAULT_OBJECT_BYTES)]
         object_bytes: u32,
     },
-    /// Index current graph membership for activity reports on an older database.
-    IndexActivity {
-        #[arg(long)]
-        id: String,
-    },
     /// Rewrite visible triples into fresh segments.
     Compact {
         #[arg(long)]
@@ -211,6 +209,12 @@ enum TransactionCommand {
         #[arg(long)]
         graph: Option<String>,
     },
+    /// Retain the current set of immutable graph versions and return a bookmark.
+    Snapshot,
+    /// Conditionally abort a stranded cross-graph fence. Stop its coordinator first.
+    Recover,
+    /// Start a new graph store from a plain HEAD after copying immutable dependencies.
+    Seed { head: PathBuf },
     /// Retain the newest N versions and reclaim unreachable objects.
     Gc {
         #[arg(long)]
@@ -324,7 +328,7 @@ enum ProjectionAction {
     },
 }
 impl ProjectionAction {
-    fn execute(self, db: &s3graph::tx::Database) -> Result<serde_json::Value> {
+    fn execute(self, db: &s3graph::tx::GraphDatabase) -> Result<serde_json::Value> {
         use serde_json::json;
         Ok(match self {
             Self::Contexts {
@@ -332,9 +336,9 @@ impl ProjectionAction {
                 ontology,
                 ontology_version,
                 version,
-            } => json!(db.snapshot(version)?.triple_contexts(
+            } => json!(db.read(version)?.triple_contexts(
                 &graph,
-                &db.snapshot(Some(ontology_version))?,
+                &db.read(Some(ontology_version))?,
                 &ontology
             )?),
             Self::Create {
@@ -359,16 +363,16 @@ impl ProjectionAction {
                 )?)
             }
             Self::Concepts { name, version } => {
-                json!(db.snapshot(version)?.projection_concepts(&name)?)
+                json!(db.read(version)?.projection_concepts(&name)?)
             }
             Self::Mask {
                 name,
                 question,
                 version,
-            } => json!(db.snapshot(version)?.masked_question(&name, &question)?),
+            } => json!(db.read(version)?.masked_question(&name, &question)?),
             Self::Ground { name, id } => json!(db.ground_projection(&id, &name)?),
             Self::Quantize { name, id } => json!(db.quantize_projection(&id, &name)?),
-            Self::List { version } => json!(db.snapshot(version)?.projections()?),
+            Self::List { version } => json!(db.read(version)?.projections()?),
             Self::Search {
                 name,
                 question,
@@ -376,7 +380,7 @@ impl ProjectionAction {
                 top_k,
                 candidates,
                 normalization,
-            } => json!(db.snapshot(version)?.search_with_normalization(
+            } => json!(db.read(version)?.search_with_normalization(
                 &name,
                 &question,
                 top_k,
@@ -411,30 +415,56 @@ fn transact(
     op: TransactionCommand,
 ) -> Result<()> {
     use serde_json::json;
-    let db = models.configure(open_database(database, bucket)?)?;
+    let optimistic = matches!(
+        &op,
+        TransactionCommand::Update {
+            optimistic_write: true,
+            ..
+        }
+    );
+    anyhow::ensure!(
+        !optimistic || bucket.is_none(),
+        "--optimistic-write requires a local database"
+    );
+    let db =
+        models.configure(open_database(database, bucket)?.with_optimistic_write(optimistic)?)?;
+    let filter = match &op {
+        TransactionCommand::Update {
+            insert_filter_mib: Some(n),
+            ..
+        } => Some(usize::try_from(u64::from(*n) << 20)?),
+        _ => None,
+    };
+    let db = match &op {
+        TransactionCommand::Seed { head } => {
+            anyhow::ensure!(
+                std::fs::metadata(head)?.len() == 96,
+                "expected a 96-byte plain HEAD"
+            );
+            db.into_graph_tombstones(Some(&std::fs::read(head)?))?
+        }
+        _ => db.into_graph_store()?,
+    }
+    .with_insert_filter(filter);
     let open = |version, at: Option<String>| -> Result<s3graph::tx::Snapshot> {
         if let Some(time) = at {
-            return db.snapshot_at(parse_timestamp(&time)?);
+            return db.read_at(parse_timestamp(&time)?);
         }
-        db.snapshot(version)
+        db.read(version)
     };
     let result = match op {
         TransactionCommand::Projection { action } => action.execute(&db)?,
-        TransactionCommand::Diff { from, to } => json!(db.diff(from, to)?),
-        TransactionCommand::Restore { id, version } => json!(db.restore(&id, version)?),
-        TransactionCommand::Update {
-            id,
-            file,
-            insert_filter_mib,
-        } => {
+        TransactionCommand::Diff { from, to } => json!(db.diff(from, Some(to))?),
+        TransactionCommand::Restore { id, version } => json!(db.restore(&id, version, None)?),
+        TransactionCommand::Update { id, file, .. } => {
             let text = std::fs::read_to_string(file)?;
-            json!(match insert_filter_mib {
-                None => db.update(&id, &text)?,
-                Some(mib) => {
-                    let bytes = usize::try_from(u64::from(mib) << 20)?;
-                    s3graph::tx::InsertFilter::new(bytes).update(&db, &id, &text)?
-                }
-            })
+            json!(db.update_recorded(
+                s3graph::tx::GroupUpdate::Sparql {
+                    id: &id,
+                    text: &text
+                },
+                16
+            )?)
         }
         TransactionCommand::Query {
             file,
@@ -445,11 +475,12 @@ fn transact(
             optimize,
         } => {
             let text = std::fs::read_to_string(file)?;
-            let mut prepared = if let Some(t) = at {
-                db.prepare_query_at(parse_timestamp(&t)?, &text, union)?
-            } else {
-                db.prepare_query(version, &text, union)?
-            };
+            let mut prepared = db.query(
+                version,
+                at.as_deref().map(parse_timestamp).transpose()?,
+                &text,
+                union,
+            )?;
             prepared.set_planner(planner)?;
             prepared.set_optimizations(strategies(&optimize)?);
             let stream = prepared.execute_stream()?;
@@ -463,7 +494,7 @@ fn transact(
             writeln!(out, "}}")?;
             out.flush()?;
             drop(prepared);
-            eprintln!("{}", serde_json::to_string(&db.take_io())?);
+            eprintln!("{}", serde_json::to_string(&db.database().take_io())?);
             return Ok(());
         }
         TransactionCommand::Status { version, at } => {
@@ -484,24 +515,24 @@ fn transact(
             }
         )?),
         TransactionCommand::Pack { id, object_bytes } => json!(db.pack(&id, object_bytes)?),
-        TransactionCommand::IndexActivity { id } => json!(db.index_activity(&id)?),
-        TransactionCommand::Compact { id, graph } => json!(match graph {
-            Some(g) => db.compact_graph(&id, &g)?,
-            None => db.compact(&id)?,
-        }),
+        TransactionCommand::Compact { id, graph } => json!(db.compact(&id, graph.as_deref())?),
+        TransactionCommand::Recover => json!({"recovered":db.recover()?}),
+        TransactionCommand::Snapshot | TransactionCommand::Seed { .. } => {
+            json!({"version":db.checkpoint()?})
+        }
         TransactionCommand::Gc { keep } => json!(db.gc(keep)?),
-        TransactionCommand::Pins => json!(db.pins()?),
+        TransactionCommand::Pins => json!(db.database().pins()?),
         TransactionCommand::ReleaseAbandonedPin {
             name,
             owner_stopped,
         } => {
             anyhow::ensure!(owner_stopped);
-            db.release_abandoned_pin(&name)?;
+            db.database().release_abandoned_pin(&name)?;
             json!({"released":name})
         }
     };
     println!("{result}");
-    eprintln!("{}", serde_json::to_string(&db.take_io())?);
+    eprintln!("{}", serde_json::to_string(&db.database().take_io())?);
     Ok(())
 }
 #[derive(clap::Args)]

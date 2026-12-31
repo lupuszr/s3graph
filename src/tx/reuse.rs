@@ -2,7 +2,7 @@
 //! Opening a lease and binding it to the selected version always happens anew.
 use super::{Database, selective::Selection};
 use crate::reader::roots::SharedRoots;
-use anyhow::{Context, Result};
+use anyhow::Result;
 use spargebra::{Query, SparqlParser};
 use std::{
     collections::VecDeque,
@@ -44,7 +44,7 @@ pub struct ReuseMetrics {
 
 impl Database {
     pub fn with_reuse_options(mut self, options: ReuseOptions) -> Result<Self> {
-        let backend = Arc::get_mut(&mut self.0).context("database already shared")?;
+        let backend = crate::tx::Backend::configure(&mut self.0)?;
         backend.reuse = Reuse::new(options);
         backend.prepared.clear();
         Ok(self)

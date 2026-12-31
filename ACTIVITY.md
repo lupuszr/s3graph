@@ -9,50 +9,26 @@ inserted in minute two and deleted in minute four, the line can show +1
 and −1 while the window shows zero additions and zero removals. Both
 changes disappear when they fall inside one sample interval.
 
-## Existing databases
+## Graph stores
 
-New databases build the index on their first commit. For an existing
-database, check `indexed` in `GET /api/activity/10`. It describes HEAD
-only. An older binary may omit the field entirely.
+The graph server samples the current graph cut with a checkpoint. The
+dashboard compares retained bookmarks. On S3 a sample can include many
+independent writes. Intermediate states between bookmarks are unavailable.
+Sampling a changed database can publish a new bookmark. See
+[time travel](TRANSACTIONS.md#time-travel) for the visibility rules.
 
-1. Upgrade all readers, writers and collectors before enabling the index.
-   Older binaries reject the new root bit. Keep a recoverable pre-upgrade
-   snapshot if a downgrade is required.
-2. With a fresh request ID, run the following once against the intended
-   database. Allow time for one pass over its current RDF and free local
-   scratch space for large inputs. A quiet period reduces CAS conflicts.
+If a cut has no complete membership index, comparisons fall back to a
+bounded scan of RDF. A scan that exhausts its budget or misses historical
+timestamps sets `partial`. Treat affected counts as incomplete. The
+dashboard shows a dash for unavailable values. The window starts no earlier
+than the oldest retained dated snapshot.
 
-   ```sh
-   s3graph tx "$DATABASE" index-activity --id activity-baseline-1
-   ```
+## Standalone B+ catalog index
 
-3. Reuse the same ID for an uncertain result or a conflict. The Rust API
-   is `Database::index_activity(id)`. A successful call publishes a new
-   version with unchanged visible RDF. It preserves request receipts and
-   retained versions. A repeated ID returns the original receipt. A fresh
-   ID on an indexed database publishes a no-op version without a rescan.
-4. Check that the API returns `indexed: true` after the report cache
-   expires (up to 15 seconds). Quads is available immediately at the new
-   version. For fully indexed comparisons, both endpoints of each interval
-   must be covered. Live windows move past the baseline with wall time.
-   A **Last commit** window only advances with new commits. There is no
-   need to shorten retention.
-
-A regular write on an older unindexed database leaves it unindexed.
-Initialization streams visible SPO rows with their segment dictionaries
-and deletion masks, deduplicating across segments. It never rewrites RDF
-objects or invents historical change counts. Restoring a retained
-pre-index version into an indexed database builds membership for that
-restored view as part of the restore.
-
-For dated boundaries that predate coverage, the previous bounded scan
-remains available. These comparisons can still read RDF. An exhausted
-scan budget or a missing historical timestamp sets `partial` on affected
-comparisons. Their Added and Removed fields must be treated as incomplete.
-An unknown live count is null. The dashboard marks unavailable values with
-a dash. Retention clips the window to the oldest available dated snapshot.
-
-## Publication and reads
+The implementation and measurements below describe the low-level
+`Database::index_activity` API for standalone catalogs. Do not run a
+standalone catalog writer against a graph store. The graph CLI has no
+separate index initialization step.
 
 - The activity directory maps each graph IRI to a live count, change
   version, additions, removals and a persistent B+ tree of visible triples.

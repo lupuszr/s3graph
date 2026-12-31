@@ -17,8 +17,29 @@ use std::{
 };
 use tempfile::Builder;
 
+/// Each attempt must start at byte zero, even when an earlier HTTP request
+/// returned before its body finished sending.
+pub(super) trait PutBody {
+    fn len(&self) -> usize;
+    fn http_body(&self) -> Result<reqwest::blocking::Body>;
+    fn write_to(&self, out: &mut File) -> Result<()>;
+}
+
+impl PutBody for Bytes {
+    fn len(&self) -> usize {
+        Bytes::len(self)
+    }
+    fn http_body(&self) -> Result<reqwest::blocking::Body> {
+        Ok(self.clone().into())
+    }
+    fn write_to(&self, out: &mut File) -> Result<()> {
+        Ok(out.write_all(self)?)
+    }
+}
+
 pub(super) const HEAD: &str = "HEAD";
 pub(super) const DATA: &str = "tx-data-";
+pub(super) const PACK: &str = "tx-pack-";
 pub(super) const VERSION: &str = "tx-version-";
 pub(super) const PIN: &str = "tx-pin-";
 pub(super) fn unique(prefix: &str) -> String {
@@ -31,7 +52,7 @@ pub(super) fn matches_key(name: &str, prefix: &str) -> bool {
 pub(crate) fn valid_key(name: &str) -> bool {
     name == HEAD
         || super::graph_keys::is_key(name)
-        || [DATA, VERSION, "tx-pack-", PIN]
+        || [DATA, VERSION, PACK, PIN]
             .iter()
             .any(|prefix| matches_key(name, prefix))
 }
@@ -68,26 +89,99 @@ pub struct Io {
     pub conflicts: u64,
     /// Physical conditional HEAD writes, including lost races.
     pub head_puts: u64,
+    /// Background checkpoint errors. Inline objects remain authoritative.
+    #[serde(default)]
+    pub checkpoint_failures: u64,
 }
 pub(super) enum Medium {
     Disk(PathBuf),
     S3(S3),
 }
 pub(super) struct Backend {
+    shared: Arc<Shared>,
+    pub stage: Option<Mutex<super::head_log::Tail>>,
+    pub(super) branch: Option<super::graph_mvcc::View>,
+}
+impl std::ops::Deref for Backend {
+    type Target = Shared;
+    fn deref(&self) -> &Shared {
+        &self.shared
+    }
+}
+impl Backend {
+    pub(super) fn new(shared: Shared) -> Self {
+        Self {
+            shared: Arc::new(shared),
+            stage: None,
+            branch: None,
+        }
+    }
+    pub(super) fn configure(db: &mut Arc<Self>) -> Result<&mut Shared> {
+        let backend = Arc::get_mut(db).context("database already shared")?;
+        Arc::get_mut(&mut backend.shared).context("database already shared")
+    }
+}
+pub(super) struct Shared {
+    pub log: super::head_log::Log,
     pub storage: Medium,
     pub models: std::collections::BTreeMap<String, Arc<dyn super::projection::Embedder>>,
-    pub io: Mutex<Io>,
+    pub io: Arc<Mutex<Io>>,
     pub cache: Mutex<super::cache::Shared>,
     pub prepared: super::history::PreparedCache,
     pub options: super::Options,
     pub writes: super::WriteOptions,
+    pub prune_missing_graphs: bool,
     pub publication: super::PublicationOptions,
     pub reuse_writer_head: bool,
     pub pin_owner: bool,
+    pub optimistic_write: bool,
     pub rdf: super::reads::Reads,
     pub reuse: super::reuse::Reuse,
 }
+impl Lease {
+    // Graph MVCC keys are append-only. They never participate in ordered GC.
+    pub(super) fn branch(db: &Backend, view: super::graph_mvcc::View, write: bool) -> Arc<Self> {
+        Arc::new(Self {
+            backend: Arc::new(Backend {
+                shared: db.shared.clone(),
+                branch: Some(view),
+                stage: write.then(Mutex::default),
+            }),
+            _registration: None,
+            reader_lock: None,
+            pin: None,
+        })
+    }
+    pub(super) fn pinned(self: Arc<Self>, pin: Option<Arc<Self>>) -> Arc<Self> {
+        if pin.is_none() {
+            return self;
+        }
+        Arc::new(Self {
+            backend: self.backend.clone(),
+            _registration: pin,
+            reader_lock: None,
+            pin: None,
+        })
+    }
+    /// Every writer gets private staging, even when its physical pin is pooled.
+    pub(super) fn writer(self: Arc<Self>) -> Arc<Self> {
+        if self.backend.log.limit == 0 {
+            return self;
+        }
+        Arc::new(Self {
+            backend: Arc::new(Backend {
+                shared: self.backend.shared.clone(),
+                stage: Some(Mutex::default()),
+                branch: None,
+            }),
+            _registration: Some(self),
+            reader_lock: None,
+            pin: None,
+        })
+    }
+}
 pub(super) struct Lease {
+    _registration: Option<Arc<Lease>>,
     pub backend: Arc<Backend>,
     reader_lock: Option<File>,
     pin: Option<String>,
@@ -107,7 +201,7 @@ impl Drop for Lease {
     }
 }
 
-fn lock_file(dir: &Path, name: &str) -> Result<File> {
+pub(super) fn lock_file(dir: &Path, name: &str) -> Result<File> {
     Ok(File::options()
         .read(true)
         .write(true)
@@ -151,9 +245,6 @@ impl Backend {
     pub fn count(&self, f: impl FnOnce(&mut Io)) {
         f(&mut self.io.lock().unwrap())
     }
-    pub fn remote(&self) -> bool {
-        matches!(self.storage, Medium::S3(_))
-    }
     pub fn lease(self: &Arc<Self>) -> Result<Arc<Lease>> {
         self.register(Bytes::from_static(b"active"))
     }
@@ -163,6 +254,7 @@ impl Backend {
     fn register(self: &Arc<Self>, body: Bytes) -> Result<Arc<Lease>> {
         let mut guard = Lease {
             backend: self.clone(),
+            _registration: None,
             reader_lock: None,
             pin: None,
         };
@@ -195,6 +287,21 @@ impl Backend {
     }
     pub fn read(&self, key: &str, limit: usize) -> Result<Option<Tagged>> {
         ensure!(valid_key(key));
+        use super::head_log::Source;
+        let body = match self.resolve(key)? {
+            Source::Standalone => return self.read_physical(key, limit),
+            Source::Inline(b) => b,
+            Source::Packed(p) => {
+                ensure!(p.size <= limit, "packed object exceeds read budget");
+                self.physical_range(&p.name, p.start, p.size, p.total, key.starts_with(DATA))?
+            }
+        };
+        ensure!(body.len() <= limit, "inline object exceeds read budget");
+        let tag = sha(&body);
+        Ok(Some((body, tag)))
+    }
+    pub(super) fn read_physical(&self, key: &str, limit: usize) -> Result<Option<Tagged>> {
+        ensure!(valid_key(key));
         self.count(|s| {
             s.reads += 1;
             s.data_reads += u64::from(key.starts_with(DATA));
@@ -213,7 +320,7 @@ impl Backend {
                 ensure!(r.status() == 200, "GET HTTP {}", r.status());
                 let n = r.content_length().context("missing length")?;
                 ensure!(n <= limit as u64, "object exceeds read budget");
-                let tag = if key == HEAD {
+                let tag = if key == HEAD || super::graph_mvcc::is_route(key) {
                     head_tag(s, r.headers())?
                 } else {
                     let tag = r
@@ -239,11 +346,104 @@ impl Backend {
         }
         Ok(data)
     }
-    pub fn range(&self, key: &str, start: u64, len: usize, total: u64) -> Result<Bytes> {
-        ensure!(matches_key(key, DATA) || matches_key(key, VERSION));
+    /// Read a bounded prefix of an immutable physical object without a HEAD
+    /// request. Accept a shorter range only when it ends at the object's EOF.
+    pub(super) fn physical_prefix(
+        &self,
+        key: &str,
+        len: usize,
+        limit: usize,
+    ) -> Result<Option<(Bytes, usize)>> {
+        ensure!(valid_key(key) && (1..=limit).contains(&len));
         self.count(|s| {
             s.reads += 1;
-            s.data_reads += u64::from(key.starts_with(DATA));
+            s.gets += u64::from(self.remote());
+        });
+        let (bytes, total) = match &self.storage {
+            Medium::Disk(dir) => {
+                let mut f = match File::open(dir.join(key)) {
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+                    opened => opened?,
+                };
+                let total = usize::try_from(f.metadata()?.len())?;
+                ensure!((1..=limit).contains(&total), "invalid insert object size");
+                let mut data = vec![0; len.min(total)];
+                f.read_exact(&mut data)?;
+                (Bytes::from(data), total)
+            }
+            Medium::S3(s) => {
+                let r = send(
+                    s.request(Method::GET, key, "")?
+                        .header(header::RANGE, format!("bytes=0-{}", len - 1)),
+                )?;
+                if r.status() == 404 {
+                    return Ok(None);
+                }
+                ensure!(r.status() == 206, "prefix GET HTTP {}", r.status());
+                let range = r
+                    .headers()
+                    .get(header::CONTENT_RANGE)
+                    .context("missing prefix range")?
+                    .to_str()?;
+                let total = range
+                    .split_once('/')
+                    .context("invalid prefix range")?
+                    .1
+                    .parse::<usize>()?;
+                ensure!((1..=limit).contains(&total), "invalid insert object size");
+                let n = len.min(total);
+                ensure!(
+                    range == format!("bytes 0-{}/{total}", n - 1)
+                        && r.content_length() == Some(n as u64),
+                    "unexpected prefix range"
+                );
+                let bytes = r
+                    .bytes()
+                    .map_err(|_| anyhow::anyhow!("short prefix read"))?;
+                ensure!(bytes.len() == n, "short prefix read");
+                (bytes, total)
+            }
+        };
+        self.count(|s| s.read_bytes += bytes.len() as u64);
+        Ok(Some((bytes, total)))
+    }
+    pub fn range(&self, key: &str, start: u64, len: usize, total: u64) -> Result<Bytes> {
+        ensure!(matches_key(key, DATA) || matches_key(key, VERSION));
+        use super::head_log::Source;
+        match self.resolve(key)? {
+            Source::Standalone => (),
+            Source::Inline(body) => {
+                ensure!(body.len() as u64 == total, "bad inline object length");
+                crate::store::validate(start, len, total)?;
+                let start = usize::try_from(start)?;
+                return Ok(body.slice(start..start + len));
+            }
+            Source::Packed(p) => {
+                ensure!(p.size as u64 == total, "bad packed object length");
+                crate::store::validate(start, len, total)?;
+                return self.physical_range(
+                    &p.name,
+                    p.start + start,
+                    len,
+                    p.total,
+                    key.starts_with(DATA),
+                );
+            }
+        }
+        self.physical_range(key, start, len, total, key.starts_with(DATA))
+    }
+    pub(super) fn physical_range(
+        &self,
+        key: &str,
+        start: u64,
+        len: usize,
+        total: u64,
+        rdf: bool,
+    ) -> Result<Bytes> {
+        ensure!(valid_key(key));
+        self.count(|s| {
+            s.reads += 1;
+            s.data_reads += u64::from(rdf);
             s.gets += u64::from(self.remote())
         });
         let data = match &self.storage {
@@ -252,7 +452,7 @@ impl Backend {
         };
         self.count(|s| {
             s.read_bytes += data.len() as u64;
-            if key.starts_with(DATA) {
+            if rdf {
                 s.data_read_bytes += data.len() as u64;
             }
         });
@@ -260,35 +460,91 @@ impl Backend {
     }
     // None always means create-only. Never implement S3 CAS as GET + unconditional PUT.
     pub fn put(&self, key: &str, bytes: Bytes, expected: Option<&str>) -> Result<bool> {
-        Ok(self.put_inner(key, bytes, expected, None)?.written)
+        // GC must sync the fence before it can sweep old objects.
+        Ok(self.put_inner(key, &bytes, expected, None, true)?.written)
+    }
+
+    pub(super) fn put_route(
+        &self,
+        key: &str,
+        bytes: Bytes,
+        expected: Option<&str>,
+    ) -> Result<PutOutcome> {
+        ensure!(super::graph_mvcc::is_route(key));
+        self.put_inner(key, &bytes, expected, None, true)
     }
 
     pub(super) fn put_head(&self, bytes: Bytes, expected: Option<&str>) -> Result<PutOutcome> {
-        self.put_inner(HEAD, bytes, expected, None)
+        self.put_inner(HEAD, &bytes, expected, None, !self.optimistic_write)
     }
 
     /// Returns true only for an acknowledged full-object checksum. A missing
     /// acknowledgement requires the original read-back before publication.
     pub(super) fn put_immutable(&self, blob: &super::manifest::Blob, data: Bytes) -> Result<bool> {
         ensure!(blob.bytes == data.len() as u64);
+        if let Some(stage) = &self.stage
+            && stage
+                .lock()
+                .unwrap()
+                .try_stage(blob, &data, self.log.limit)?
+        {
+            return Ok(true);
+        }
+        let put = self.upload(blob, data)?;
+        ensure!(put.written, "immutable key collision");
+        Ok(put.verified)
+    }
+
+    pub(super) fn replicate_immutable(
+        &self,
+        blob: &super::manifest::Blob,
+        data: Bytes,
+    ) -> Result<bool> {
+        let put = self.upload(blob, data)?;
+        Ok(put.written && put.verified)
+    }
+
+    pub(super) fn upload(&self, blob: &super::manifest::Blob, data: Bytes) -> Result<PutOutcome> {
+        self.upload_body(blob, &data)
+    }
+
+    pub(super) fn upload_body(
+        &self,
+        blob: &super::manifest::Blob,
+        data: &impl PutBody,
+    ) -> Result<PutOutcome> {
+        ensure!(blob.bytes == data.len() as u64, "incorrect upload length");
         let checksum = if self.publication.put_checksum && self.remote() {
             Some(STANDARD.encode(super::wire::raw::<32>(&blob.digest)?))
         } else {
             None
         };
-        let put = self.put_inner(&blob.name, data, None, checksum.as_deref())?;
-        ensure!(put.written, "immutable key collision");
-        Ok(put.verified)
+        self.put_inner(
+            &blob.name,
+            data,
+            None,
+            checksum.as_deref(),
+            !self.optimistic_write,
+        )
     }
 
     fn put_inner(
         &self,
         key: &str,
-        bytes: Bytes,
+        bytes: &impl PutBody,
         expected: Option<&str>,
         checksum: Option<&str>,
+        sync_local: bool,
     ) -> Result<PutOutcome> {
-        ensure!(valid_key(key) && (key == HEAD || expected.is_none()));
+        let route = super::graph_mvcc::is_route(key);
+        let mutable = key == HEAD || route;
+        ensure!(valid_key(key) && (mutable || expected.is_none()));
+        if mutable {
+            ensure!(
+                expected.is_none_or(|tag| !tag.starts_with('\0')),
+                "invalid HEAD validator"
+            );
+        }
         let mut outcome = PutOutcome::default();
         let len = bytes.len() as u64;
         self.count(|s| {
@@ -305,20 +561,44 @@ impl Backend {
                     .prefix(".tx-stage-")
                     .rand_bytes(16)
                     .tempfile_in(dir)?;
-                file.write_all(&bytes)?;
-                file.as_file().sync_all()?;
-                if key == HEAD {
+                bytes.write_to(file.as_file_mut())?;
+                if sync_local {
+                    file.as_file().sync_all()?;
+                }
+                if mutable {
                     let lock = lock_file(dir, ".tx-publish")?;
                     lock.lock()?;
-                    let old = disk_read(&dir.join(HEAD), 4096)?.map(|b| sha(&b));
+                    let old = disk_read(
+                        &dir.join(key),
+                        if route {
+                            super::graph_mvcc::ROUTE_LIMIT
+                        } else {
+                            4096
+                        },
+                    )?
+                    .map(|b| sha(&b));
                     if old.as_deref() != expected {
                         return Ok(outcome);
                     }
-                    file.persist(dir.join(HEAD))?;
-                    File::open(dir)?.sync_all()?;
+                    file.persist(dir.join(key))?;
+                    if sync_local {
+                        File::open(dir)?.sync_all()?;
+                    }
                 } else {
-                    file.persist_noclobber(dir.join(key))?;
-                    File::open(dir)?.sync_all()?;
+                    match file.persist_noclobber(dir.join(key)) {
+                        Err(e)
+                            if (super::graph_keys::is_key(key) || matches_key(key, DATA))
+                                && e.error.kind() == std::io::ErrorKind::AlreadyExists =>
+                        {
+                            return Ok(outcome);
+                        }
+                        result => {
+                            result?;
+                        }
+                    }
+                    if sync_local {
+                        File::open(dir)?.sync_all()?;
+                    }
                 }
                 true
             }
@@ -331,8 +611,7 @@ impl Backend {
                 };
                 // Only a create-only immutable upload can retry an explicit
                 // Not Implemented. Never weaken or repeat a HEAD write.
-                let fallback = checksum.map(|_| bytes.clone());
-                let r = send(builder.body(bytes))?;
+                let r = send(builder.body(bytes.http_body()?))?;
                 match r.status().as_u16() {
                     200 | 201 | 204 => {
                         if let Some(want) = checksum {
@@ -347,7 +626,7 @@ impl Backend {
                         }
                         // A successful PUT needs no second acknowledgement.
                         // A missing or unusable validator just prevents reuse.
-                        if key == HEAD && self.reuse_writer_head {
+                        if route || (key == HEAD && self.reuse_writer_head) {
                             outcome.head_tag = head_tag(s, r.headers()).ok().filter(|tag| {
                                 !matches!(tag.as_str(), "\"\"" | "\"*\"")
                                     && Some(tag.as_str()) != expected
@@ -355,9 +634,9 @@ impl Backend {
                         }
                         true
                     }
-                    501 if expected.is_none() && key != HEAD && fallback.is_some() => {
+                    501 if expected.is_none() && key != HEAD && checksum.is_some() => {
                         drop(r);
-                        return self.put_inner(key, fallback.unwrap(), None, None);
+                        return self.put_inner(key, bytes, None, None, sync_local);
                     }
                     409 | 412 => false,
                     status => bail!("conditional PUT HTTP {status}"),
@@ -400,14 +679,37 @@ impl Backend {
         Ok(names)
     }
 
+    // A single S3 ListObjectsV2 response is one observation. A paged
+    // traversal or readdir is not. For append-only keys compare two passes.
+    pub(super) fn observed_keys(&self, filter: &str) -> Result<Vec<String>> {
+        let mut names = Vec::new();
+        let single = self.inventory_pass(filter, false, |k, _, _| names.push(k.to_owned()))?;
+        if !single {
+            let mut again = self.list(filter)?;
+            names.sort_unstable();
+            again.sort_unstable();
+            ensure!(names == again, super::Conflict);
+        }
+        Ok(names)
+    }
+
     /// GC only needs names. Dashboard inventory also uses size and mtime
     /// returned by LIST, without issuing a HEAD request per object.
     pub(super) fn inventory(
         &self,
         filter: &str,
         details: bool,
-        mut visit: impl FnMut(&str, u64, i64),
+        visit: impl FnMut(&str, u64, i64),
     ) -> Result<()> {
+        self.inventory_pass(filter, details, visit).map(|_| ())
+    }
+
+    fn inventory_pass(
+        &self,
+        filter: &str,
+        details: bool,
+        mut visit: impl FnMut(&str, u64, i64),
+    ) -> Result<bool> {
         match &self.storage {
             Medium::Disk(dir) => {
                 for entry in fs::read_dir(dir)? {
@@ -434,7 +736,7 @@ impl Backend {
                         }
                     }
                 }
-                Ok(())
+                Ok(false)
             }
             Medium::S3(s) => {
                 #[derive(Deserialize)]
@@ -490,7 +792,7 @@ impl Backend {
                         }
                     }
                     if !page.is_truncated {
-                        return Ok(());
+                        return Ok(next.is_empty());
                     }
                     let token = page
                         .next_continuation_token
@@ -530,4 +832,10 @@ fn only_live_leases_block_gc_with_duplicate_descriptors() -> Result<()> {
     db.gc(1)?;
     drop(duplicate);
     Ok(())
+}
+
+impl Shared {
+    pub fn remote(&self) -> bool {
+        matches!(self.storage, Medium::S3(_))
+    }
 }

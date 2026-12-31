@@ -125,8 +125,7 @@ impl Database {
     /// can coexist so historical queries can still use their original model.
     pub fn with_embedder(mut self, provider: impl Embedder + 'static) -> Result<Self> {
         validate_model(provider.model(), provider.dimensions())?;
-        let db =
-            Arc::get_mut(&mut self.0).context("configure models before sharing the database")?;
+        let db = crate::tx::Backend::configure(&mut self.0)?;
         ensure!(
             !db.models.contains_key(provider.model()),
             "duplicate model ID"

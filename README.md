@@ -13,6 +13,10 @@ transaction, and rerun yesterday's query against the exact version it saw.
 
 ## Quick start
 
+> **Upgrading from 0.3** — The CLI and HTTP server now use immutable graph
+> transactions. [Migrate to a fresh directory or S3 prefix](TRANSACTIONS.md#moving-an-older-store)
+> before switching. Keep the original store for its version history.
+
 Install the CLI and start a local SPARQL server. This creates a database
 on disk without requiring S3 credentials.
 
@@ -64,8 +68,10 @@ request with the same key. Give each new write a fresh key.
 
 ### Time travel over HTTP
 
-Version `0.2.0` adds historical queries, comparisons and guarded restores
-to the HTTP server and dashboard.
+Local HTTP updates record a numbered snapshot automatically. Remote HTTP
+writes return graph-scoped receipts. On S3, take a numbered snapshot with
+`curl -fsS -X POST "$url/api/snapshot"` and use that number for time travel.
+See [moving an older store](TRANSACTIONS.md#moving-an-older-store) before upgrading.
 
 In the dashboard's SPARQL editor, switch **Latest** to **Version** or
 **Time** and run the same query again. The result shows the exact commit
@@ -224,15 +230,13 @@ a model by substituting your graph IRIs and version in this command.
 
 ## Architecture
 
-Every query pins one version. When a writer replaces segment A with C,
-the running query finishes on version 2. New queries see version 3.
-The unchanged segment B stays in place and both versions share it.
-
-![An earlier query pins the v2 catalog and reads segments A and B. After the commit, HEAD points to v3 and new queries read B and C.](assets/architecture.svg)
+Every query reads one immutable set of graph versions. If a writer
+changes a graph during a query, the query keeps its original segments.
+Unchanged graphs can share their catalog pages across versions.
 
 ### How a query reaches S3
 
-1. **Choose the data.** The reader follows `HEAD` into a [persistent B+ tree](TRANSACTIONS.md#persistent-catalog-pack).
+1. **Choose the data.** The reader resolves a graph cut and reads each relevant [persistent B+ tree](TRANSACTIONS.md#persistent-catalog-pack).
    Graph and predicate summaries let it skip unrelated parts of the catalog
    for [selective queries](TRANSACTIONS.md#selective-snapshots-and-shared-metadata).
    For a bound subject or object, a [paged interleaved Bloom filter](FORMAT.md#paged-interleaved-bloom-filters)
@@ -272,19 +276,20 @@ In Rust, use `ReadOptimizations::NONE` as the base for a custom subset.
 
 ### How a commit becomes visible
 
-Writers stage immutable objects and copy the changed paths in the catalog.
-One conditional PUT of `HEAD` publishes the new roots on S3. A writer that
-loses the race must retry against the new state or report a conflict.
-[Group commit](HTTP.md#group-commit) lets up to eight ready updates share a
-publication. Each successful write gets its own version and receipt.
+A single-graph INSERT DATA can publish one immutable object. A simple
+delete masks the occurrences it saw, so a later insert survives. More
+complex writes append graph versions. A cross-graph update publishes
+its changes together through a conditional change to an 80-byte gate.
+[Group commit](HTTP.md#group-commit) lets independent requests share
+the queue. Use [a batch](HTTP.md#atomic-workflow-saves) for atomicity.
 
 [Binary format](FORMAT.md) · [Isolation and recovery](TRANSACTIONS.md#visibility-and-conflicts) · [Retention and garbage collection](TRANSACTIONS.md#compaction-and-gc)
 
 ## Transactions
 
 Use the CLI to query any **retained version**. Choose
-`--version N` for an exact commit or `--at` with an RFC 3339 timestamp for
-the last commit at or before that instant. Omit both for the latest version.
+`--version N` for an exact bookmark or `--at` with an RFC 3339 timestamp for
+the last bookmark at or before that instant. Omit both for the latest version.
 
 ### See how an answer changes
 
@@ -360,7 +365,7 @@ s3graph compact "$demo/snapshot" "$demo/packed"
 s3graph inspect "$demo/packed" --segment 1
 ```
 
-For versioned data, see [incremental maintenance](TRANSACTIONS.md#incremental-maintenance).
+For versioned data, see [incremental maintenance](TRANSACTIONS.md#compaction-and-gc).
 Stop the quick-start server before running `s3graph serve "$demo/db"` on the same port.
 
 </details>
@@ -430,7 +435,7 @@ The package is `s3graph-db`. Import it as `s3graph` in your application.
 ```toml
 [dependencies]
 anyhow = "1"
-s3graph = { package = "s3graph-db", version = "0.3" }
+s3graph = { package = "s3graph-db", version = "0.4" }
 ```
 
 ### Streaming results
@@ -439,18 +444,18 @@ Write a named graph, then stream a query against the exact version returned
 by the commit. Later writes can proceed while the stream is open.
 
 ```rust
-use s3graph::tx::Database;
+use s3graph::tx::GraphDatabase;
 
 fn main() -> anyhow::Result<()> {
-    let db = Database::local("work/rust-example")?;
+    let db = GraphDatabase::local("work/rust-example")?;
     let commit = db.update(
         "part-42",
         r#"INSERT DATA { GRAPH <urn:factory> {
             <urn:part:42> <urn:property:quantity> "12"
         } }"#,
     )?;
-    let query = db.prepare_query(
-        Some(commit.version),
+    let query = db.query(
+        Some(commit.version), None,
         "SELECT ?qty WHERE {
             GRAPH <urn:factory> { <urn:part:42> <urn:property:quantity> ?qty }
         }",
@@ -473,6 +478,11 @@ the first row arrives.
 across reads, writes, concurrent servers, transactions and maintenance.
 [GitHub Actions](.github/workflows/engine.yml) compares release builds on each
 PR and schedules larger RustFS, MinIO and LUBM runs.
+
+[Graph transaction measurements](evidence/graph-mvcc/README.md) compare
+the old and new defaults. Independent S3 writes get faster. Repeated reads,
+mixed updates and local history have measurable costs. Earlier measurements
+below use the previous engine.
 
 ### HTTP uploads on RustFS
 
@@ -522,7 +532,7 @@ on the same reader required zero GETs in all three layouts.
 - **Writes.** Each operation accepts up to 250,000 candidate changes before
   deduplication. Serialized terms must be shorter than 65,535 bytes.
   Large direct N-Quads and `INSERT DATA` requests can use temporary disk.
-  General updates still need the full body. [Transaction limits](TRANSACTIONS.md#limits)
+  General updates still need the full body. [Transaction limits](HTTP.md#independent-insert-data)
 - **Reads.** Results have no default row or byte ceiling. The dashboard preview
   has a separate 64 MiB limit. A reader budget interval allows 32,768 reads,
   128 MiB transferred and 512 MiB decoded. The server defaults to a 30-second

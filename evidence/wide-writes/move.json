@@ -1,0 +1,938 @@
+{
+  "medians": {
+    "base": {
+      "ms": 682.4997920000002,
+      "get": 14,
+      "put": 8,
+      "up": 985424,
+      "down": 479510,
+      "rss": 28.609375,
+      "cpu": 76.495,
+      "samples": [
+        706.081,
+        682.5,
+        723.691,
+        666.879,
+        619.194
+      ]
+    },
+    "b": {
+      "ms": 446.42179199999975,
+      "get": 7,
+      "put": 8,
+      "up": 435281,
+      "down": 556679,
+      "rss": 20.546875,
+      "cpu": 35.178000000000004,
+      "samples": [
+        397.429,
+        501.997,
+        398.602,
+        446.422,
+        795.967
+      ]
+    }
+  },
+  "runs": [
+    {
+      "variant": "base",
+      "rnd": 0,
+      "ms": 706.08075,
+      "net": {
+        "GET HEAD": {
+          "n": 2,
+          "up": 0,
+          "down": 160,
+          "storageMs": 29.71999900000003,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "PUT HEAD": {
+          "n": 2,
+          "up": 160,
+          "down": 0,
+          "storageMs": 5.882292000000064,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "GET list": {
+          "n": 1,
+          "up": 0,
+          "down": 1447,
+          "storageMs": 1.1499169999999594,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "GET tip": {
+          "n": 2,
+          "up": 0,
+          "down": 3981,
+          "storageMs": 3.154457999999977,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "GET data": {
+          "n": 9,
+          "up": 0,
+          "down": 473922,
+          "storageMs": 24.791625999999724,
+          "statuses": {
+            "206": 9
+          }
+        },
+        "PUT data": {
+          "n": 1,
+          "up": 550996,
+          "down": 0,
+          "storageMs": 10.924167000000011,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT tip": {
+          "n": 3,
+          "up": 6271,
+          "down": 0,
+          "storageMs": 6.501624999999876,
+          "statuses": {
+            "200": 3
+          }
+        },
+        "PUT version": {
+          "n": 1,
+          "up": 427721,
+          "down": 0,
+          "storageMs": 14.629458,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT cut": {
+          "n": 1,
+          "up": 277,
+          "down": 0,
+          "storageMs": 1.1685419999998885,
+          "statuses": {
+            "200": 1
+          }
+        }
+      },
+      "peak_mib": 28.25,
+      "cpu": 0.072608
+    },
+    {
+      "variant": "b",
+      "rnd": 0,
+      "ms": 397.42924999999985,
+      "net": {
+        "GET HEAD": {
+          "n": 2,
+          "up": 0,
+          "down": 160,
+          "storageMs": 1.0055409999999938,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "PUT HEAD": {
+          "n": 2,
+          "up": 160,
+          "down": 0,
+          "storageMs": 2.5640840000000935,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "GET list": {
+          "n": 1,
+          "up": 0,
+          "down": 1435,
+          "storageMs": 0.617040999999972,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "GET tip": {
+          "n": 2,
+          "up": 0,
+          "down": 3981,
+          "storageMs": 1.217834000000039,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "PUT data": {
+          "n": 1,
+          "up": 513,
+          "down": 0,
+          "storageMs": 1.0141250000001492,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT tip": {
+          "n": 3,
+          "up": 6598,
+          "down": 0,
+          "storageMs": 3.248499999999922,
+          "statuses": {
+            "200": 3
+          }
+        },
+        "GET data": {
+          "n": 2,
+          "up": 0,
+          "down": 551103,
+          "storageMs": 2.1151669999999285,
+          "statuses": {
+            "206": 2
+          }
+        },
+        "PUT version": {
+          "n": 1,
+          "up": 427721,
+          "down": 0,
+          "storageMs": 4.039833000000044,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT cut": {
+          "n": 1,
+          "up": 277,
+          "down": 0,
+          "storageMs": 1.0419170000000122,
+          "statuses": {
+            "200": 1
+          }
+        }
+      },
+      "peak_mib": 20.1875,
+      "cpu": 0.033752
+    },
+    {
+      "variant": "b",
+      "rnd": 1,
+      "ms": 501.99741699999964,
+      "net": {
+        "GET HEAD": {
+          "n": 2,
+          "up": 0,
+          "down": 160,
+          "storageMs": 2.310457999999926,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "PUT HEAD": {
+          "n": 2,
+          "up": 160,
+          "down": 0,
+          "storageMs": 36.492041999999856,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "GET list": {
+          "n": 1,
+          "up": 0,
+          "down": 1435,
+          "storageMs": 1.0388749999997344,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "GET tip": {
+          "n": 2,
+          "up": 0,
+          "down": 3981,
+          "storageMs": 2.7375419999998485,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "PUT data": {
+          "n": 1,
+          "up": 513,
+          "down": 0,
+          "storageMs": 3.619292000000314,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT tip": {
+          "n": 3,
+          "up": 6610,
+          "down": 0,
+          "storageMs": 7.539583000000221,
+          "statuses": {
+            "200": 3
+          }
+        },
+        "GET data": {
+          "n": 2,
+          "up": 0,
+          "down": 551103,
+          "storageMs": 9.54045799999949,
+          "statuses": {
+            "206": 2
+          }
+        },
+        "PUT version": {
+          "n": 1,
+          "up": 427721,
+          "down": 0,
+          "storageMs": 32.767791999999645,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT cut": {
+          "n": 1,
+          "up": 277,
+          "down": 0,
+          "storageMs": 2.91537500000004,
+          "statuses": {
+            "200": 1
+          }
+        }
+      },
+      "peak_mib": 21.109375,
+      "cpu": 0.039486999999999994
+    },
+    {
+      "variant": "base",
+      "rnd": 1,
+      "ms": 682.4997920000002,
+      "net": {
+        "GET HEAD": {
+          "n": 2,
+          "up": 0,
+          "down": 160,
+          "storageMs": 2.2904169999997066,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "PUT HEAD": {
+          "n": 2,
+          "up": 160,
+          "down": 0,
+          "storageMs": 5.380000999999993,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "GET list": {
+          "n": 1,
+          "up": 0,
+          "down": 1447,
+          "storageMs": 1.6098330000004353,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "GET tip": {
+          "n": 2,
+          "up": 0,
+          "down": 3981,
+          "storageMs": 3.3049160000000484,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "GET data": {
+          "n": 9,
+          "up": 0,
+          "down": 473922,
+          "storageMs": 22.626751000000695,
+          "statuses": {
+            "206": 9
+          }
+        },
+        "PUT data": {
+          "n": 1,
+          "up": 550996,
+          "down": 0,
+          "storageMs": 6.1902500000001055,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT tip": {
+          "n": 3,
+          "up": 6271,
+          "down": 0,
+          "storageMs": 8.838124999999764,
+          "statuses": {
+            "200": 3
+          }
+        },
+        "PUT version": {
+          "n": 1,
+          "up": 427720,
+          "down": 0,
+          "storageMs": 8.403917000000092,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT cut": {
+          "n": 1,
+          "up": 277,
+          "down": 0,
+          "storageMs": 2.5934580000002825,
+          "statuses": {
+            "200": 1
+          }
+        }
+      },
+      "peak_mib": 28.609375,
+      "cpu": 0.08410200000000001
+    },
+    {
+      "variant": "base",
+      "rnd": 2,
+      "ms": 723.6910000000005,
+      "net": {
+        "GET HEAD": {
+          "n": 2,
+          "up": 0,
+          "down": 160,
+          "storageMs": 5.610750000000735,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "PUT HEAD": {
+          "n": 2,
+          "up": 160,
+          "down": 0,
+          "storageMs": 5.091374999999971,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "GET list": {
+          "n": 1,
+          "up": 0,
+          "down": 1447,
+          "storageMs": 2.9647500000000946,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "GET tip": {
+          "n": 2,
+          "up": 0,
+          "down": 3981,
+          "storageMs": 3.716415999999299,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "GET data": {
+          "n": 9,
+          "up": 0,
+          "down": 473922,
+          "storageMs": 26.029873999999836,
+          "statuses": {
+            "206": 9
+          }
+        },
+        "PUT data": {
+          "n": 1,
+          "up": 550996,
+          "down": 0,
+          "storageMs": 8.578833999999915,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT tip": {
+          "n": 3,
+          "up": 6271,
+          "down": 0,
+          "storageMs": 4.179665999999088,
+          "statuses": {
+            "200": 3
+          }
+        },
+        "PUT version": {
+          "n": 1,
+          "up": 427720,
+          "down": 0,
+          "storageMs": 4.727209000000585,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT cut": {
+          "n": 1,
+          "up": 277,
+          "down": 0,
+          "storageMs": 1.1612500000001091,
+          "statuses": {
+            "200": 1
+          }
+        }
+      },
+      "peak_mib": 29.59375,
+      "cpu": 0.109315
+    },
+    {
+      "variant": "b",
+      "rnd": 2,
+      "ms": 398.60229200000055,
+      "net": {
+        "GET HEAD": {
+          "n": 2,
+          "up": 0,
+          "down": 160,
+          "storageMs": 1.0487919999995938,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "PUT HEAD": {
+          "n": 2,
+          "up": 160,
+          "down": 0,
+          "storageMs": 2.8392079999994166,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "GET list": {
+          "n": 1,
+          "up": 0,
+          "down": 1435,
+          "storageMs": 0.6264579999997295,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "GET tip": {
+          "n": 2,
+          "up": 0,
+          "down": 3981,
+          "storageMs": 1.062167000000045,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "PUT data": {
+          "n": 1,
+          "up": 513,
+          "down": 0,
+          "storageMs": 1.1759999999994761,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT tip": {
+          "n": 3,
+          "up": 6610,
+          "down": 0,
+          "storageMs": 3.7228329999998095,
+          "statuses": {
+            "200": 3
+          }
+        },
+        "GET data": {
+          "n": 2,
+          "up": 0,
+          "down": 551103,
+          "storageMs": 2.547833000000537,
+          "statuses": {
+            "206": 2
+          }
+        },
+        "PUT version": {
+          "n": 1,
+          "up": 427721,
+          "down": 0,
+          "storageMs": 3.187124999999469,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT cut": {
+          "n": 1,
+          "up": 277,
+          "down": 0,
+          "storageMs": 1.1508749999993597,
+          "statuses": {
+            "200": 1
+          }
+        }
+      },
+      "peak_mib": 20.546875,
+      "cpu": 0.035178
+    },
+    {
+      "variant": "b",
+      "rnd": 3,
+      "ms": 446.42179199999975,
+      "net": {
+        "GET HEAD": {
+          "n": 2,
+          "up": 0,
+          "down": 160,
+          "storageMs": 2.2553339999994932,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "PUT HEAD": {
+          "n": 2,
+          "up": 160,
+          "down": 0,
+          "storageMs": 9.775290999999015,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "GET list": {
+          "n": 1,
+          "up": 0,
+          "down": 1435,
+          "storageMs": 1.3612499999999272,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "GET tip": {
+          "n": 2,
+          "up": 0,
+          "down": 3981,
+          "storageMs": 3.3919999999998254,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "PUT data": {
+          "n": 1,
+          "up": 513,
+          "down": 0,
+          "storageMs": 4.538499999999658,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT tip": {
+          "n": 3,
+          "up": 6598,
+          "down": 0,
+          "storageMs": 15.96704200000022,
+          "statuses": {
+            "200": 3
+          }
+        },
+        "GET data": {
+          "n": 2,
+          "up": 0,
+          "down": 551103,
+          "storageMs": 3.652501000000484,
+          "statuses": {
+            "206": 2
+          }
+        },
+        "PUT version": {
+          "n": 1,
+          "up": 427721,
+          "down": 0,
+          "storageMs": 6.493415999999343,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT cut": {
+          "n": 1,
+          "up": 277,
+          "down": 0,
+          "storageMs": 3.3129580000004353,
+          "statuses": {
+            "200": 1
+          }
+        }
+      },
+      "peak_mib": 20.375,
+      "cpu": 0.033294
+    },
+    {
+      "variant": "base",
+      "rnd": 3,
+      "ms": 666.8794169999996,
+      "net": {
+        "GET HEAD": {
+          "n": 2,
+          "up": 0,
+          "down": 160,
+          "storageMs": 1.775749999999789,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "PUT HEAD": {
+          "n": 2,
+          "up": 160,
+          "down": 0,
+          "storageMs": 7.6007089999993696,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "GET list": {
+          "n": 1,
+          "up": 0,
+          "down": 1447,
+          "storageMs": 1.2755419999994047,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "GET tip": {
+          "n": 2,
+          "up": 0,
+          "down": 3981,
+          "storageMs": 2.0839590000005046,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "GET data": {
+          "n": 9,
+          "up": 0,
+          "down": 473922,
+          "storageMs": 18.07800099999986,
+          "statuses": {
+            "206": 9
+          }
+        },
+        "PUT data": {
+          "n": 1,
+          "up": 550996,
+          "down": 0,
+          "storageMs": 8.923791999999594,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT tip": {
+          "n": 3,
+          "up": 6271,
+          "down": 0,
+          "storageMs": 10.199749999998858,
+          "statuses": {
+            "200": 3
+          }
+        },
+        "PUT version": {
+          "n": 1,
+          "up": 427720,
+          "down": 0,
+          "storageMs": 7.621499999999287,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT cut": {
+          "n": 1,
+          "up": 277,
+          "down": 0,
+          "storageMs": 3.128708000000188,
+          "statuses": {
+            "200": 1
+          }
+        }
+      },
+      "peak_mib": 29.328125,
+      "cpu": 0.071367
+    },
+    {
+      "variant": "base",
+      "rnd": 4,
+      "ms": 619.1941669999999,
+      "net": {
+        "GET HEAD": {
+          "n": 2,
+          "up": 0,
+          "down": 160,
+          "storageMs": 1.1723750000001019,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "PUT HEAD": {
+          "n": 2,
+          "up": 160,
+          "down": 0,
+          "storageMs": 2.656042000000525,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "GET list": {
+          "n": 1,
+          "up": 0,
+          "down": 1447,
+          "storageMs": 0.7156250000007276,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "GET tip": {
+          "n": 2,
+          "up": 0,
+          "down": 3981,
+          "storageMs": 0.9764580000010028,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "GET data": {
+          "n": 9,
+          "up": 0,
+          "down": 473922,
+          "storageMs": 6.733417000001282,
+          "statuses": {
+            "206": 9
+          }
+        },
+        "PUT data": {
+          "n": 1,
+          "up": 550996,
+          "down": 0,
+          "storageMs": 2.8689590000012686,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT tip": {
+          "n": 3,
+          "up": 6271,
+          "down": 0,
+          "storageMs": 3.334999999999127,
+          "statuses": {
+            "200": 3
+          }
+        },
+        "PUT version": {
+          "n": 1,
+          "up": 427720,
+          "down": 0,
+          "storageMs": 3.4579999999987194,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT cut": {
+          "n": 1,
+          "up": 277,
+          "down": 0,
+          "storageMs": 1.3595409999998083,
+          "statuses": {
+            "200": 1
+          }
+        }
+      },
+      "peak_mib": 28.09375,
+      "cpu": 0.07649500000000001
+    },
+    {
+      "variant": "b",
+      "rnd": 4,
+      "ms": 795.9666250000001,
+      "net": {
+        "GET HEAD": {
+          "n": 2,
+          "up": 0,
+          "down": 160,
+          "storageMs": 2.475624999999127,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "PUT HEAD": {
+          "n": 2,
+          "up": 160,
+          "down": 0,
+          "storageMs": 37.119416000001365,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "GET list": {
+          "n": 1,
+          "up": 0,
+          "down": 1435,
+          "storageMs": 0.9168750000008004,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "GET tip": {
+          "n": 2,
+          "up": 0,
+          "down": 3981,
+          "storageMs": 2.8334169999998267,
+          "statuses": {
+            "200": 2
+          }
+        },
+        "PUT data": {
+          "n": 1,
+          "up": 513,
+          "down": 0,
+          "storageMs": 1.6940410000006523,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT tip": {
+          "n": 3,
+          "up": 6610,
+          "down": 0,
+          "storageMs": 58.21700099999907,
+          "statuses": {
+            "200": 3
+          }
+        },
+        "GET data": {
+          "n": 2,
+          "up": 0,
+          "down": 551103,
+          "storageMs": 19.466542000000118,
+          "statuses": {
+            "206": 2
+          }
+        },
+        "PUT version": {
+          "n": 1,
+          "up": 427721,
+          "down": 0,
+          "storageMs": 83.41862500000025,
+          "statuses": {
+            "200": 1
+          }
+        },
+        "PUT cut": {
+          "n": 1,
+          "up": 277,
+          "down": 0,
+          "storageMs": 9.658499999999549,
+          "statuses": {
+            "200": 1
+          }
+        }
+      },
+      "peak_mib": 22.40625,
+      "cpu": 0.041311999999999995
+    }
+  ]
+}

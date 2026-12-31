@@ -129,7 +129,9 @@ impl CommitGroup {
                 if !history::published(db, &self.head).context(msg)? {
                     return Err(e.context(msg));
                 }
-                if let Medium::Disk(dir) = &db.storage {
+                if let Medium::Disk(dir) = &db.storage
+                    && !db.optimistic_write
+                {
                     File::open(dir)?.sync_all()?;
                 }
                 for commit in results.iter_mut().flatten() {

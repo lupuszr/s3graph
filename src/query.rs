@@ -19,6 +19,7 @@ use std::{
 mod aggregate;
 mod count;
 mod neighbors;
+mod nonempty;
 #[cfg(feature = "lateral")]
 mod physical;
 pub(crate) use neighbors::{NeighborBatch, Probe};
@@ -531,6 +532,12 @@ impl Reader {
     ) -> Result<QueryStream<'a, T>> {
         self.check_cancelled()?;
         crate::planner::iri_filter::push_down(&mut q);
+        if self.optimizations.index_aggregates
+            && !self.policy.full
+            && let Some(name) = nonempty::target(&q)
+        {
+            return self.nonempty_graphs(name, project);
+        }
         if let Some(lookup) = &self.count_lookup
             && let Some((graph, name)) =
                 count::target(&q, self.policy.union, self.optimizations.index_aggregates)

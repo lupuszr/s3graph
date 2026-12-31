@@ -26,7 +26,7 @@ pub(super) struct Request {
     pub kind: Kind,
     pub text: Bytes,
     pub batch: Vec<String>,
-    pub upload: Option<s3graph::tx::PreparedUpload>,
+    pub upload: Option<Result<s3graph::tx::PreparedUpload, Error>>,
     pub snapshot: Option<Snapshot>,
 }
 
@@ -125,7 +125,10 @@ impl Request {
     pub(super) fn update<'a>(&'a self, id: &'a str) -> Result<s3graph::tx::GroupUpdate<'a>, Error> {
         use s3graph::tx::GroupUpdate;
         Ok(if let Some(data) = &self.upload {
-            GroupUpdate::Upload { id, data }
+            GroupUpdate::Upload {
+                id,
+                data: data.as_ref().map_err(|e| *e)?,
+            }
         } else if self.kind == Kind::Batch {
             GroupUpdate::Batch {
                 id,

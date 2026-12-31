@@ -60,8 +60,7 @@ impl Database {
     /// Use a dedicated owner for each S3 pin pool. Configure before cloning.
     /// Cold registration I/O only blocks callers of the same version.
     pub fn with_pin_owner(mut self, enabled: bool) -> Result<Self> {
-        let backend =
-            Arc::get_mut(&mut self.0).ok_or_else(|| anyhow::anyhow!("database already shared"))?;
+        let backend = crate::tx::Backend::configure(&mut self.0)?;
         if backend.remote() && backend.pin_owner != enabled {
             self.1 = self
                 .1
@@ -92,9 +91,10 @@ impl Database {
     pub(super) fn writer_lease(&self) -> Result<(Arc<Lease>, Option<Usage>)> {
         if let Some(pool) = &self.2 {
             // Version zero is only a slot within the separate writer pool.
-            pool.acquire(&self.0, 0, true)
+            let (lease, usage) = pool.acquire(&self.0, 0, true)?;
+            Ok((lease.writer(), usage))
         } else {
-            Ok((self.0.lease()?, None))
+            Ok((self.0.lease()?.writer(), None))
         }
     }
 

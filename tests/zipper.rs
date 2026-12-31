@@ -213,7 +213,7 @@ fn pinned_http_graph_can_continue_a_local_trail() -> Result<()> {
     )?;
     let snap = db.snapshot(None)?;
     let foreign = tempfile::tempdir()?;
-    let remote = Database::local(foreign.path())?;
+    let remote = Database::local(foreign.path())?.into_graph_store()?;
     let v = remote
         .update(
             "foreign",

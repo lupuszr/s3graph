@@ -129,12 +129,14 @@ impl IndexRange {
         if view.rd.policy.single {
             return Ok(());
         }
-        let pages: BTreeSet<_> = self
+        let ids = self
             .rows(data)
             .flatten()
-            .filter(|&x| !known.contains(&Some(x)))
-            .map(|x| x as usize / TERMS)
-            .collect();
+            .filter(|&x| !known.contains(&Some(x)));
+        if dict.frames.bytes > 0 {
+            return view.gather_frames(dict, ids);
+        }
+        let pages: BTreeSet<_> = ids.map(|x| x as usize / TERMS).collect();
         // A dense cyclic scan will revisit this same dictionary through
         // other predicates. Fetch small framed dictionaries together, but
         // keep decompression lazy. Never expand an unframed dictionary.

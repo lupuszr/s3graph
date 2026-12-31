@@ -243,7 +243,7 @@ impl Transaction {
         self.execute_update(update)
     }
 
-    fn execute_update(&mut self, update: spargebra::Update) -> Result<()> {
+    pub(super) fn execute_update(&mut self, update: spargebra::Update) -> Result<()> {
         for op in update.operations {
             self.append_only &= matches!(op, Op::InsertData { .. });
             match op {
@@ -391,7 +391,7 @@ impl Transaction {
 }
 
 impl Manifest {
-    fn clear(
+    pub(super) fn clear(
         &mut self,
         target: GraphTarget,
         silent: bool,

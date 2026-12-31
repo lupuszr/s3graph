@@ -117,7 +117,7 @@ ordinal and travels with the section in its versioned B+ tree leaf.
 | Directory offset | Bytes | Field |
 |---:|---:|---|
 | 0 | 8 | ASCII `S3IBFP01` |
-| 8 | 1 | 0 external object, 1 inline bytes, 2 segment prefix |
+| 8 | 1 | 0 external object, 1 inline bytes, 2 segment prefix, 3 grouped pages in a packed INSERT |
 | 9 | 4 | Buckets B per role, a power of two from 1 through 65,536 |
 | 13 | 4 | Section count |
 | 17 | 32 | SHA-256 of the sequence of section bindings in ordinal order |
@@ -126,19 +126,45 @@ ordinal and travels with the section in its versioned B+ tree leaf.
 
 Each section binding is the dictionary root digest, the SPO root digest
 and the physical triple count as a u64. Neither placement nor a delete
-mask changes this binding. Each entry is an exclusive u64 byte end followed
+mask changes this binding. In modes 0–2 each entry is an exclusive u64 byte end followed
 by a 32-byte SHA-256 of the page. The first start is zero. Empty ranges
 use the empty digest and need no GET. Positions are relative to the
 sidecar, the first inline byte, or the section start respectively.
 
 During a transactional write, pages totaling at most 2,048 bytes stay
-inline. The catalog already authenticates those bytes. Larger pages are
-written at the beginning of the same immutable object extent, before SPO.
+inline. The catalog already authenticates those bytes. Mode 2 stores
+larger pages before SPO in their own section. Mode 3 groups them as described below.
 SPO, POS, OSP and the dictionary retain their existing encodings and
-segment-relative offsets. The directory and data become visible together
+segment-relative addressing. The directory and data become visible together
 through the regular commit. Repacking preserves the logical order. Rewriting
 a graph regenerates filters for the new sections. Old versions and GC
 follow the existing segment references.
+
+**Grouped INSERT pages (mode 3).** Multi-segment graph INSERTs use a
+different address in each 40-byte external page entry. Bytes 0–3 are the
+u32 page offset from byte zero of the logical RDF blob (after the
+`R226INS3` catalog checksum), bytes 4–7 are the u32 page length, and
+bytes 8–39 are the page SHA-256. There is no padding. An empty bucket
+has length zero and the digest of the empty byte sequence. The directory
+still describes one section. Neither the number of bits nor the seven
+probe positions change. Readers must support mode 3 before enabling these
+writes. Existing modes keep their cumulative byte ends.
+
+The writer buffers external pages through the segment that reaches 1 MiB
+of pending filter bytes, or the last segment, whichever comes first.
+Within this window it sorts by role, bucket count, bucket and segment
+ordinal. The window is stored contiguously before the closing segment's
+SPO, even when that segment's own filters are inline. The blob still
+consists of complete consecutive segment extents. Its checksum can be
+computed while streaming. Keep the entire packed blob and its original
+offsets together when promoting or filtering sections.
+
+For a bound term the reader selects the matching bucket independently
+in each eligible section. It combines adjacent pages of the same object
+within the range budget, in batches of up to 1,024 sections. Each page
+has its own digest and borrows the shared response. A bound subject
+can exclude a section before an object probe. Grouped offsets must fit
+the referenced RDF blob, including in a selective snapshot.
 
 Hash the serialized RDF term bytes with unseeded XXH3-64. The high 64 bits
 of the 128-bit product of the hash and B select a page. For the seven
@@ -398,13 +424,14 @@ original row bytes before storing it.
 | Offset | Bytes | Field |
 | ---: | ---: | --- |
 | 0 | 8 | ASCII `R226DIC1` |
-| 8 | 1 | Flags, mask 1 namespace, 2 front coding, 4 Zstd. Bits 3–5 select frame width. Bit 6 selects wide cells and sparse separators. Bit 7 is zero |
+| 8 | 1 | Flags, mask 1 namespace, 2 front coding, 4 Zstd. Bits 3–5 select frame width. Bit 6 selects wide cells and sparse separators. Bit 7 signals a sparse frame directory |
 | 9 | 4 | Term count T |
 | 13 | 2 | Graph IRI byte length G |
 | 15 | G | Raw UTF-8 graph IRI, empty for default |
 | 15+G | 1 | Prefix count P, at most 63 |
 | 16+G | variable | P cells, one per namespace in ID order |
 | following | variable | ceil(T / 512) pairs of sparse key cell and PageRef |
+| following | variable | With bit 7, one or more frame directory records up to the end of the root |
 
 In a standard section a cell is a u16 byte length followed by exactly that
 many bytes. Its sparse keys are complete serialized RDF terms.
@@ -424,15 +451,15 @@ character boundary until reconstruction finishes.
 
 ### Independent dictionary frames
 
-The default Zstd writer uses code 3 (64 terms, flags 31 with all features).
+The default Zstd writer uses code 3 (64 terms, base flags 31).
 It stores up to eight independent frames per 512-term page. Frame code
 `(flags & 0x38) >> 3 == 0` preserves the original eight modes and remains the
 only encoding without Zstd.
 Codes 1, 2, 3 and 4 require Zstd and select F = 16, 32, 64 and 128 terms
 respectively. With all three original features enabled the new flag bytes
 are 15, 23, 31 and 39. A reader that only understands flags 0–7 rejects
-the extension. The enclosing root, graph, sparse keys, local IDs and page
-pins are unchanged. The page uses a custom leading offset table with
+the extension. The original graph, sparse keys, local IDs and page pins keep their
+positions ahead of the optional directory. The page uses a custom leading offset table with
 ordinary independent Zstd frames. It does not use the standard seekable
 Zstd footer.
 
@@ -450,18 +477,69 @@ outer table and the sum of the frame content sizes.
 
 For example, ID 381 at F = 16 selects page 0, frame 23 and term 13. On a
 full page, offset words at bytes 92 and 96 locate the compressed slice
-relative to byte 128. The reader verifies the entire page digest, checks
-frame boundaries, sizes and expansion bounds before decoding selected
-frames, and caches decoded frames separately. The first sparse key is
-checked against the first term when frame zero is read. Reverse lookup
-binary searches the first keys of frames before searching one frame.
+relative to byte 128. For pages without individual frame pins the reader
+verifies the entire page digest and checks all frame boundaries and
+expansion bounds. Reverse lookup compares the first terms of frames
+before searching one frame. Both paths cache decoded frames separately.
 The compressed input is borrowed. The Zstd output requires a buffer.
-A direct GET of one isolated frame would require finer integrity pins.
+
+### Authenticated frame ranges
+
+A root with bit 7 (`0x80`) carries a sparse trailer. This bit requires
+Zstd and a nonzero frame code. The default frame width produces flags 159
+with this trailer or 223 with both the trailer and wide cells. Older
+readers reject the new flag. New readers still read all previous layouts.
+Only newly encoded dictionaries acquire frame pins.
+
+The writer considers compressed pages larger than 65,536 bytes with at
+least two frames. The entire root, including the trailer, still has to
+fit 4 MiB. If the combined root would overflow, the encoder drops the
+optional directory and retains the original page pins. A separator that
+does not fit a u16 length disqualifies only its page. Pages without
+directory entries always use the authenticated whole-page path.
+
+The root digest authenticates the trailer. Each record starts with a u32
+zero-based page number in strictly increasing order. The page's actual
+term count determines K. Exactly K entries follow, in frame order.
+All integers are little-endian. There is no record count, padding, or
+fixed-width slot for variable-length keys.
+
+| Bytes per frame | Field |
+| ---: | --- |
+| 4 | Stored Zstd length |
+| 4 | Decoded Zstd content length, excluding the implicit first restart |
+| 32 | SHA-256 of exactly these compressed frame bytes |
+| 0 for frame zero, otherwise 2 + L | u16 length L and L separator bytes |
+
+For each frame after the first, use the shortest byte prefix of its first
+term strictly greater than the preceding frame's last term. Frame zero
+inherits the page key. Compare as raw bytes, then confirm the complete
+RDF term in the selected frame. The directory adds
+`4 + 40*K + sum(2 + L)` bytes per indexed page with K-1 separators.
+
+Frame j starts at the page offset plus `4*K` plus the preceding stored
+lengths. Stored lengths must exactly cover the payload after the page
+table. Decoded lengths plus `4*K` must equal the original decoded page
+length. Check each range, per-frame expansion bound and separator order
+when parsing the root. On an isolated read, verify the frame digest,
+Zstd extent and declared length before decompression. This proves the
+bytes consumed by that lookup. A corrupt unused frame is detected when
+read or during a full dictionary scan. Full scans still authenticate the
+entire page, including the original offset table.
+
+For a section with more than 1 MiB between the last index and dictionary
+root, a cold root read can include the preceding bytes. This also applies
+to older sections because flags become available only after reading the
+root. The extra range is bounded by 4 KiB, the configured gap, one eighth
+of the root size and the remaining range allowance. A zero gap turns this
+off. The extra bytes are untrusted until a complete frame fits and its
+digest matches. Both slices share one charged buffer. A dense index leaf
+that needs every frame of a page can prefetch the complete page instead.
 
 ### Wide dictionary sections
 
 The offline writer sets bit 6 (`0x40`) when a serialized term occupies at
-least 65,535 bytes. The default flag byte then becomes 95. In word, suffix
+least 65,535 bytes. Without a frame directory the default flag byte then becomes 95. In word, suffix
 and sparse key cells only, lengths below 65,535 retain their original u16.
 For larger lengths write `ff ff`, a little-endian u32 length and exactly
 that many bytes. No alignment bytes are inserted. An extended length below

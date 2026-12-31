@@ -6,7 +6,7 @@ mod group;
 mod history;
 mod protocol;
 mod stream;
-mod update;
+
 mod upload;
 
 use axum::{
@@ -19,7 +19,7 @@ use axum::{
     serve::{Listener, ListenerExt},
 };
 use protocol::{Kind, header_value};
-use s3graph::tx::{Conflict, Database, InsertFilter};
+use s3graph::tx::{Conflict, Database};
 use std::{
     collections::HashMap,
     net::SocketAddr,
@@ -40,9 +40,51 @@ pub struct Options {
     database: String,
     #[arg(long)]
     bucket: Option<String>,
+    /// Separate additions and graph tips from removal keys in a fresh prefix.
+    #[arg(long, requires = "bucket")]
+    split_delta_prefixes: bool,
+    /// Share one observation across compatible concurrent single-graph removals.
+    #[arg(long, requires = "bucket")]
+    share_delete_reads: bool,
+    /// Publish an immutable per-graph insert directory for LIST-free removals.
+    #[arg(long, requires = "bucket")]
+    graph_delta_index: bool,
+    /// Apply sparse observed removals to graph membership incrementally.
+    #[arg(long, requires = "bucket")]
+    incremental_membership: bool,
+    /// Write and read redundant immutable packs of small removal receipts.
+    #[arg(long, requires = "bucket")]
+    pack_tombstones: bool,
+    /// Use one immutable receipt per multi-graph INSERT DATA on a fresh store.
+    #[arg(long, conflicts_with_all = ["split_delta_prefixes", "graph_delta_index"])]
+    shared_inserts: bool,
+    /// Use verified graph-to-receipt postings for single-graph operations.
+    #[arg(long, requires = "shared_inserts")]
+    reverse_index: bool,
+    /// Persist graph-to-object routes on a fresh shared store. All writers must use this layout.
+    #[arg(long, requires = "shared_inserts", conflicts_with = "reverse_index")]
+    persistent_reverse_index: bool,
+    /// Route fresh temporary inserts directly to the MOVE destination.
+    #[arg(long)]
+    direct_move: bool,
+    /// Publish independent private graph tips concurrently.
+    #[arg(long)]
+    parallel_publish: bool,
+    /// Skip compaction for append-only or fully replaced graph overlays.
+    #[arg(long)]
+    defer_fold: bool,
+    /// Abort a stranded cross-graph coordinator at startup, using a conditional fence.
+    #[arg(long)]
+    recover_graph_epoch: bool,
+    /// Seed a new graph prefix using a copied plain HEAD and pre-copied immutable objects.
+    #[arg(long, conflicts_with = "recover_graph_epoch")]
+    graph_seed: Option<std::path::PathBuf>,
     /// HTTP address. Anyone who can reach it can read and write.
     #[arg(long, default_value = "127.0.0.1:7878")]
     bind: SocketAddr,
+    /// Local only. Skip commit fsync. A system crash can lose or corrupt the database.
+    #[arg(long, conflicts_with = "bucket")]
+    optimistic_write: bool,
     /// Maximum simultaneous operations, including uploads and blocked streams.
     #[arg(long, default_value = "16")]
     max_concurrent_requests: NonZeroUsize,
@@ -71,10 +113,10 @@ pub struct Options {
     /// Extra evaluations of a read-dependent update after publication conflicts.
     #[arg(long, default_value_t = 16)]
     max_update_retries: u32,
-    /// Publish up to N ready updates per HEAD. 1 serializes writes, 0 allows independent writers.
+    /// Collect up to N ready graph edits. Zero bypasses the batching queue.
     #[arg(long, default_value_t = 8)]
     group_commit: usize,
-    /// Override the membership tree. Zero selects whole segments, positive MiB a shared one-graph RAM cache.
+    /// Enable overlap filtering per single-graph edit (MiB). Zero selects segment matching.
     #[arg(long)]
     insert_filter_mib: Option<u32>,
     /// Keep one shared S3 query pin for this many idle milliseconds. Zero disables reuse.
@@ -172,13 +214,8 @@ struct Metrics {
     rows: AtomicU64,
     bytes: AtomicU64,
 }
-enum InsertMode {
-    Indexed,
-    Segments,
-    Cached(Mutex<InsertFilter>),
-}
-
 struct Server {
+    graphs: Arc<s3graph::tx::GraphDatabase>,
     db: Database,
     slots: Arc<Semaphore>,
     admission: admission::Admission,
@@ -189,7 +226,7 @@ struct Server {
     max_update_retries: u32,
     union: bool,
     optimizations: s3graph::reader::ReadOptimizations,
-    insert_filter: InsertMode,
+
     group_limit: usize,
     group_sender: Option<std::sync::mpsc::Sender<group::Job>>,
     queries: Mutex<HashMap<String, Arc<stream::Control>>>,
@@ -250,6 +287,10 @@ impl Error {
             Some(TooManyChanges) => {
                 Self(StatusCode::PAYLOAD_TOO_LARGE, "too many candidate changes")
             }
+            Some(InsertObjectTooLarge) => Self(
+                StatusCode::PAYLOAD_TOO_LARGE,
+                "encoded INSERT object exceeds 1 GiB",
+            ),
             None => Self::INTERNAL,
         }
     }
@@ -303,6 +344,7 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         shared_cache: options.writer_cache,
         selective: options.selective_updates,
     })?;
+    let db = db.with_optimistic_write(options.optimistic_write)?;
     let db = db.with_writer_head_reuse(options.reuse_writer_head)?;
     let db = db.with_publication_options(s3graph::tx::PublicationOptions {
         writer_pin_idle: std::time::Duration::from_millis(options.writer_pin_idle_ms),
@@ -325,11 +367,55 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         .models
         .configure(db)?
         .with_query_pin_idle(Duration::from_millis(options.read_pin_idle_ms))?
-        .with_pin_owner(options.pin_owner)?;
+        .with_pin_owner(options.pin_owner)?
+        .with_writer_graph_pruning(true)?;
+    let seed = if let Some(path) = options.graph_seed {
+        anyhow::ensure!(
+            std::fs::metadata(&path)?.len() == 96,
+            "expected a 96-byte plain HEAD"
+        );
+        Some(std::fs::read(path)?)
+    } else {
+        None
+    };
+    let graphs = if options.persistent_reverse_index {
+        db.into_routed_inserts(seed.as_deref())?
+    } else if options.shared_inserts {
+        db.into_shared_inserts(seed.as_deref())?
+    } else {
+        db.into_graph_tombstones_with_layout(
+            seed.as_deref(),
+            options.split_delta_prefixes,
+            options.graph_delta_index,
+        )?
+    }
+    .with_reverse_index(options.reverse_index)
+    .with_direct_move(options.direct_move)
+    .with_parallel_publish(options.parallel_publish)
+    .with_deferred_fold(options.defer_fold)
+    .with_shared_delete_reads(options.share_delete_reads);
+    let graphs = Arc::new(
+        graphs
+            .with_insert_filter(
+                options
+                    .insert_filter_mib
+                    .map(|v| mib(v as usize))
+                    .transpose()?,
+            )
+            .with_incremental_membership(options.incremental_membership)
+            .with_tombstone_packs(options.pack_tombstones)
+            .with_delta_write_cache(true)
+            .with_fast_delta_discovery(true),
+    );
+    if options.recover_graph_epoch {
+        graphs.recover()?;
+    }
+    let db = graphs.database().clone();
     let group_limit = options.group_commit.min(capacity);
     let (sender, receiver) = std::sync::mpsc::channel();
     // Keep the last blocking client reference outside the Tokio runtime.
     let state = Arc::new(Server {
+        graphs,
         db: db.clone(),
         batch_rows: options.no_read_diagnostics,
         group_limit,
@@ -348,13 +434,6 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         union: options.union,
         optimizations,
         fast_json: options.fast_json,
-        insert_filter: match options.insert_filter_mib {
-            None => InsertMode::Indexed,
-            Some(0) => InsertMode::Segments,
-            Some(mib) => InsertMode::Cached(Mutex::new(InsertFilter::new(usize::try_from(
-                u64::from(mib) << 20,
-            )?))),
-        },
         queries: Mutex::default(),
         metrics: Metrics::default(),
         dashboard: dashboard::Dashboard::default(),
@@ -379,6 +458,8 @@ pub fn run(options: Options) -> anyhow::Result<()> {
             .route("/api/resources", get(dashboard::resources))
             .route("/api/diff", get(history::diff))
             .route("/api/restore", post(history::restore))
+            .route("/api/snapshot", post(snapshot))
+            .route("/api/compact-inserts", post(compact_inserts))
             .route("/sparql", get(operation).post(operation))
             .route("/query", get(operation).post(operation))
             .route("/update", post(operation))
@@ -416,6 +497,34 @@ pub fn run(options: Options) -> anyhow::Result<()> {
     result
 }
 
+async fn compact_inserts(State(s): State<Shared>, req: Request<Body>) -> Result<Response, Error> {
+    check_origin(req.headers())?;
+    let permit = slot(&s)?;
+    let graphs = s.graphs.clone();
+    let count = tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        graphs.compact_inserts()
+    })
+    .await
+    .map_err(|_| Error::INTERNAL)?
+    .map_err(Error::database)?;
+    Ok(([(header::CACHE_CONTROL, "no-store")], count.to_string()).into_response())
+}
+
+async fn snapshot(State(s): State<Shared>, req: Request<Body>) -> Result<Response, Error> {
+    check_origin(req.headers())?;
+    let permit = slot(&s)?;
+    let graphs = s.graphs.clone();
+    let version = tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        graphs.checkpoint()
+    })
+    .await
+    .map_err(|_| Error::INTERNAL)?
+    .map_err(Error::database)?;
+    Ok(([(header::CACHE_CONTROL, "no-store")], version.to_string()).into_response())
+}
+
 fn identifier(value: Option<&str>) -> Result<String, Error> {
     let Some(id) = value else {
         return Ok(hex::encode(rand::random::<[u8; 16]>()));
@@ -448,6 +557,7 @@ fn check_origin(headers: &axum::http::HeaderMap) -> Result<(), Error> {
 fn write_response(
     state: &Server,
     id: &str,
+    numbered: bool,
     result: Result<(s3graph::tx::Commit, u32), Error>,
 ) -> Result<Response, Error> {
     let m = &state.metrics;
@@ -467,7 +577,16 @@ fn write_response(
             (
                 StatusCode::NO_CONTENT,
                 [
-                    ("x-s3graph-version", c.version.to_string()),
+                    (
+                        if !numbered && c.version >> 63 != 0 {
+                            "x-s3graph-delta-id"
+                        } else if !numbered {
+                            "x-s3graph-stream-version"
+                        } else {
+                            "x-s3graph-version"
+                        },
+                        c.version.to_string(),
+                    ),
                     ("x-s3graph-replayed", c.replayed.to_string()),
                     (
                         "x-s3graph-conflicts",
@@ -482,6 +601,12 @@ fn write_response(
     result
         .headers_mut()
         .insert("idempotency-key", id.parse().map_err(|_| Error::INTERNAL)?);
+    if result.status().is_success() && state.db.optimistic_write() {
+        result.headers_mut().insert(
+            "x-s3graph-durability",
+            axum::http::HeaderValue::from_static("os-buffered"),
+        );
+    }
     Ok(result)
 }
 
@@ -514,6 +639,9 @@ async fn operation(State(state): State<Shared>, req: Request<Body>) -> Result<Re
             check_origin(&parts.headers)?;
             let id = identifier(header_value(&parts.headers, "idempotency-key")?)?;
             state.metrics.updates.fetch_add(1, Relaxed);
+            if let Some(Err(error)) = &request.upload {
+                return write_response(&state, &id, !state.graphs.remote(), Err(*error));
+            }
             let result = if let Some(sender) = &state.group_sender {
                 group::submit(sender, state.clone(), id.clone(), request, permit).await
             } else {
@@ -522,49 +650,20 @@ async fn operation(State(state): State<Shared>, req: Request<Body>) -> Result<Re
                     let id = id.clone();
                     move || {
                         let _permit = permit;
-                        let m = &state.metrics;
-                        use s3graph::tx::GroupUpdate;
                         let update = request.update(&id)?;
-                        update::commit(&state.db, &id, state.max_update_retries, &m.retries, |tx| {
-                            let mut apply =
-                                |filter: Option<&mut InsertFilter>| -> anyhow::Result<()> {
-                                    match (update, filter) {
-                                        (GroupUpdate::Batch { updates, .. }, _) => {
-                                            tx.apply_batch(updates)
-                                        }
-                                        (GroupUpdate::Upload { data, .. }, filter) => {
-                                            tx.apply_upload(data, filter)
-                                        }
-                                        (GroupUpdate::Sparql { text, .. }, None) => tx.apply(text),
-                                        (GroupUpdate::NQuads { bytes, .. }, None) => {
-                                            tx.insert_nquads(bytes)
-                                        }
-                                        (GroupUpdate::Sparql { text, .. }, Some(f)) => {
-                                            f.apply(tx, text).map(|_| ())
-                                        }
-                                        (GroupUpdate::NQuads { bytes, .. }, Some(f)) => {
-                                            f.insert_nquads(tx, bytes).map(|_| ())
-                                        }
-                                    }
-                                };
-                            match &state.insert_filter {
-                                InsertMode::Indexed => apply(None),
-                                InsertMode::Segments => apply(Some(&mut InsertFilter::new(0))),
-                                InsertMode::Cached(cache) => {
-                                    let mut filter = cache
-                                        .lock()
-                                        .map_err(|_| anyhow::anyhow!("insert cache poisoned"))?;
-                                    apply(Some(&mut filter))
-                                }
-                            }
-                        })
-                        .map_err(Error::database)
+                        let c = state
+                            .graphs
+                            .apply(&[update], state.max_update_retries)
+                            .pop()
+                            .ok_or(Error::INTERNAL)?
+                            .map_err(Error::database)?;
+                        Ok((c, 0))
                     }
                 })
                 .await
                 .map_err(|_| Error::INTERNAL)?
             };
-            write_response(&state, &id, result)
+            write_response(&state, &id, !state.graphs.remote(), result)
         }
     }
 }
@@ -613,7 +712,10 @@ async fn metrics(State(state): State<Shared>) -> impl IntoResponse {
         ("result_bytes_total", m.bytes.load(Relaxed)),
         ("metadata_cache_hits_total", io.metadata_hits),
         ("catalog_cache_hits_total", io.catalog_hits),
-        ("catalog_cache_bytes", state.db.catalog_cache_bytes() as u64),
+        (
+            "catalog_cache_bytes",
+            state.graphs.catalog_cache_bytes() as u64,
+        ),
         ("rdf_cache_bytes", state.db.rdf_cache_bytes() as u64),
         ("query_cache_bytes", reuse.query_bytes as u64),
         ("query_cache_hits_total", reuse.query_hits),
@@ -640,6 +742,7 @@ async fn metrics(State(state): State<Shared>) -> impl IntoResponse {
         ("s3_deletes_total", io.deletes),
         ("cas_conflicts_total", io.conflicts),
         ("head_puts_total", io.head_puts),
+        ("checkpoint_failures_total", io.checkpoint_failures),
         ("deduplicated_bytes_total", io.deduplicated_bytes),
         ("deduplicated_triples_total", io.deduplicated_triples),
     ] {
@@ -670,6 +773,30 @@ mod read_defaults {
             unreachable!()
         };
         options
+    }
+
+    #[test]
+    fn graph_mvcc_is_the_only_serve_engine() {
+        for extra in [&[][..], &["--bucket", "b"], &["--group-commit", "0"]] {
+            parse(extra);
+        }
+        for old in [
+            "--independent-inserts",
+            "--graph-local-updates",
+            "--independent-deletes",
+            "--s3-wal",
+            "--s3-graph-mvcc",
+            "--s3-graph-log",
+            "--s3-graph-writers",
+            "--s3-head-log-kib",
+        ] {
+            assert!(
+                super::super::Cli::try_parse_from([
+                    "s3graph", "serve", "prefix", "--bucket", "b", old
+                ])
+                .is_err()
+            );
+        }
     }
 
     #[test]
@@ -723,6 +850,7 @@ mod read_defaults {
         ] {
             let opts = parse(args);
             assert!(opts.reuse_writer_head);
+            assert!(!opts.optimistic_write);
             assert_eq!(opts.writer_pin_idle_ms, 5000);
             assert_eq!(
                 u128::from(opts.writer_pin_idle_ms),

@@ -90,21 +90,24 @@ impl Reader {
         // Narrow graph buckets are cheaper than probing the entire bank.
         if matches!(graph, Scope::One(_)) || from.is_some() {
             let mut width = 0;
+            let mut inline_only = self.catalog.ibf_directory().is_empty();
             for (i, _) in self.segments_for(graph, true) {
                 if from.is_none_or(|ids| {
                     self.catalog
                         .segment_graph(i)
                         .is_some_and(|id| ids.contains(&id))
                 }) {
-                    width += self.catalog.sections(i).len();
+                    let mut sections = self.catalog.sections(i);
+                    width += sections.len();
                     if width >= MIN_SECTIONS {
-                        break;
+                        return true;
                     }
+                    inline_only = inline_only && sections.all(super::persistent::has_inline_filter);
                 }
             }
-            if width < MIN_SECTIONS {
-                return false;
-            }
+            // Inline filters are already in the catalog. Even two sections
+            // can otherwise cost two multi-megabyte dictionary page reads.
+            return width > 1 && inline_only;
         }
         true
     }
@@ -229,11 +232,14 @@ impl Reader {
                 };
                 let mut view = scratch.section(i, s);
                 view.small = Some(data);
-                view.graph_override = Some(
-                    self.catalog
-                        .segment_graph(i)
-                        .map_or("", |g| self.catalog.graph_name(g as usize)),
-                );
+                view.graph_override = Some(self.dictionary_graphs.get(&i).map_or_else(
+                    || {
+                        self.catalog
+                            .segment_graph(i)
+                            .map_or("", |g| self.catalog.graph_name(g as usize))
+                    },
+                    |g| g.as_ref(),
+                ));
                 view.section_filters()
             });
         let budget = (self.cache.borrow().limit / 8).min(MAX_BITS);

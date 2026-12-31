@@ -589,7 +589,7 @@ fn tree_diff_uses_visible_rdf_and_tracks_empty_graph_names() -> Result<()> {
 fn cli_timestamp_diff_and_restore() -> Result<()> {
     use std::process::Command;
     let tmp = tempfile::tempdir()?;
-    let db = Database::local(tmp.path().join("db"))?;
+    let db = Database::local(tmp.path().join("db"))?.into_graph_store()?;
     db.update("a", ADD)?;
     db.update("b", "DROP ALL")?;
     fs::write(tmp.path().join("ask.rq"), "ASK { ?s ?p ?o }")?;
@@ -842,7 +842,7 @@ fn streams_keep_their_pinned_view_and_private_changes() -> Result<()> {
 #[test]
 fn streamed_cli_json_matches_answers_and_reports_final_metrics() -> Result<()> {
     let temp = tempfile::tempdir()?;
-    let db = Database::local(temp.path())?;
+    let db = Database::local(temp.path())?.into_graph_store()?;
     db.update("seed", ADD)?;
     let path = temp.path().join("query.rq");
     for query in [
@@ -867,7 +867,7 @@ fn streamed_cli_json_matches_answers_and_reports_final_metrics() -> Result<()> {
         assert_eq!(json["version"], 1);
         assert_eq!(
             json["answer"],
-            serde_json::to_value(db.snapshot(None)?.query(query)?)?
+            serde_json::to_value(db.read(None)?.query(query)?)?
         );
         if query.starts_with("CONSTRUCT") {
             assert_eq!(json["answer"]["Graph"].as_array().unwrap().len(), 1);
@@ -936,5 +936,33 @@ fn racing_identical_appends_keep_one_visible_segment_per_graph() -> Result<()> {
     assert_eq!(b.commit()?.conflicts, 1);
     assert_eq!(db.snapshot(None)?.reader.catalog.segment_count(), 2);
     assert_eq!(rows(db.snapshot(None)?.query(ALL)?).len(), 1);
+    Ok(())
+}
+
+#[test]
+fn optimistic_writes_keep_cas_history_receipts_and_gc_fences() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let db = Database::local(dir.path())?;
+    assert!(!db.optimistic_write());
+    let db = db.with_optimistic_write(true)?;
+    assert!(db.optimistic_write());
+    assert_eq!(db.update("one", ADD)?.version, 1);
+    let before = db.snapshot(Some(1))?;
+    let mut stale = db.begin("stale")?;
+    stale.apply(MOVE)?;
+    assert_eq!(db.update("next", "CLEAR DEFAULT")?.version, 2);
+    assert!(stale.commit().unwrap_err().is::<Conflict>());
+    assert_eq!(rows(before.query(ALL)?).len(), 1);
+    assert!(db.gc(1).is_err());
+    drop(before);
+    assert!(rows(db.snapshot(None)?.query(ALL)?).is_empty());
+    assert!(db.update("one", ADD)?.replayed);
+    assert!(db.update("one", MOVE).is_err());
+    assert_eq!(db.gc(1)?.oldest, 2);
+    drop(db);
+    let reopened = Database::local(dir.path())?;
+    assert!(!reopened.optimistic_write());
+    assert!(reopened.snapshot(Some(1)).is_err());
+    assert_eq!(rows(reopened.snapshot(None)?.query(NAMED)?).len(), 1);
     Ok(())
 }

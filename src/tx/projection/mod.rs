@@ -672,15 +672,31 @@ impl Database {
                 reused: None,
             });
         }
-        for iri in [spec.name, spec.graph, spec.ontology] {
-            NamedNodeRef::new(iri)?;
-        }
-        let model = self.0.models.get(spec.model).context("unknown model")?;
         let snapshot = self.read_snapshot(
             tx.lease.clone(),
             &tx.head,
             Target::Version(tx.base_version()),
         )?;
+        let (p, index, embedded) = self.build_projection(&snapshot, &spec, encoding, || {
+            self.read_snapshot(
+                tx.lease.clone(),
+                &tx.head,
+                Target::Version(spec.ontology_version),
+            )
+        })?;
+        self.publish_projection(tx, p, index, embedded)
+    }
+    fn build_projection(
+        &self,
+        snapshot: &Snapshot,
+        spec: &ProjectionSpec<'_>,
+        encoding: VectorEncoding,
+        ontology: impl FnOnce() -> Result<Snapshot>,
+    ) -> Result<(Projection, Index, usize)> {
+        for iri in [spec.name, spec.graph, spec.ontology] {
+            NamedNodeRef::new(iri)?;
+        }
+        let model = self.0.models.get(spec.model).context("unknown model")?;
         ensure!(
             snapshot
                 .reader
@@ -729,11 +745,7 @@ impl Database {
         }) {
             old_schema
         } else {
-            let s = self.read_snapshot(
-                tx.lease.clone(),
-                &tx.head,
-                Target::Version(spec.ontology_version),
-            )?;
+            let s = ontology()?;
             context::schema(&s.reader, spec.ontology)?
         };
         let p = Projection {
@@ -758,7 +770,7 @@ impl Database {
             index.concepts = prior_concepts;
             embedded += index.prepare_concepts(&p, &self.0)?;
         }
-        self.publish_projection(tx, p, index, embedded)
+        Ok((p, index, embedded))
     }
 
     /// Convert the stored projection in a new snapshot, preserving every
@@ -799,10 +811,24 @@ impl Database {
     fn publish_projection(
         &self,
         mut tx: super::Transaction,
-        mut p: Projection,
+        p: Projection,
         index: Index,
         embedded: usize,
     ) -> Result<IndexReport> {
+        let reused = self.stage_projection(&mut tx, p, index, embedded)?;
+        Ok(IndexReport {
+            commit: tx.commit()?,
+            embedded: Some(embedded),
+            reused: Some(reused),
+        })
+    }
+    fn stage_projection(
+        &self,
+        tx: &mut super::Transaction,
+        mut p: Projection,
+        index: Index,
+        embedded: usize,
+    ) -> Result<usize> {
         p.triples = index.data.facts.len();
         p.vectors = index.vectors.len();
         p.concepts = index.concepts.len();
@@ -817,11 +843,7 @@ impl Database {
             Bytes::copy_from_slice(p.name.as_bytes()),
             Some(wire::encode(&p)?),
         );
-        Ok(IndexReport {
-            commit: tx.commit()?,
-            embedded: Some(embedded),
-            reused: Some(p.vectors + p.concepts - embedded),
-        })
+        Ok(p.vectors + p.concepts - embedded)
     }
     pub fn drop_projection(&self, id: &str, name: &str) -> Result<Commit> {
         let mut tx = self.begin(id)?;
@@ -875,4 +897,75 @@ fn source_key(reader: &Reader, graph: &str) -> [u8; 32] {
         }
     }
     h.finalize().into()
+}
+
+impl super::GraphDatabase {
+    pub fn put_projection_with_encoding(
+        &self,
+        id: &str,
+        spec: ProjectionSpec<'_>,
+        encoding: VectorEncoding,
+    ) -> Result<IndexReport> {
+        self.projection_edit(
+            id,
+            &serde_json::to_vec(&("create", &spec, encoding))?,
+            |db, tx, snapshot| {
+                let (p, index, embedded) =
+                    db.build_projection(snapshot, &spec, encoding, || {
+                        self.read(Some(spec.ontology_version))
+                    })?;
+                Ok((embedded, db.stage_projection(tx, p, index, embedded)?))
+            },
+        )
+    }
+    fn transform_projection(&self, id: &str, name: &str, ground: bool) -> Result<IndexReport> {
+        self.projection_edit(
+            id,
+            &serde_json::to_vec(&("transform", name, ground))?,
+            |db, tx, snapshot| {
+                let (_, mut p) = snapshot.projection(name)?;
+                let mut index = wire::read(&db.0, &p, None)?;
+                ensure!(
+                    source_key(&snapshot.reader, &p.graph) == index.source,
+                    "refresh changed projection before transforming"
+                );
+                let embedded = if ground {
+                    p.grounded = true;
+                    index.prepare_concepts(&p, &db.0)?
+                } else {
+                    ensure!(
+                        p.encoding == VectorEncoding::F32,
+                        "projection already quantized"
+                    );
+                    for row in index.vectors.iter_mut().chain(index.concepts.values_mut()) {
+                        *row = VectorEncoding::from_f32_bytes(row);
+                    }
+                    p.encoding = VectorEncoding::Int8;
+                    0
+                };
+                Ok((embedded, db.stage_projection(tx, p, index, embedded)?))
+            },
+        )
+    }
+    pub fn quantize_projection(&self, id: &str, name: &str) -> Result<IndexReport> {
+        self.transform_projection(id, name, false)
+    }
+    pub fn ground_projection(&self, id: &str, name: &str) -> Result<IndexReport> {
+        self.transform_projection(id, name, true)
+    }
+    pub fn drop_projection(&self, id: &str, name: &str) -> Result<Commit> {
+        Ok(self
+            .projection_edit(
+                id,
+                &serde_json::to_vec(&("drop", name))?,
+                |_, tx, snapshot| {
+                    snapshot.projection(name)?;
+                    tx.state
+                        .projections
+                        .insert(Bytes::copy_from_slice(name.as_bytes()), None);
+                    Ok((0, 0))
+                },
+            )?
+            .commit)
+    }
 }

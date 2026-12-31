@@ -18,6 +18,8 @@ pub const FRONT: u8 = 2;
 pub const ZSTD: u8 = 4;
 /// Section-local option for extended dictionary cells and sparse separators.
 pub const WIDE: u8 = 0x40;
+/// Optional sparse frame directory after the ordinary dictionary page pins.
+pub const FRAME_PINS: u8 = 0x80;
 /// One u32 per restart, one u16 cell per word, and an optional common
 /// length byte on non-restarts. A prefix tag is already inside the cell.
 pub const fn dictionary_bound(count: usize, flags: u8) -> usize {

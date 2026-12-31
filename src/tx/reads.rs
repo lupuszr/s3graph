@@ -27,10 +27,8 @@ pub struct ReadOptions {
 impl Database {
     /// Configure the query workspace before cloning the database.
     pub fn with_memory_options(mut self, options: super::MemoryOptions) -> Result<Self> {
-        Arc::get_mut(&mut self.0)
-            .context("database already shared")?
-            .rdf
-            .memory = Arc::new(crate::memory::Memory::new(options));
+        crate::tx::Backend::configure(&mut self.0)?.rdf.memory =
+            Arc::new(crate::memory::Memory::new(options));
         Ok(self)
     }
     /// Metadata counts, decoded hits, spills, spilled rows, live and peak managed bytes.
@@ -49,7 +47,7 @@ impl Database {
 
     /// Configure before cloning the handle or opening snapshots.
     pub fn with_read_options(mut self, options: ReadOptions) -> Result<Self> {
-        let backend = Arc::get_mut(&mut self.0).context("database already shared")?;
+        let backend = crate::tx::Backend::configure(&mut self.0)?;
         let mut reads = Reads::new(options);
         reads.memory = backend.rdf.memory.clone();
         backend.rdf = reads;
@@ -93,6 +91,19 @@ fn charge(len: usize) -> usize {
 }
 
 impl State {
+    // A previous scan may have read a whole filter run. Bound the work
+    // under the shared lock regardless of the number of cached ranges.
+    fn covering(&mut self, key: Key) -> Option<ReadRange> {
+        let (parent, start) = self.entries.iter().take(16).find_map(|(&parent, _)| {
+            if parent.id != key.id || parent.total != key.total || parent.len <= key.len {
+                return None;
+            }
+            let start = usize::try_from(key.offset.checked_sub(parent.offset)?).ok()?;
+            (start <= parent.len - key.len).then_some((parent, start))
+        })?;
+        Some(self.entries.get(&parent)?.subrange(start..start + key.len))
+    }
+
     fn insert(&mut self, key: Key, data: &ReadRange, limit: usize) {
         // Always retain the complete transport response before any slicing.
         let cost = charge(data.len());
@@ -188,6 +199,27 @@ enum Source {
 }
 
 impl Backend {
+    pub(super) fn cached_subrange(
+        &self,
+        name: &str,
+        offset: u64,
+        len: usize,
+        total: u64,
+    ) -> Option<ReadRange> {
+        if self.rdf.options.rdf_cache_bytes == 0 {
+            return None;
+        }
+        let id = name.strip_prefix(DATA)?.as_bytes().try_into().ok()?;
+        let data = self.rdf.state.lock().unwrap().covering(Key {
+            id,
+            offset,
+            len,
+            total,
+        })?;
+        self.count(|s| s.rdf_cache_hits += 1);
+        Some(data)
+    }
+
     pub fn rdf_range(&self, name: &str, offset: u64, len: usize, total: u64) -> Result<ReadRange> {
         let fetch = || self.range(name, offset, len, total);
         if self.rdf.options.rdf_cache_bytes == 0 && !self.rdf.options.singleflight {
@@ -233,6 +265,37 @@ mod tests {
         len: 4,
         total: 16,
     };
+
+    #[test]
+    fn subrange_keeps_the_original_immutable_identity_and_byte_charge() -> Result<()> {
+        let reads = Reads::new(ReadOptions {
+            rdf_cache_bytes: charge(A.len),
+            ..Default::default()
+        });
+        let parent = Key { offset: 3, ..A };
+        let (full, _) = reads.read(parent, || Ok(Bytes::from_static(b"abcd")))?;
+        let sub = Key {
+            offset: 5,
+            len: 2,
+            ..A
+        };
+        let mut state = reads.state.lock().unwrap();
+        let slice = state.covering(sub).unwrap();
+        assert_eq!(slice.as_ptr(), full[2..].as_ptr());
+        assert_eq!(state.used, charge(A.len));
+        assert!(state.covering(Key { offset: 2, ..sub }).is_none());
+        assert!(state.covering(Key { offset: 6, ..sub }).is_none());
+        assert!(
+            state
+                .covering(Key {
+                    id: [b'b'; 32],
+                    ..sub
+                })
+                .is_none()
+        );
+        assert!(state.covering(Key { total: 15, ..sub }).is_none());
+        Ok(())
+    }
 
     #[test]
     fn exact_ranges_share_storage_and_evict_by_bytes() -> Result<()> {

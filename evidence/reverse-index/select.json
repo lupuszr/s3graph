@@ -1,0 +1,242 @@
+[
+  {
+    "variant": "abcd",
+    "trial": 0,
+    "query": 0,
+    "ms": 1243.1335420000003,
+    "get": 39,
+    "list": 4,
+    "listbytes": 829954,
+    "down": 903047
+  },
+  {
+    "variant": "abcd",
+    "trial": 0,
+    "query": 1,
+    "ms": 260.9851669999994,
+    "get": 6,
+    "list": 4,
+    "listbytes": 829954,
+    "down": 830114
+  },
+  {
+    "variant": "abcd",
+    "trial": 0,
+    "query": 2,
+    "ms": 297.20187499999986,
+    "get": 6,
+    "list": 4,
+    "listbytes": 829954,
+    "down": 830114
+  },
+  {
+    "variant": "abcd",
+    "trial": 0,
+    "query": 3,
+    "ms": 259.53862499999934,
+    "get": 6,
+    "list": 4,
+    "listbytes": 829954,
+    "down": 830114
+  },
+  {
+    "variant": "abcdr",
+    "trial": 0,
+    "query": 0,
+    "ms": 316.15591700000056,
+    "get": 39,
+    "list": 4,
+    "listbytes": 26698,
+    "down": 99791
+  },
+  {
+    "variant": "abcdr",
+    "trial": 0,
+    "query": 1,
+    "ms": 93.96950000000004,
+    "get": 4,
+    "list": 2,
+    "listbytes": 13349,
+    "down": 13509
+  },
+  {
+    "variant": "abcdr",
+    "trial": 0,
+    "query": 2,
+    "ms": 96.4420420000005,
+    "get": 4,
+    "list": 2,
+    "listbytes": 13349,
+    "down": 13509
+  },
+  {
+    "variant": "abcdr",
+    "trial": 0,
+    "query": 3,
+    "ms": 94.39125000000016,
+    "get": 4,
+    "list": 2,
+    "listbytes": 13349,
+    "down": 13509
+  },
+  {
+    "variant": "abcdr",
+    "trial": 1,
+    "query": 0,
+    "ms": 264.0576670000003,
+    "get": 39,
+    "list": 4,
+    "listbytes": 26698,
+    "down": 99791
+  },
+  {
+    "variant": "abcdr",
+    "trial": 1,
+    "query": 1,
+    "ms": 102.70308399999983,
+    "get": 4,
+    "list": 2,
+    "listbytes": 13349,
+    "down": 13509
+  },
+  {
+    "variant": "abcdr",
+    "trial": 1,
+    "query": 2,
+    "ms": 89.00791699999999,
+    "get": 4,
+    "list": 2,
+    "listbytes": 13349,
+    "down": 13509
+  },
+  {
+    "variant": "abcdr",
+    "trial": 1,
+    "query": 3,
+    "ms": 88.78058300000014,
+    "get": 4,
+    "list": 2,
+    "listbytes": 13349,
+    "down": 13509
+  },
+  {
+    "variant": "abcd",
+    "trial": 1,
+    "query": 0,
+    "ms": 1178.8252910000008,
+    "get": 39,
+    "list": 4,
+    "listbytes": 829954,
+    "down": 903047
+  },
+  {
+    "variant": "abcd",
+    "trial": 1,
+    "query": 1,
+    "ms": 222.88529199999908,
+    "get": 6,
+    "list": 4,
+    "listbytes": 829954,
+    "down": 830114
+  },
+  {
+    "variant": "abcd",
+    "trial": 1,
+    "query": 2,
+    "ms": 253.94404100000045,
+    "get": 6,
+    "list": 4,
+    "listbytes": 829954,
+    "down": 830114
+  },
+  {
+    "variant": "abcd",
+    "trial": 1,
+    "query": 3,
+    "ms": 238.90245800000008,
+    "get": 6,
+    "list": 4,
+    "listbytes": 829954,
+    "down": 830114
+  },
+  {
+    "variant": "abcd",
+    "trial": 2,
+    "query": 0,
+    "ms": 1190.3682089999988,
+    "get": 39,
+    "list": 4,
+    "listbytes": 829954,
+    "down": 903047
+  },
+  {
+    "variant": "abcd",
+    "trial": 2,
+    "query": 1,
+    "ms": 276.7920419999985,
+    "get": 6,
+    "list": 4,
+    "listbytes": 829954,
+    "down": 830114
+  },
+  {
+    "variant": "abcd",
+    "trial": 2,
+    "query": 2,
+    "ms": 238.7534159999998,
+    "get": 6,
+    "list": 4,
+    "listbytes": 829954,
+    "down": 830114
+  },
+  {
+    "variant": "abcd",
+    "trial": 2,
+    "query": 3,
+    "ms": 229.87879099999907,
+    "get": 6,
+    "list": 4,
+    "listbytes": 829954,
+    "down": 830114
+  },
+  {
+    "variant": "abcdr",
+    "trial": 2,
+    "query": 0,
+    "ms": 319.60158399999904,
+    "get": 39,
+    "list": 4,
+    "listbytes": 26698,
+    "down": 99791
+  },
+  {
+    "variant": "abcdr",
+    "trial": 2,
+    "query": 1,
+    "ms": 92.55479199999961,
+    "get": 4,
+    "list": 2,
+    "listbytes": 13349,
+    "down": 13509
+  },
+  {
+    "variant": "abcdr",
+    "trial": 2,
+    "query": 2,
+    "ms": 94.00358299999922,
+    "get": 4,
+    "list": 2,
+    "listbytes": 13349,
+    "down": 13509
+  },
+  {
+    "variant": "abcdr",
+    "trial": 2,
+    "query": 3,
+    "ms": 103.61420800000154,
+    "get": 4,
+    "list": 2,
+    "listbytes": 13349,
+    "down": 13509
+  }
+]

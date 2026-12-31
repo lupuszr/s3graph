@@ -244,15 +244,15 @@ fn serialize(
 
 impl Active {
     fn produce(&self, req: Request, accept: &str, tx: mpsc::Sender<Chunk>) -> Result<(), Error> {
-        let db = &self.state.db;
+        let db = &self.state.graphs;
         let text = req.sparql()?;
         let union = self.state.union;
-        let mut snap = match req.snapshot {
-            None => db.prepare_query(None, text, union),
-            Some(Snapshot::Version(v)) => db.prepare_query(Some(v), text, union),
-            Some(Snapshot::Time(t)) => db.prepare_query_at(t, text, union),
-        }
-        .map_err(Error::database)?;
+        let (v, at) = match req.snapshot {
+            None => (None, None),
+            Some(Snapshot::Version(v)) => (Some(v), None),
+            Some(Snapshot::Time(t)) => (None, Some(t)),
+        };
+        let mut snap = db.query(v, at, text, union).map_err(Error::database)?;
         // The parsed query owns its terms. Release the potentially large
         // request before cloning the algebra and streaming results.
         drop(req.text);
@@ -322,6 +322,7 @@ pub(super) async fn query(
             control.stop(Stop::Timeout);
         })
     });
+    let graph_mode = state.graphs.remote();
     let active = Active {
         state,
         id: id.clone(),
@@ -368,6 +369,9 @@ pub(super) async fn query(
         body,
     )
         .into_response();
+    if graph_mode && first.version == 0 {
+        response.headers_mut().remove("x-s3graph-version");
+    }
     if let Some(timestamp) = timestamp {
         response.headers_mut().insert(
             "x-s3graph-timestamp",

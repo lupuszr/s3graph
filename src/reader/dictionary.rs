@@ -28,6 +28,43 @@ impl DictionaryFilter {
 }
 
 impl View<'_> {
+    /// Group a leaf's output IDs before choosing a transfer unit. A full
+    /// page saves a round trip per adjacent frame in a dense scan.
+    pub(crate) fn gather_frames(&self, d: &Dict, ids: impl Iterator<Item = u32>) -> Result<()> {
+        let mut masks = std::collections::BTreeMap::<usize, u32>::new();
+        for id in ids {
+            let id = id as usize;
+            ensure!(id < d.n, "invalid dictionary ID");
+            *masks.entry(id / TERMS).or_default() |= 1 << (id % TERMS / d.frame_terms);
+        }
+        let mut ordinary = Vec::new();
+        let mut frames = Vec::new();
+        let mut remaining = self.rd.cache.borrow().limit;
+        for (index, mask) in masks {
+            let pin = &d.pages[index];
+            let Some(group) = d.frames.page(index) else {
+                ordinary.push(pin);
+                continue;
+            };
+            if self.rd.cache.borrow().items.contains(&key(self.i, pin)) {
+                continue;
+            }
+            let all = mask.count_ones() as usize == group.len();
+            if all && pin.1 as usize <= remaining {
+                remaining -= pin.1 as usize;
+                self.page(pin, Kind::Framed)?;
+            } else {
+                for (j, frame) in group.iter().enumerate() {
+                    if mask & (1 << j) != 0 {
+                        frames.push(&frame.pin);
+                    }
+                }
+            }
+        }
+        self.gather(&ordinary, Kind::Framed)?;
+        self.gather(&frames, Kind::Dictionary(true))
+    }
+
     /// Visit all terms in ID order. Return a filter only after every page
     /// passes integrity checks and every term has been visited successfully.
     pub fn scan_terms(
@@ -61,7 +98,13 @@ impl View<'_> {
         let mut id = 0;
         for pages in d.pages.chunks(32) {
             self.gather(&pages.iter().collect::<Vec<_>>(), Kind::dictionary(&d))?;
-            for _ in pages {
+            for pin in pages {
+                // This operation visits every term. Verify the whole page
+                // (including its offset table) with one read even when gather
+                // could not merge it with a neighboring page.
+                if d.frames.page(id / TERMS).is_some() {
+                    self.page(pin, Kind::Framed)?;
+                }
                 let end = (id + TERMS).min(d.n);
                 while id < end {
                     let bytes = self.dictionary_block(&d, id)?;

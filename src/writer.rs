@@ -236,7 +236,12 @@ impl<'a, W: Write> Writer<'a, W> {
         wide: bool,
     ) -> Result<Pin> {
         let flags = self.opts.flags | if wide { WIDE } else { 0 };
+        ensure!(
+            flags & FRAME_PINS == 0,
+            "frame pins are selected by the encoder"
+        );
         let mut root = dict::header(flags, n, graph, table)?;
+        let mut pins = Vec::new();
         let mut words = words;
         let mut total = 0;
         let mut compressor = zstd::bulk::Compressor::new(3)?;
@@ -266,6 +271,13 @@ impl<'a, W: Write> Writer<'a, W> {
                 self.sizes.over64 += u64::from(w.len() > 64)
             }
             let (stored, len) = crate::frames::encode(&block, flags, table, &mut compressor)?;
+            crate::frames::pins::append(
+                &mut pins,
+                (total - block.len()) / TERMS,
+                &block,
+                flags,
+                &stored,
+            )?;
             self.sizes.dictionary_payload += stored.len() as u64;
             dict::separator(
                 &mut root,
@@ -281,6 +293,10 @@ impl<'a, W: Write> Writer<'a, W> {
             builder.end_section(n)?;
         }
         self.sizes.terms += n as u64;
+        if !pins.is_empty() && root.len() + pins.len() <= MAX_METADATA_BYTES {
+            root[MAGIC.len()] |= FRAME_PINS;
+            root.extend_from_slice(&pins);
+        }
         self.sizes.dictionary_root += root.len() as u64;
         self.directory(&root)
     }
@@ -333,19 +349,28 @@ impl<'a, W: Write> Writer<'a, W> {
         terms: &[impl AsRef<str>],
         rows: &mut [Row],
     ) -> Result<Section> {
+        let ibf = if self.local_ibf {
+            crate::reader::persistent::local(terms, rows)?
+        } else {
+            Default::default()
+        };
+        self.write_filtered(graph, terms, rows, ibf)
+    }
+
+    pub(crate) fn write_filtered(
+        &mut self,
+        graph: &str,
+        terms: &[impl AsRef<str>],
+        rows: &mut [Row],
+        (ibf, prefix): (Vec<u8>, Vec<u8>),
+    ) -> Result<Section> {
         let start = self.sizes.objects_bytes;
         let triples = rows.len() as u64;
         let mut indexes = Vec::new();
         ensure!(rows.iter().flatten().all(|v| (*v as usize) < terms.len()));
-        let ibf = if self.local_ibf {
-            let (dir, prefix) = crate::reader::persistent::local(terms, rows)?;
-            self.out.write_all(&prefix)?;
-            self.sizes.objects_bytes += prefix.len() as u64;
-            self.sizes.ibf_bytes += prefix.len() as u64;
-            dir
-        } else {
-            vec![]
-        };
+        self.out.write_all(&prefix)?;
+        self.sizes.objects_bytes += prefix.len() as u64;
+        self.sizes.ibf_bytes += prefix.len() as u64;
         for order in 0..3 {
             if order > 0 {
                 rows.sort_unstable();
@@ -379,7 +404,7 @@ impl<'a, W: Write> Writer<'a, W> {
             subjects: None,
             objects: vec![],
         };
-        if self.local_ibf {
+        if !section.ibf.is_empty() {
             crate::reader::persistent::seal(&mut section);
         }
         Ok(section)
