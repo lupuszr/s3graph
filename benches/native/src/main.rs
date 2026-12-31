@@ -25,6 +25,7 @@ mod jurij;
 mod measure;
 mod reports;
 mod store;
+mod suite;
 mod suites;
 mod transitions;
 
@@ -79,6 +80,13 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Action {
+    /// Run paired HTTP, transaction and storage regression checks.
+    Suite(suite::Options),
+    /// Run one or more suites on a single disposable RustFS. Separate option groups with --.
+    RustfsJob {
+        #[arg(last = true, required = true)]
+        suites: Vec<std::ffi::OsString>,
+    },
     /// Compare in-process transition policies and a local Bekko model on disposable RustFS.
     Transitions(transitions::Options),
     /// Compare plain SELECT and ASK queries with and without interleaved section filters on RustFS.
@@ -184,6 +192,8 @@ struct Run {
 }
 fn main() -> Result<()> {
     match Cli::parse().command {
+        Action::Suite(opts) => suite::run(vec![opts], false),
+        Action::RustfsJob { suites } => suite::run(suite::rustfs_suites(&suites)?, true),
         Action::Ibf(opts) => ibf::run(opts),
         Action::Jurij(opts) => jurij::run(opts),
         Action::Transitions(opts) => transitions::run(opts),

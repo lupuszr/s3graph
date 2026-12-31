@@ -47,12 +47,17 @@ pub struct Connection {
     client: Client,
     url: String,
     sg: bool,
+    pub(crate) timing: bool,
 }
 impl Connection {
     pub fn send(&self, job: &Job) -> Result<Reply> {
+        self.request(job, None, false)
+    }
+
+    pub(crate) fn request(&self, job: &Job, custom: Option<&str>, reject: bool) -> Result<Reply> {
         let start = Instant::now();
         for attempt in 0..=8 {
-            let route = if job.query() { "query" } else { "update" };
+            let route = custom.unwrap_or(if job.query() { "query" } else { "update" });
             let mut req = self
                 .client
                 .post(format!("{}/{route}", self.url))
@@ -63,11 +68,30 @@ impl Connection {
             if let Some(id) = &job.id {
                 req = req.header("Idempotency-Key", id);
             }
-            let res = req.body(job.body.clone()).send()?;
+            let mut res = req.body(job.body.clone()).send()?;
             let status = res.status().as_u16();
             let headers = res.headers().clone();
-            let data = res.bytes()?;
+            let (data, first_byte_us) = if self.timing && job.query() {
+                let mut first = [0u8; 1];
+                let n = res.read(&mut first)?;
+                let first_byte_us = start.elapsed().as_micros();
+                let mut data = Vec::from(&first[..n]);
+                res.read_to_end(&mut data)?;
+                (Bytes::from(data), Some(first_byte_us))
+            } else {
+                (res.bytes()?, None)
+            };
             let us = start.elapsed().as_micros();
+            if reject {
+                ensure!(
+                    status == 409 && data.starts_with(b"idempotency key already used"),
+                    "expected receipt conflict, got {status}"
+                );
+                return Ok(Reply {
+                    data,
+                    stats: json!({"us":us,"status":status,"request_bytes":job.body.len(),"bytes":0}),
+                });
+            }
             if self.sg && status == 409 && job.id.is_some() && attempt < 8 {
                 thread::sleep(Duration::from_millis(5 << attempt.min(4)));
                 continue;
@@ -77,6 +101,9 @@ impl Connection {
                 "{route} HTTP {status}"
             );
             let mut stats = json!({"us":us,"http_409":attempt,"bytes":data.len(),"request_bytes":job.body.len()});
+            if let Some(first) = first_byte_us {
+                stats["ttfb_us"] = json!(first);
+            }
             if let Some(key) = &job.id
                 && self.sg
             {
@@ -107,6 +134,22 @@ impl Connection {
             return Ok(Reply { data, stats });
         }
         bail!("exhausted retries")
+    }
+    pub(crate) fn flush_wal(&self) -> Result<()> {
+        let data = self
+            .client
+            .post(format!("{}/api/wal/flush", self.url))
+            .send()?
+            .error_for_status()?
+            .bytes()?;
+        let state: Value = serde_json::from_slice(&data)?;
+        ensure!(
+            state["failures"] == 0
+                && state["pending_bytes"] == 0
+                && state["published_version"] == state["local_version"],
+            "WAL backlog"
+        );
+        Ok(())
     }
     pub fn counters(&self) -> Result<BTreeMap<String, u64>> {
         let mut data = BTreeMap::new();
@@ -225,10 +268,10 @@ impl Server {
             .args(args);
         Self::spawn(db, 1, cmd)
     }
-    fn spawn(db: &Store, n: u8, mut cmd: Command) -> Result<Self> {
+    pub(crate) fn spawn(db: &Store, n: u8, mut cmd: Command) -> Result<Self> {
         db.env(&mut cmd);
         let mut child = Process(
-            cmd.current_dir(db.dir.path())
+            cmd.current_dir(db.workdir())
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
                 .spawn()
@@ -269,6 +312,7 @@ impl Server {
                 client,
                 url: url.clone(),
                 sg: db.engine.sg(),
+                timing: false,
             });
         }
         let mut pids = vec![(
