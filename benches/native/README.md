@@ -10,6 +10,14 @@ workloads. See the workload matrix, regression thresholds and local commands.
 [Jurij bench](JURIJ.md) compares large named-graph SELECT requests on two
 release binaries. It runs on pull requests to main.
 
+[HydraDB, s3graph and Fluree](GRAPH_HTTP.md) compare HTTP writes and exact-depth
+traversals on a generated graph. The [results](../../evidence/graph-http/README.md)
+separate local files and a disposable RustFS, including server and storage RSS.
+
+[Neo4j, Kùzu and Memgraph](property/README.md) run the same edge trace and
+chain traversals through Bolt or the embedded API. The [comparison](../../evidence/graph-property/README.md)
+includes s3graph on disk and RustFS, plus Fluree and HydraDB controls.
+
 ## Build and check
 
 Run from a source checkout on macOS or Linux. The runner reads the pinned

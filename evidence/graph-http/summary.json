@@ -1,0 +1,2841 @@
+{
+  "control-rustfs-10000": {
+    "layered": {
+      "hydra": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 16924.805,
+            "cpu": 22360,
+            "engineCpu": 20570,
+            "app": 231.219,
+            "combined": 442.055,
+            "rps": 11.817,
+            "p95": 133.674,
+            "wire": 6175800,
+            "disk": 31.711
+          }
+        ],
+        "elapsed": 16924.805,
+        "cpu": 22360,
+        "engineCpu": 20570,
+        "app": 231.219,
+        "combined": 442.055,
+        "rps": 11.817,
+        "p95": 133.674,
+        "wire": 6175800,
+        "disk": 31.711,
+        "range": [
+          16924.805,
+          16924.805
+        ]
+      },
+      "sg": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 2499.694,
+            "cpu": 1360,
+            "engineCpu": 490,
+            "app": 21.125,
+            "combined": 210.5,
+            "rps": 80.01,
+            "p95": 19.618,
+            "wire": 9757400,
+            "disk": 11.574
+          }
+        ],
+        "elapsed": 2499.694,
+        "cpu": 1360,
+        "engineCpu": 490,
+        "app": 21.125,
+        "combined": 210.5,
+        "rps": 80.01,
+        "p95": 19.618,
+        "wire": 9757400,
+        "disk": 11.574,
+        "range": [
+          2499.694,
+          2499.694
+        ]
+      }
+    },
+    "direct": {
+      "hydra": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 766.666,
+            "cpu": 2480,
+            "engineCpu": 2040,
+            "app": 106.758,
+            "combined": 351.969,
+            "first": 598.53,
+            "bytes": 630281,
+            "disk": 31.711
+          }
+        ],
+        "elapsed": 766.666,
+        "cpu": 2480,
+        "engineCpu": 2040,
+        "app": 106.758,
+        "combined": 351.969,
+        "first": 598.53,
+        "bytes": 630281,
+        "disk": 31.711,
+        "range": [
+          766.666,
+          766.666
+        ]
+      },
+      "sg": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 20.302,
+            "cpu": 460,
+            "engineCpu": 300,
+            "app": 28.926,
+            "combined": 225.051,
+            "first": 167.882,
+            "bytes": 460049,
+            "disk": 11.574
+          }
+        ],
+        "elapsed": 20.302,
+        "cpu": 460,
+        "engineCpu": 300,
+        "app": 28.926,
+        "combined": 225.051,
+        "first": 167.882,
+        "bytes": 460049,
+        "disk": 11.574,
+        "range": [
+          20.302,
+          20.302
+        ]
+      }
+    },
+    "hop1": {
+      "hydra": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 542.501,
+            "cpu": 2540,
+            "engineCpu": 2280,
+            "app": 132.473,
+            "combined": 377.684,
+            "first": 1001.491,
+            "bytes": 630281,
+            "disk": 31.711
+          }
+        ],
+        "elapsed": 542.501,
+        "cpu": 2540,
+        "engineCpu": 2280,
+        "app": 132.473,
+        "combined": 377.684,
+        "first": 1001.491,
+        "bytes": 630281,
+        "disk": 31.711,
+        "range": [
+          542.501,
+          542.501
+        ]
+      }
+    }
+  },
+  "control-rustfs-256": {
+    "layered": {
+      "hydra": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 275.083,
+            "cpu": 260,
+            "engineCpu": 230,
+            "app": 79.91,
+            "combined": 272.16,
+            "rps": 18.176,
+            "p95": 74.879,
+            "wire": 158085,
+            "disk": 8.953
+          }
+        ],
+        "elapsed": 275.083,
+        "cpu": 260,
+        "engineCpu": 230,
+        "app": 79.91,
+        "combined": 272.16,
+        "rps": 18.176,
+        "p95": 74.879,
+        "wire": 158085,
+        "disk": 8.953,
+        "range": [
+          275.083,
+          275.083
+        ]
+      },
+      "sg": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 96.893,
+            "cpu": 80,
+            "engineCpu": 20,
+            "app": 17.25,
+            "combined": 201.5,
+            "rps": 51.603,
+            "p95": 20.64,
+            "wire": 249785,
+            "disk": 8.313
+          }
+        ],
+        "elapsed": 96.893,
+        "cpu": 80,
+        "engineCpu": 20,
+        "app": 17.25,
+        "combined": 201.5,
+        "rps": 51.603,
+        "p95": 20.64,
+        "wire": 249785,
+        "disk": 8.313,
+        "range": [
+          96.893,
+          96.893
+        ]
+      }
+    },
+    "direct": {
+      "hydra": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 55.67,
+            "cpu": 90,
+            "engineCpu": 60,
+            "app": 56.047,
+            "combined": 259.047,
+            "first": 38.746,
+            "bytes": 16405,
+            "disk": 8.953
+          }
+        ],
+        "elapsed": 55.67,
+        "cpu": 90,
+        "engineCpu": 60,
+        "app": 56.047,
+        "combined": 259.047,
+        "first": 38.746,
+        "bytes": 16405,
+        "disk": 8.953,
+        "range": [
+          55.67,
+          55.67
+        ]
+      },
+      "sg": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 6.585,
+            "cpu": 140,
+            "engineCpu": 70,
+            "app": 18.375,
+            "combined": 204.75,
+            "first": 55.572,
+            "bytes": 11825,
+            "disk": 8.313
+          }
+        ],
+        "elapsed": 6.585,
+        "cpu": 140,
+        "engineCpu": 70,
+        "app": 18.375,
+        "combined": 204.75,
+        "first": 55.572,
+        "bytes": 11825,
+        "disk": 8.313,
+        "range": [
+          6.585,
+          6.585
+        ]
+      }
+    },
+    "hop1": {
+      "hydra": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 55.527,
+            "cpu": 50,
+            "engineCpu": 50,
+            "app": 58.066,
+            "combined": 261.066,
+            "first": 61.469,
+            "bytes": 16405,
+            "disk": 8.953
+          }
+        ],
+        "elapsed": 55.527,
+        "cpu": 50,
+        "engineCpu": 50,
+        "app": 58.066,
+        "combined": 261.066,
+        "first": 61.469,
+        "bytes": 16405,
+        "disk": 8.953,
+        "range": [
+          55.527,
+          55.527
+        ]
+      }
+    }
+  },
+  "rustfs-10000": {
+    "layered": {
+      "hydra": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 38877.667,
+            "cpu": 48210,
+            "engineCpu": 41680,
+            "app": 225.109,
+            "combined": 450.375,
+            "rps": 5.144,
+            "p95": 424.926,
+            "wire": 6175800,
+            "disk": 34.555
+          }
+        ],
+        "elapsed": 38877.667,
+        "cpu": 48210,
+        "engineCpu": 41680,
+        "app": 225.109,
+        "combined": 450.375,
+        "rps": 5.144,
+        "p95": 424.926,
+        "wire": 6175800,
+        "disk": 34.555,
+        "range": [
+          38877.667,
+          38877.667
+        ]
+      },
+      "sg": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 2368.379,
+            "cpu": 1260,
+            "engineCpu": 410,
+            "app": 21,
+            "combined": 208.625,
+            "rps": 84.446,
+            "p95": 17.728,
+            "wire": 9757400,
+            "disk": 11.371
+          }
+        ],
+        "elapsed": 2368.379,
+        "cpu": 1260,
+        "engineCpu": 410,
+        "app": 21,
+        "combined": 208.625,
+        "rps": 84.446,
+        "p95": 17.728,
+        "wire": 9757400,
+        "disk": 11.371,
+        "range": [
+          2368.379,
+          2368.379
+        ]
+      }
+    },
+    "hop1": {
+      "hydra": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 1761.841,
+            "cpu": 6800,
+            "engineCpu": 5200,
+            "app": 123.578,
+            "combined": 373.496,
+            "first": 2184.502,
+            "bytes": 630281,
+            "disk": 34.555
+          }
+        ],
+        "elapsed": 1761.841,
+        "cpu": 6800,
+        "engineCpu": 5200,
+        "app": 123.578,
+        "combined": 373.496,
+        "first": 2184.502,
+        "bytes": 630281,
+        "disk": 34.555,
+        "range": [
+          1761.841,
+          1761.841
+        ]
+      },
+      "sg": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 16.474,
+            "cpu": 310,
+            "engineCpu": 220,
+            "app": 28.836,
+            "combined": 223.461,
+            "first": 114.708,
+            "bytes": 460049,
+            "disk": 11.371
+          }
+        ],
+        "elapsed": 16.474,
+        "cpu": 310,
+        "engineCpu": 220,
+        "app": 28.836,
+        "combined": 223.461,
+        "first": 114.708,
+        "bytes": 460049,
+        "disk": 11.371,
+        "range": [
+          16.474,
+          16.474
+        ]
+      }
+    },
+    "hop5": {
+      "hydra": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 4919.972,
+            "cpu": 33200,
+            "engineCpu": 31050,
+            "app": 176.59,
+            "combined": 427.008,
+            "first": 10420.617,
+            "bytes": 630281,
+            "disk": 34.555
+          }
+        ],
+        "elapsed": 4919.972,
+        "cpu": 33200,
+        "engineCpu": 31050,
+        "app": 176.59,
+        "combined": 427.008,
+        "first": 10420.617,
+        "bytes": 630281,
+        "disk": 34.555,
+        "range": [
+          4919.972,
+          4919.972
+        ]
+      },
+      "sg": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 3771.322,
+            "cpu": 23570,
+            "engineCpu": 22970,
+            "app": 32.211,
+            "combined": 228.961,
+            "first": 4134.166,
+            "bytes": 460049,
+            "disk": 11.371
+          }
+        ],
+        "elapsed": 3771.322,
+        "cpu": 23570,
+        "engineCpu": 22970,
+        "app": 32.211,
+        "combined": 228.961,
+        "first": 4134.166,
+        "bytes": 460049,
+        "disk": 11.371,
+        "range": [
+          3771.322,
+          3771.322
+        ]
+      }
+    },
+    "hop10": {
+      "hydra": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 8286.801,
+            "cpu": 50410,
+            "engineCpu": 48140,
+            "app": 220.992,
+            "combined": 456.363,
+            "first": 7168.279,
+            "bytes": 640281,
+            "disk": 34.555
+          }
+        ],
+        "elapsed": 8286.801,
+        "cpu": 50410,
+        "engineCpu": 48140,
+        "app": 220.992,
+        "combined": 456.363,
+        "first": 7168.279,
+        "bytes": 640281,
+        "disk": 34.555,
+        "range": [
+          8286.801,
+          8286.801
+        ]
+      },
+      "sg": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 8961.347,
+            "cpu": 55940,
+            "engineCpu": 55130,
+            "app": 32.961,
+            "combined": 230.137,
+            "first": 9323.821,
+            "bytes": 470049,
+            "disk": 11.371
+          }
+        ],
+        "elapsed": 8961.347,
+        "cpu": 55940,
+        "engineCpu": 55130,
+        "app": 32.961,
+        "combined": 230.137,
+        "first": 9323.821,
+        "bytes": 470049,
+        "disk": 11.371,
+        "range": [
+          8961.347,
+          8961.347
+        ]
+      }
+    },
+    "hop20": {
+      "hydra": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 14823.015,
+            "cpu": 101870,
+            "engineCpu": 98920,
+            "app": 326.523,
+            "combined": 556.43,
+            "first": 19342.934,
+            "bytes": 640281,
+            "disk": 34.555
+          }
+        ],
+        "elapsed": 14823.015,
+        "cpu": 101870,
+        "engineCpu": 98920,
+        "app": 326.523,
+        "combined": 556.43,
+        "first": 19342.934,
+        "bytes": 640281,
+        "disk": 34.555,
+        "range": [
+          14823.015,
+          14823.015
+        ]
+      },
+      "sg": {
+        "n": 1,
+        "trials": [
+          {
+            "elapsed": 18884.592,
+            "cpu": 111090,
+            "engineCpu": 109890,
+            "app": 34.348,
+            "combined": 230.531,
+            "first": 17797.322,
+            "bytes": 470049,
+            "disk": 11.371
+          }
+        ],
+        "elapsed": 18884.592,
+        "cpu": 111090,
+        "engineCpu": 109890,
+        "app": 34.348,
+        "combined": 230.531,
+        "first": 17797.322,
+        "bytes": 470049,
+        "disk": 11.371,
+        "range": [
+          18884.592,
+          18884.592
+        ]
+      }
+    }
+  },
+  "disk-256": {
+    "layered": {
+      "fluree": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 732.462,
+            "cpu": 380,
+            "engineCpu": 380,
+            "app": 130.875,
+            "combined": 130.875,
+            "rps": 6.826,
+            "p95": 382.476,
+            "wire": 249785,
+            "disk": 0.555
+          },
+          {
+            "elapsed": 95.735,
+            "cpu": 120,
+            "engineCpu": 120,
+            "app": 147.844,
+            "combined": 147.844,
+            "rps": 52.228,
+            "p95": 35.765,
+            "wire": 249785,
+            "disk": 0.555
+          },
+          {
+            "elapsed": 46.097,
+            "cpu": 90,
+            "engineCpu": 90,
+            "app": 144.387,
+            "combined": 144.387,
+            "rps": 108.467,
+            "p95": 12.765,
+            "wire": 249785,
+            "disk": 0.555
+          }
+        ],
+        "elapsed": 95.735,
+        "cpu": 120,
+        "engineCpu": 120,
+        "app": 144.387,
+        "combined": 144.387,
+        "rps": 52.228,
+        "p95": 35.765,
+        "wire": 249785,
+        "disk": 0.555,
+        "range": [
+          46.097,
+          732.462
+        ]
+      },
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 406.811,
+            "cpu": 430,
+            "engineCpu": 430,
+            "app": 76.699,
+            "combined": 76.699,
+            "rps": 12.291,
+            "p95": 94.526,
+            "wire": 158085,
+            "disk": 0.684
+          },
+          {
+            "elapsed": 276.219,
+            "cpu": 280,
+            "engineCpu": 280,
+            "app": 69.664,
+            "combined": 69.664,
+            "rps": 18.102,
+            "p95": 77.883,
+            "wire": 158085,
+            "disk": 0.676
+          },
+          {
+            "elapsed": 275.637,
+            "cpu": 290,
+            "engineCpu": 290,
+            "app": 74.824,
+            "combined": 74.824,
+            "rps": 18.14,
+            "p95": 61.824,
+            "wire": 158085,
+            "disk": 0.676
+          }
+        ],
+        "elapsed": 276.219,
+        "cpu": 290,
+        "engineCpu": 290,
+        "app": 74.824,
+        "combined": 74.824,
+        "rps": 18.102,
+        "p95": 77.883,
+        "wire": 158085,
+        "disk": 0.676,
+        "range": [
+          275.637,
+          406.811
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 124.405,
+            "cpu": 30,
+            "engineCpu": 30,
+            "app": 13.625,
+            "combined": 13.625,
+            "rps": 40.191,
+            "p95": 37.325,
+            "wire": 249785,
+            "disk": 0.109
+          },
+          {
+            "elapsed": 53.894,
+            "cpu": 20,
+            "engineCpu": 20,
+            "app": 13.5,
+            "combined": 13.5,
+            "rps": 92.775,
+            "p95": 12.328,
+            "wire": 249785,
+            "disk": 0.109
+          },
+          {
+            "elapsed": 40.02,
+            "cpu": 20,
+            "engineCpu": 20,
+            "app": 13.625,
+            "combined": 13.625,
+            "rps": 124.938,
+            "p95": 10.236,
+            "wire": 249785,
+            "disk": 0.109
+          }
+        ],
+        "elapsed": 53.894,
+        "cpu": 20,
+        "engineCpu": 20,
+        "app": 13.625,
+        "combined": 13.625,
+        "rps": 92.775,
+        "p95": 12.328,
+        "wire": 249785,
+        "disk": 0.109,
+        "range": [
+          40.02,
+          124.405
+        ]
+      }
+    },
+    "hop1": {
+      "fluree": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 0.336,
+            "cpu": 0,
+            "engineCpu": 0,
+            "app": 139.715,
+            "combined": 139.715,
+            "first": 4.257,
+            "bytes": 11825,
+            "disk": 0.555
+          },
+          {
+            "elapsed": 1.185,
+            "cpu": 30,
+            "engineCpu": 30,
+            "app": 134.633,
+            "combined": 134.633,
+            "first": 14.919,
+            "bytes": 11825,
+            "disk": 0.555
+          },
+          {
+            "elapsed": 0.402,
+            "cpu": 10,
+            "engineCpu": 10,
+            "app": 141.168,
+            "combined": 141.168,
+            "first": 8.301,
+            "bytes": 11825,
+            "disk": 0.555
+          }
+        ],
+        "elapsed": 0.402,
+        "cpu": 10,
+        "engineCpu": 10,
+        "app": 139.715,
+        "combined": 139.715,
+        "first": 8.301,
+        "bytes": 11825,
+        "disk": 0.555,
+        "range": [
+          0.336,
+          1.185
+        ]
+      },
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 99.136,
+            "cpu": 250,
+            "engineCpu": 250,
+            "app": 54.105,
+            "combined": 54.105,
+            "first": 167.082,
+            "bytes": 16405,
+            "disk": 0.684
+          },
+          {
+            "elapsed": 54.471,
+            "cpu": 50,
+            "engineCpu": 50,
+            "app": 53.375,
+            "combined": 53.375,
+            "first": 24.198,
+            "bytes": 16405,
+            "disk": 0.676
+          },
+          {
+            "elapsed": 59.093,
+            "cpu": 50,
+            "engineCpu": 50,
+            "app": 54.355,
+            "combined": 54.355,
+            "first": 24.296,
+            "bytes": 16405,
+            "disk": 0.676
+          }
+        ],
+        "elapsed": 59.093,
+        "cpu": 50,
+        "engineCpu": 50,
+        "app": 54.105,
+        "combined": 54.105,
+        "first": 24.296,
+        "bytes": 16405,
+        "disk": 0.676,
+        "range": [
+          54.471,
+          99.136
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 4.571,
+            "cpu": 50,
+            "engineCpu": 50,
+            "app": 14,
+            "combined": 14,
+            "first": 17.154,
+            "bytes": 11825,
+            "disk": 0.109
+          },
+          {
+            "elapsed": 1.588,
+            "cpu": 20,
+            "engineCpu": 20,
+            "app": 14,
+            "combined": 14,
+            "first": 4.838,
+            "bytes": 11825,
+            "disk": 0.109
+          },
+          {
+            "elapsed": 1.559,
+            "cpu": 20,
+            "engineCpu": 20,
+            "app": 14,
+            "combined": 14,
+            "first": 6.932,
+            "bytes": 11825,
+            "disk": 0.109
+          }
+        ],
+        "elapsed": 1.588,
+        "cpu": 20,
+        "engineCpu": 20,
+        "app": 14,
+        "combined": 14,
+        "first": 6.932,
+        "bytes": 11825,
+        "disk": 0.109,
+        "range": [
+          1.559,
+          4.571
+        ]
+      }
+    },
+    "hop5": {
+      "fluree": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 3.386,
+            "cpu": 50,
+            "engineCpu": 50,
+            "app": 139.84,
+            "combined": 139.84,
+            "first": 26.386,
+            "bytes": 11825,
+            "disk": 0.555
+          },
+          {
+            "elapsed": 3.762,
+            "cpu": 20,
+            "engineCpu": 20,
+            "app": 136.836,
+            "combined": 136.836,
+            "first": 4.918,
+            "bytes": 11825,
+            "disk": 0.555
+          },
+          {
+            "elapsed": 3.571,
+            "cpu": 20,
+            "engineCpu": 20,
+            "app": 141.293,
+            "combined": 141.293,
+            "first": 4.629,
+            "bytes": 11825,
+            "disk": 0.555
+          }
+        ],
+        "elapsed": 3.571,
+        "cpu": 20,
+        "engineCpu": 20,
+        "app": 139.84,
+        "combined": 139.84,
+        "first": 4.918,
+        "bytes": 11825,
+        "disk": 0.555,
+        "range": [
+          3.386,
+          3.762
+        ]
+      },
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 263.573,
+            "cpu": 1110,
+            "engineCpu": 1110,
+            "app": 57.297,
+            "combined": 57.297,
+            "first": 216.095,
+            "bytes": 16405,
+            "disk": 0.684
+          },
+          {
+            "elapsed": 103.222,
+            "cpu": 390,
+            "engineCpu": 390,
+            "app": 58.488,
+            "combined": 58.488,
+            "first": 105.482,
+            "bytes": 16405,
+            "disk": 0.676
+          },
+          {
+            "elapsed": 109.646,
+            "cpu": 380,
+            "engineCpu": 380,
+            "app": 60.313,
+            "combined": 60.313,
+            "first": 123.578,
+            "bytes": 16405,
+            "disk": 0.676
+          }
+        ],
+        "elapsed": 109.646,
+        "cpu": 390,
+        "engineCpu": 390,
+        "app": 58.488,
+        "combined": 58.488,
+        "first": 123.578,
+        "bytes": 16405,
+        "disk": 0.676,
+        "range": [
+          103.222,
+          263.573
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 13.381,
+            "cpu": 110,
+            "engineCpu": 110,
+            "app": 14.5,
+            "combined": 14.5,
+            "first": 22.227,
+            "bytes": 11825,
+            "disk": 0.109
+          },
+          {
+            "elapsed": 8.871,
+            "cpu": 50,
+            "engineCpu": 50,
+            "app": 14.5,
+            "combined": 14.5,
+            "first": 9.613,
+            "bytes": 11825,
+            "disk": 0.109
+          },
+          {
+            "elapsed": 11.492,
+            "cpu": 80,
+            "engineCpu": 80,
+            "app": 14.375,
+            "combined": 14.375,
+            "first": 12.181,
+            "bytes": 11825,
+            "disk": 0.109
+          }
+        ],
+        "elapsed": 11.492,
+        "cpu": 80,
+        "engineCpu": 80,
+        "app": 14.5,
+        "combined": 14.5,
+        "first": 12.181,
+        "bytes": 11825,
+        "disk": 0.109,
+        "range": [
+          8.871,
+          13.381
+        ]
+      }
+    },
+    "hop10": {
+      "fluree": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 7.394,
+            "cpu": 50,
+            "engineCpu": 50,
+            "app": 139.082,
+            "combined": 139.082,
+            "first": 7.869,
+            "bytes": 12081,
+            "disk": 0.555
+          },
+          {
+            "elapsed": 7.409,
+            "cpu": 50,
+            "engineCpu": 50,
+            "app": 136.836,
+            "combined": 136.836,
+            "first": 8.583,
+            "bytes": 12081,
+            "disk": 0.555
+          },
+          {
+            "elapsed": 8.74,
+            "cpu": 50,
+            "engineCpu": 50,
+            "app": 141.418,
+            "combined": 141.418,
+            "first": 10.081,
+            "bytes": 12081,
+            "disk": 0.555
+          }
+        ],
+        "elapsed": 7.409,
+        "cpu": 50,
+        "engineCpu": 50,
+        "app": 139.082,
+        "combined": 139.082,
+        "first": 8.583,
+        "bytes": 12081,
+        "disk": 0.555,
+        "range": [
+          7.394,
+          8.74
+        ]
+      },
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 341.257,
+            "cpu": 1910,
+            "engineCpu": 1910,
+            "app": 61.527,
+            "combined": 61.527,
+            "first": 497.881,
+            "bytes": 16661,
+            "disk": 0.684
+          },
+          {
+            "elapsed": 162.536,
+            "cpu": 710,
+            "engineCpu": 710,
+            "app": 59.25,
+            "combined": 59.25,
+            "first": 162.04,
+            "bytes": 16661,
+            "disk": 0.676
+          },
+          {
+            "elapsed": 181.988,
+            "cpu": 800,
+            "engineCpu": 800,
+            "app": 60.715,
+            "combined": 60.715,
+            "first": 170.722,
+            "bytes": 16661,
+            "disk": 0.676
+          }
+        ],
+        "elapsed": 181.988,
+        "cpu": 800,
+        "engineCpu": 800,
+        "app": 60.715,
+        "combined": 60.715,
+        "first": 170.722,
+        "bytes": 16661,
+        "disk": 0.676,
+        "range": [
+          162.536,
+          341.257
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 32.272,
+            "cpu": 210,
+            "engineCpu": 210,
+            "app": 15,
+            "combined": 15,
+            "first": 33.363,
+            "bytes": 12081,
+            "disk": 0.109
+          },
+          {
+            "elapsed": 18.55,
+            "cpu": 120,
+            "engineCpu": 120,
+            "app": 15,
+            "combined": 15,
+            "first": 19.788,
+            "bytes": 12081,
+            "disk": 0.109
+          },
+          {
+            "elapsed": 20.778,
+            "cpu": 150,
+            "engineCpu": 150,
+            "app": 14.875,
+            "combined": 14.875,
+            "first": 21.193,
+            "bytes": 12081,
+            "disk": 0.109
+          }
+        ],
+        "elapsed": 20.778,
+        "cpu": 150,
+        "engineCpu": 150,
+        "app": 15,
+        "combined": 15,
+        "first": 21.193,
+        "bytes": 12081,
+        "disk": 0.109,
+        "range": [
+          18.55,
+          32.272
+        ]
+      }
+    },
+    "hop20": {
+      "fluree": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 16.982,
+            "cpu": 400,
+            "engineCpu": 400,
+            "app": 148.59,
+            "combined": 148.59,
+            "first": 15.205,
+            "bytes": 12081,
+            "disk": 0.555
+          },
+          {
+            "elapsed": 16.948,
+            "cpu": 100,
+            "engineCpu": 100,
+            "app": 145.152,
+            "combined": 145.152,
+            "first": 19.885,
+            "bytes": 12081,
+            "disk": 0.555
+          },
+          {
+            "elapsed": 18.689,
+            "cpu": 110,
+            "engineCpu": 110,
+            "app": 151.656,
+            "combined": 151.656,
+            "first": 21.341,
+            "bytes": 12081,
+            "disk": 0.555
+          }
+        ],
+        "elapsed": 16.982,
+        "cpu": 110,
+        "engineCpu": 110,
+        "app": 148.59,
+        "combined": 148.59,
+        "first": 19.885,
+        "bytes": 12081,
+        "disk": 0.555,
+        "range": [
+          16.948,
+          18.689
+        ]
+      },
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 490.131,
+            "cpu": 3000,
+            "engineCpu": 3000,
+            "app": 63.988,
+            "combined": 63.988,
+            "first": 479.155,
+            "bytes": 16661,
+            "disk": 0.684
+          },
+          {
+            "elapsed": 280.514,
+            "cpu": 1520,
+            "engineCpu": 1520,
+            "app": 61.758,
+            "combined": 61.758,
+            "first": 285.675,
+            "bytes": 16661,
+            "disk": 0.676
+          },
+          {
+            "elapsed": 300.472,
+            "cpu": 1660,
+            "engineCpu": 1660,
+            "app": 64.219,
+            "combined": 64.219,
+            "first": 425.531,
+            "bytes": 16661,
+            "disk": 0.676
+          }
+        ],
+        "elapsed": 300.472,
+        "cpu": 1660,
+        "engineCpu": 1660,
+        "app": 63.988,
+        "combined": 63.988,
+        "first": 425.531,
+        "bytes": 16661,
+        "disk": 0.676,
+        "range": [
+          280.514,
+          490.131
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 91.457,
+            "cpu": 490,
+            "engineCpu": 490,
+            "app": 15.75,
+            "combined": 15.75,
+            "first": 73.86,
+            "bytes": 12081,
+            "disk": 0.109
+          },
+          {
+            "elapsed": 38.687,
+            "cpu": 250,
+            "engineCpu": 250,
+            "app": 15.625,
+            "combined": 15.625,
+            "first": 46.492,
+            "bytes": 12081,
+            "disk": 0.109
+          },
+          {
+            "elapsed": 46.852,
+            "cpu": 290,
+            "engineCpu": 290,
+            "app": 15.625,
+            "combined": 15.625,
+            "first": 50.537,
+            "bytes": 12081,
+            "disk": 0.109
+          }
+        ],
+        "elapsed": 46.852,
+        "cpu": 290,
+        "engineCpu": 290,
+        "app": 15.625,
+        "combined": 15.625,
+        "first": 50.537,
+        "bytes": 12081,
+        "disk": 0.109,
+        "range": [
+          38.687,
+          91.457
+        ]
+      }
+    }
+  },
+  "rustfs-256": {
+    "layered": {
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 661.75,
+            "cpu": 400,
+            "engineCpu": 320,
+            "app": 79.648,
+            "combined": 273.773,
+            "rps": 7.556,
+            "p95": 303.769,
+            "wire": 158085,
+            "disk": 9.059
+          },
+          {
+            "elapsed": 246.61,
+            "cpu": 240,
+            "engineCpu": 200,
+            "app": 78.195,
+            "combined": 270.82,
+            "rps": 20.275,
+            "p95": 83.39,
+            "wire": 158085,
+            "disk": 8.934
+          },
+          {
+            "elapsed": 248.793,
+            "cpu": 210,
+            "engineCpu": 170,
+            "app": 74.785,
+            "combined": 267.66,
+            "rps": 20.097,
+            "p95": 102.155,
+            "wire": 158085,
+            "disk": 8.941
+          }
+        ],
+        "elapsed": 248.793,
+        "cpu": 240,
+        "engineCpu": 200,
+        "app": 78.195,
+        "combined": 270.82,
+        "rps": 20.097,
+        "p95": 102.155,
+        "wire": 158085,
+        "disk": 8.941,
+        "range": [
+          246.61,
+          661.75
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 180.53,
+            "cpu": 90,
+            "engineCpu": 30,
+            "app": 17.375,
+            "combined": 201,
+            "rps": 27.696,
+            "p95": 65.962,
+            "wire": 249785,
+            "disk": 8.309
+          },
+          {
+            "elapsed": 220.417,
+            "cpu": 170,
+            "engineCpu": 20,
+            "app": 17.375,
+            "combined": 200.875,
+            "rps": 22.684,
+            "p95": 154.079,
+            "wire": 249785,
+            "disk": 8.313
+          },
+          {
+            "elapsed": 136.428,
+            "cpu": 90,
+            "engineCpu": 30,
+            "app": 17.125,
+            "combined": 199.875,
+            "rps": 36.649,
+            "p95": 48.706,
+            "wire": 249785,
+            "disk": 8.293
+          }
+        ],
+        "elapsed": 180.53,
+        "cpu": 90,
+        "engineCpu": 30,
+        "app": 17.375,
+        "combined": 200.875,
+        "rps": 27.696,
+        "p95": 65.962,
+        "wire": 249785,
+        "disk": 8.309,
+        "range": [
+          136.428,
+          220.417
+        ]
+      }
+    },
+    "hop1": {
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 74.86,
+            "cpu": 230,
+            "engineCpu": 120,
+            "app": 56.82,
+            "combined": 259.445,
+            "first": 242.316,
+            "bytes": 16405,
+            "disk": 9.059
+          },
+          {
+            "elapsed": 55.871,
+            "cpu": 80,
+            "engineCpu": 60,
+            "app": 55.379,
+            "combined": 255.723,
+            "first": 37.075,
+            "bytes": 16405,
+            "disk": 8.934
+          },
+          {
+            "elapsed": 59.932,
+            "cpu": 120,
+            "engineCpu": 70,
+            "app": 54.734,
+            "combined": 255.609,
+            "first": 37.972,
+            "bytes": 16405,
+            "disk": 8.941
+          }
+        ],
+        "elapsed": 59.932,
+        "cpu": 120,
+        "engineCpu": 70,
+        "app": 55.379,
+        "combined": 255.723,
+        "first": 37.972,
+        "bytes": 16405,
+        "disk": 8.941,
+        "range": [
+          55.871,
+          74.86
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 12.424,
+            "cpu": 130,
+            "engineCpu": 80,
+            "app": 18.25,
+            "combined": 203.25,
+            "first": 82.316,
+            "bytes": 11825,
+            "disk": 8.309
+          },
+          {
+            "elapsed": 2.729,
+            "cpu": 80,
+            "engineCpu": 50,
+            "app": 18.125,
+            "combined": 203.75,
+            "first": 47.458,
+            "bytes": 11825,
+            "disk": 8.313
+          },
+          {
+            "elapsed": 7.382,
+            "cpu": 170,
+            "engineCpu": 110,
+            "app": 18.375,
+            "combined": 203.625,
+            "first": 85.649,
+            "bytes": 11825,
+            "disk": 8.293
+          }
+        ],
+        "elapsed": 7.382,
+        "cpu": 130,
+        "engineCpu": 80,
+        "app": 18.25,
+        "combined": 203.625,
+        "first": 82.316,
+        "bytes": 11825,
+        "disk": 8.309,
+        "range": [
+          2.729,
+          12.424
+        ]
+      }
+    },
+    "hop5": {
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 131.862,
+            "cpu": 460,
+            "engineCpu": 450,
+            "app": 61.789,
+            "combined": 264.414,
+            "first": 152.242,
+            "bytes": 16405,
+            "disk": 9.059
+          },
+          {
+            "elapsed": 99.455,
+            "cpu": 370,
+            "engineCpu": 360,
+            "app": 59.84,
+            "combined": 260.215,
+            "first": 133.471,
+            "bytes": 16405,
+            "disk": 8.934
+          },
+          {
+            "elapsed": 104.668,
+            "cpu": 360,
+            "engineCpu": 350,
+            "app": 59.863,
+            "combined": 260.738,
+            "first": 118.836,
+            "bytes": 16405,
+            "disk": 8.941
+          }
+        ],
+        "elapsed": 104.668,
+        "cpu": 370,
+        "engineCpu": 360,
+        "app": 59.863,
+        "combined": 260.738,
+        "first": 133.471,
+        "bytes": 16405,
+        "disk": 8.941,
+        "range": [
+          99.455,
+          131.862
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 21.939,
+            "cpu": 150,
+            "engineCpu": 140,
+            "app": 18.75,
+            "combined": 203.75,
+            "first": 17.961,
+            "bytes": 11825,
+            "disk": 8.309
+          },
+          {
+            "elapsed": 13.455,
+            "cpu": 90,
+            "engineCpu": 80,
+            "app": 18.875,
+            "combined": 204.5,
+            "first": 13.583,
+            "bytes": 11825,
+            "disk": 8.313
+          },
+          {
+            "elapsed": 43.562,
+            "cpu": 660,
+            "engineCpu": 540,
+            "app": 18.625,
+            "combined": 204.25,
+            "first": 35.072,
+            "bytes": 11825,
+            "disk": 8.293
+          }
+        ],
+        "elapsed": 21.939,
+        "cpu": 150,
+        "engineCpu": 140,
+        "app": 18.75,
+        "combined": 204.25,
+        "first": 17.961,
+        "bytes": 11825,
+        "disk": 8.309,
+        "range": [
+          13.455,
+          43.562
+        ]
+      }
+    },
+    "hop10": {
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 170.058,
+            "cpu": 790,
+            "engineCpu": 780,
+            "app": 62.27,
+            "combined": 264.902,
+            "first": 186.461,
+            "bytes": 16661,
+            "disk": 9.059
+          },
+          {
+            "elapsed": 157.092,
+            "cpu": 650,
+            "engineCpu": 640,
+            "app": 60.762,
+            "combined": 261.137,
+            "first": 163.183,
+            "bytes": 16661,
+            "disk": 8.934
+          },
+          {
+            "elapsed": 158.198,
+            "cpu": 720,
+            "engineCpu": 710,
+            "app": 60.113,
+            "combined": 260.988,
+            "first": 176.983,
+            "bytes": 16661,
+            "disk": 8.941
+          }
+        ],
+        "elapsed": 158.198,
+        "cpu": 720,
+        "engineCpu": 710,
+        "app": 60.762,
+        "combined": 261.137,
+        "first": 176.983,
+        "bytes": 16661,
+        "disk": 8.941,
+        "range": [
+          157.092,
+          170.058
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 38.077,
+            "cpu": 250,
+            "engineCpu": 230,
+            "app": 19.25,
+            "combined": 204.25,
+            "first": 38.312,
+            "bytes": 12081,
+            "disk": 8.309
+          },
+          {
+            "elapsed": 24.691,
+            "cpu": 170,
+            "engineCpu": 160,
+            "app": 19.375,
+            "combined": 205,
+            "first": 37.092,
+            "bytes": 12081,
+            "disk": 8.313
+          },
+          {
+            "elapsed": 59.825,
+            "cpu": 380,
+            "engineCpu": 310,
+            "app": 19.5,
+            "combined": 205.875,
+            "first": 46.696,
+            "bytes": 12081,
+            "disk": 8.293
+          }
+        ],
+        "elapsed": 38.077,
+        "cpu": 250,
+        "engineCpu": 230,
+        "app": 19.375,
+        "combined": 205,
+        "first": 38.312,
+        "bytes": 12081,
+        "disk": 8.309,
+        "range": [
+          24.691,
+          59.825
+        ]
+      }
+    },
+    "hop20": {
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 375.538,
+            "cpu": 2310,
+            "engineCpu": 2140,
+            "app": 64.609,
+            "combined": 268.52,
+            "first": 341.323,
+            "bytes": 16661,
+            "disk": 9.059
+          },
+          {
+            "elapsed": 248.548,
+            "cpu": 1350,
+            "engineCpu": 1280,
+            "app": 62.82,
+            "combined": 263.82,
+            "first": 348.183,
+            "bytes": 16661,
+            "disk": 8.934
+          },
+          {
+            "elapsed": 299.811,
+            "cpu": 1760,
+            "engineCpu": 1570,
+            "app": 62.914,
+            "combined": 264.789,
+            "first": 287.938,
+            "bytes": 16661,
+            "disk": 8.941
+          }
+        ],
+        "elapsed": 299.811,
+        "cpu": 1760,
+        "engineCpu": 1570,
+        "app": 62.914,
+        "combined": 264.789,
+        "first": 341.323,
+        "bytes": 16661,
+        "disk": 8.941,
+        "range": [
+          248.548,
+          375.538
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 101.101,
+            "cpu": 630,
+            "engineCpu": 610,
+            "app": 19.875,
+            "combined": 204.875,
+            "first": 88.314,
+            "bytes": 12081,
+            "disk": 8.309
+          },
+          {
+            "elapsed": 41.78,
+            "cpu": 250,
+            "engineCpu": 250,
+            "app": 20.125,
+            "combined": 205.75,
+            "first": 40.281,
+            "bytes": 12081,
+            "disk": 8.313
+          },
+          {
+            "elapsed": 77.392,
+            "cpu": 480,
+            "engineCpu": 470,
+            "app": 20.125,
+            "combined": 206.625,
+            "first": 70.008,
+            "bytes": 12081,
+            "disk": 8.293
+          }
+        ],
+        "elapsed": 77.392,
+        "cpu": 480,
+        "engineCpu": 470,
+        "app": 20.125,
+        "combined": 205.75,
+        "first": 70.008,
+        "bytes": 12081,
+        "disk": 8.309,
+        "range": [
+          41.78,
+          101.101
+        ]
+      }
+    }
+  },
+  "disk-ops": {
+    "first12": {
+      "fluree": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 292.722,
+            "cpu": 200,
+            "engineCpu": 200,
+            "app": 107.813,
+            "combined": 107.813,
+            "rps": 40.995,
+            "p95": 186.34,
+            "wire": 880,
+            "disk": 6.855
+          },
+          {
+            "elapsed": 22.235,
+            "cpu": 40,
+            "engineCpu": 40,
+            "app": 127.633,
+            "combined": 127.633,
+            "rps": 539.69,
+            "p95": 6.05,
+            "wire": 880,
+            "disk": 6.699
+          },
+          {
+            "elapsed": 29.869,
+            "cpu": 50,
+            "engineCpu": 50,
+            "app": 122.656,
+            "combined": 122.656,
+            "rps": 401.754,
+            "p95": 7.555,
+            "wire": 880,
+            "disk": 6.672
+          }
+        ],
+        "elapsed": 29.869,
+        "cpu": 50,
+        "engineCpu": 50,
+        "app": 122.656,
+        "combined": 122.656,
+        "rps": 401.754,
+        "p95": 7.555,
+        "wire": 880,
+        "disk": 6.699,
+        "range": [
+          22.235,
+          292.722
+        ]
+      },
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 556.822,
+            "cpu": 330,
+            "engineCpu": 330,
+            "app": 39.988,
+            "combined": 39.988,
+            "rps": 21.551,
+            "p95": 208.272,
+            "wire": 880,
+            "disk": 5.344
+          },
+          {
+            "elapsed": 319.531,
+            "cpu": 40,
+            "engineCpu": 40,
+            "app": 39.875,
+            "combined": 39.875,
+            "rps": 37.555,
+            "p95": 40.774,
+            "wire": 880,
+            "disk": 5.273
+          },
+          {
+            "elapsed": 298.676,
+            "cpu": 40,
+            "engineCpu": 40,
+            "app": 41.016,
+            "combined": 41.016,
+            "rps": 40.177,
+            "p95": 33.442,
+            "wire": 880,
+            "disk": 5.305
+          }
+        ],
+        "elapsed": 319.531,
+        "cpu": 40,
+        "engineCpu": 40,
+        "app": 39.988,
+        "combined": 39.988,
+        "rps": 37.555,
+        "p95": 40.774,
+        "wire": 880,
+        "disk": 5.305,
+        "range": [
+          298.676,
+          556.822
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 1012.481,
+            "cpu": 200,
+            "engineCpu": 200,
+            "app": 12.875,
+            "combined": 12.875,
+            "rps": 11.852,
+            "p95": 129.597,
+            "wire": 880,
+            "disk": 26.836
+          },
+          {
+            "elapsed": 92.567,
+            "cpu": 0,
+            "engineCpu": 0,
+            "app": 12.625,
+            "combined": 12.625,
+            "rps": 129.636,
+            "p95": 9.562,
+            "wire": 880,
+            "disk": 26.836
+          },
+          {
+            "elapsed": 68.278,
+            "cpu": 0,
+            "engineCpu": 0,
+            "app": 12.875,
+            "combined": 12.875,
+            "rps": 175.752,
+            "p95": 7.584,
+            "wire": 880,
+            "disk": 26.844
+          }
+        ],
+        "elapsed": 92.567,
+        "cpu": 0,
+        "engineCpu": 0,
+        "app": 12.875,
+        "combined": 12.875,
+        "rps": 129.636,
+        "p95": 9.562,
+        "wire": 880,
+        "disk": 26.836,
+        "range": [
+          68.278,
+          1012.481
+        ]
+      }
+    },
+    "seq256": {
+      "fluree": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 8300.515,
+            "cpu": 2710,
+            "engineCpu": 2710,
+            "app": 213.191,
+            "combined": 213.191,
+            "rps": 30.841,
+            "p95": 101.949,
+            "wire": 19114,
+            "disk": 6.855
+          },
+          {
+            "elapsed": 262.268,
+            "cpu": 400,
+            "engineCpu": 400,
+            "app": 179.121,
+            "combined": 179.121,
+            "rps": 976.101,
+            "p95": 2.261,
+            "wire": 19114,
+            "disk": 6.699
+          },
+          {
+            "elapsed": 312.656,
+            "cpu": 460,
+            "engineCpu": 460,
+            "app": 213.184,
+            "combined": 213.184,
+            "rps": 818.791,
+            "p95": 2.791,
+            "wire": 19114,
+            "disk": 6.672
+          }
+        ],
+        "elapsed": 312.656,
+        "cpu": 460,
+        "engineCpu": 460,
+        "app": 213.184,
+        "combined": 213.184,
+        "rps": 818.791,
+        "p95": 2.791,
+        "wire": 19114,
+        "disk": 6.699,
+        "range": [
+          262.268,
+          8300.515
+        ]
+      },
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 7446.681,
+            "cpu": 1870,
+            "engineCpu": 1870,
+            "app": 48.344,
+            "combined": 48.344,
+            "rps": 34.378,
+            "p95": 50.581,
+            "wire": 19114,
+            "disk": 5.344
+          },
+          {
+            "elapsed": 6356.623,
+            "cpu": 680,
+            "engineCpu": 680,
+            "app": 48.457,
+            "combined": 48.457,
+            "rps": 40.273,
+            "p95": 27.744,
+            "wire": 19114,
+            "disk": 5.273
+          },
+          {
+            "elapsed": 6347.048,
+            "cpu": 720,
+            "engineCpu": 720,
+            "app": 47.871,
+            "combined": 47.871,
+            "rps": 40.334,
+            "p95": 26.877,
+            "wire": 19114,
+            "disk": 5.305
+          }
+        ],
+        "elapsed": 6356.623,
+        "cpu": 720,
+        "engineCpu": 720,
+        "app": 48.344,
+        "combined": 48.344,
+        "rps": 40.273,
+        "p95": 27.744,
+        "wire": 19114,
+        "disk": 5.305,
+        "range": [
+          6347.048,
+          7446.681
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 7321.412,
+            "cpu": 1650,
+            "engineCpu": 1650,
+            "app": 13.875,
+            "combined": 13.875,
+            "rps": 34.966,
+            "p95": 80.204,
+            "wire": 19114,
+            "disk": 26.836
+          },
+          {
+            "elapsed": 1575.116,
+            "cpu": 360,
+            "engineCpu": 360,
+            "app": 13.75,
+            "combined": 13.75,
+            "rps": 162.528,
+            "p95": 8.143,
+            "wire": 19114,
+            "disk": 26.836
+          },
+          {
+            "elapsed": 1703.438,
+            "cpu": 420,
+            "engineCpu": 420,
+            "app": 13.875,
+            "combined": 13.875,
+            "rps": 150.284,
+            "p95": 11.926,
+            "wire": 19114,
+            "disk": 26.844
+          }
+        ],
+        "elapsed": 1703.438,
+        "cpu": 420,
+        "engineCpu": 420,
+        "app": 13.875,
+        "combined": 13.875,
+        "rps": 150.284,
+        "p95": 11.926,
+        "wire": 19114,
+        "disk": 26.836,
+        "range": [
+          1575.116,
+          7321.412
+        ]
+      }
+    },
+    "parallel256": {
+      "fluree": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 13759.159,
+            "cpu": 2760,
+            "engineCpu": 2760,
+            "app": 263.035,
+            "combined": 263.035,
+            "rps": 18.606,
+            "p95": 727.189,
+            "wire": 19200,
+            "disk": 6.855
+          },
+          {
+            "elapsed": 241.462,
+            "cpu": 400,
+            "engineCpu": 400,
+            "app": 201.934,
+            "combined": 201.934,
+            "rps": 1060.208,
+            "p95": 10.718,
+            "wire": 19200,
+            "disk": 6.699
+          },
+          {
+            "elapsed": 250.807,
+            "cpu": 410,
+            "engineCpu": 410,
+            "app": 255.852,
+            "combined": 255.852,
+            "rps": 1020.705,
+            "p95": 15.753,
+            "wire": 19200,
+            "disk": 6.672
+          }
+        ],
+        "elapsed": 250.807,
+        "cpu": 410,
+        "engineCpu": 410,
+        "app": 255.852,
+        "combined": 255.852,
+        "rps": 1020.705,
+        "p95": 15.753,
+        "wire": 19200,
+        "disk": 6.699,
+        "range": [
+          241.462,
+          13759.159
+        ]
+      },
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 1284.887,
+            "cpu": 750,
+            "engineCpu": 750,
+            "app": 65.086,
+            "combined": 65.086,
+            "rps": 199.239,
+            "p95": 63.464,
+            "wire": 19200,
+            "disk": 5.344
+          },
+          {
+            "elapsed": 1088.48,
+            "cpu": 590,
+            "engineCpu": 590,
+            "app": 62.039,
+            "combined": 62.039,
+            "rps": 235.19,
+            "p95": 50.347,
+            "wire": 19200,
+            "disk": 5.273
+          },
+          {
+            "elapsed": 1163.126,
+            "cpu": 510,
+            "engineCpu": 510,
+            "app": 63.52,
+            "combined": 63.52,
+            "rps": 220.097,
+            "p95": 52.154,
+            "wire": 19200,
+            "disk": 5.305
+          }
+        ],
+        "elapsed": 1163.126,
+        "cpu": 590,
+        "engineCpu": 590,
+        "app": 63.52,
+        "combined": 63.52,
+        "rps": 220.097,
+        "p95": 52.154,
+        "wire": 19200,
+        "disk": 5.305,
+        "range": [
+          1088.48,
+          1284.887
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 7901.112,
+            "cpu": 2160,
+            "engineCpu": 2160,
+            "app": 17.25,
+            "combined": 17.25,
+            "rps": 32.401,
+            "p95": 648.74,
+            "wire": 19200,
+            "disk": 26.836
+          },
+          {
+            "elapsed": 1815.287,
+            "cpu": 860,
+            "engineCpu": 860,
+            "app": 17,
+            "combined": 17,
+            "rps": 141.025,
+            "p95": 139.872,
+            "wire": 19200,
+            "disk": 26.836
+          },
+          {
+            "elapsed": 1015.968,
+            "cpu": 600,
+            "engineCpu": 600,
+            "app": 17.375,
+            "combined": 17.375,
+            "rps": 251.976,
+            "p95": 37.063,
+            "wire": 19200,
+            "disk": 26.844
+          }
+        ],
+        "elapsed": 1815.287,
+        "cpu": 860,
+        "engineCpu": 860,
+        "app": 17.25,
+        "combined": 17.25,
+        "rps": 141.025,
+        "p95": 139.872,
+        "wire": 19200,
+        "disk": 26.836,
+        "range": [
+          1015.968,
+          7901.112
+        ]
+      }
+    },
+    "mixed256": {
+      "fluree": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 9300.224,
+            "cpu": 2070,
+            "engineCpu": 2070,
+            "app": 339.465,
+            "combined": 339.465,
+            "rps": 27.526,
+            "p95": 81.443,
+            "wire": 18838,
+            "disk": 6.855
+          },
+          {
+            "elapsed": 296.486,
+            "cpu": 480,
+            "engineCpu": 480,
+            "app": 252.137,
+            "combined": 252.137,
+            "rps": 863.447,
+            "p95": 2.923,
+            "wire": 18838,
+            "disk": 6.699
+          },
+          {
+            "elapsed": 343.426,
+            "cpu": 580,
+            "engineCpu": 580,
+            "app": 284.059,
+            "combined": 284.059,
+            "rps": 745.43,
+            "p95": 3.523,
+            "wire": 18838,
+            "disk": 6.672
+          }
+        ],
+        "elapsed": 343.426,
+        "cpu": 580,
+        "engineCpu": 580,
+        "app": 284.059,
+        "combined": 284.059,
+        "rps": 745.43,
+        "p95": 3.523,
+        "wire": 18838,
+        "disk": 6.699,
+        "range": [
+          296.486,
+          9300.224
+        ]
+      },
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 7036.499,
+            "cpu": 1710,
+            "engineCpu": 1710,
+            "app": 67.086,
+            "combined": 67.086,
+            "rps": 36.382,
+            "p95": 39.965,
+            "wire": 20246,
+            "disk": 5.344
+          },
+          {
+            "elapsed": 6228.239,
+            "cpu": 690,
+            "engineCpu": 690,
+            "app": 65.262,
+            "combined": 65.262,
+            "rps": 41.103,
+            "p95": 27.066,
+            "wire": 20246,
+            "disk": 5.273
+          },
+          {
+            "elapsed": 6315.693,
+            "cpu": 970,
+            "engineCpu": 970,
+            "app": 65.766,
+            "combined": 65.766,
+            "rps": 40.534,
+            "p95": 27.205,
+            "wire": 20246,
+            "disk": 5.305
+          }
+        ],
+        "elapsed": 6315.693,
+        "cpu": 970,
+        "engineCpu": 970,
+        "app": 65.766,
+        "combined": 65.766,
+        "rps": 40.534,
+        "p95": 27.205,
+        "wire": 20246,
+        "disk": 5.305,
+        "range": [
+          6228.239,
+          7036.499
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 17416.885,
+            "cpu": 5270,
+            "engineCpu": 5270,
+            "app": 22.375,
+            "combined": 22.375,
+            "rps": 14.698,
+            "p95": 197.594,
+            "wire": 18838,
+            "disk": 26.836
+          },
+          {
+            "elapsed": 3581.556,
+            "cpu": 2430,
+            "engineCpu": 2430,
+            "app": 21.875,
+            "combined": 21.875,
+            "rps": 71.477,
+            "p95": 22.749,
+            "wire": 18838,
+            "disk": 26.836
+          },
+          {
+            "elapsed": 2683.466,
+            "cpu": 1870,
+            "engineCpu": 1870,
+            "app": 21.75,
+            "combined": 21.75,
+            "rps": 95.399,
+            "p95": 14.064,
+            "wire": 18838,
+            "disk": 26.844
+          }
+        ],
+        "elapsed": 3581.556,
+        "cpu": 2430,
+        "engineCpu": 2430,
+        "app": 21.875,
+        "combined": 21.875,
+        "rps": 71.477,
+        "p95": 22.749,
+        "wire": 18838,
+        "disk": 26.836,
+        "range": [
+          2683.466,
+          17416.885
+        ]
+      }
+    }
+  },
+  "rustfs-ops": {
+    "first12": {
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 392.602,
+            "cpu": 150,
+            "engineCpu": 50,
+            "app": 44.051,
+            "combined": 238.551,
+            "rps": 30.565,
+            "p95": 101.769,
+            "wire": 880,
+            "disk": 19.051
+          },
+          {
+            "elapsed": 314.355,
+            "cpu": 110,
+            "engineCpu": 40,
+            "app": 43.719,
+            "combined": 234.594,
+            "rps": 38.173,
+            "p95": 50.546,
+            "wire": 880,
+            "disk": 18.371
+          },
+          {
+            "elapsed": 354.813,
+            "cpu": 210,
+            "engineCpu": 60,
+            "app": 43.879,
+            "combined": 237.254,
+            "rps": 33.821,
+            "p95": 98.529,
+            "wire": 880,
+            "disk": 18.367
+          }
+        ],
+        "elapsed": 354.813,
+        "cpu": 150,
+        "engineCpu": 50,
+        "app": 43.879,
+        "combined": 237.254,
+        "rps": 33.821,
+        "p95": 98.529,
+        "wire": 880,
+        "disk": 18.371,
+        "range": [
+          314.355,
+          392.602
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 576.658,
+            "cpu": 240,
+            "engineCpu": 50,
+            "app": 16.5,
+            "combined": 200.25,
+            "rps": 20.81,
+            "p95": 123.069,
+            "wire": 880,
+            "disk": 15.02
+          },
+          {
+            "elapsed": 126.306,
+            "cpu": 70,
+            "engineCpu": 20,
+            "app": 16.5,
+            "combined": 197.75,
+            "rps": 95.007,
+            "p95": 21.007,
+            "wire": 880,
+            "disk": 14.656
+          },
+          {
+            "elapsed": 100.306,
+            "cpu": 50,
+            "engineCpu": 10,
+            "app": 16.75,
+            "combined": 198.5,
+            "rps": 119.634,
+            "p95": 16.404,
+            "wire": 880,
+            "disk": 14.652
+          }
+        ],
+        "elapsed": 126.306,
+        "cpu": 70,
+        "engineCpu": 20,
+        "app": 16.5,
+        "combined": 198.5,
+        "rps": 95.007,
+        "p95": 21.007,
+        "wire": 880,
+        "disk": 14.656,
+        "range": [
+          100.306,
+          576.658
+        ]
+      }
+    },
+    "seq256": {
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 9811.301,
+            "cpu": 2560,
+            "engineCpu": 740,
+            "app": 51.582,
+            "combined": 249.391,
+            "rps": 26.092,
+            "p95": 103.904,
+            "wire": 19114,
+            "disk": 19.051
+          },
+          {
+            "elapsed": 6278.831,
+            "cpu": 1770,
+            "engineCpu": 590,
+            "app": 49.563,
+            "combined": 244.656,
+            "rps": 40.772,
+            "p95": 28.859,
+            "wire": 19114,
+            "disk": 18.371
+          },
+          {
+            "elapsed": 6202.386,
+            "cpu": 2070,
+            "engineCpu": 650,
+            "app": 49.5,
+            "combined": 246.625,
+            "rps": 41.274,
+            "p95": 26.459,
+            "wire": 19114,
+            "disk": 18.367
+          }
+        ],
+        "elapsed": 6278.831,
+        "cpu": 2070,
+        "engineCpu": 650,
+        "app": 49.563,
+        "combined": 246.625,
+        "rps": 40.772,
+        "p95": 28.859,
+        "wire": 19114,
+        "disk": 18.371,
+        "range": [
+          6202.386,
+          9811.301
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 10083.611,
+            "cpu": 3610,
+            "engineCpu": 570,
+            "app": 17.375,
+            "combined": 207.445,
+            "rps": 25.388,
+            "p95": 100.442,
+            "wire": 19114,
+            "disk": 15.02
+          },
+          {
+            "elapsed": 1858.972,
+            "cpu": 620,
+            "engineCpu": 120,
+            "app": 17.375,
+            "combined": 203.25,
+            "rps": 137.711,
+            "p95": 10.081,
+            "wire": 19114,
+            "disk": 14.656
+          },
+          {
+            "elapsed": 1485.381,
+            "cpu": 590,
+            "engineCpu": 120,
+            "app": 17.375,
+            "combined": 204.375,
+            "rps": 172.346,
+            "p95": 6.997,
+            "wire": 19114,
+            "disk": 14.652
+          }
+        ],
+        "elapsed": 1858.972,
+        "cpu": 620,
+        "engineCpu": 120,
+        "app": 17.375,
+        "combined": 204.375,
+        "rps": 137.711,
+        "p95": 10.081,
+        "wire": 19114,
+        "disk": 14.656,
+        "range": [
+          1485.381,
+          10083.611
+        ]
+      }
+    },
+    "parallel256": {
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 1935.447,
+            "cpu": 730,
+            "engineCpu": 420,
+            "app": 66.516,
+            "combined": 265.223,
+            "rps": 132.269,
+            "p95": 189.52,
+            "wire": 19200,
+            "disk": 19.051
+          },
+          {
+            "elapsed": 983.961,
+            "cpu": 480,
+            "engineCpu": 280,
+            "app": 65.387,
+            "combined": 261.262,
+            "rps": 260.173,
+            "p95": 47.196,
+            "wire": 19200,
+            "disk": 18.371
+          },
+          {
+            "elapsed": 924.912,
+            "cpu": 540,
+            "engineCpu": 340,
+            "app": 65.344,
+            "combined": 262.719,
+            "rps": 276.783,
+            "p95": 46.423,
+            "wire": 19200,
+            "disk": 18.367
+          }
+        ],
+        "elapsed": 983.961,
+        "cpu": 540,
+        "engineCpu": 340,
+        "app": 65.387,
+        "combined": 262.719,
+        "rps": 260.173,
+        "p95": 47.196,
+        "wire": 19200,
+        "disk": 18.371,
+        "range": [
+          924.912,
+          1935.447
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 4038.377,
+            "cpu": 3730,
+            "engineCpu": 710,
+            "app": 21.375,
+            "combined": 215.34,
+            "rps": 63.392,
+            "p95": 275.675,
+            "wire": 19200,
+            "disk": 15.02
+          },
+          {
+            "elapsed": 963.45,
+            "cpu": 1020,
+            "engineCpu": 200,
+            "app": 21.375,
+            "combined": 212.5,
+            "rps": 265.712,
+            "p95": 48.582,
+            "wire": 19200,
+            "disk": 14.656
+          },
+          {
+            "elapsed": 683.174,
+            "cpu": 710,
+            "engineCpu": 160,
+            "app": 21.375,
+            "combined": 214.875,
+            "rps": 374.722,
+            "p95": 26.242,
+            "wire": 19200,
+            "disk": 14.652
+          }
+        ],
+        "elapsed": 963.45,
+        "cpu": 1020,
+        "engineCpu": 200,
+        "app": 21.375,
+        "combined": 214.875,
+        "rps": 265.712,
+        "p95": 48.582,
+        "wire": 19200,
+        "disk": 14.656,
+        "range": [
+          683.174,
+          4038.377
+        ]
+      }
+    },
+    "mixed256": {
+      "hydra": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 11660.573,
+            "cpu": 3980,
+            "engineCpu": 1150,
+            "app": 68.582,
+            "combined": 269.809,
+            "rps": 21.954,
+            "p95": 124.562,
+            "wire": 20246,
+            "disk": 19.051
+          },
+          {
+            "elapsed": 6051.79,
+            "cpu": 1720,
+            "engineCpu": 650,
+            "app": 67.996,
+            "combined": 264.246,
+            "rps": 42.302,
+            "p95": 26.484,
+            "wire": 20246,
+            "disk": 18.371
+          },
+          {
+            "elapsed": 6327.168,
+            "cpu": 2130,
+            "engineCpu": 810,
+            "app": 68.363,
+            "combined": 265.738,
+            "rps": 40.46,
+            "p95": 27.239,
+            "wire": 20246,
+            "disk": 18.367
+          }
+        ],
+        "elapsed": 6327.168,
+        "cpu": 2130,
+        "engineCpu": 810,
+        "app": 68.363,
+        "combined": 265.738,
+        "rps": 40.46,
+        "p95": 27.239,
+        "wire": 20246,
+        "disk": 18.371,
+        "range": [
+          6051.79,
+          11660.573
+        ]
+      },
+      "sg": {
+        "n": 3,
+        "trials": [
+          {
+            "elapsed": 11986.118,
+            "cpu": 7710,
+            "engineCpu": 3000,
+            "app": 26.625,
+            "combined": 222.129,
+            "rps": 21.358,
+            "p95": 138.182,
+            "wire": 18838,
+            "disk": 15.02
+          },
+          {
+            "elapsed": 2167.557,
+            "cpu": 1480,
+            "engineCpu": 890,
+            "app": 26,
+            "combined": 219.5,
+            "rps": 118.105,
+            "p95": 14.632,
+            "wire": 18838,
+            "disk": 14.656
+          },
+          {
+            "elapsed": 2502.987,
+            "cpu": 1890,
+            "engineCpu": 1010,
+            "app": 26.125,
+            "combined": 221.07,
+            "rps": 102.278,
+            "p95": 13.761,
+            "wire": 18838,
+            "disk": 14.652
+          }
+        ],
+        "elapsed": 2502.987,
+        "cpu": 1890,
+        "engineCpu": 1010,
+        "app": 26.125,
+        "combined": 221.07,
+        "rps": 102.278,
+        "p95": 14.632,
+        "wire": 18838,
+        "disk": 14.656,
+        "range": [
+          2167.557,
+          11986.118
+        ]
+      }
+    }
+  }
+}

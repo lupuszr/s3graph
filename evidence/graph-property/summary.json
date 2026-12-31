@@ -1,0 +1,4014 @@
+{
+  "edges200000": {
+    "layered": {
+      "kuzu": {
+        "runs": [
+          {
+            "ms": 2726.219,
+            "p95Ms": 19.843,
+            "rate": 73.362,
+            "dbMiB": 125.559,
+            "totalMiB": 125.559,
+            "dbCpuMs": 2920,
+            "cpuMs": 2920,
+            "storeMiB": 27.215
+          }
+        ],
+        "ms": 2726.219,
+        "p95Ms": 19.843,
+        "rate": 73.362,
+        "dbMiB": 125.559,
+        "totalMiB": 125.559,
+        "dbCpuMs": 2920,
+        "cpuMs": 2920,
+        "storeMiB": 27.215,
+        "range": [
+          2726.219,
+          2726.219
+        ]
+      },
+      "memgraph": {
+        "runs": [
+          {
+            "ms": 10418.649,
+            "p95Ms": 63.219,
+            "rate": 19.196,
+            "dbMiB": 169.262,
+            "totalMiB": 169.262,
+            "dbCpuMs": 2100,
+            "cpuMs": 2100,
+            "storeMiB": 84.379
+          }
+        ],
+        "ms": 10418.649,
+        "p95Ms": 63.219,
+        "rate": 19.196,
+        "dbMiB": 169.262,
+        "totalMiB": 169.262,
+        "dbCpuMs": 2100,
+        "cpuMs": 2100,
+        "storeMiB": 84.379,
+        "range": [
+          10418.649,
+          10418.649
+        ]
+      },
+      "neo4j": {
+        "runs": [
+          {
+            "ms": 13666.224,
+            "p95Ms": 91.681,
+            "rate": 14.635,
+            "dbMiB": 590.168,
+            "totalMiB": 590.168,
+            "dbCpuMs": 12170,
+            "cpuMs": 12170,
+            "storeMiB": 549.23
+          }
+        ],
+        "ms": 13666.224,
+        "p95Ms": 91.681,
+        "rate": 14.635,
+        "dbMiB": 590.168,
+        "totalMiB": 590.168,
+        "dbCpuMs": 12170,
+        "cpuMs": 12170,
+        "storeMiB": 549.23,
+        "range": [
+          13666.224,
+          13666.224
+        ]
+      },
+      "sg": {
+        "runs": [
+          {
+            "ms": 1581.691,
+            "p95Ms": 13.984,
+            "rate": 126.447,
+            "dbMiB": 17.375,
+            "totalMiB": 17.375,
+            "dbCpuMs": 410,
+            "cpuMs": 410,
+            "storeMiB": 4.863
+          }
+        ],
+        "ms": 1581.691,
+        "p95Ms": 13.984,
+        "rate": 126.447,
+        "dbMiB": 17.375,
+        "totalMiB": 17.375,
+        "dbCpuMs": 410,
+        "cpuMs": 410,
+        "storeMiB": 4.863,
+        "range": [
+          1581.691,
+          1581.691
+        ]
+      },
+      "sg_s3": {
+        "runs": [
+          {
+            "ms": 1306.351,
+            "p95Ms": 8.242,
+            "rate": 153.098,
+            "dbMiB": 21.125,
+            "totalMiB": 205,
+            "dbCpuMs": 280,
+            "cpuMs": 580,
+            "storeMiB": 11.371
+          }
+        ],
+        "ms": 1306.351,
+        "p95Ms": 8.242,
+        "rate": 153.098,
+        "dbMiB": 21.125,
+        "totalMiB": 205,
+        "dbCpuMs": 280,
+        "cpuMs": 580,
+        "storeMiB": 11.371,
+        "range": [
+          1306.351,
+          1306.351
+        ]
+      }
+    },
+    "hop1": {
+      "kuzu": {
+        "runs": [
+          {
+            "ms": 7.533,
+            "firstMs": 20.664,
+            "dbMiB": 43.793,
+            "totalMiB": 43.793,
+            "dbCpuMs": 70,
+            "cpuMs": 70,
+            "storeMiB": 27.215
+          }
+        ],
+        "ms": 7.533,
+        "firstMs": 20.664,
+        "dbMiB": 43.793,
+        "totalMiB": 43.793,
+        "dbCpuMs": 70,
+        "cpuMs": 70,
+        "storeMiB": 27.215,
+        "range": [
+          7.533,
+          7.533
+        ]
+      },
+      "memgraph": {
+        "runs": [
+          {
+            "ms": 10.975,
+            "firstMs": 26.285,
+            "dbMiB": 153.363,
+            "totalMiB": 153.363,
+            "dbCpuMs": 50,
+            "cpuMs": 50,
+            "storeMiB": 84.379
+          }
+        ],
+        "ms": 10.975,
+        "firstMs": 26.285,
+        "dbMiB": 153.363,
+        "totalMiB": 153.363,
+        "dbCpuMs": 50,
+        "cpuMs": 50,
+        "storeMiB": 84.379,
+        "range": [
+          10.975,
+          10.975
+        ]
+      },
+      "neo4j": {
+        "runs": [
+          {
+            "ms": 37.274,
+            "firstMs": 820.672,
+            "dbMiB": 545.449,
+            "totalMiB": 545.449,
+            "dbCpuMs": 2060,
+            "cpuMs": 2060,
+            "storeMiB": 549.23
+          }
+        ],
+        "ms": 37.274,
+        "firstMs": 820.672,
+        "dbMiB": 545.449,
+        "totalMiB": 545.449,
+        "dbCpuMs": 2060,
+        "cpuMs": 2060,
+        "storeMiB": 549.23,
+        "range": [
+          37.274,
+          37.274
+        ]
+      },
+      "sg": {
+        "runs": [
+          {
+            "ms": 16.34,
+            "firstMs": 43.666,
+            "dbMiB": 21.238,
+            "totalMiB": 21.238,
+            "dbCpuMs": 230,
+            "cpuMs": 230,
+            "storeMiB": 4.863
+          }
+        ],
+        "ms": 16.34,
+        "firstMs": 43.666,
+        "dbMiB": 21.238,
+        "totalMiB": 21.238,
+        "dbCpuMs": 230,
+        "cpuMs": 230,
+        "storeMiB": 4.863,
+        "range": [
+          16.34,
+          16.34
+        ]
+      },
+      "sg_s3": {
+        "runs": [
+          {
+            "ms": 17.472,
+            "firstMs": 138.894,
+            "dbMiB": 29.582,
+            "totalMiB": 219.957,
+            "dbCpuMs": 230,
+            "cpuMs": 350,
+            "storeMiB": 11.371
+          }
+        ],
+        "ms": 17.472,
+        "firstMs": 138.894,
+        "dbMiB": 29.582,
+        "totalMiB": 219.957,
+        "dbCpuMs": 230,
+        "cpuMs": 350,
+        "storeMiB": 11.371,
+        "range": [
+          17.472,
+          17.472
+        ]
+      }
+    },
+    "hop5": {
+      "kuzu": {
+        "runs": [
+          {
+            "ms": 13.913,
+            "firstMs": 15.21,
+            "dbMiB": 55.086,
+            "totalMiB": 55.086,
+            "dbCpuMs": 170,
+            "cpuMs": 170,
+            "storeMiB": 27.215
+          }
+        ],
+        "ms": 13.913,
+        "firstMs": 15.21,
+        "dbMiB": 55.086,
+        "totalMiB": 55.086,
+        "dbCpuMs": 170,
+        "cpuMs": 170,
+        "storeMiB": 27.215,
+        "range": [
+          13.913,
+          13.913
+        ]
+      },
+      "memgraph": {
+        "runs": [
+          {
+            "ms": 10.787,
+            "firstMs": 22.186,
+            "dbMiB": 155.238,
+            "totalMiB": 155.238,
+            "dbCpuMs": 80,
+            "cpuMs": 80,
+            "storeMiB": 84.379
+          }
+        ],
+        "ms": 10.787,
+        "firstMs": 22.186,
+        "dbMiB": 155.238,
+        "totalMiB": 155.238,
+        "dbCpuMs": 80,
+        "cpuMs": 80,
+        "storeMiB": 84.379,
+        "range": [
+          10.787,
+          10.787
+        ]
+      },
+      "neo4j": {
+        "runs": [
+          {
+            "ms": 67.06,
+            "firstMs": 264.586,
+            "dbMiB": 556.199,
+            "totalMiB": 556.199,
+            "dbCpuMs": 1560,
+            "cpuMs": 1560,
+            "storeMiB": 549.23
+          }
+        ],
+        "ms": 67.06,
+        "firstMs": 264.586,
+        "dbMiB": 556.199,
+        "totalMiB": 556.199,
+        "dbCpuMs": 1560,
+        "cpuMs": 1560,
+        "storeMiB": 549.23,
+        "range": [
+          67.06,
+          67.06
+        ]
+      },
+      "sg": {
+        "runs": [
+          {
+            "ms": 3274.301,
+            "firstMs": 3436.742,
+            "dbMiB": 24.25,
+            "totalMiB": 24.25,
+            "dbCpuMs": 19740,
+            "cpuMs": 19740,
+            "storeMiB": 4.863
+          }
+        ],
+        "ms": 3274.301,
+        "firstMs": 3436.742,
+        "dbMiB": 24.25,
+        "totalMiB": 24.25,
+        "dbCpuMs": 19740,
+        "cpuMs": 19740,
+        "storeMiB": 4.863,
+        "range": [
+          3274.301,
+          3274.301
+        ]
+      },
+      "sg_s3": {
+        "runs": [
+          {
+            "ms": 3344.412,
+            "firstMs": 3490.608,
+            "dbMiB": 32.543,
+            "totalMiB": 225.793,
+            "dbCpuMs": 20160,
+            "cpuMs": 20480,
+            "storeMiB": 11.371
+          }
+        ],
+        "ms": 3344.412,
+        "firstMs": 3490.608,
+        "dbMiB": 32.543,
+        "totalMiB": 225.793,
+        "dbCpuMs": 20160,
+        "cpuMs": 20480,
+        "storeMiB": 11.371,
+        "range": [
+          3344.412,
+          3344.412
+        ]
+      }
+    },
+    "hop10": {
+      "kuzu": {
+        "runs": [
+          {
+            "ms": 23.174,
+            "firstMs": 41.553,
+            "dbMiB": 60.738,
+            "totalMiB": 60.738,
+            "dbCpuMs": 380,
+            "cpuMs": 380,
+            "storeMiB": 27.215
+          }
+        ],
+        "ms": 23.174,
+        "firstMs": 41.553,
+        "dbMiB": 60.738,
+        "totalMiB": 60.738,
+        "dbCpuMs": 380,
+        "cpuMs": 380,
+        "storeMiB": 27.215,
+        "range": [
+          23.174,
+          23.174
+        ]
+      },
+      "memgraph": {
+        "runs": [
+          {
+            "ms": 16.009,
+            "firstMs": 14.788,
+            "dbMiB": 155.738,
+            "totalMiB": 155.738,
+            "dbCpuMs": 80,
+            "cpuMs": 80,
+            "storeMiB": 84.379
+          }
+        ],
+        "ms": 16.009,
+        "firstMs": 14.788,
+        "dbMiB": 155.738,
+        "totalMiB": 155.738,
+        "dbCpuMs": 80,
+        "cpuMs": 80,
+        "storeMiB": 84.379,
+        "range": [
+          16.009,
+          16.009
+        ]
+      },
+      "neo4j": {
+        "runs": [
+          {
+            "ms": 32.845,
+            "firstMs": 121.147,
+            "dbMiB": 557.824,
+            "totalMiB": 557.824,
+            "dbCpuMs": 670,
+            "cpuMs": 670,
+            "storeMiB": 549.23
+          }
+        ],
+        "ms": 32.845,
+        "firstMs": 121.147,
+        "dbMiB": 557.824,
+        "totalMiB": 557.824,
+        "dbCpuMs": 670,
+        "cpuMs": 670,
+        "storeMiB": 549.23,
+        "range": [
+          32.845,
+          32.845
+        ]
+      },
+      "sg": {
+        "runs": [
+          {
+            "ms": 7374.474,
+            "firstMs": 7351.852,
+            "dbMiB": 24.992,
+            "totalMiB": 24.992,
+            "dbCpuMs": 44130,
+            "cpuMs": 44130,
+            "storeMiB": 4.863
+          }
+        ],
+        "ms": 7374.474,
+        "firstMs": 7351.852,
+        "dbMiB": 24.992,
+        "totalMiB": 24.992,
+        "dbCpuMs": 44130,
+        "cpuMs": 44130,
+        "storeMiB": 4.863,
+        "range": [
+          7374.474,
+          7374.474
+        ]
+      },
+      "sg_s3": {
+        "runs": [
+          {
+            "ms": 7609.971,
+            "firstMs": 7990.908,
+            "dbMiB": 33.305,
+            "totalMiB": 226.805,
+            "dbCpuMs": 46040,
+            "cpuMs": 46320,
+            "storeMiB": 11.371
+          }
+        ],
+        "ms": 7609.971,
+        "firstMs": 7990.908,
+        "dbMiB": 33.305,
+        "totalMiB": 226.805,
+        "dbCpuMs": 46040,
+        "cpuMs": 46320,
+        "storeMiB": 11.371,
+        "range": [
+          7609.971,
+          7609.971
+        ]
+      }
+    },
+    "hop20": {
+      "kuzu": {
+        "runs": [
+          {
+            "ms": 32.152,
+            "firstMs": 35.943,
+            "dbMiB": 62.551,
+            "totalMiB": 62.551,
+            "dbCpuMs": 470,
+            "cpuMs": 470,
+            "storeMiB": 27.215
+          }
+        ],
+        "ms": 32.152,
+        "firstMs": 35.943,
+        "dbMiB": 62.551,
+        "totalMiB": 62.551,
+        "dbCpuMs": 470,
+        "cpuMs": 470,
+        "storeMiB": 27.215,
+        "range": [
+          32.152,
+          32.152
+        ]
+      },
+      "memgraph": {
+        "runs": [
+          {
+            "ms": 38.309,
+            "firstMs": 32.076,
+            "dbMiB": 156.238,
+            "totalMiB": 156.238,
+            "dbCpuMs": 240,
+            "cpuMs": 240,
+            "storeMiB": 84.379
+          }
+        ],
+        "ms": 38.309,
+        "firstMs": 32.076,
+        "dbMiB": 156.238,
+        "totalMiB": 156.238,
+        "dbCpuMs": 240,
+        "cpuMs": 240,
+        "storeMiB": 84.379,
+        "range": [
+          38.309,
+          38.309
+        ]
+      },
+      "neo4j": {
+        "runs": [
+          {
+            "ms": 46.346,
+            "firstMs": 131.259,
+            "dbMiB": 559.574,
+            "totalMiB": 559.574,
+            "dbCpuMs": 840,
+            "cpuMs": 840,
+            "storeMiB": 549.23
+          }
+        ],
+        "ms": 46.346,
+        "firstMs": 131.259,
+        "dbMiB": 559.574,
+        "totalMiB": 559.574,
+        "dbCpuMs": 840,
+        "cpuMs": 840,
+        "storeMiB": 549.23,
+        "range": [
+          46.346,
+          46.346
+        ]
+      },
+      "sg": {
+        "runs": [
+          {
+            "ms": 16272.97,
+            "firstMs": 16007.638,
+            "dbMiB": 25.984,
+            "totalMiB": 25.984,
+            "dbCpuMs": 97490,
+            "cpuMs": 97490,
+            "storeMiB": 4.863
+          }
+        ],
+        "ms": 16272.97,
+        "firstMs": 16007.638,
+        "dbMiB": 25.984,
+        "totalMiB": 25.984,
+        "dbCpuMs": 97490,
+        "cpuMs": 97490,
+        "storeMiB": 4.863,
+        "range": [
+          16272.97,
+          16272.97
+        ]
+      },
+      "sg_s3": {
+        "runs": [
+          {
+            "ms": 16621.061,
+            "firstMs": 17279.866,
+            "dbMiB": 34.461,
+            "totalMiB": 228.172,
+            "dbCpuMs": 99600,
+            "cpuMs": 100850,
+            "storeMiB": 11.371
+          }
+        ],
+        "ms": 16621.061,
+        "firstMs": 17279.866,
+        "dbMiB": 34.461,
+        "totalMiB": 228.172,
+        "dbCpuMs": 99600,
+        "cpuMs": 100850,
+        "storeMiB": 11.371,
+        "range": [
+          16621.061,
+          16621.061
+        ]
+      }
+    }
+  },
+  "edges5120": {
+    "layered": {
+      "fluree": {
+        "runs": [
+          {
+            "ms": 223.658,
+            "p95Ms": 143.407,
+            "rate": 22.356,
+            "dbMiB": 144.531,
+            "totalMiB": 144.531,
+            "dbCpuMs": 300,
+            "cpuMs": 300,
+            "storeMiB": 0.555
+          },
+          {
+            "ms": 59.089,
+            "p95Ms": 20.375,
+            "rate": 84.618,
+            "dbMiB": 147.598,
+            "totalMiB": 147.598,
+            "dbCpuMs": 80,
+            "cpuMs": 80,
+            "storeMiB": 0.688
+          },
+          {
+            "ms": 44.678,
+            "p95Ms": 12.514,
+            "rate": 111.912,
+            "dbMiB": 144.016,
+            "totalMiB": 144.016,
+            "dbCpuMs": 70,
+            "cpuMs": 70,
+            "storeMiB": 0.555
+          }
+        ],
+        "ms": 59.089,
+        "p95Ms": 20.375,
+        "rate": 84.618,
+        "dbMiB": 144.531,
+        "totalMiB": 144.531,
+        "dbCpuMs": 80,
+        "cpuMs": 80,
+        "storeMiB": 0.555,
+        "range": [
+          44.678,
+          223.658
+        ]
+      },
+      "hydra": {
+        "runs": [
+          {
+            "ms": 221.457,
+            "p95Ms": 75.791,
+            "rate": 22.578,
+            "dbMiB": 74.688,
+            "totalMiB": 74.688,
+            "dbCpuMs": 210,
+            "cpuMs": 210,
+            "storeMiB": 0.676
+          },
+          {
+            "ms": 197.154,
+            "p95Ms": 44.879,
+            "rate": 25.361,
+            "dbMiB": 71.477,
+            "totalMiB": 71.477,
+            "dbCpuMs": 200,
+            "cpuMs": 200,
+            "storeMiB": 0.676
+          },
+          {
+            "ms": 190.255,
+            "p95Ms": 48.442,
+            "rate": 26.281,
+            "dbMiB": 77.586,
+            "totalMiB": 77.586,
+            "dbCpuMs": 180,
+            "cpuMs": 180,
+            "storeMiB": 0.676
+          }
+        ],
+        "ms": 197.154,
+        "p95Ms": 48.442,
+        "rate": 25.361,
+        "dbMiB": 74.688,
+        "totalMiB": 74.688,
+        "dbCpuMs": 200,
+        "cpuMs": 200,
+        "storeMiB": 0.676,
+        "range": [
+          190.255,
+          221.457
+        ]
+      },
+      "hydra_s3": {
+        "runs": [
+          {
+            "ms": 259.988,
+            "p95Ms": 100.68,
+            "rate": 19.232,
+            "dbMiB": 77.648,
+            "totalMiB": 268.773,
+            "dbCpuMs": 220,
+            "cpuMs": 280,
+            "storeMiB": 9.063
+          },
+          {
+            "ms": 281.267,
+            "p95Ms": 93.319,
+            "rate": 17.777,
+            "dbMiB": 78.395,
+            "totalMiB": 270.52,
+            "dbCpuMs": 260,
+            "cpuMs": 310,
+            "storeMiB": 8.941
+          },
+          {
+            "ms": 245.235,
+            "p95Ms": 77.177,
+            "rate": 20.389,
+            "dbMiB": 76.238,
+            "totalMiB": 269.113,
+            "dbCpuMs": 190,
+            "cpuMs": 240,
+            "storeMiB": 8.941
+          }
+        ],
+        "ms": 259.988,
+        "p95Ms": 93.319,
+        "rate": 19.232,
+        "dbMiB": 77.648,
+        "totalMiB": 269.113,
+        "dbCpuMs": 220,
+        "cpuMs": 280,
+        "storeMiB": 8.941,
+        "range": [
+          245.235,
+          281.267
+        ]
+      },
+      "kuzu": {
+        "runs": [
+          {
+            "ms": 41.099,
+            "p95Ms": 16.88,
+            "rate": 121.657,
+            "dbMiB": 50.238,
+            "totalMiB": 50.238,
+            "dbCpuMs": 40,
+            "cpuMs": 40,
+            "storeMiB": 7.086
+          },
+          {
+            "ms": 56.085,
+            "p95Ms": 24.904,
+            "rate": 89.15,
+            "dbMiB": 50.676,
+            "totalMiB": 50.676,
+            "dbCpuMs": 60,
+            "cpuMs": 60,
+            "storeMiB": 7.086
+          },
+          {
+            "ms": 92.248,
+            "p95Ms": 30.655,
+            "rate": 54.202,
+            "dbMiB": 50.324,
+            "totalMiB": 50.324,
+            "dbCpuMs": 100,
+            "cpuMs": 100,
+            "storeMiB": 7.086
+          }
+        ],
+        "ms": 56.085,
+        "p95Ms": 24.904,
+        "rate": 89.15,
+        "dbMiB": 50.324,
+        "totalMiB": 50.324,
+        "dbCpuMs": 60,
+        "cpuMs": 60,
+        "storeMiB": 7.086,
+        "range": [
+          41.099,
+          92.248
+        ]
+      },
+      "memgraph": {
+        "runs": [
+          {
+            "ms": 303.59,
+            "p95Ms": 77.147,
+            "rate": 16.47,
+            "dbMiB": 106.367,
+            "totalMiB": 106.367,
+            "dbCpuMs": 100,
+            "cpuMs": 100,
+            "storeMiB": 2.766
+          },
+          {
+            "ms": 296.325,
+            "p95Ms": 126.214,
+            "rate": 16.873,
+            "dbMiB": 102.301,
+            "totalMiB": 102.301,
+            "dbCpuMs": 120,
+            "cpuMs": 120,
+            "storeMiB": 2.766
+          },
+          {
+            "ms": 259.918,
+            "p95Ms": 53.29,
+            "rate": 19.237,
+            "dbMiB": 100.66,
+            "totalMiB": 100.66,
+            "dbCpuMs": 40,
+            "cpuMs": 40,
+            "storeMiB": 2.766
+          }
+        ],
+        "ms": 296.325,
+        "p95Ms": 77.147,
+        "rate": 16.873,
+        "dbMiB": 102.301,
+        "totalMiB": 102.301,
+        "dbCpuMs": 100,
+        "cpuMs": 100,
+        "storeMiB": 2.766,
+        "range": [
+          259.918,
+          303.59
+        ]
+      },
+      "neo4j": {
+        "runs": [
+          {
+            "ms": 1387.91,
+            "p95Ms": 734.569,
+            "rate": 3.603,
+            "dbMiB": 531.156,
+            "totalMiB": 531.156,
+            "dbCpuMs": 3030,
+            "cpuMs": 3030,
+            "storeMiB": 517.133
+          },
+          {
+            "ms": 1028.607,
+            "p95Ms": 726.194,
+            "rate": 4.861,
+            "dbMiB": 532.898,
+            "totalMiB": 532.898,
+            "dbCpuMs": 2190,
+            "cpuMs": 2190,
+            "storeMiB": 517.133
+          },
+          {
+            "ms": 747.959,
+            "p95Ms": 460.507,
+            "rate": 6.685,
+            "dbMiB": 534.348,
+            "totalMiB": 534.348,
+            "dbCpuMs": 1570,
+            "cpuMs": 1570,
+            "storeMiB": 517.133
+          }
+        ],
+        "ms": 1028.607,
+        "p95Ms": 726.194,
+        "rate": 4.861,
+        "dbMiB": 532.898,
+        "totalMiB": 532.898,
+        "dbCpuMs": 2190,
+        "cpuMs": 2190,
+        "storeMiB": 517.133,
+        "range": [
+          747.959,
+          1387.91
+        ]
+      },
+      "sg": {
+        "runs": [
+          {
+            "ms": 44.475,
+            "p95Ms": 13.13,
+            "rate": 112.423,
+            "dbMiB": 13.625,
+            "totalMiB": 13.625,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 0.109
+          },
+          {
+            "ms": 42.912,
+            "p95Ms": 19.009,
+            "rate": 116.518,
+            "dbMiB": 13.625,
+            "totalMiB": 13.625,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 0.109
+          },
+          {
+            "ms": 41.701,
+            "p95Ms": 10.487,
+            "rate": 119.901,
+            "dbMiB": 13.625,
+            "totalMiB": 13.625,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 0.109
+          }
+        ],
+        "ms": 42.912,
+        "p95Ms": 13.13,
+        "rate": 116.518,
+        "dbMiB": 13.625,
+        "totalMiB": 13.625,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "storeMiB": 0.109,
+        "range": [
+          41.701,
+          44.475
+        ]
+      },
+      "sg_s3": {
+        "runs": [
+          {
+            "ms": 58.399,
+            "p95Ms": 16.912,
+            "rate": 85.618,
+            "dbMiB": 17.125,
+            "totalMiB": 198.125,
+            "dbCpuMs": 10,
+            "cpuMs": 40,
+            "storeMiB": 8.313
+          },
+          {
+            "ms": 59.304,
+            "p95Ms": 21.3,
+            "rate": 84.311,
+            "dbMiB": 17.625,
+            "totalMiB": 199,
+            "dbCpuMs": 20,
+            "cpuMs": 40,
+            "storeMiB": 8.309
+          },
+          {
+            "ms": 53.091,
+            "p95Ms": 17.832,
+            "rate": 94.178,
+            "dbMiB": 17.5,
+            "totalMiB": 200.125,
+            "dbCpuMs": 10,
+            "cpuMs": 30,
+            "storeMiB": 8.313
+          }
+        ],
+        "ms": 58.399,
+        "p95Ms": 17.832,
+        "rate": 85.618,
+        "dbMiB": 17.5,
+        "totalMiB": 199,
+        "dbCpuMs": 10,
+        "cpuMs": 40,
+        "storeMiB": 8.313,
+        "range": [
+          53.091,
+          59.304
+        ]
+      }
+    },
+    "hop1": {
+      "fluree": {
+        "runs": [
+          {
+            "ms": 0.317,
+            "firstMs": 23.583,
+            "dbMiB": 147.367,
+            "totalMiB": 147.367,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 0.555
+          },
+          {
+            "ms": 0.22,
+            "firstMs": 9.105,
+            "dbMiB": 133.887,
+            "totalMiB": 133.887,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 0.688
+          },
+          {
+            "ms": 0.389,
+            "firstMs": 3.999,
+            "dbMiB": 84.227,
+            "totalMiB": 84.227,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 0.555
+          }
+        ],
+        "ms": 0.317,
+        "firstMs": 9.105,
+        "dbMiB": 133.887,
+        "totalMiB": 133.887,
+        "dbCpuMs": 10,
+        "cpuMs": 10,
+        "storeMiB": 0.555,
+        "range": [
+          0.22,
+          0.389
+        ]
+      },
+      "hydra": {
+        "runs": [
+          {
+            "ms": 60.013,
+            "firstMs": 81.936,
+            "dbMiB": 53.551,
+            "totalMiB": 53.551,
+            "dbCpuMs": 70,
+            "cpuMs": 70,
+            "storeMiB": 0.676
+          },
+          {
+            "ms": 57.945,
+            "firstMs": 30.321,
+            "dbMiB": 52.723,
+            "totalMiB": 52.723,
+            "dbCpuMs": 60,
+            "cpuMs": 60,
+            "storeMiB": 0.676
+          },
+          {
+            "ms": 60.862,
+            "firstMs": 27.463,
+            "dbMiB": 51.52,
+            "totalMiB": 51.52,
+            "dbCpuMs": 50,
+            "cpuMs": 50,
+            "storeMiB": 0.676
+          }
+        ],
+        "ms": 60.013,
+        "firstMs": 30.321,
+        "dbMiB": 52.723,
+        "totalMiB": 52.723,
+        "dbCpuMs": 60,
+        "cpuMs": 60,
+        "storeMiB": 0.676,
+        "range": [
+          57.945,
+          60.862
+        ]
+      },
+      "hydra_s3": {
+        "runs": [
+          {
+            "ms": 58.141,
+            "firstMs": 37.365,
+            "dbMiB": 56.242,
+            "totalMiB": 256.242,
+            "dbCpuMs": 60,
+            "cpuMs": 80,
+            "storeMiB": 9.063
+          },
+          {
+            "ms": 58.766,
+            "firstMs": 51.11,
+            "dbMiB": 55.977,
+            "totalMiB": 257.227,
+            "dbCpuMs": 80,
+            "cpuMs": 100,
+            "storeMiB": 8.941
+          },
+          {
+            "ms": 58.327,
+            "firstMs": 50.062,
+            "dbMiB": 55.098,
+            "totalMiB": 255.223,
+            "dbCpuMs": 70,
+            "cpuMs": 100,
+            "storeMiB": 8.941
+          }
+        ],
+        "ms": 58.327,
+        "firstMs": 50.062,
+        "dbMiB": 55.977,
+        "totalMiB": 256.242,
+        "dbCpuMs": 70,
+        "cpuMs": 100,
+        "storeMiB": 8.941,
+        "range": [
+          58.141,
+          58.766
+        ]
+      },
+      "kuzu": {
+        "runs": [
+          {
+            "ms": 0.536,
+            "firstMs": 9.664,
+            "dbMiB": 34.371,
+            "totalMiB": 34.371,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 7.086
+          },
+          {
+            "ms": 0.554,
+            "firstMs": 10.583,
+            "dbMiB": 34.617,
+            "totalMiB": 34.617,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 7.086
+          },
+          {
+            "ms": 0.516,
+            "firstMs": 10.583,
+            "dbMiB": 34.25,
+            "totalMiB": 34.25,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 7.086
+          }
+        ],
+        "ms": 0.536,
+        "firstMs": 10.583,
+        "dbMiB": 34.371,
+        "totalMiB": 34.371,
+        "dbCpuMs": 10,
+        "cpuMs": 10,
+        "storeMiB": 7.086,
+        "range": [
+          0.516,
+          0.554
+        ]
+      },
+      "memgraph": {
+        "runs": [
+          {
+            "ms": 0.226,
+            "firstMs": 4.743,
+            "dbMiB": 93.543,
+            "totalMiB": 93.543,
+            "dbCpuMs": 0,
+            "cpuMs": 0,
+            "storeMiB": 2.766
+          },
+          {
+            "ms": 0.494,
+            "firstMs": 9.955,
+            "dbMiB": 93.281,
+            "totalMiB": 93.281,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 2.766
+          },
+          {
+            "ms": 0.303,
+            "firstMs": 7.251,
+            "dbMiB": 92.84,
+            "totalMiB": 92.84,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 2.766
+          }
+        ],
+        "ms": 0.303,
+        "firstMs": 7.251,
+        "dbMiB": 93.281,
+        "totalMiB": 93.281,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "storeMiB": 2.766,
+        "range": [
+          0.226,
+          0.494
+        ]
+      },
+      "neo4j": {
+        "runs": [
+          {
+            "ms": 15.236,
+            "firstMs": 627.199,
+            "dbMiB": 511.984,
+            "totalMiB": 511.984,
+            "dbCpuMs": 1240,
+            "cpuMs": 1240,
+            "storeMiB": 517.133
+          },
+          {
+            "ms": 6.725,
+            "firstMs": 375.861,
+            "dbMiB": 511.883,
+            "totalMiB": 511.883,
+            "dbCpuMs": 730,
+            "cpuMs": 730,
+            "storeMiB": 517.133
+          },
+          {
+            "ms": 6.277,
+            "firstMs": 317.71,
+            "dbMiB": 513.48,
+            "totalMiB": 513.48,
+            "dbCpuMs": 620,
+            "cpuMs": 620,
+            "storeMiB": 517.133
+          }
+        ],
+        "ms": 6.725,
+        "firstMs": 375.861,
+        "dbMiB": 511.984,
+        "totalMiB": 511.984,
+        "dbCpuMs": 730,
+        "cpuMs": 730,
+        "storeMiB": 517.133,
+        "range": [
+          6.277,
+          15.236
+        ]
+      },
+      "sg": {
+        "runs": [
+          {
+            "ms": 4.07,
+            "firstMs": 17.7,
+            "dbMiB": 14.125,
+            "totalMiB": 14.125,
+            "dbCpuMs": 50,
+            "cpuMs": 50,
+            "storeMiB": 0.109
+          },
+          {
+            "ms": 3.995,
+            "firstMs": 3.153,
+            "dbMiB": 14.375,
+            "totalMiB": 14.375,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "storeMiB": 0.109
+          },
+          {
+            "ms": 1.194,
+            "firstMs": 12.599,
+            "dbMiB": 14.375,
+            "totalMiB": 14.375,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 0.109
+          }
+        ],
+        "ms": 3.995,
+        "firstMs": 12.599,
+        "dbMiB": 14.375,
+        "totalMiB": 14.375,
+        "dbCpuMs": 30,
+        "cpuMs": 30,
+        "storeMiB": 0.109,
+        "range": [
+          1.194,
+          4.07
+        ]
+      },
+      "sg_s3": {
+        "runs": [
+          {
+            "ms": 1.494,
+            "firstMs": 19.028,
+            "dbMiB": 18.375,
+            "totalMiB": 201.125,
+            "dbCpuMs": 30,
+            "cpuMs": 50,
+            "storeMiB": 8.313
+          },
+          {
+            "ms": 2.29,
+            "firstMs": 26.306,
+            "dbMiB": 18.375,
+            "totalMiB": 202,
+            "dbCpuMs": 40,
+            "cpuMs": 60,
+            "storeMiB": 8.309
+          },
+          {
+            "ms": 1.39,
+            "firstMs": 10.842,
+            "dbMiB": 18.5,
+            "totalMiB": 203.125,
+            "dbCpuMs": 20,
+            "cpuMs": 30,
+            "storeMiB": 8.313
+          }
+        ],
+        "ms": 1.494,
+        "firstMs": 19.028,
+        "dbMiB": 18.375,
+        "totalMiB": 202,
+        "dbCpuMs": 30,
+        "cpuMs": 50,
+        "storeMiB": 8.313,
+        "range": [
+          1.39,
+          2.29
+        ]
+      }
+    },
+    "hop5": {
+      "fluree": {
+        "runs": [
+          {
+            "ms": 2.765,
+            "firstMs": 9.435,
+            "dbMiB": 149.602,
+            "totalMiB": 149.602,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 0.555
+          },
+          {
+            "ms": 3.003,
+            "firstMs": 3.621,
+            "dbMiB": 134.262,
+            "totalMiB": 134.262,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 0.688
+          },
+          {
+            "ms": 3.142,
+            "firstMs": 4.045,
+            "dbMiB": 88.398,
+            "totalMiB": 88.398,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 0.555
+          }
+        ],
+        "ms": 3.003,
+        "firstMs": 4.045,
+        "dbMiB": 134.262,
+        "totalMiB": 134.262,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "storeMiB": 0.555,
+        "range": [
+          2.765,
+          3.142
+        ]
+      },
+      "hydra": {
+        "runs": [
+          {
+            "ms": 113.568,
+            "firstMs": 122.302,
+            "dbMiB": 58.496,
+            "totalMiB": 58.496,
+            "dbCpuMs": 390,
+            "cpuMs": 390,
+            "storeMiB": 0.676
+          },
+          {
+            "ms": 102.998,
+            "firstMs": 113.18,
+            "dbMiB": 57.875,
+            "totalMiB": 57.875,
+            "dbCpuMs": 350,
+            "cpuMs": 350,
+            "storeMiB": 0.676
+          },
+          {
+            "ms": 100.619,
+            "firstMs": 115.174,
+            "dbMiB": 57.605,
+            "totalMiB": 57.605,
+            "dbCpuMs": 310,
+            "cpuMs": 310,
+            "storeMiB": 0.676
+          }
+        ],
+        "ms": 102.998,
+        "firstMs": 115.174,
+        "dbMiB": 57.875,
+        "totalMiB": 57.875,
+        "dbCpuMs": 350,
+        "cpuMs": 350,
+        "storeMiB": 0.676,
+        "range": [
+          100.619,
+          113.568
+        ]
+      },
+      "hydra_s3": {
+        "runs": [
+          {
+            "ms": 102.117,
+            "firstMs": 109.473,
+            "dbMiB": 59.555,
+            "totalMiB": 260.055,
+            "dbCpuMs": 320,
+            "cpuMs": 340,
+            "storeMiB": 9.063
+          },
+          {
+            "ms": 99.633,
+            "firstMs": 130.998,
+            "dbMiB": 59.781,
+            "totalMiB": 261.031,
+            "dbCpuMs": 330,
+            "cpuMs": 350,
+            "storeMiB": 8.941
+          },
+          {
+            "ms": 100.406,
+            "firstMs": 118.207,
+            "dbMiB": 60.379,
+            "totalMiB": 260.504,
+            "dbCpuMs": 330,
+            "cpuMs": 340,
+            "storeMiB": 8.941
+          }
+        ],
+        "ms": 100.406,
+        "firstMs": 118.207,
+        "dbMiB": 59.781,
+        "totalMiB": 260.504,
+        "dbCpuMs": 330,
+        "cpuMs": 340,
+        "storeMiB": 8.941,
+        "range": [
+          99.633,
+          102.117
+        ]
+      },
+      "kuzu": {
+        "runs": [
+          {
+            "ms": 1.22,
+            "firstMs": 1.806,
+            "dbMiB": 38.121,
+            "totalMiB": 38.121,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 7.086
+          },
+          {
+            "ms": 2.445,
+            "firstMs": 5.677,
+            "dbMiB": 38.117,
+            "totalMiB": 38.117,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 7.086
+          },
+          {
+            "ms": 1.248,
+            "firstMs": 2.758,
+            "dbMiB": 37.625,
+            "totalMiB": 37.625,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 7.086
+          }
+        ],
+        "ms": 1.248,
+        "firstMs": 2.758,
+        "dbMiB": 38.117,
+        "totalMiB": 38.117,
+        "dbCpuMs": 10,
+        "cpuMs": 10,
+        "storeMiB": 7.086,
+        "range": [
+          1.22,
+          2.445
+        ]
+      },
+      "memgraph": {
+        "runs": [
+          {
+            "ms": 0.4,
+            "firstMs": 13.05,
+            "dbMiB": 95.668,
+            "totalMiB": 95.668,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 2.766
+          },
+          {
+            "ms": 0.386,
+            "firstMs": 12.124,
+            "dbMiB": 95.031,
+            "totalMiB": 95.031,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 2.766
+          },
+          {
+            "ms": 0.493,
+            "firstMs": 6.785,
+            "dbMiB": 94.465,
+            "totalMiB": 94.465,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 2.766
+          }
+        ],
+        "ms": 0.4,
+        "firstMs": 12.124,
+        "dbMiB": 95.031,
+        "totalMiB": 95.031,
+        "dbCpuMs": 10,
+        "cpuMs": 10,
+        "storeMiB": 2.766,
+        "range": [
+          0.386,
+          0.493
+        ]
+      },
+      "neo4j": {
+        "runs": [
+          {
+            "ms": 11.162,
+            "firstMs": 145.495,
+            "dbMiB": 515.234,
+            "totalMiB": 515.234,
+            "dbCpuMs": 400,
+            "cpuMs": 400,
+            "storeMiB": 517.133
+          },
+          {
+            "ms": 6.446,
+            "firstMs": 103.19,
+            "dbMiB": 515.133,
+            "totalMiB": 515.133,
+            "dbCpuMs": 280,
+            "cpuMs": 280,
+            "storeMiB": 517.133
+          },
+          {
+            "ms": 5.208,
+            "firstMs": 74.344,
+            "dbMiB": 516.855,
+            "totalMiB": 516.855,
+            "dbCpuMs": 240,
+            "cpuMs": 240,
+            "storeMiB": 517.133
+          }
+        ],
+        "ms": 6.446,
+        "firstMs": 103.19,
+        "dbMiB": 515.234,
+        "totalMiB": 515.234,
+        "dbCpuMs": 280,
+        "cpuMs": 280,
+        "storeMiB": 517.133,
+        "range": [
+          5.208,
+          11.162
+        ]
+      },
+      "sg": {
+        "runs": [
+          {
+            "ms": 13.95,
+            "firstMs": 14.539,
+            "dbMiB": 14.625,
+            "totalMiB": 14.625,
+            "dbCpuMs": 100,
+            "cpuMs": 100,
+            "storeMiB": 0.109
+          },
+          {
+            "ms": 10.171,
+            "firstMs": 18.69,
+            "dbMiB": 14.875,
+            "totalMiB": 14.875,
+            "dbCpuMs": 90,
+            "cpuMs": 90,
+            "storeMiB": 0.109
+          },
+          {
+            "ms": 7.753,
+            "firstMs": 8.914,
+            "dbMiB": 14.875,
+            "totalMiB": 14.875,
+            "dbCpuMs": 50,
+            "cpuMs": 50,
+            "storeMiB": 0.109
+          }
+        ],
+        "ms": 10.171,
+        "firstMs": 14.539,
+        "dbMiB": 14.875,
+        "totalMiB": 14.875,
+        "dbCpuMs": 90,
+        "cpuMs": 90,
+        "storeMiB": 0.109,
+        "range": [
+          7.753,
+          13.95
+        ]
+      },
+      "sg_s3": {
+        "runs": [
+          {
+            "ms": 10.628,
+            "firstMs": 10.949,
+            "dbMiB": 18.75,
+            "totalMiB": 201.5,
+            "dbCpuMs": 70,
+            "cpuMs": 70,
+            "storeMiB": 8.313
+          },
+          {
+            "ms": 9.59,
+            "firstMs": 12.451,
+            "dbMiB": 18.875,
+            "totalMiB": 202.5,
+            "dbCpuMs": 60,
+            "cpuMs": 60,
+            "storeMiB": 8.309
+          },
+          {
+            "ms": 9.008,
+            "firstMs": 8.717,
+            "dbMiB": 18.875,
+            "totalMiB": 203.5,
+            "dbCpuMs": 50,
+            "cpuMs": 50,
+            "storeMiB": 8.313
+          }
+        ],
+        "ms": 9.59,
+        "firstMs": 10.949,
+        "dbMiB": 18.875,
+        "totalMiB": 202.5,
+        "dbCpuMs": 60,
+        "cpuMs": 60,
+        "storeMiB": 8.313,
+        "range": [
+          9.008,
+          10.628
+        ]
+      }
+    },
+    "hop10": {
+      "fluree": {
+        "runs": [
+          {
+            "ms": 6.187,
+            "firstMs": 6.024,
+            "dbMiB": 149.727,
+            "totalMiB": 149.727,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "storeMiB": 0.555
+          },
+          {
+            "ms": 6.155,
+            "firstMs": 6.413,
+            "dbMiB": 134.637,
+            "totalMiB": 134.637,
+            "dbCpuMs": 40,
+            "cpuMs": 40,
+            "storeMiB": 0.688
+          },
+          {
+            "ms": 6.349,
+            "firstMs": 7.37,
+            "dbMiB": 88.398,
+            "totalMiB": 88.398,
+            "dbCpuMs": 40,
+            "cpuMs": 40,
+            "storeMiB": 0.555
+          }
+        ],
+        "ms": 6.187,
+        "firstMs": 6.413,
+        "dbMiB": 134.637,
+        "totalMiB": 134.637,
+        "dbCpuMs": 40,
+        "cpuMs": 40,
+        "storeMiB": 0.555,
+        "range": [
+          6.155,
+          6.349
+        ]
+      },
+      "hydra": {
+        "runs": [
+          {
+            "ms": 155.78,
+            "firstMs": 246.391,
+            "dbMiB": 58.906,
+            "totalMiB": 58.906,
+            "dbCpuMs": 740,
+            "cpuMs": 740,
+            "storeMiB": 0.676
+          },
+          {
+            "ms": 151.237,
+            "firstMs": 163.659,
+            "dbMiB": 59.625,
+            "totalMiB": 59.625,
+            "dbCpuMs": 610,
+            "cpuMs": 610,
+            "storeMiB": 0.676
+          },
+          {
+            "ms": 162.206,
+            "firstMs": 160.562,
+            "dbMiB": 58.219,
+            "totalMiB": 58.219,
+            "dbCpuMs": 670,
+            "cpuMs": 670,
+            "storeMiB": 0.676
+          }
+        ],
+        "ms": 155.78,
+        "firstMs": 163.659,
+        "dbMiB": 58.906,
+        "totalMiB": 58.906,
+        "dbCpuMs": 670,
+        "cpuMs": 670,
+        "storeMiB": 0.676,
+        "range": [
+          151.237,
+          162.206
+        ]
+      },
+      "hydra_s3": {
+        "runs": [
+          {
+            "ms": 153.044,
+            "firstMs": 158.249,
+            "dbMiB": 60.48,
+            "totalMiB": 260.98,
+            "dbCpuMs": 620,
+            "cpuMs": 620,
+            "storeMiB": 9.063
+          },
+          {
+            "ms": 150.071,
+            "firstMs": 350.045,
+            "dbMiB": 61.07,
+            "totalMiB": 262.32,
+            "dbCpuMs": 860,
+            "cpuMs": 910,
+            "storeMiB": 8.941
+          },
+          {
+            "ms": 148.533,
+            "firstMs": 156.81,
+            "dbMiB": 60.035,
+            "totalMiB": 260.16,
+            "dbCpuMs": 620,
+            "cpuMs": 620,
+            "storeMiB": 8.941
+          }
+        ],
+        "ms": 150.071,
+        "firstMs": 158.249,
+        "dbMiB": 60.48,
+        "totalMiB": 260.98,
+        "dbCpuMs": 620,
+        "cpuMs": 620,
+        "storeMiB": 8.941,
+        "range": [
+          148.533,
+          153.044
+        ]
+      },
+      "kuzu": {
+        "runs": [
+          {
+            "ms": 1.825,
+            "firstMs": 1.953,
+            "dbMiB": 38.355,
+            "totalMiB": 38.355,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 7.086
+          },
+          {
+            "ms": 3.112,
+            "firstMs": 3.57,
+            "dbMiB": 39.027,
+            "totalMiB": 39.027,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 7.086
+          },
+          {
+            "ms": 2.09,
+            "firstMs": 2.284,
+            "dbMiB": 38.242,
+            "totalMiB": 38.242,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 7.086
+          }
+        ],
+        "ms": 2.09,
+        "firstMs": 2.284,
+        "dbMiB": 38.355,
+        "totalMiB": 38.355,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "storeMiB": 7.086,
+        "range": [
+          1.825,
+          3.112
+        ]
+      },
+      "memgraph": {
+        "runs": [
+          {
+            "ms": 0.955,
+            "firstMs": 0.89,
+            "dbMiB": 96.168,
+            "totalMiB": 96.168,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 2.766
+          },
+          {
+            "ms": 0.463,
+            "firstMs": 1.134,
+            "dbMiB": 95.656,
+            "totalMiB": 95.656,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 2.766
+          },
+          {
+            "ms": 0.651,
+            "firstMs": 1.107,
+            "dbMiB": 95.215,
+            "totalMiB": 95.215,
+            "dbCpuMs": 0,
+            "cpuMs": 0,
+            "storeMiB": 2.766
+          }
+        ],
+        "ms": 0.651,
+        "firstMs": 1.107,
+        "dbMiB": 95.656,
+        "totalMiB": 95.656,
+        "dbCpuMs": 10,
+        "cpuMs": 10,
+        "storeMiB": 2.766,
+        "range": [
+          0.463,
+          0.955
+        ]
+      },
+      "neo4j": {
+        "runs": [
+          {
+            "ms": 9.062,
+            "firstMs": 98.024,
+            "dbMiB": 524.984,
+            "totalMiB": 524.984,
+            "dbCpuMs": 340,
+            "cpuMs": 340,
+            "storeMiB": 517.133
+          },
+          {
+            "ms": 5.912,
+            "firstMs": 53.855,
+            "dbMiB": 516.633,
+            "totalMiB": 516.633,
+            "dbCpuMs": 200,
+            "cpuMs": 200,
+            "storeMiB": 517.133
+          },
+          {
+            "ms": 5.571,
+            "firstMs": 43.494,
+            "dbMiB": 518.48,
+            "totalMiB": 518.48,
+            "dbCpuMs": 170,
+            "cpuMs": 170,
+            "storeMiB": 517.133
+          }
+        ],
+        "ms": 5.912,
+        "firstMs": 53.855,
+        "dbMiB": 518.48,
+        "totalMiB": 518.48,
+        "dbCpuMs": 200,
+        "cpuMs": 200,
+        "storeMiB": 517.133,
+        "range": [
+          5.571,
+          9.062
+        ]
+      },
+      "sg": {
+        "runs": [
+          {
+            "ms": 27.12,
+            "firstMs": 45.615,
+            "dbMiB": 15.25,
+            "totalMiB": 15.25,
+            "dbCpuMs": 220,
+            "cpuMs": 220,
+            "storeMiB": 0.109
+          },
+          {
+            "ms": 19.471,
+            "firstMs": 20.439,
+            "dbMiB": 15.375,
+            "totalMiB": 15.375,
+            "dbCpuMs": 140,
+            "cpuMs": 140,
+            "storeMiB": 0.109
+          },
+          {
+            "ms": 17.153,
+            "firstMs": 17.072,
+            "dbMiB": 15.25,
+            "totalMiB": 15.25,
+            "dbCpuMs": 120,
+            "cpuMs": 120,
+            "storeMiB": 0.109
+          }
+        ],
+        "ms": 19.471,
+        "firstMs": 20.439,
+        "dbMiB": 15.25,
+        "totalMiB": 15.25,
+        "dbCpuMs": 140,
+        "cpuMs": 140,
+        "storeMiB": 0.109,
+        "range": [
+          17.153,
+          27.12
+        ]
+      },
+      "sg_s3": {
+        "runs": [
+          {
+            "ms": 21.782,
+            "firstMs": 21.473,
+            "dbMiB": 19.375,
+            "totalMiB": 202.125,
+            "dbCpuMs": 140,
+            "cpuMs": 150,
+            "storeMiB": 8.313
+          },
+          {
+            "ms": 20.171,
+            "firstMs": 21.253,
+            "dbMiB": 19.375,
+            "totalMiB": 203,
+            "dbCpuMs": 130,
+            "cpuMs": 140,
+            "storeMiB": 8.309
+          },
+          {
+            "ms": 18.767,
+            "firstMs": 18.842,
+            "dbMiB": 19.375,
+            "totalMiB": 204,
+            "dbCpuMs": 120,
+            "cpuMs": 120,
+            "storeMiB": 8.313
+          }
+        ],
+        "ms": 20.171,
+        "firstMs": 21.253,
+        "dbMiB": 19.375,
+        "totalMiB": 203,
+        "dbCpuMs": 130,
+        "cpuMs": 140,
+        "storeMiB": 8.313,
+        "range": [
+          18.767,
+          21.782
+        ]
+      }
+    },
+    "hop20": {
+      "fluree": {
+        "runs": [
+          {
+            "ms": 16.847,
+            "firstMs": 14.169,
+            "dbMiB": 153.773,
+            "totalMiB": 153.773,
+            "dbCpuMs": 160,
+            "cpuMs": 160,
+            "storeMiB": 0.555
+          },
+          {
+            "ms": 15.319,
+            "firstMs": 17.82,
+            "dbMiB": 140.445,
+            "totalMiB": 140.445,
+            "dbCpuMs": 90,
+            "cpuMs": 90,
+            "storeMiB": 0.688
+          },
+          {
+            "ms": 15.036,
+            "firstMs": 14.397,
+            "dbMiB": 96.5,
+            "totalMiB": 96.5,
+            "dbCpuMs": 90,
+            "cpuMs": 90,
+            "storeMiB": 0.555
+          }
+        ],
+        "ms": 15.319,
+        "firstMs": 14.397,
+        "dbMiB": 140.445,
+        "totalMiB": 140.445,
+        "dbCpuMs": 90,
+        "cpuMs": 90,
+        "storeMiB": 0.555,
+        "range": [
+          15.036,
+          16.847
+        ]
+      },
+      "hydra": {
+        "runs": [
+          {
+            "ms": 245.368,
+            "firstMs": 282.627,
+            "dbMiB": 62.137,
+            "totalMiB": 62.137,
+            "dbCpuMs": 1210,
+            "cpuMs": 1210,
+            "storeMiB": 0.676
+          },
+          {
+            "ms": 262.336,
+            "firstMs": 447.79,
+            "dbMiB": 61.621,
+            "totalMiB": 61.621,
+            "dbCpuMs": 1460,
+            "cpuMs": 1460,
+            "storeMiB": 0.676
+          },
+          {
+            "ms": 248.791,
+            "firstMs": 319.171,
+            "dbMiB": 59.078,
+            "totalMiB": 59.078,
+            "dbCpuMs": 1270,
+            "cpuMs": 1270,
+            "storeMiB": 0.676
+          }
+        ],
+        "ms": 248.791,
+        "firstMs": 319.171,
+        "dbMiB": 61.621,
+        "totalMiB": 61.621,
+        "dbCpuMs": 1270,
+        "cpuMs": 1270,
+        "storeMiB": 0.676,
+        "range": [
+          245.368,
+          262.336
+        ]
+      },
+      "hydra_s3": {
+        "runs": [
+          {
+            "ms": 252.263,
+            "firstMs": 262.544,
+            "dbMiB": 64.766,
+            "totalMiB": 265.609,
+            "dbCpuMs": 1250,
+            "cpuMs": 1280,
+            "storeMiB": 9.063
+          },
+          {
+            "ms": 273.299,
+            "firstMs": 280.305,
+            "dbMiB": 64.289,
+            "totalMiB": 267.039,
+            "dbCpuMs": 1500,
+            "cpuMs": 1640,
+            "storeMiB": 8.941
+          },
+          {
+            "ms": 260.726,
+            "firstMs": 280.551,
+            "dbMiB": 62.637,
+            "totalMiB": 263.637,
+            "dbCpuMs": 1280,
+            "cpuMs": 1310,
+            "storeMiB": 8.941
+          }
+        ],
+        "ms": 260.726,
+        "firstMs": 280.305,
+        "dbMiB": 64.289,
+        "totalMiB": 265.609,
+        "dbCpuMs": 1280,
+        "cpuMs": 1310,
+        "storeMiB": 8.941,
+        "range": [
+          252.263,
+          273.299
+        ]
+      },
+      "kuzu": {
+        "runs": [
+          {
+            "ms": 2.717,
+            "firstMs": 2.7,
+            "dbMiB": 38.797,
+            "totalMiB": 38.797,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 7.086
+          },
+          {
+            "ms": 5.152,
+            "firstMs": 3.488,
+            "dbMiB": 39.027,
+            "totalMiB": 39.027,
+            "dbCpuMs": 40,
+            "cpuMs": 40,
+            "storeMiB": 7.086
+          },
+          {
+            "ms": 3.191,
+            "firstMs": 3.403,
+            "dbMiB": 38.141,
+            "totalMiB": 38.141,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 7.086
+          }
+        ],
+        "ms": 3.191,
+        "firstMs": 3.403,
+        "dbMiB": 38.797,
+        "totalMiB": 38.797,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "storeMiB": 7.086,
+        "range": [
+          2.717,
+          5.152
+        ]
+      },
+      "memgraph": {
+        "runs": [
+          {
+            "ms": 0.845,
+            "firstMs": 1.061,
+            "dbMiB": 96.668,
+            "totalMiB": 96.668,
+            "dbCpuMs": 0,
+            "cpuMs": 0,
+            "storeMiB": 2.766
+          },
+          {
+            "ms": 0.698,
+            "firstMs": 0.861,
+            "dbMiB": 96.156,
+            "totalMiB": 96.156,
+            "dbCpuMs": 0,
+            "cpuMs": 0,
+            "storeMiB": 2.766
+          },
+          {
+            "ms": 0.789,
+            "firstMs": 1.054,
+            "dbMiB": 95.84,
+            "totalMiB": 95.84,
+            "dbCpuMs": 0,
+            "cpuMs": 0,
+            "storeMiB": 2.766
+          }
+        ],
+        "ms": 0.789,
+        "firstMs": 1.054,
+        "dbMiB": 96.156,
+        "totalMiB": 96.156,
+        "dbCpuMs": 0,
+        "cpuMs": 0,
+        "storeMiB": 2.766,
+        "range": [
+          0.698,
+          0.845
+        ]
+      },
+      "neo4j": {
+        "runs": [
+          {
+            "ms": 18.41,
+            "firstMs": 140.944,
+            "dbMiB": 527.734,
+            "totalMiB": 527.734,
+            "dbCpuMs": 580,
+            "cpuMs": 580,
+            "storeMiB": 517.133
+          },
+          {
+            "ms": 7.666,
+            "firstMs": 52.944,
+            "dbMiB": 527.008,
+            "totalMiB": 527.008,
+            "dbCpuMs": 260,
+            "cpuMs": 260,
+            "storeMiB": 517.133
+          },
+          {
+            "ms": 5.716,
+            "firstMs": 46.909,
+            "dbMiB": 532.105,
+            "totalMiB": 532.105,
+            "dbCpuMs": 230,
+            "cpuMs": 230,
+            "storeMiB": 517.133
+          }
+        ],
+        "ms": 7.666,
+        "firstMs": 52.944,
+        "dbMiB": 527.734,
+        "totalMiB": 527.734,
+        "dbCpuMs": 260,
+        "cpuMs": 260,
+        "storeMiB": 517.133,
+        "range": [
+          5.716,
+          18.41
+        ]
+      },
+      "sg": {
+        "runs": [
+          {
+            "ms": 72.48,
+            "firstMs": 93.49,
+            "dbMiB": 16,
+            "totalMiB": 16,
+            "dbCpuMs": 470,
+            "cpuMs": 470,
+            "storeMiB": 0.109
+          },
+          {
+            "ms": 37.795,
+            "firstMs": 48.125,
+            "dbMiB": 16,
+            "totalMiB": 16,
+            "dbCpuMs": 250,
+            "cpuMs": 250,
+            "storeMiB": 0.109
+          },
+          {
+            "ms": 36.512,
+            "firstMs": 42.695,
+            "dbMiB": 16.125,
+            "totalMiB": 16.125,
+            "dbCpuMs": 230,
+            "cpuMs": 230,
+            "storeMiB": 0.109
+          }
+        ],
+        "ms": 37.795,
+        "firstMs": 48.125,
+        "dbMiB": 16,
+        "totalMiB": 16,
+        "dbCpuMs": 250,
+        "cpuMs": 250,
+        "storeMiB": 0.109,
+        "range": [
+          36.512,
+          72.48
+        ]
+      },
+      "sg_s3": {
+        "runs": [
+          {
+            "ms": 60.305,
+            "firstMs": 46.22,
+            "dbMiB": 20.125,
+            "totalMiB": 203.625,
+            "dbCpuMs": 500,
+            "cpuMs": 560,
+            "storeMiB": 8.313
+          },
+          {
+            "ms": 42.229,
+            "firstMs": 49.35,
+            "dbMiB": 20.125,
+            "totalMiB": 203.75,
+            "dbCpuMs": 280,
+            "cpuMs": 280,
+            "storeMiB": 8.309
+          },
+          {
+            "ms": 37.272,
+            "firstMs": 38.781,
+            "dbMiB": 19.988,
+            "totalMiB": 204.613,
+            "dbCpuMs": 230,
+            "cpuMs": 230,
+            "storeMiB": 8.313
+          }
+        ],
+        "ms": 42.229,
+        "firstMs": 46.22,
+        "dbMiB": 20.125,
+        "totalMiB": 203.75,
+        "dbCpuMs": 280,
+        "cpuMs": 280,
+        "storeMiB": 8.313,
+        "range": [
+          37.272,
+          60.305
+        ]
+      }
+    }
+  },
+  "changes": {
+    "first12": {
+      "fluree": {
+        "runs": [
+          {
+            "ms": 64.109,
+            "p95Ms": 48.441,
+            "rate": 187.181,
+            "dbMiB": 103.559,
+            "totalMiB": 103.559,
+            "dbCpuMs": 60,
+            "cpuMs": 60,
+            "storeMiB": 6.5
+          },
+          {
+            "ms": 33.974,
+            "p95Ms": 15.059,
+            "rate": 353.211,
+            "dbMiB": 124.02,
+            "totalMiB": 124.02,
+            "dbCpuMs": 60,
+            "cpuMs": 60,
+            "storeMiB": 6.734
+          },
+          {
+            "ms": 34.488,
+            "p95Ms": 13.383,
+            "rate": 347.947,
+            "dbMiB": 120.172,
+            "totalMiB": 120.172,
+            "dbCpuMs": 60,
+            "cpuMs": 60,
+            "storeMiB": 6.617
+          }
+        ],
+        "ms": 34.488,
+        "p95Ms": 15.059,
+        "rate": 347.947,
+        "dbMiB": 120.172,
+        "totalMiB": 120.172,
+        "dbCpuMs": 60,
+        "cpuMs": 60,
+        "storeMiB": 6.617,
+        "range": [
+          33.974,
+          64.109
+        ]
+      },
+      "hydra": {
+        "runs": [
+          {
+            "ms": 334.403,
+            "p95Ms": 52.228,
+            "rate": 35.885,
+            "dbMiB": 39.625,
+            "totalMiB": 39.625,
+            "dbCpuMs": 50,
+            "cpuMs": 50,
+            "storeMiB": 5.258
+          },
+          {
+            "ms": 313.14,
+            "p95Ms": 34.064,
+            "rate": 38.322,
+            "dbMiB": 39.625,
+            "totalMiB": 39.625,
+            "dbCpuMs": 50,
+            "cpuMs": 50,
+            "storeMiB": 5.289
+          },
+          {
+            "ms": 310.877,
+            "p95Ms": 34.509,
+            "rate": 38.6,
+            "dbMiB": 40.145,
+            "totalMiB": 40.145,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "storeMiB": 5.297
+          }
+        ],
+        "ms": 313.14,
+        "p95Ms": 34.509,
+        "rate": 38.322,
+        "dbMiB": 39.625,
+        "totalMiB": 39.625,
+        "dbCpuMs": 50,
+        "cpuMs": 50,
+        "storeMiB": 5.289,
+        "range": [
+          310.877,
+          334.403
+        ]
+      },
+      "hydra_s3": {
+        "runs": [
+          {
+            "ms": 573.337,
+            "p95Ms": 147.679,
+            "rate": 20.93,
+            "dbMiB": 42.523,
+            "totalMiB": 235.633,
+            "dbCpuMs": 140,
+            "cpuMs": 630,
+            "storeMiB": 18.379
+          },
+          {
+            "ms": 345.873,
+            "p95Ms": 65.674,
+            "rate": 34.695,
+            "dbMiB": 43.57,
+            "totalMiB": 235.32,
+            "dbCpuMs": 40,
+            "cpuMs": 110,
+            "storeMiB": 18.438
+          },
+          {
+            "ms": 336.222,
+            "p95Ms": 68.831,
+            "rate": 35.691,
+            "dbMiB": 43.789,
+            "totalMiB": 236.16,
+            "dbCpuMs": 50,
+            "cpuMs": 120,
+            "storeMiB": 18.387
+          }
+        ],
+        "ms": 345.873,
+        "p95Ms": 68.831,
+        "rate": 34.695,
+        "dbMiB": 43.57,
+        "totalMiB": 235.633,
+        "dbCpuMs": 50,
+        "cpuMs": 120,
+        "storeMiB": 18.387,
+        "range": [
+          336.222,
+          573.337
+        ]
+      },
+      "kuzu": {
+        "runs": [
+          {
+            "ms": 134.375,
+            "p95Ms": 73.038,
+            "rate": 89.302,
+            "dbMiB": 45.199,
+            "totalMiB": 45.199,
+            "dbCpuMs": 130,
+            "cpuMs": 130,
+            "storeMiB": 4.906
+          },
+          {
+            "ms": 20.229,
+            "p95Ms": 12.59,
+            "rate": 593.208,
+            "dbMiB": 45.465,
+            "totalMiB": 45.465,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 4.906
+          },
+          {
+            "ms": 37.68,
+            "p95Ms": 24.555,
+            "rate": 318.471,
+            "dbMiB": 45.801,
+            "totalMiB": 45.801,
+            "dbCpuMs": 40,
+            "cpuMs": 40,
+            "storeMiB": 4.906
+          }
+        ],
+        "ms": 37.68,
+        "p95Ms": 24.555,
+        "rate": 318.471,
+        "dbMiB": 45.465,
+        "totalMiB": 45.465,
+        "dbCpuMs": 40,
+        "cpuMs": 40,
+        "storeMiB": 4.906,
+        "range": [
+          20.229,
+          134.375
+        ]
+      },
+      "memgraph": {
+        "runs": [
+          {
+            "ms": 5.94,
+            "p95Ms": 4.225,
+            "rate": 2020.202,
+            "dbMiB": 91.223,
+            "totalMiB": 91.223,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 0.918
+          },
+          {
+            "ms": 6.025,
+            "p95Ms": 4.164,
+            "rate": 1991.701,
+            "dbMiB": 90.051,
+            "totalMiB": 90.051,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 0.918
+          },
+          {
+            "ms": 7.026,
+            "p95Ms": 5.353,
+            "rate": 1707.942,
+            "dbMiB": 91.418,
+            "totalMiB": 91.418,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 0.918
+          }
+        ],
+        "ms": 6.025,
+        "p95Ms": 4.225,
+        "rate": 1991.701,
+        "dbMiB": 91.223,
+        "totalMiB": 91.223,
+        "dbCpuMs": 10,
+        "cpuMs": 10,
+        "storeMiB": 0.918,
+        "range": [
+          5.94,
+          7.026
+        ]
+      },
+      "memgraph_sync": {
+        "runs": [
+          {
+            "ms": 9.67,
+            "p95Ms": 4.683,
+            "rate": 1240.951,
+            "dbMiB": 91.535,
+            "totalMiB": 91.535,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 0.922
+          },
+          {
+            "ms": 6.543,
+            "p95Ms": 3.028,
+            "rate": 1834.021,
+            "dbMiB": 91.449,
+            "totalMiB": 91.449,
+            "dbCpuMs": 0,
+            "cpuMs": 0,
+            "storeMiB": 0.922
+          },
+          {
+            "ms": 9.22,
+            "p95Ms": 4.025,
+            "rate": 1301.518,
+            "dbMiB": 91.516,
+            "totalMiB": 91.516,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "storeMiB": 0.922
+          }
+        ],
+        "ms": 9.22,
+        "p95Ms": 4.025,
+        "rate": 1301.518,
+        "dbMiB": 91.516,
+        "totalMiB": 91.516,
+        "dbCpuMs": 10,
+        "cpuMs": 10,
+        "storeMiB": 0.922,
+        "range": [
+          6.543,
+          9.67
+        ]
+      },
+      "neo4j": {
+        "runs": [
+          {
+            "ms": 605.02,
+            "p95Ms": 463.075,
+            "rate": 19.834,
+            "dbMiB": 522.117,
+            "totalMiB": 522.117,
+            "dbCpuMs": 1060,
+            "cpuMs": 1060,
+            "storeMiB": 516.461
+          },
+          {
+            "ms": 427.189,
+            "p95Ms": 341.386,
+            "rate": 28.091,
+            "dbMiB": 523.199,
+            "totalMiB": 523.199,
+            "dbCpuMs": 800,
+            "cpuMs": 800,
+            "storeMiB": 516.469
+          },
+          {
+            "ms": 303.841,
+            "p95Ms": 243.071,
+            "rate": 39.494,
+            "dbMiB": 528.473,
+            "totalMiB": 528.473,
+            "dbCpuMs": 610,
+            "cpuMs": 610,
+            "storeMiB": 516.453
+          }
+        ],
+        "ms": 427.189,
+        "p95Ms": 341.386,
+        "rate": 28.091,
+        "dbMiB": 523.199,
+        "totalMiB": 523.199,
+        "dbCpuMs": 800,
+        "cpuMs": 800,
+        "storeMiB": 516.461,
+        "range": [
+          303.841,
+          605.02
+        ]
+      },
+      "sg": {
+        "runs": [
+          {
+            "ms": 94.045,
+            "p95Ms": 9.796,
+            "rate": 127.598,
+            "dbMiB": 13,
+            "totalMiB": 13,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 26.844
+          },
+          {
+            "ms": 108.943,
+            "p95Ms": 29.232,
+            "rate": 110.149,
+            "dbMiB": 13.125,
+            "totalMiB": 13.125,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 26.828
+          },
+          {
+            "ms": 57.797,
+            "p95Ms": 10.32,
+            "rate": 207.623,
+            "dbMiB": 13.25,
+            "totalMiB": 13.25,
+            "dbCpuMs": 0,
+            "cpuMs": 0,
+            "storeMiB": 26.836
+          }
+        ],
+        "ms": 94.045,
+        "p95Ms": 10.32,
+        "rate": 127.598,
+        "dbMiB": 13.125,
+        "totalMiB": 13.125,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "storeMiB": 26.836,
+        "range": [
+          57.797,
+          108.943
+        ]
+      },
+      "sg_s3": {
+        "runs": [
+          {
+            "ms": 99.445,
+            "p95Ms": 15.606,
+            "rate": 120.67,
+            "dbMiB": 16.75,
+            "totalMiB": 195.75,
+            "dbCpuMs": 10,
+            "cpuMs": 60,
+            "storeMiB": 14.684
+          },
+          {
+            "ms": 86.694,
+            "p95Ms": 14.203,
+            "rate": 138.418,
+            "dbMiB": 16.625,
+            "totalMiB": 196.875,
+            "dbCpuMs": 20,
+            "cpuMs": 50,
+            "storeMiB": 14.641
+          },
+          {
+            "ms": 86.866,
+            "p95Ms": 16.34,
+            "rate": 138.144,
+            "dbMiB": 16.625,
+            "totalMiB": 196,
+            "dbCpuMs": 10,
+            "cpuMs": 40,
+            "storeMiB": 14.52
+          }
+        ],
+        "ms": 86.866,
+        "p95Ms": 15.606,
+        "rate": 138.144,
+        "dbMiB": 16.625,
+        "totalMiB": 196,
+        "dbCpuMs": 10,
+        "cpuMs": 50,
+        "storeMiB": 14.641,
+        "range": [
+          86.694,
+          99.445
+        ]
+      }
+    },
+    "seq256": {
+      "fluree": {
+        "runs": [
+          {
+            "ms": 242.938,
+            "p95Ms": 3.633,
+            "rate": 1053.767,
+            "dbMiB": 197.305,
+            "totalMiB": 197.305,
+            "dbCpuMs": 400,
+            "cpuMs": 400,
+            "storeMiB": 6.5
+          },
+          {
+            "ms": 329.81,
+            "p95Ms": 3.749,
+            "rate": 776.204,
+            "dbMiB": 214.344,
+            "totalMiB": 214.344,
+            "dbCpuMs": 480,
+            "cpuMs": 480,
+            "storeMiB": 6.734
+          },
+          {
+            "ms": 284.415,
+            "p95Ms": 2.975,
+            "rate": 900.093,
+            "dbMiB": 218.332,
+            "totalMiB": 218.332,
+            "dbCpuMs": 400,
+            "cpuMs": 400,
+            "storeMiB": 6.617
+          }
+        ],
+        "ms": 284.415,
+        "p95Ms": 3.633,
+        "rate": 900.093,
+        "dbMiB": 214.344,
+        "totalMiB": 214.344,
+        "dbCpuMs": 400,
+        "cpuMs": 400,
+        "storeMiB": 6.617,
+        "range": [
+          242.938,
+          329.81
+        ]
+      },
+      "hydra": {
+        "runs": [
+          {
+            "ms": 6472.87,
+            "p95Ms": 28.356,
+            "rate": 39.55,
+            "dbMiB": 46.617,
+            "totalMiB": 46.617,
+            "dbCpuMs": 1640,
+            "cpuMs": 1640,
+            "storeMiB": 5.258
+          },
+          {
+            "ms": 6574.61,
+            "p95Ms": 31.394,
+            "rate": 38.938,
+            "dbMiB": 46.656,
+            "totalMiB": 46.656,
+            "dbCpuMs": 1320,
+            "cpuMs": 1320,
+            "storeMiB": 5.289
+          },
+          {
+            "ms": 6588.471,
+            "p95Ms": 30.083,
+            "rate": 38.856,
+            "dbMiB": 47.637,
+            "totalMiB": 47.637,
+            "dbCpuMs": 1410,
+            "cpuMs": 1410,
+            "storeMiB": 5.297
+          }
+        ],
+        "ms": 6574.61,
+        "p95Ms": 30.083,
+        "rate": 38.938,
+        "dbMiB": 46.656,
+        "totalMiB": 46.656,
+        "dbCpuMs": 1410,
+        "cpuMs": 1410,
+        "storeMiB": 5.289,
+        "range": [
+          6472.87,
+          6588.471
+        ]
+      },
+      "hydra_s3": {
+        "runs": [
+          {
+            "ms": 6126.396,
+            "p95Ms": 26.841,
+            "rate": 41.786,
+            "dbMiB": 49.586,
+            "totalMiB": 245.859,
+            "dbCpuMs": 530,
+            "cpuMs": 1560,
+            "storeMiB": 18.379
+          },
+          {
+            "ms": 6160.51,
+            "p95Ms": 26.455,
+            "rate": 41.555,
+            "dbMiB": 48.969,
+            "totalMiB": 243.781,
+            "dbCpuMs": 460,
+            "cpuMs": 1300,
+            "storeMiB": 18.438
+          },
+          {
+            "ms": 6223.533,
+            "p95Ms": 26.446,
+            "rate": 41.134,
+            "dbMiB": 49.305,
+            "totalMiB": 245.051,
+            "dbCpuMs": 470,
+            "cpuMs": 1460,
+            "storeMiB": 18.387
+          }
+        ],
+        "ms": 6160.51,
+        "p95Ms": 26.455,
+        "rate": 41.555,
+        "dbMiB": 49.305,
+        "totalMiB": 245.051,
+        "dbCpuMs": 470,
+        "cpuMs": 1460,
+        "storeMiB": 18.387,
+        "range": [
+          6126.396,
+          6223.533
+        ]
+      },
+      "kuzu": {
+        "runs": [
+          {
+            "ms": 291.449,
+            "p95Ms": 2.468,
+            "rate": 878.37,
+            "dbMiB": 45.59,
+            "totalMiB": 45.59,
+            "dbCpuMs": 230,
+            "cpuMs": 230,
+            "storeMiB": 4.906
+          },
+          {
+            "ms": 152.704,
+            "p95Ms": 0.668,
+            "rate": 1676.446,
+            "dbMiB": 45.855,
+            "totalMiB": 45.855,
+            "dbCpuMs": 160,
+            "cpuMs": 160,
+            "storeMiB": 4.906
+          },
+          {
+            "ms": 716.795,
+            "p95Ms": 6.209,
+            "rate": 357.145,
+            "dbMiB": 45.926,
+            "totalMiB": 45.926,
+            "dbCpuMs": 610,
+            "cpuMs": 610,
+            "storeMiB": 4.906
+          }
+        ],
+        "ms": 291.449,
+        "p95Ms": 2.468,
+        "rate": 878.37,
+        "dbMiB": 45.855,
+        "totalMiB": 45.855,
+        "dbCpuMs": 230,
+        "cpuMs": 230,
+        "storeMiB": 4.906,
+        "range": [
+          152.704,
+          716.795
+        ]
+      },
+      "memgraph": {
+        "runs": [
+          {
+            "ms": 31.356,
+            "p95Ms": 0.235,
+            "rate": 8164.307,
+            "dbMiB": 93.223,
+            "totalMiB": 93.223,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "storeMiB": 0.918
+          },
+          {
+            "ms": 20.195,
+            "p95Ms": 0.14,
+            "rate": 12676.405,
+            "dbMiB": 92.051,
+            "totalMiB": 92.051,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "storeMiB": 0.918
+          },
+          {
+            "ms": 23.402,
+            "p95Ms": 0.125,
+            "rate": 10939.236,
+            "dbMiB": 93.293,
+            "totalMiB": 93.293,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "storeMiB": 0.918
+          }
+        ],
+        "ms": 23.402,
+        "p95Ms": 0.14,
+        "rate": 10939.236,
+        "dbMiB": 93.223,
+        "totalMiB": 93.223,
+        "dbCpuMs": 30,
+        "cpuMs": 30,
+        "storeMiB": 0.918,
+        "range": [
+          20.195,
+          31.356
+        ]
+      },
+      "memgraph_sync": {
+        "runs": [
+          {
+            "ms": 76.116,
+            "p95Ms": 0.403,
+            "rate": 3363.288,
+            "dbMiB": 93.41,
+            "totalMiB": 93.41,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "storeMiB": 0.922
+          },
+          {
+            "ms": 66.813,
+            "p95Ms": 0.308,
+            "rate": 3831.59,
+            "dbMiB": 93.324,
+            "totalMiB": 93.324,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "storeMiB": 0.922
+          },
+          {
+            "ms": 76.432,
+            "p95Ms": 0.407,
+            "rate": 3349.382,
+            "dbMiB": 93.391,
+            "totalMiB": 93.391,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "storeMiB": 0.922
+          }
+        ],
+        "ms": 76.116,
+        "p95Ms": 0.403,
+        "rate": 3363.288,
+        "dbMiB": 93.391,
+        "totalMiB": 93.391,
+        "dbCpuMs": 30,
+        "cpuMs": 30,
+        "storeMiB": 0.922,
+        "range": [
+          66.813,
+          76.432
+        ]
+      },
+      "neo4j": {
+        "runs": [
+          {
+            "ms": 1351.494,
+            "p95Ms": 9.775,
+            "rate": 189.42,
+            "dbMiB": 535.492,
+            "totalMiB": 535.492,
+            "dbCpuMs": 2350,
+            "cpuMs": 2350,
+            "storeMiB": 516.461
+          },
+          {
+            "ms": 1485.512,
+            "p95Ms": 11.382,
+            "rate": 172.331,
+            "dbMiB": 536.324,
+            "totalMiB": 536.324,
+            "dbCpuMs": 2690,
+            "cpuMs": 2690,
+            "storeMiB": 516.469
+          },
+          {
+            "ms": 813.309,
+            "p95Ms": 6.332,
+            "rate": 314.764,
+            "dbMiB": 541.223,
+            "totalMiB": 541.223,
+            "dbCpuMs": 1480,
+            "cpuMs": 1480,
+            "storeMiB": 516.453
+          }
+        ],
+        "ms": 1351.494,
+        "p95Ms": 9.775,
+        "rate": 189.42,
+        "dbMiB": 536.324,
+        "totalMiB": 536.324,
+        "dbCpuMs": 2350,
+        "cpuMs": 2350,
+        "storeMiB": 516.461,
+        "range": [
+          813.309,
+          1485.512
+        ]
+      },
+      "sg": {
+        "runs": [
+          {
+            "ms": 2324.438,
+            "p95Ms": 14.746,
+            "rate": 110.134,
+            "dbMiB": 13.875,
+            "totalMiB": 13.875,
+            "dbCpuMs": 450,
+            "cpuMs": 450,
+            "storeMiB": 26.844
+          },
+          {
+            "ms": 1989.349,
+            "p95Ms": 11.501,
+            "rate": 128.685,
+            "dbMiB": 14.25,
+            "totalMiB": 14.25,
+            "dbCpuMs": 340,
+            "cpuMs": 340,
+            "storeMiB": 26.828
+          },
+          {
+            "ms": 1259.53,
+            "p95Ms": 5.907,
+            "rate": 203.25,
+            "dbMiB": 14.375,
+            "totalMiB": 14.375,
+            "dbCpuMs": 270,
+            "cpuMs": 270,
+            "storeMiB": 26.836
+          }
+        ],
+        "ms": 1989.349,
+        "p95Ms": 11.501,
+        "rate": 128.685,
+        "dbMiB": 14.25,
+        "totalMiB": 14.25,
+        "dbCpuMs": 340,
+        "cpuMs": 340,
+        "storeMiB": 26.836,
+        "range": [
+          1259.53,
+          2324.438
+        ]
+      },
+      "sg_s3": {
+        "runs": [
+          {
+            "ms": 2818.773,
+            "p95Ms": 20.233,
+            "rate": 90.82,
+            "dbMiB": 17.625,
+            "totalMiB": 200.75,
+            "dbCpuMs": 260,
+            "cpuMs": 1450,
+            "storeMiB": 14.684
+          },
+          {
+            "ms": 1631.312,
+            "p95Ms": 12.578,
+            "rate": 156.929,
+            "dbMiB": 17.625,
+            "totalMiB": 202.625,
+            "dbCpuMs": 130,
+            "cpuMs": 660,
+            "storeMiB": 14.641
+          },
+          {
+            "ms": 1364.587,
+            "p95Ms": 7.877,
+            "rate": 187.603,
+            "dbMiB": 17.5,
+            "totalMiB": 201.125,
+            "dbCpuMs": 90,
+            "cpuMs": 450,
+            "storeMiB": 14.52
+          }
+        ],
+        "ms": 1631.312,
+        "p95Ms": 12.578,
+        "rate": 156.929,
+        "dbMiB": 17.625,
+        "totalMiB": 201.125,
+        "dbCpuMs": 130,
+        "cpuMs": 660,
+        "storeMiB": 14.641,
+        "range": [
+          1364.587,
+          2818.773
+        ]
+      }
+    },
+    "parallel256": {
+      "fluree": {
+        "runs": [
+          {
+            "ms": 208.759,
+            "p95Ms": 10.26,
+            "rate": 1226.294,
+            "dbMiB": 237.504,
+            "totalMiB": 237.504,
+            "dbCpuMs": 380,
+            "cpuMs": 380,
+            "storeMiB": 6.5
+          },
+          {
+            "ms": 175.363,
+            "p95Ms": 8.678,
+            "rate": 1459.829,
+            "dbMiB": 254.398,
+            "totalMiB": 254.398,
+            "dbCpuMs": 290,
+            "cpuMs": 290,
+            "storeMiB": 6.734
+          },
+          {
+            "ms": 197.368,
+            "p95Ms": 16.152,
+            "rate": 1297.069,
+            "dbMiB": 249.266,
+            "totalMiB": 249.266,
+            "dbCpuMs": 290,
+            "cpuMs": 290,
+            "storeMiB": 6.617
+          }
+        ],
+        "ms": 197.368,
+        "p95Ms": 10.26,
+        "rate": 1297.069,
+        "dbMiB": 249.266,
+        "totalMiB": 249.266,
+        "dbCpuMs": 290,
+        "cpuMs": 290,
+        "storeMiB": 6.617,
+        "range": [
+          175.363,
+          208.759
+        ]
+      },
+      "hydra": {
+        "runs": [
+          {
+            "ms": 1036.318,
+            "p95Ms": 49.988,
+            "rate": 247.028,
+            "dbMiB": 62.934,
+            "totalMiB": 62.934,
+            "dbCpuMs": 660,
+            "cpuMs": 660,
+            "storeMiB": 5.258
+          },
+          {
+            "ms": 1099.863,
+            "p95Ms": 51.053,
+            "rate": 232.756,
+            "dbMiB": 61.863,
+            "totalMiB": 61.863,
+            "dbCpuMs": 510,
+            "cpuMs": 510,
+            "storeMiB": 5.289
+          },
+          {
+            "ms": 1162.423,
+            "p95Ms": 52.918,
+            "rate": 220.23,
+            "dbMiB": 63.074,
+            "totalMiB": 63.074,
+            "dbCpuMs": 610,
+            "cpuMs": 610,
+            "storeMiB": 5.297
+          }
+        ],
+        "ms": 1099.863,
+        "p95Ms": 51.053,
+        "rate": 232.756,
+        "dbMiB": 62.934,
+        "totalMiB": 62.934,
+        "dbCpuMs": 610,
+        "cpuMs": 610,
+        "storeMiB": 5.289,
+        "range": [
+          1036.318,
+          1162.423
+        ]
+      },
+      "hydra_s3": {
+        "runs": [
+          {
+            "ms": 930.635,
+            "p95Ms": 48.765,
+            "rate": 275.081,
+            "dbMiB": 63.301,
+            "totalMiB": 260.234,
+            "dbCpuMs": 230,
+            "cpuMs": 360,
+            "storeMiB": 18.379
+          },
+          {
+            "ms": 1080.458,
+            "p95Ms": 48.518,
+            "rate": 236.937,
+            "dbMiB": 64.176,
+            "totalMiB": 259.262,
+            "dbCpuMs": 260,
+            "cpuMs": 560,
+            "storeMiB": 18.438
+          },
+          {
+            "ms": 1012.322,
+            "p95Ms": 50.105,
+            "rate": 252.884,
+            "dbMiB": 63.094,
+            "totalMiB": 259.184,
+            "dbCpuMs": 340,
+            "cpuMs": 550,
+            "storeMiB": 18.387
+          }
+        ],
+        "ms": 1012.322,
+        "p95Ms": 48.765,
+        "rate": 252.884,
+        "dbMiB": 63.301,
+        "totalMiB": 259.262,
+        "dbCpuMs": 260,
+        "cpuMs": 550,
+        "storeMiB": 18.387,
+        "range": [
+          930.635,
+          1080.458
+        ]
+      },
+      "kuzu": {
+        "runs": [
+          {
+            "ms": 170.383,
+            "p95Ms": 0.788,
+            "rate": 1502.497,
+            "dbMiB": 48.898,
+            "totalMiB": 48.898,
+            "dbCpuMs": 170,
+            "cpuMs": 170,
+            "storeMiB": 4.906
+          },
+          {
+            "ms": 183.941,
+            "p95Ms": 1.017,
+            "rate": 1391.751,
+            "dbMiB": 49.449,
+            "totalMiB": 49.449,
+            "dbCpuMs": 180,
+            "cpuMs": 180,
+            "storeMiB": 4.906
+          },
+          {
+            "ms": 293.473,
+            "p95Ms": 4.171,
+            "rate": 872.312,
+            "dbMiB": 48.98,
+            "totalMiB": 48.98,
+            "dbCpuMs": 270,
+            "cpuMs": 270,
+            "storeMiB": 4.906
+          }
+        ],
+        "ms": 183.941,
+        "p95Ms": 1.017,
+        "rate": 1391.751,
+        "dbMiB": 48.98,
+        "totalMiB": 48.98,
+        "dbCpuMs": 180,
+        "cpuMs": 180,
+        "storeMiB": 4.906,
+        "range": [
+          170.383,
+          293.473
+        ]
+      },
+      "memgraph": {
+        "runs": [
+          {
+            "ms": 13.591,
+            "p95Ms": 0.839,
+            "rate": 18835.994,
+            "dbMiB": 104.223,
+            "totalMiB": 104.223,
+            "dbCpuMs": 40,
+            "cpuMs": 40,
+            "storeMiB": 0.918
+          },
+          {
+            "ms": 14.086,
+            "p95Ms": 2.445,
+            "rate": 18174.074,
+            "dbMiB": 101.676,
+            "totalMiB": 101.676,
+            "dbCpuMs": 40,
+            "cpuMs": 40,
+            "storeMiB": 0.918
+          },
+          {
+            "ms": 134.444,
+            "p95Ms": 15.302,
+            "rate": 1904.139,
+            "dbMiB": 104.418,
+            "totalMiB": 104.418,
+            "dbCpuMs": 270,
+            "cpuMs": 270,
+            "storeMiB": 0.918
+          }
+        ],
+        "ms": 14.086,
+        "p95Ms": 2.445,
+        "rate": 18174.074,
+        "dbMiB": 104.223,
+        "totalMiB": 104.223,
+        "dbCpuMs": 40,
+        "cpuMs": 40,
+        "storeMiB": 0.918,
+        "range": [
+          13.591,
+          134.444
+        ]
+      },
+      "memgraph_sync": {
+        "runs": [
+          {
+            "ms": 694.684,
+            "p95Ms": 64.864,
+            "rate": 368.513,
+            "dbMiB": 103.16,
+            "totalMiB": 103.16,
+            "dbCpuMs": 2040,
+            "cpuMs": 2040,
+            "storeMiB": 0.922
+          },
+          {
+            "ms": 453.618,
+            "p95Ms": 25.955,
+            "rate": 564.352,
+            "dbMiB": 104.199,
+            "totalMiB": 104.199,
+            "dbCpuMs": 1340,
+            "cpuMs": 1340,
+            "storeMiB": 0.922
+          },
+          {
+            "ms": 491.959,
+            "p95Ms": 27.039,
+            "rate": 520.369,
+            "dbMiB": 104.016,
+            "totalMiB": 104.016,
+            "dbCpuMs": 1450,
+            "cpuMs": 1450,
+            "storeMiB": 0.922
+          }
+        ],
+        "ms": 491.959,
+        "p95Ms": 27.039,
+        "rate": 520.369,
+        "dbMiB": 104.016,
+        "totalMiB": 104.016,
+        "dbCpuMs": 1450,
+        "cpuMs": 1450,
+        "storeMiB": 0.922,
+        "range": [
+          453.618,
+          694.684
+        ]
+      },
+      "neo4j": {
+        "runs": [
+          {
+            "ms": 340.021,
+            "p95Ms": 18.518,
+            "rate": 752.895,
+            "dbMiB": 539.742,
+            "totalMiB": 539.742,
+            "dbCpuMs": 1110,
+            "cpuMs": 1110,
+            "storeMiB": 516.461
+          },
+          {
+            "ms": 394.036,
+            "p95Ms": 54.378,
+            "rate": 649.687,
+            "dbMiB": 540.074,
+            "totalMiB": 540.074,
+            "dbCpuMs": 1290,
+            "cpuMs": 1290,
+            "storeMiB": 516.469
+          },
+          {
+            "ms": 247.918,
+            "p95Ms": 17.572,
+            "rate": 1032.599,
+            "dbMiB": 546.473,
+            "totalMiB": 546.473,
+            "dbCpuMs": 800,
+            "cpuMs": 800,
+            "storeMiB": 516.453
+          }
+        ],
+        "ms": 340.021,
+        "p95Ms": 18.518,
+        "rate": 752.895,
+        "dbMiB": 540.074,
+        "totalMiB": 540.074,
+        "dbCpuMs": 1110,
+        "cpuMs": 1110,
+        "storeMiB": 516.461,
+        "range": [
+          247.918,
+          394.036
+        ]
+      },
+      "sg": {
+        "runs": [
+          {
+            "ms": 1415.237,
+            "p95Ms": 58.882,
+            "rate": 180.888,
+            "dbMiB": 17.125,
+            "totalMiB": 17.125,
+            "dbCpuMs": 740,
+            "cpuMs": 740,
+            "storeMiB": 26.844
+          },
+          {
+            "ms": 1522.669,
+            "p95Ms": 89.217,
+            "rate": 168.126,
+            "dbMiB": 17.5,
+            "totalMiB": 17.5,
+            "dbCpuMs": 750,
+            "cpuMs": 750,
+            "storeMiB": 26.828
+          },
+          {
+            "ms": 1055.829,
+            "p95Ms": 55.101,
+            "rate": 242.464,
+            "dbMiB": 17.75,
+            "totalMiB": 17.75,
+            "dbCpuMs": 570,
+            "cpuMs": 570,
+            "storeMiB": 26.836
+          }
+        ],
+        "ms": 1415.237,
+        "p95Ms": 58.882,
+        "rate": 180.888,
+        "dbMiB": 17.5,
+        "totalMiB": 17.5,
+        "dbCpuMs": 740,
+        "cpuMs": 740,
+        "storeMiB": 26.836,
+        "range": [
+          1055.829,
+          1522.669
+        ]
+      },
+      "sg_s3": {
+        "runs": [
+          {
+            "ms": 1368.433,
+            "p95Ms": 70.436,
+            "rate": 187.075,
+            "dbMiB": 21.5,
+            "totalMiB": 208.902,
+            "dbCpuMs": 310,
+            "cpuMs": 1640,
+            "storeMiB": 14.684
+          },
+          {
+            "ms": 674.252,
+            "p95Ms": 28.406,
+            "rate": 379.68,
+            "dbMiB": 21.375,
+            "totalMiB": 211.875,
+            "dbCpuMs": 130,
+            "cpuMs": 620,
+            "storeMiB": 14.641
+          },
+          {
+            "ms": 625.616,
+            "p95Ms": 26.945,
+            "rate": 409.197,
+            "dbMiB": 21.5,
+            "totalMiB": 210.75,
+            "dbCpuMs": 130,
+            "cpuMs": 560,
+            "storeMiB": 14.52
+          }
+        ],
+        "ms": 674.252,
+        "p95Ms": 28.406,
+        "rate": 379.68,
+        "dbMiB": 21.5,
+        "totalMiB": 210.75,
+        "dbCpuMs": 130,
+        "cpuMs": 620,
+        "storeMiB": 14.641,
+        "range": [
+          625.616,
+          1368.433
+        ]
+      }
+    },
+    "mixed256": {
+      "fluree": {
+        "runs": [
+          {
+            "ms": 222.775,
+            "p95Ms": 2.113,
+            "rate": 1149.142,
+            "dbMiB": 274.516,
+            "totalMiB": 274.516,
+            "dbCpuMs": 370,
+            "cpuMs": 370,
+            "storeMiB": 6.5
+          },
+          {
+            "ms": 244.356,
+            "p95Ms": 2.25,
+            "rate": 1047.652,
+            "dbMiB": 296.094,
+            "totalMiB": 296.094,
+            "dbCpuMs": 380,
+            "cpuMs": 380,
+            "storeMiB": 6.734
+          },
+          {
+            "ms": 218.252,
+            "p95Ms": 2.051,
+            "rate": 1172.956,
+            "dbMiB": 288.129,
+            "totalMiB": 288.129,
+            "dbCpuMs": 360,
+            "cpuMs": 360,
+            "storeMiB": 6.617
+          }
+        ],
+        "ms": 222.775,
+        "p95Ms": 2.113,
+        "rate": 1149.142,
+        "dbMiB": 288.129,
+        "totalMiB": 288.129,
+        "dbCpuMs": 370,
+        "cpuMs": 370,
+        "storeMiB": 6.617,
+        "range": [
+          218.252,
+          244.356
+        ]
+      },
+      "hydra": {
+        "runs": [
+          {
+            "ms": 6620.215,
+            "p95Ms": 30.087,
+            "rate": 38.669,
+            "dbMiB": 64.934,
+            "totalMiB": 64.934,
+            "dbCpuMs": 1640,
+            "cpuMs": 1640,
+            "storeMiB": 5.258
+          },
+          {
+            "ms": 6483.679,
+            "p95Ms": 27.735,
+            "rate": 39.484,
+            "dbMiB": 64.277,
+            "totalMiB": 64.277,
+            "dbCpuMs": 1880,
+            "cpuMs": 1880,
+            "storeMiB": 5.289
+          },
+          {
+            "ms": 6661.492,
+            "p95Ms": 33.967,
+            "rate": 38.43,
+            "dbMiB": 65.543,
+            "totalMiB": 65.543,
+            "dbCpuMs": 1740,
+            "cpuMs": 1740,
+            "storeMiB": 5.297
+          }
+        ],
+        "ms": 6620.215,
+        "p95Ms": 30.087,
+        "rate": 38.669,
+        "dbMiB": 64.934,
+        "totalMiB": 64.934,
+        "dbCpuMs": 1740,
+        "cpuMs": 1740,
+        "storeMiB": 5.289,
+        "range": [
+          6483.679,
+          6661.492
+        ]
+      },
+      "hydra_s3": {
+        "runs": [
+          {
+            "ms": 6366.841,
+            "p95Ms": 26.996,
+            "rate": 40.208,
+            "dbMiB": 65.551,
+            "totalMiB": 265.547,
+            "dbCpuMs": 660,
+            "cpuMs": 1900,
+            "storeMiB": 18.379
+          },
+          {
+            "ms": 6123.397,
+            "p95Ms": 26.79,
+            "rate": 41.807,
+            "dbMiB": 66.832,
+            "totalMiB": 262.418,
+            "dbCpuMs": 570,
+            "cpuMs": 1490,
+            "storeMiB": 18.438
+          },
+          {
+            "ms": 6107.706,
+            "p95Ms": 26.784,
+            "rate": 41.914,
+            "dbMiB": 66.066,
+            "totalMiB": 264.508,
+            "dbCpuMs": 600,
+            "cpuMs": 1450,
+            "storeMiB": 18.387
+          }
+        ],
+        "ms": 6123.397,
+        "p95Ms": 26.79,
+        "rate": 41.807,
+        "dbMiB": 66.066,
+        "totalMiB": 264.508,
+        "dbCpuMs": 600,
+        "cpuMs": 1490,
+        "storeMiB": 18.387,
+        "range": [
+          6107.706,
+          6366.841
+        ]
+      },
+      "kuzu": {
+        "runs": [
+          {
+            "ms": 208.682,
+            "p95Ms": 1.013,
+            "rate": 1226.747,
+            "dbMiB": 50.293,
+            "totalMiB": 50.293,
+            "dbCpuMs": 190,
+            "cpuMs": 190,
+            "storeMiB": 4.906
+          },
+          {
+            "ms": 277.986,
+            "p95Ms": 3.382,
+            "rate": 920.91,
+            "dbMiB": 50.832,
+            "totalMiB": 50.832,
+            "dbCpuMs": 250,
+            "cpuMs": 250,
+            "storeMiB": 4.906
+          },
+          {
+            "ms": 304.351,
+            "p95Ms": 2.663,
+            "rate": 841.134,
+            "dbMiB": 51.41,
+            "totalMiB": 51.41,
+            "dbCpuMs": 270,
+            "cpuMs": 270,
+            "storeMiB": 4.906
+          }
+        ],
+        "ms": 277.986,
+        "p95Ms": 2.663,
+        "rate": 920.91,
+        "dbMiB": 50.832,
+        "totalMiB": 50.832,
+        "dbCpuMs": 250,
+        "cpuMs": 250,
+        "storeMiB": 4.906,
+        "range": [
+          208.682,
+          304.351
+        ]
+      },
+      "memgraph": {
+        "runs": [
+          {
+            "ms": 34.441,
+            "p95Ms": 0.222,
+            "rate": 7433.001,
+            "dbMiB": 106.473,
+            "totalMiB": 106.473,
+            "dbCpuMs": 40,
+            "cpuMs": 40,
+            "storeMiB": 0.918
+          },
+          {
+            "ms": 32.399,
+            "p95Ms": 0.266,
+            "rate": 7901.478,
+            "dbMiB": 104.051,
+            "totalMiB": 104.051,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "storeMiB": 0.918
+          },
+          {
+            "ms": 43.32,
+            "p95Ms": 0.412,
+            "rate": 5909.511,
+            "dbMiB": 106.418,
+            "totalMiB": 106.418,
+            "dbCpuMs": 50,
+            "cpuMs": 50,
+            "storeMiB": 0.918
+          }
+        ],
+        "ms": 34.441,
+        "p95Ms": 0.266,
+        "rate": 7433.001,
+        "dbMiB": 106.418,
+        "totalMiB": 106.418,
+        "dbCpuMs": 40,
+        "cpuMs": 40,
+        "storeMiB": 0.918,
+        "range": [
+          32.399,
+          43.32
+        ]
+      },
+      "memgraph_sync": {
+        "runs": [
+          {
+            "ms": 74.824,
+            "p95Ms": 0.365,
+            "rate": 3421.362,
+            "dbMiB": 105.285,
+            "totalMiB": 105.285,
+            "dbCpuMs": 40,
+            "cpuMs": 40,
+            "storeMiB": 0.922
+          },
+          {
+            "ms": 68.373,
+            "p95Ms": 0.314,
+            "rate": 3744.168,
+            "dbMiB": 106.324,
+            "totalMiB": 106.324,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "storeMiB": 0.922
+          },
+          {
+            "ms": 77.641,
+            "p95Ms": 0.394,
+            "rate": 3297.227,
+            "dbMiB": 106.266,
+            "totalMiB": 106.266,
+            "dbCpuMs": 50,
+            "cpuMs": 50,
+            "storeMiB": 0.922
+          }
+        ],
+        "ms": 74.824,
+        "p95Ms": 0.365,
+        "rate": 3421.362,
+        "dbMiB": 106.266,
+        "totalMiB": 106.266,
+        "dbCpuMs": 40,
+        "cpuMs": 40,
+        "storeMiB": 0.922,
+        "range": [
+          68.373,
+          77.641
+        ]
+      },
+      "neo4j": {
+        "runs": [
+          {
+            "ms": 1488.16,
+            "p95Ms": 8.526,
+            "rate": 172.025,
+            "dbMiB": 566.367,
+            "totalMiB": 566.367,
+            "dbCpuMs": 3160,
+            "cpuMs": 3160,
+            "storeMiB": 516.461
+          },
+          {
+            "ms": 1476.208,
+            "p95Ms": 8.447,
+            "rate": 173.417,
+            "dbMiB": 563.824,
+            "totalMiB": 563.824,
+            "dbCpuMs": 3190,
+            "cpuMs": 3190,
+            "storeMiB": 516.469
+          },
+          {
+            "ms": 1037.291,
+            "p95Ms": 6.415,
+            "rate": 246.797,
+            "dbMiB": 563.973,
+            "totalMiB": 563.973,
+            "dbCpuMs": 2160,
+            "cpuMs": 2160,
+            "storeMiB": 516.453
+          }
+        ],
+        "ms": 1476.208,
+        "p95Ms": 8.447,
+        "rate": 173.417,
+        "dbMiB": 563.973,
+        "totalMiB": 563.973,
+        "dbCpuMs": 3160,
+        "cpuMs": 3160,
+        "storeMiB": 516.461,
+        "range": [
+          1037.291,
+          1488.16
+        ]
+      },
+      "sg": {
+        "runs": [
+          {
+            "ms": 4320.904,
+            "p95Ms": 28.843,
+            "rate": 59.247,
+            "dbMiB": 22.125,
+            "totalMiB": 22.125,
+            "dbCpuMs": 2880,
+            "cpuMs": 2880,
+            "storeMiB": 26.844
+          },
+          {
+            "ms": 2610.363,
+            "p95Ms": 15.76,
+            "rate": 98.071,
+            "dbMiB": 21.875,
+            "totalMiB": 21.875,
+            "dbCpuMs": 1710,
+            "cpuMs": 1710,
+            "storeMiB": 26.828
+          },
+          {
+            "ms": 2388.669,
+            "p95Ms": 13.477,
+            "rate": 107.173,
+            "dbMiB": 22,
+            "totalMiB": 22,
+            "dbCpuMs": 1570,
+            "cpuMs": 1570,
+            "storeMiB": 26.836
+          }
+        ],
+        "ms": 2610.363,
+        "p95Ms": 15.76,
+        "rate": 98.071,
+        "dbMiB": 22,
+        "totalMiB": 22,
+        "dbCpuMs": 1710,
+        "cpuMs": 1710,
+        "storeMiB": 26.836,
+        "range": [
+          2388.669,
+          4320.904
+        ]
+      },
+      "sg_s3": {
+        "runs": [
+          {
+            "ms": 3983.137,
+            "p95Ms": 32.118,
+            "rate": 64.271,
+            "dbMiB": 26.5,
+            "totalMiB": 214.609,
+            "dbCpuMs": 1550,
+            "cpuMs": 3050,
+            "storeMiB": 14.684
+          },
+          {
+            "ms": 2042.876,
+            "p95Ms": 14.127,
+            "rate": 125.314,
+            "dbMiB": 25.875,
+            "totalMiB": 217.941,
+            "dbCpuMs": 860,
+            "cpuMs": 1410,
+            "storeMiB": 14.641
+          },
+          {
+            "ms": 1737.618,
+            "p95Ms": 9.33,
+            "rate": 147.328,
+            "dbMiB": 26.25,
+            "totalMiB": 216.77,
+            "dbCpuMs": 690,
+            "cpuMs": 1060,
+            "storeMiB": 14.52
+          }
+        ],
+        "ms": 2042.876,
+        "p95Ms": 14.127,
+        "rate": 125.314,
+        "dbMiB": 26.25,
+        "totalMiB": 216.77,
+        "dbCpuMs": 860,
+        "cpuMs": 1410,
+        "storeMiB": 14.641,
+        "range": [
+          1737.618,
+          3983.137
+        ]
+      }
+    }
+  }
+}
