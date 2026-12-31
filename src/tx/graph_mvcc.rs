@@ -6,6 +6,7 @@ mod bundle;
 mod delta;
 mod directory;
 mod local;
+mod plan;
 mod record;
 mod storage;
 mod tombstone;
@@ -28,6 +29,7 @@ use storage::{Cut, Gate, Mode, Slot};
 type Graph = [u8; 32];
 const PROJECTIONS: Graph = [254; 32];
 const SEED: Graph = [255; 32];
+const SHARED: Graph = [253; 32];
 const RECEIPTS: Graph = [0; 32];
 
 fn graph(name: &str) -> Graph {
@@ -69,6 +71,10 @@ pub struct GraphDatabase {
     cache_written_deltas: bool,
     fast_discovery: bool,
     insert_filter: Option<usize>,
+    direct_move: bool,
+    parallel_publish: bool,
+    defer_fold: bool,
+    shared_scopes: Mutex<LruCache<Graph, Arc<[Graph]>>>,
     catalog: Mutex<Option<archive::Cached>>,
     local_mark: Mutex<Option<(archive::Mark, Cut)>>,
 }
@@ -103,6 +109,12 @@ impl Database {
     /// delete masks only immutable occurrences in the captured graph.
     pub fn into_graph_tombstones(self, seed: Option<&[u8]>) -> Result<GraphDatabase> {
         self.open_deltas(seed, Mode::Tombstones)
+    }
+
+    /// Use a single immutable receipt for a multi-graph INSERT DATA.
+    /// Requires a fresh prefix. New readers detect this layout from HEAD.
+    pub fn into_shared_inserts(self, seed: Option<&[u8]>) -> Result<GraphDatabase> {
+        self.open_deltas(seed, Mode::Shared)
     }
 
     /// The layout is persisted in the gate and must agree across all peers.
@@ -140,7 +152,7 @@ impl Database {
         let log = &mut Backend::configure(&mut self.0)?.log;
         log.limit = 64 << 10;
         let db = self.0.clone();
-        let graphs = GraphDatabase {
+        let mut graphs = GraphDatabase {
             db,
             original: self,
             seed: Mutex::default(),
@@ -160,6 +172,10 @@ impl Database {
             cache_written_deltas: false,
             fast_discovery: false,
             insert_filter: None,
+            direct_move: false,
+            parallel_publish: false,
+            defer_fold: false,
+            shared_scopes: Mutex::new(LruCache::new(std::num::NonZeroUsize::new(1024).unwrap())),
             catalog: Mutex::default(),
             local_mark: Mutex::default(),
         };
@@ -191,7 +207,15 @@ impl Database {
             if graphs.db.read(HEAD, head_log::MAX_HEAD)?.is_none() {
                 graphs.db.put_head(Gate::new(0, mode).bytes(), None)?;
             }
-            let gate = graphs.refresh()?;
+            let (gate, _) = Gate::read(&graphs.db)?;
+            if gate.mode == Mode::Shared && mode == Mode::Tombstones {
+                graphs.mode = Mode::Shared;
+            }
+            ensure!(
+                gate.mode == graphs.mode,
+                "incompatible graph publication mode"
+            );
+            *graphs.gate.lock().unwrap() = gate;
             if let Some(&slot) = graphs.inherited(gate.base)?.get(&SEED) {
                 graphs.load_seed(slot, &graphs.tip(SEED, slot)?)?;
             }
@@ -302,6 +326,23 @@ impl GraphDatabase {
         }
         Ok(())
     }
+    /// Redirect a fresh staging graph or relink an existing source on a
+    /// complete named-graph MOVE. Other updates use normal evaluation.
+    pub fn with_direct_move(mut self, enabled: bool) -> Self {
+        self.direct_move = enabled;
+        self
+    }
+    /// Prepare independent private tips concurrently before the final fence.
+    pub fn with_parallel_publish(mut self, enabled: bool) -> Self {
+        self.parallel_publish = enabled;
+        self
+    }
+    /// Avoid folding live overlays on append and unconditional graph replacement.
+    pub fn with_deferred_fold(mut self, enabled: bool) -> Self {
+        self.defer_fold = enabled;
+        self
+    }
+
     /// Maintain exact membership from sparse mask changes in tombstone mode.
     pub fn with_incremental_membership(mut self, enabled: bool) -> Self {
         self.incremental_membership = enabled && self.independent_deletes();

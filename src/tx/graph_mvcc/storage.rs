@@ -44,6 +44,8 @@ pub(super) struct Cut {
     // True while the insertion is an overlay. Once materialized the entry
     // prevents a retained receipt from resurrecting deleted RDF.
     pub inserts: BTreeMap<delta::Key, bool>,
+    // Active rows whose bytes belong to a shared INSERT receipt.
+    pub shared: std::collections::BTreeSet<delta::Key>,
     pub ignored: std::collections::BTreeSet<delta::Key>,
     pub removes: std::collections::BTreeSet<delta::Key>,
 }
@@ -101,6 +103,7 @@ pub(super) enum Mode {
     Inserts,
     Local,
     Tombstones,
+    Shared,
     Split,
     Indexed,
     SplitIndexed,
@@ -119,6 +122,7 @@ impl Mode {
         match self {
             Self::Inserts => b"R226GAD1",
             Self::Local => b"R226GAL1",
+            Self::Shared => b"R226GMS1",
             Self::Tombstones => b"R226GTR1",
             Self::Split => b"R226GTS1",
             Self::Indexed => b"R226GTI1",
@@ -159,6 +163,7 @@ impl Gate {
         let mode = [
             Mode::Inserts,
             Mode::Local,
+            Mode::Shared,
             Mode::Tombstones,
             Mode::Split,
             Mode::Indexed,
@@ -274,6 +279,8 @@ impl GraphDatabase {
             c.removes
                 .extend(inherited.removes.range(range.clone()).copied());
         }
+        c.shared
+            .extend(inherited.shared.range(range.clone()).copied());
         c.inserts
             .extend(inherited.inserts.range(range).map(|(&k, &v)| (k, v)));
         c
@@ -290,7 +297,11 @@ impl GraphDatabase {
             || inherited.clone(),
             |g| Self::graph_base(inherited, g, !delete),
         );
-        let names = if let Some(g) = only {
+        // A shared insert is a single object. Observe its key in the same
+        // listing as graph-local slots to avoid tearing an atomic publication.
+        let names = if let Some(g) = only
+            && self.mode != Mode::Shared
+        {
             self.db.observed_keys(&format!(
                 "{}{}{}",
                 delta::PREFIX,
@@ -306,6 +317,22 @@ impl GraphDatabase {
             ensure!(suffix.len() >= 64 && suffix.is_ascii(), "bad delta key");
             let (raw_graph, tail) = suffix.split_at(64);
             let g = super::super::wire::raw::<32>(raw_graph)?;
+            if self.mode == Mode::Shared && g == SHARED {
+                let id = super::super::wire::raw::<32>(tail)?;
+                for &owner in self.shared_scope(id)?.iter() {
+                    if only.is_some_and(|selected| selected != owner) {
+                        continue;
+                    }
+                    let k = delta::Key(owner, id);
+                    if *cut.inserts.entry(k).or_insert(true) {
+                        cut.shared.insert(k);
+                    }
+                }
+                continue;
+            }
+            if only.is_some_and(|selected| selected != g) {
+                continue;
+            }
             let (tag, tail) = if self.mode.split() {
                 ensure!(tail.len() >= 2, "short delta key");
                 tail.split_at(2)
@@ -370,7 +397,9 @@ impl GraphDatabase {
             for id in ids.chunks_exact(32) {
                 // LIST can straddle a concurrent addition on another page.
                 // An observed ID is necessarily present before publication.
-                cut.inserts.insert(delta::Key(g, id.try_into()?), false);
+                let k = delta::Key(g, id.try_into()?);
+                cut.inserts.insert(k, false);
+                cut.shared.remove(&k);
             }
         }
         Ok(cut)
@@ -435,6 +464,13 @@ impl GraphDatabase {
         while !b.is_empty() {
             let k = delta::Key(take(&mut b)?, take(&mut b)?);
             let [active] = take(&mut b)?;
+            if active == 4 && self.mode == Mode::Shared {
+                ensure!(
+                    cut.inserts.insert(k, true).is_none() && cut.shared.insert(k),
+                    "bad shared insert vector"
+                );
+                continue;
+            }
             if active == 3 && self.independent_deletes() {
                 ensure!(
                     !cut.removes.contains(&k) && cut.ignored.insert(k),
@@ -470,7 +506,16 @@ impl GraphDatabase {
         let mut inserts = cut
             .inserts
             .iter()
-            .map(|(k, &live)| (k, u8::from(live)))
+            .map(|(k, &live)| {
+                (
+                    k,
+                    if live && cut.shared.contains(k) {
+                        4
+                    } else {
+                        u8::from(live)
+                    },
+                )
+            })
             .chain(cut.removes.iter().map(|k| (k, 2)))
             .chain(cut.ignored.iter().map(|k| (k, 3)))
             .peekable();

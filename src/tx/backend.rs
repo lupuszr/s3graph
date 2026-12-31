@@ -567,7 +567,7 @@ impl Backend {
                 } else {
                     match file.persist_noclobber(dir.join(key)) {
                         Err(e)
-                            if super::graph_mvcc::is_key(key)
+                            if (super::graph_mvcc::is_key(key) || matches_key(key, DATA))
                                 && e.error.kind() == std::io::ErrorKind::AlreadyExists =>
                         {
                             return Ok(outcome);

@@ -55,6 +55,18 @@ pub struct Options {
     /// Write and read redundant immutable packs of small removal receipts.
     #[arg(long, requires = "bucket")]
     pack_tombstones: bool,
+    /// Use one immutable receipt per multi-graph INSERT DATA on a fresh store.
+    #[arg(long, conflicts_with_all = ["split_delta_prefixes", "graph_delta_index"])]
+    shared_inserts: bool,
+    /// Route fresh temporary inserts directly to the MOVE destination.
+    #[arg(long)]
+    direct_move: bool,
+    /// Publish independent private graph tips concurrently.
+    #[arg(long)]
+    parallel_publish: bool,
+    /// Skip compaction for append-only or fully replaced graph overlays.
+    #[arg(long)]
+    defer_fold: bool,
     /// Abort a stranded cross-graph coordinator at startup, using a conditional fence.
     #[arg(long)]
     recover_graph_epoch: bool,
@@ -360,13 +372,19 @@ pub fn run(options: Options) -> anyhow::Result<()> {
     } else {
         None
     };
-    let graphs = db
-        .into_graph_tombstones_with_layout(
+    let graphs = if options.shared_inserts {
+        db.into_shared_inserts(seed.as_deref())?
+    } else {
+        db.into_graph_tombstones_with_layout(
             seed.as_deref(),
             options.split_delta_prefixes,
             options.graph_delta_index,
         )?
-        .with_shared_delete_reads(options.share_delete_reads);
+    }
+    .with_direct_move(options.direct_move)
+    .with_parallel_publish(options.parallel_publish)
+    .with_deferred_fold(options.defer_fold)
+    .with_shared_delete_reads(options.share_delete_reads);
     let graphs = Arc::new(
         graphs
             .with_insert_filter(

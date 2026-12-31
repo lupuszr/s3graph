@@ -92,37 +92,37 @@ impl Insert {
     fn prepare(r: GroupUpdate<'_>, mode: Mode, chunk: usize) -> Result<Option<Self>> {
         match r {
             GroupUpdate::Sparql { id, text } => {
-                let Some(mut groups) = super::super::insert::parse(text)? else {
+                let Some(groups) = super::super::insert::parse(text)? else {
                     return Ok(None);
                 };
-                if groups.len() != 1 {
+                let Some(owner) = Self::owner(mode, groups.keys().map(|s| s.as_ref())) else {
                     return Ok(None);
-                }
-                let (name, batch) = groups.pop_first().unwrap();
-                let (terms, rows) = batch.finish();
-                Self::build(
-                    mode,
-                    chunk,
-                    id,
-                    graph(text),
-                    &name,
-                    [Ok((name.as_str(), terms, rows))],
-                )
-                .map(Some)
+                };
+                let batches = groups.into_iter().map(|(name, batch)| {
+                    let (terms, rows) = batch.finish();
+                    Ok((name, terms, rows))
+                });
+                Self::build(mode, chunk, id, graph(text), owner, batches).map(Some)
             }
             GroupUpdate::Upload { id, data } => {
-                let name = data
-                    .graphs
-                    .as_ref()
-                    .filter(|g| g.len() == 1)
-                    .and_then(|g| g.first());
-                let (Some(name), Some(intent)) = (name, data.sparql_digest) else {
+                let (Some(names), Some(intent)) = (&data.graphs, data.sparql_digest) else {
                     return Ok(None);
                 };
-                data.with_groups(|groups| Self::build(mode, chunk, id, intent, name, groups))
+                let Some(owner) = Self::owner(mode, names.iter().map(String::as_str)) else {
+                    return Ok(None);
+                };
+                data.with_groups(|groups| Self::build(mode, chunk, id, intent, owner, groups))
                     .map(Some)
             }
             _ => Ok(None),
+        }
+    }
+
+    fn owner<'a>(mode: Mode, mut names: impl ExactSizeIterator<Item = &'a str>) -> Option<Graph> {
+        match names.len() {
+            1 => Some(graph(names.next()?)),
+            2..=64 if mode == Mode::Shared => Some(SHARED),
+            _ => None,
         }
     }
 
@@ -131,31 +131,50 @@ impl Insert {
         chunk: usize,
         id: &str,
         intent: Graph,
-        name: &str,
+        owner: Graph,
         groups: impl IntoIterator<
             Item = Result<(G, Vec<T>, Vec<crate::format::Row>)>,
             IntoIter: ExactSizeIterator,
         >,
     ) -> Result<Self> {
         ensure!(!id.is_empty() && id.len() <= 1024, "invalid insert ID");
-        let key = Key(graph(name), graph(id));
+        let request = if owner == SHARED {
+            Sha256::new()
+                .chain_update(b"shared-insert\0")
+                .chain_update(id)
+                .finalize()
+                .into()
+        } else {
+            graph(id)
+        };
+        let key = Key(owner, request);
         ensure!(key.0 != SEED && key.0 != RECEIPTS);
         let mut data = record::SegmentBuffer::new(chunk);
         let mut builder = PredicateBuilder::new(PredicateMode::Local);
         let mut catalog = Catalog::new(Codec::AdaptiveV1, false);
-        let graph_id = (!name.is_empty()).then(|| {
-            catalog.graphs.push(name.to_owned());
-            0
-        });
+        let mut ids = BTreeMap::<String, u32>::new();
         let groups = groups.into_iter();
         let count = groups.len();
         let mut filters = crate::reader::persistent::FilterGroups::default();
         for group in groups {
             let (g, terms, mut rows) = group?;
+            let name = g.as_ref();
+            let hash = graph(name);
             ensure!(
-                g.as_ref() == name && !rows.is_empty(),
+                ![SEED, RECEIPTS, PROJECTIONS, SHARED].contains(&hash)
+                    && (hash == owner || owner == SHARED)
+                    && !rows.is_empty(),
                 "invalid insert group"
             );
+            let graph_id = (!name.is_empty()).then(|| {
+                if let Some(&i) = ids.get(name) {
+                    return i;
+                }
+                let i = catalog.graphs.len() as u32;
+                catalog.graphs.push(name.to_owned());
+                ids.insert(name.to_owned(), i);
+                i
+            });
             let start = data.len();
             let mut ibf = crate::reader::persistent::local(&terms, &rows)?;
             if count > 1 {
@@ -362,8 +381,41 @@ impl GraphDatabase {
         out
     }
 
-    fn decode_insert(&self, key: Key) -> Result<(String, Vec<Part>, Source)> {
-        let bytes = self.insert_record(key)?;
+    // The object key is listed once. A logical component can be
+    // consumed independently of the other graphs in this same receipt.
+    pub(super) fn shared_scope(&self, id: Graph) -> Result<Arc<[Graph]>> {
+        if let Some(ids) = self.shared_scopes.lock().unwrap().get(&id).cloned() {
+            return Ok(ids);
+        }
+        let bytes = self.insert_record(Key(SHARED, id))?;
+        let n = u32::from_le_bytes(bytes[96..100].try_into()?) as usize;
+        ensure!(
+            n <= MAX_CATALOG_BYTES && n + 132 <= bytes.len(),
+            "bad shared catalog"
+        );
+        let cat = CatalogView::parse(catalog::unpack(bytes.slice(100..100 + n))?)?;
+        ensure!(cat.transaction_layout() && cat.graph_count() <= 64);
+        let mut ids = std::collections::BTreeSet::new();
+        for i in 0..cat.segment_count() {
+            let hash = graph(match cat.segment_graph(i) {
+                Some(g) => {
+                    ensure!((g as usize) < cat.graph_count(), "unknown insert graph");
+                    cat.graph_name(g as usize)
+                }
+                None => "",
+            });
+            ensure!(![SEED, RECEIPTS, SHARED, PROJECTIONS].contains(&hash));
+            ids.insert(hash);
+        }
+        ensure!((2..=64).contains(&ids.len()), "invalid shared graph count");
+        let ids: Arc<[Graph]> = ids.into_iter().collect::<Vec<_>>().into();
+        self.shared_scopes.lock().unwrap().put(id, ids.clone());
+        Ok(ids)
+    }
+
+    fn decode_insert(&self, key: Key, shared: bool) -> Result<(String, Vec<Part>, Source)> {
+        let physical = if shared { Key(SHARED, key.1) } else { key };
+        let bytes = self.insert_record(physical)?;
         let mut b = &bytes[40..];
         let id = take::<16>(&mut b)?;
         let digest = take::<32>(&mut b)?;
@@ -375,11 +427,10 @@ impl GraphDatabase {
         );
         let view = CatalogView::parse(catalog::unpack(bytes.slice(100..100 + n))?)?;
         ensure!(view.transaction_layout(), "bad insert layout");
-        let mut cat = view.into_owned();
-        ensure!(cat.graphs.len() <= 1 && !cat.segments.is_empty());
-        let name = cat.graphs.pop().unwrap_or_default();
-        ensure!(graph(&name) == key.0, "bad insert graph");
-        let source = record::source(self.mode.insert_path(key), &bytes, n, size)?;
+        let cat = view.into_owned();
+        ensure!((shared || cat.graphs.len() <= 1) && !cat.segments.is_empty());
+        let mut selected = None;
+        let source = record::source(self.mode.insert_path(physical), &bytes, n, size)?;
         let blob = Blob {
             name: format!("{DATA}{}", hex::encode(id)),
             bytes: size,
@@ -390,12 +441,22 @@ impl GraphDatabase {
         let mut offset = 0u64;
         for segment in cat.segments {
             ensure!(
-                segment.graph_id == (!name.is_empty()).then_some(0)
-                    && segment.bytes > 0
-                    && segment.bytes <= size - offset
-                    && segment.sections.len() == 1,
+                segment.bytes > 0 && segment.bytes <= size - offset && segment.sections.len() == 1,
                 "bad insert segment"
             );
+            let name = match segment.graph_id {
+                Some(i) => cat
+                    .graphs
+                    .get(i as usize)
+                    .context("unknown graph")?
+                    .as_str(),
+                None => "",
+            };
+            if graph(name) == key.0 {
+                selected = Some((name.to_owned(), segment.graph_id));
+            } else {
+                ensure!(shared, "bad insert graph");
+            }
             let extent = if packed {
                 Some(super::super::packing::Extent {
                     offset: offset.try_into()?,
@@ -406,6 +467,7 @@ impl GraphDatabase {
             };
             offset += segment.bytes;
             parts.push(Part {
+                origin: None,
                 blob: blob.clone(),
                 segment,
                 index: None,
@@ -422,6 +484,8 @@ impl GraphDatabase {
         } else {
             parts[0].index = cat.predicate_index;
         }
+        let (name, id) = selected.context("bad insert graph")?;
+        parts.retain(|p| p.segment.graph_id == id);
         Ok((name, parts, source))
     }
 
@@ -449,9 +513,9 @@ impl GraphDatabase {
         for chunk in keys.chunks(16) {
             let parts = chunk
                 .par_iter()
-                .map(|&k| self.decode_insert(k))
+                .map(|&k| self.decode_insert(k, cut.shared.contains(&k)))
                 .collect::<Result<Vec<_>>>()?;
-            for (name, mut segments, source) in parts {
+            for (key, (name, mut segments, source)) in chunk.iter().zip(parts) {
                 if !name.is_empty() {
                     let id = if let Some(&i) = ids.get(&name) {
                         i
@@ -466,12 +530,21 @@ impl GraphDatabase {
                     }
                 }
                 if !matches!(source, Source::Standalone) {
-                    ensure!(
-                        sources
-                            .insert(segments[0].blob.name.clone(), source)
-                            .is_none(),
-                        "duplicate insert object"
-                    );
+                    let blob = &segments[0].blob;
+                    // A prior branch can also own a folded extent of this
+                    // receipt. Require matching physical contents in that case.
+                    if sources.insert(blob.name.clone(), source).is_some() {
+                        ensure!(
+                            cut.shared.contains(key)
+                                && all
+                                    .parts
+                                    .iter()
+                                    .rev()
+                                    .find(|p| p.blob.name == blob.name)
+                                    .is_some_and(|p| p.blob == *blob),
+                            "duplicate insert object"
+                        );
+                    }
                 }
                 all.parts.append(&mut segments);
             }
@@ -499,7 +572,7 @@ mod tests {
             let rows = (0..n).map(|j| [n + 1 + j, n, j]).collect();
             Ok(("urn:big", words, rows))
         });
-        let item = Insert::build(db.mode, 1024, "grouped", [9; 32], "urn:big", groups)?;
+        let item = Insert::build(db.mode, 1024, "grouped", [9; 32], graph("urn:big"), groups)?;
         assert!(!db.publish_insert(&item)?.replayed);
         let old = db.snapshot()?;
         let query = |pattern: &str| format!("ASK {{ GRAPH <urn:big> {{ {pattern} }} }}");

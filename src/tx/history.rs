@@ -3,7 +3,7 @@
 use super::{
     HistoryError,
     backend::{Backend, DATA, Lease},
-    manifest::{Blob, Head, Manifest, Part, Receipt},
+    manifest::{Blob, Head, Manifest, Origin, Part, Receipt},
     packing::{self, Extent},
     selective::Selection,
     tree::{Builder, Cache, Changes, Kind, MAGIC, Page, Roots},
@@ -42,16 +42,30 @@ fn receipt_bytes(receipt: &Receipt) -> Result<Bytes> {
 // Bit 31 is outside the catalog budget. When set, two little-endian
 // u32s precede the ordinary reference + mask block. No alignment bytes.
 const PACKED: u32 = 1 << 31;
+const MOVED: u32 = 1 << 30;
+type Origins = std::collections::BTreeMap<usize, Arc<Origin>>;
+struct ParsedPart {
+    record: Bytes,
+    catalog: CatalogView,
+    extent: Option<Extent>,
+    origin: Option<Arc<Origin>>,
+}
 fn part_bytes(p: &Part, names: &[String]) -> Result<Bytes> {
     let mut out = Vec::new();
     let n = u32::try_from(48 + 12 * p.deleted.len())?;
-    ensure!(n < PACKED);
+    ensure!(n < MOVED);
+    let n = if p.origin.is_some() { n | MOVED } else { n };
     if let Some(extent) = p.extent {
         out.extend((PACKED | n).to_le_bytes());
         out.extend(extent.offset.to_le_bytes());
         out.extend(extent.total.to_le_bytes());
     } else {
         out.extend(n.to_le_bytes());
+    }
+    if let Some(origin) = &p.origin {
+        out.extend(origin.occurrence);
+        out.extend(u16::try_from(origin.graph.len())?.to_le_bytes());
+        out.extend(origin.graph.as_bytes());
     }
     out.extend(wire::raw::<16>(
         p.blob.name.strip_prefix(DATA).context("bad part name")?,
@@ -75,6 +89,10 @@ fn part_bytes(p: &Part, names: &[String]) -> Result<Bytes> {
     Ok(out.into())
 }
 pub(super) fn parse_part(b: Bytes) -> Result<(Bytes, CatalogView, Option<Extent>)> {
+    let p = parse_leaf(b)?;
+    Ok((p.record, p.catalog, p.extent))
+}
+fn parse_leaf(b: Bytes) -> Result<ParsedPart> {
     let mut src = b.as_ref();
     let n = u32::from_le_bytes(crate::format::take(&mut src)?);
     let extent = if n & PACKED != 0 {
@@ -85,8 +103,20 @@ pub(super) fn parse_part(b: Bytes) -> Result<(Bytes, CatalogView, Option<Extent>
     } else {
         None
     };
+    let origin = if n & MOVED != 0 {
+        let occurrence = crate::format::take(&mut src)?;
+        let len = u16::from_le_bytes(crate::format::take(&mut src)?) as usize;
+        let graph = from_utf8(src.split_off(..len).context("truncated MOVE origin")?)?;
+        oxrdf::NamedNodeRef::new(graph)?;
+        Some(Arc::new(Origin {
+            graph: graph.into(),
+            occurrence,
+        }))
+    } else {
+        None
+    };
     let p = src
-        .split_off(..(n & !PACKED) as usize)
+        .split_off(..(n & !(PACKED | MOVED)) as usize)
         .context("short part")?;
     ensure!(
         p.len() >= 48 && (p.len() - 48).is_multiple_of(12),
@@ -112,7 +142,12 @@ pub(super) fn parse_part(b: Bytes) -> Result<(Bytes, CatalogView, Option<Extent>
     if let Some(extent) = extent {
         extent.validate(c.segment_bytes(0))?;
     }
-    Ok((b.slice_ref(p), c, extent))
+    Ok(ParsedPart {
+        record: b.slice_ref(p),
+        catalog: c,
+        extent,
+        origin,
+    })
 }
 
 struct Objects {
@@ -147,6 +182,7 @@ impl Store for Objects {
 }
 
 struct Parts {
+    origins: Origins,
     ids: Vec<u64>,
     records: Vec<Bytes>,
     extents: Vec<Option<Extent>>,
@@ -215,6 +251,7 @@ impl Parts {
         };
         let filter = narrowed.as_ref().or(filter);
         let mut records = vec![];
+        let mut origins = Origins::new();
         let mut catalogs = vec![];
         let mut extents = vec![];
         let mut ids = vec![];
@@ -233,9 +270,17 @@ impl Parts {
                     (1..=roots.last_id).contains(&id) && ids.last().is_none_or(|n| *n < id),
                     "invalid part ID"
                 );
-                let (p, c, extent) = parse_part(b)?;
+                let ParsedPart {
+                    record: p,
+                    catalog: c,
+                    extent,
+                    origin,
+                } = parse_leaf(b)?;
                 if filter.is_some_and(|s| !s.matches(&c)) {
                     return Ok(());
+                }
+                if let Some(o) = origin {
+                    origins.insert(records.len(), o);
                 }
                 records.push(p);
                 extents.push(extent);
@@ -263,6 +308,7 @@ impl Parts {
         };
         Ok(Self {
             ids,
+            origins,
             records,
             first,
             extents,
@@ -276,6 +322,7 @@ impl Parts {
     }
     fn into_view(self) -> CatalogParts {
         CatalogParts {
+            origins: self.origins,
             records: Arc::new(self.records),
             first: self.first.map(Arc::new),
             catalog: self.catalog,
@@ -295,6 +342,7 @@ impl Parts {
                 digest: hex::encode(&b[16..48]),
             };
             parts.push(Part {
+                origin: self.origins.get(&i).cloned(),
                 tree_id: Some(tree_id),
                 extent: self.extents[i],
                 dirty: false,
@@ -318,6 +366,7 @@ impl Parts {
 // This data never owns the database, a lease, query results or mutable
 // execution state. A new reader binds it to the caller's verified snapshot.
 struct CatalogParts {
+    origins: Origins,
     records: Arc<Vec<Bytes>>,
     first: Option<Arc<Vec<usize>>>,
     catalog: CatalogView,
@@ -336,11 +385,21 @@ impl CatalogParts {
             Default::default(),
         )?;
         backend.configure_reader(&mut rd);
+        rd.dictionary_graphs = self
+            .origins
+            .iter()
+            .map(|(i, o)| (*i, o.graph.clone()))
+            .collect();
         rd.deleted = Masks::Tree(self.records.clone());
         Ok(rd)
     }
     fn directory_bytes(&self) -> usize {
         self.records.capacity() * size_of::<Bytes>()
+            + self
+                .origins
+                .values()
+                .map(|o| o.graph.len() + 128)
+                .sum::<usize>()
             + self
                 .first
                 .as_ref()

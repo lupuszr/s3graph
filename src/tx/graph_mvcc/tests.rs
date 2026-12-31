@@ -1961,3 +1961,243 @@ fn streamed_multi_graph_writes_keep_their_exact_scope() -> Result<()> {
     );
     Ok(())
 }
+
+const REPLACE_STAGE: &str = "DROP SILENT GRAPH <urn:stage>; INSERT DATA { GRAPH <urn:stage> { <urn:fresh> <urn:p> 3 } }; MOVE GRAPH <urn:stage> TO GRAPH <urn:b>";
+const SHARED_DOC: &str =
+    "INSERT DATA { GRAPH <urn:a> { <urn:x> <urn:p> 1 } GRAPH <urn:b> { <urn:y> <urn:q> 2 } }";
+
+fn experimental(dir: &TempDir, bits: u8) -> Result<GraphDatabase> {
+    let db = Database::local(dir.path())?;
+    let db = if bits & 1 != 0 {
+        db.into_shared_inserts(None)?
+    } else {
+        db.into_graph_store()?
+    };
+    Ok(db
+        .with_fast_delta_discovery(true)
+        .with_delta_write_cache(true)
+        .with_direct_move(bits & 2 != 0)
+        .with_parallel_publish(bits & 4 != 0)
+        .with_deferred_fold(bits & 8 != 0))
+}
+
+#[test]
+fn wide_variants_keep_receipts_masks_and_restore() -> Result<()> {
+    for bits in 0..16 {
+        let dir = tempdir()?;
+        let db = experimental(&dir, bits)?;
+        write(&db, "init", A)?;
+        let first = write(&db, "pair", SHARED_DOC)?;
+        assert!(ask(&db, None, BOTH)?, "{bits}");
+        assert_eq!(first.version >> 63, u64::from(bits & 1 != 0));
+        let saved = db.checkpoint()?;
+        write(&db, "erase", REMOVE_X)?;
+        assert!(!ask(&db, None, HAS_X)?);
+        assert!(ask(&db, None, "GRAPH <urn:b> { <urn:y> <urn:q> 2 }")?);
+        write(&db, "replace", REPLACE_STAGE)?;
+        assert!(ask(&db, None, "GRAPH <urn:b> { <urn:fresh> <urn:p> 3 }")?);
+        assert!(!ask(&db, None, "GRAPH <urn:stage> { ?s ?p ?o }")?);
+        assert!(!ask(&db, None, "GRAPH <urn:b> { <urn:y> <urn:q> 2 }")?);
+        assert!(write(&db, "replace", REPLACE_STAGE)?.replayed);
+        assert!(write(&db, "pair", SHARED_DOC)?.replayed);
+        assert!(!ask(&db, None, HAS_X)?);
+        drop(db);
+        let db = GraphDatabase::local(dir.path())?;
+        assert!(!ask(&db, None, HAS_X)?);
+        assert_eq!(
+            db.read(Some(saved))?.query(&format!("ASK {{ {BOTH} }}"))?,
+            Answer::Ask(true)
+        );
+        db.restore("rewind", saved, None)?;
+        assert!(ask(&db, None, BOTH)?);
+        db.compact_inserts()?;
+        assert!(ask(&db, None, BOTH)?);
+        db.gc(1)?;
+        assert!(ask(&db, None, BOTH)?);
+    }
+    Ok(())
+}
+
+#[test]
+fn shared_receipt_is_one_object_and_subgraphs_advance_independently() -> Result<()> {
+    let dir = tempdir()?;
+    let db = experimental(&dir, 15)?;
+    let gate = Gate::read(&db.db)?.0;
+    let doc = "INSERT DATA { _:t <urn:p> 1 . GRAPH <urn:a> { _:t <urn:q> 2 } GRAPH <urn:b> { <urn:z> <urn:p> 3 } }";
+    let original = write(&db, "shared", doc)?;
+    assert!(Gate::read(&db.db)?.0 == gate);
+    assert_eq!(db.db.list(delta::PREFIX)?.len(), 1);
+    assert_eq!(db.current()?.shared.len(), 3);
+    assert!(write(&db, "shared", SHARED_DOC).is_err());
+    let query = "?t <urn:p> 1 . GRAPH <urn:a> { ?t <urn:q> 2 }";
+    assert!(ask(&db, None, query)?);
+    let old = db.snapshot()?;
+    write(&db, "drop-b", "DROP GRAPH <urn:b>")?;
+    assert!(ask(&db, None, query)?);
+    assert!(!ask(&db, None, "GRAPH <urn:b> { ?s ?p ?o }")?);
+    write(&db, "put-a", EDIT_A)?;
+    assert!(ask(&db, None, query)?);
+    assert!(ask(&db, None, HAS_X)?);
+    let fresh = GraphDatabase::local(dir.path())?;
+    assert_eq!(original.version, write(&fresh, "shared", doc)?.version);
+    assert!(ask(&fresh, None, query)?);
+    assert!(ask(&fresh, Some(old), "GRAPH <urn:b> { ?s ?p ?o }")?);
+    fresh.compact_inserts()?;
+    assert!(ask(&fresh, None, query)?);
+    Ok(())
+}
+
+#[test]
+fn moved_graph_keeps_physical_dictionary_occurrences_and_history() -> Result<()> {
+    let dir = tempdir()?;
+    let db = experimental(&dir, 15)?;
+    write(
+        &db,
+        "source",
+        "INSERT DATA { GRAPH <urn:a> { <urn:x> <urn:p> 1, 2 . <urn:y> <urn:q> \"hello\"@en } }",
+    )?;
+    db.compact_inserts()?;
+    write(&db, "mask", REMOVE_X)?;
+    write(&db, "dest", B)?;
+    let old = db.snapshot()?;
+    let get = |db: &GraphDatabase, name: &str| -> Result<_> {
+        let (m, _, _) = db.assemble(&db.current()?, Selection::one(name).as_ref(), false)?;
+        Ok(m.parts[0].clone())
+    };
+    let before = get(&db, "urn:a")?;
+    write(&db, "move", "MOVE GRAPH <urn:a> TO GRAPH <urn:b>")?;
+    let after = get(&db, "urn:b")?;
+    assert!(before.blob == after.blob);
+    assert_eq!(after.origin.as_ref().unwrap().graph.as_ref(), "urn:a");
+    assert!(ask(
+        &db,
+        None,
+        "GRAPH <urn:b> { <urn:x> <urn:p> 2 . <urn:y> <urn:q> \"hello\"@en }"
+    )?);
+    assert!(!ask(&db, None, "GRAPH <urn:b> { <urn:x> <urn:p> 1 }")?);
+    assert!(!ask(&db, None, "GRAPH <urn:a> { ?s ?p ?o }")?);
+    assert!(ask(&db, Some(old), "GRAPH <urn:a> { <urn:x> <urn:p> 2 }")?);
+    write(&db, "back", "MOVE <urn:b> TO <urn:a>")?;
+    let back = get(&db, "urn:a")?;
+    assert!(before.blob == back.blob);
+    assert_ne!(
+        after.origin.unwrap().occurrence,
+        back.origin.unwrap().occurrence
+    );
+    write(&db, "return", "MOVE <urn:a> TO <urn:b>")?;
+    let db = GraphDatabase::local(dir.path())?;
+    let q = "GRAPH <urn:b> { <urn:x> <urn:p> 2 }";
+    assert!(ask(&db, None, q)?);
+    write(
+        &db,
+        "mask-later",
+        "DELETE DATA { GRAPH <urn:b> { <urn:x> <urn:p> 2 } }",
+    )?;
+    assert!(!ask(&db, None, q)?);
+    assert!(ask(
+        &db,
+        None,
+        "GRAPH <urn:b> { <urn:y> <urn:q> \"hello\"@en }"
+    )?);
+    Ok(())
+}
+
+#[test]
+fn narrowed_move_and_missing_source_use_standard_update_semantics() -> Result<()> {
+    for bits in [0, 15] {
+        let dir = tempdir()?;
+        let db = experimental(&dir, bits)?;
+        write(&db, "before", B)?;
+        write(
+            &db,
+            "copy",
+            "DROP SILENT GRAPH <urn:a>; INSERT DATA { GRAPH <urn:a> { <urn:x> <urn:p> 1, 2 } }; DROP SILENT GRAPH <urn:b>; INSERT { GRAPH <urn:b> { ?s ?p ?o } } WHERE { GRAPH <urn:a> { ?s ?p ?o FILTER (?o=1) } }; DROP GRAPH <urn:a>",
+        )?;
+        assert!(ask(&db, None, "GRAPH <urn:b> { <urn:x> <urn:p> 1 }")?);
+        assert!(!ask(&db, None, "GRAPH <urn:b> { <urn:x> <urn:p> 2 }")?);
+        assert!(write(&db, "failed-move", "MOVE <urn:missing> TO <urn:b>").is_err());
+        assert!(ask(&db, None, "GRAPH <urn:b> { <urn:x> <urn:p> 1 }")?);
+    }
+    Ok(())
+}
+
+#[test]
+fn deferred_append_keeps_receipts_until_explicit_fold() -> Result<()> {
+    let dir = tempdir()?;
+    let db = experimental(&dir, 8)?;
+    write(&db, "one", A)?;
+    write(&db, "more", SHARED_DOC)?;
+    assert_eq!(
+        db.current()?.inserts.values().filter(|live| **live).count(),
+        1
+    );
+    write(&db, "mask", REMOVE_X)?;
+    assert!(!ask(&db, None, HAS_X)?);
+    assert_eq!(db.compact_inserts()?, 1);
+    assert!(!ask(&db, None, HAS_X)?);
+    assert_eq!(db.compact_inserts()?, 0);
+    Ok(())
+}
+
+#[test]
+fn shared_receipt_deals_with_racing_writers_and_spilled_groups() -> Result<()> {
+    let dir = tempdir()?;
+    let writers = (0..4)
+        .map(|_| experimental(&dir, 15))
+        .collect::<Result<Vec<_>>>()?;
+    let barrier = std::sync::Barrier::new(writers.len());
+    std::thread::scope(|s| -> Result<()> {
+        let handles = writers
+            .iter()
+            .enumerate()
+            .map(|(i, w)| {
+                let barrier = &barrier;
+                s.spawn(move || -> Result<bool> {
+                    barrier.wait();
+                    let c = write(w, "same", SHARED_DOC)?;
+                    for n in 0..4 {
+                        write(w, &format!("item-{i}-{n}"), SHARED_DOC)?;
+                        let snapshot = w.current()?;
+                        for k in &snapshot.shared {
+                            let other = if k.0 == graph("urn:a") {
+                                graph("urn:b")
+                            } else {
+                                graph("urn:a")
+                            };
+                            assert!(snapshot.shared.contains(&delta::Key(other, k.1)));
+                        }
+                    }
+                    Ok(c.replayed)
+                })
+            })
+            .collect::<Vec<_>>();
+        let mut replays = 0;
+        for h in handles {
+            replays += usize::from(h.join().unwrap()?);
+        }
+        assert_eq!(replays, 3);
+        Ok(())
+    })?;
+    let mut db = experimental(&dir, 15)?;
+    assert_eq!(db.db.list(delta::PREFIX)?.len(), 17);
+    assert!(ask(&db, None, BOTH)?);
+    db.insert_chunk_bytes = 1024;
+    let mut text = String::from("INSERT DATA {");
+    for g in ["urn:a", "urn:b"] {
+        text.push_str(&format!("GRAPH <{g}> {{"));
+        for n in 0..2048 {
+            text.push_str(&format!("<urn:s{n}> <urn:p> {n} ."));
+        }
+        text.push('}');
+    }
+    text.push('}');
+    write(&db, "spill", &text)?;
+    let fresh = GraphDatabase::local(dir.path())?;
+    assert_eq!(fresh.db.list(delta::PREFIX)?.len(), 18);
+    assert!(ask(
+        &fresh,
+        None,
+        "GRAPH <urn:a> { <urn:s2047> <urn:p> 2047 } GRAPH <urn:b> { <urn:s2047> <urn:p> 2047 }"
+    )?);
+    Ok(())
+}

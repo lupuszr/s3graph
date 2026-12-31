@@ -352,6 +352,7 @@ pub struct Reader {
     pub(crate) planner: crate::planner::Planner,
     pub catalog: CatalogView,
     // Sparse section-local SPO keys, empty for a plain immutable snapshot.
+    pub(crate) dictionary_graphs: std::collections::BTreeMap<usize, std::sync::Arc<str>>,
     pub(crate) deleted: crate::tx::Masks,
     pub(crate) routes: Option<std::sync::Arc<crate::routing::GraphIndex>>,
     pub source: Box<dyn Store>,
@@ -421,6 +422,7 @@ impl Reader {
                 ..Default::default()
             })),
             planner: Default::default(),
+            dictionary_graphs: Default::default(),
             deleted: Default::default(),
             routes: policy.graph_index.then(|| catalog.graph_index()),
             catalog,
@@ -1024,7 +1026,13 @@ impl View<'_> {
         let p = &self.s.root();
         let lo = self.s.index(2).end()?;
         let page = self.dictionary_root(p, lo)?;
-        let graph = self.graph();
+        // Only the dictionary root and its cache use the original IRI.
+        // SPARQL always observes the current logical graph.
+        let graph = self
+            .rd
+            .dictionary_graphs
+            .get(&self.i)
+            .map_or_else(|| self.graph(), |g| g.as_ref());
         let shared = self.rd.shared_roots.as_ref();
         let mut d = if let Some(data) = shared.and_then(|cache| cache.get(p, graph, lo, page.len()))
         {

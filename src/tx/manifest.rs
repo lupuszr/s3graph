@@ -118,8 +118,18 @@ pub(super) struct Receipt {
     pub version: u64,
     pub intent: String,
 }
+// The graph in a moved dictionary is immutable. Each move also creates
+// a distinct occurrence so older observed removals cannot follow the blob.
+#[derive(Clone, PartialEq, Eq)]
+pub(super) struct Origin {
+    pub graph: Arc<str>,
+    pub occurrence: [u8; 16],
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub(super) struct Part {
+    #[serde(skip)]
+    pub origin: Option<Arc<Origin>>,
     #[serde(skip)]
     pub staged: bool,
     #[serde(skip)]
@@ -309,6 +319,11 @@ impl Manifest {
             Policy::default(),
         )?;
         backend.configure_reader(&mut rd);
+        for (i, part) in self.parts.iter().enumerate() {
+            if let Some(origin) = &part.origin {
+                rd.dictionary_graphs.insert(i, origin.graph.clone());
+            }
+        }
         rd.deleted = Masks::Owned(
             self.parts
                 .iter()
@@ -444,6 +459,7 @@ impl Manifest {
             };
             offset += segment.bytes;
             self.parts.push(Part {
+                origin: None,
                 staged,
                 extent,
                 tree_id: None,

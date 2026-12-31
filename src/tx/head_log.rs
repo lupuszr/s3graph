@@ -177,7 +177,7 @@ impl Backend {
         };
         Ok(Source::Packed(loc))
     }
-    fn copy_verified(&self, name: &str, data: Bytes) -> Result<()> {
+    pub(super) fn copy_verified(&self, name: &str, data: Bytes) -> Result<()> {
         let blob = Blob {
             name: name.to_owned(),
             bytes: data.len() as u64,

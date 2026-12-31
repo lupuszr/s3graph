@@ -17,11 +17,13 @@ const LIMIT: usize = 64 << 20;
 fn target(p: &Part) -> Graph {
     // Object names are fresh even for two byte-identical copies. Physical
     // pack placement and graph-local dictionary IDs are not object IDs.
-    Sha256::new()
+    let mut h = Sha256::new()
         .chain_update(p.blob.name.as_bytes())
-        .chain_update(p.extent.map_or(0, |e| e.offset).to_le_bytes())
-        .finalize()
-        .into()
+        .chain_update(p.extent.map_or(0, |e| e.offset).to_le_bytes());
+    if let Some(origin) = &p.origin {
+        h.update(origin.occurrence);
+    }
+    h.finalize().into()
 }
 
 // For a single triple pattern that deletes exactly its matches the mask

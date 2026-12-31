@@ -232,11 +232,14 @@ impl Reader {
                 };
                 let mut view = scratch.section(i, s);
                 view.small = Some(data);
-                view.graph_override = Some(
-                    self.catalog
-                        .segment_graph(i)
-                        .map_or("", |g| self.catalog.graph_name(g as usize)),
-                );
+                view.graph_override = Some(self.dictionary_graphs.get(&i).map_or_else(
+                    || {
+                        self.catalog
+                            .segment_graph(i)
+                            .map_or("", |g| self.catalog.graph_name(g as usize))
+                    },
+                    |g| g.as_ref(),
+                ));
                 view.section_filters()
             });
         let budget = (self.cache.borrow().limit / 8).min(MAX_BITS);

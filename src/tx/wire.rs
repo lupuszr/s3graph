@@ -254,6 +254,7 @@ impl BinaryVersion {
             .map(|(i, segment)| {
                 let record = self.parts.at(i);
                 Part {
+                    origin: None,
                     staged: false,
                     extent: None,
                     tree_id: None,

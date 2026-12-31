@@ -284,6 +284,7 @@ impl GraphDatabase {
                 *live = false
             }
         }
+        cut.shared.retain(|k| cut.inserts.get(k) == Some(&true));
         Ok(n)
     }
 
@@ -342,8 +343,8 @@ impl GraphDatabase {
             ));
         }
         let receipt = self.transaction(&cut, RECEIPTS, id)?;
-        self.fold(&mut cut, scope)?;
-        let (work, lease, changes) = self.assemble(&cut, scope, true)?;
+        let (input, rewritten) = self.plan_wide(&mut cut, r, scope)?;
+        let (work, lease, changes) = self.assemble(input.as_ref().unwrap_or(&cut), scope, true)?;
         let mut tx = Transaction::begin_on(lease, Head::default(), None, id, tree::Cache::group())?;
         tx.work = work;
         tx.work.receipts.clone_from(&receipt.work.receipts);
@@ -352,7 +353,7 @@ impl GraphDatabase {
         // A receipt may match nothing, or have already been applied by
         // fold. Only newly masked rows can invalidate prior membership.
         let refresh = !changes.advance(&mut tx)?;
-        let masked: std::collections::BTreeSet<_> = tx
+        let mut masked: std::collections::BTreeSet<_> = tx
             .work
             .parts
             .iter()
@@ -366,7 +367,26 @@ impl GraphDatabase {
         let before = partition(&tx.work);
         match r {
             GroupUpdate::Batch { updates, .. } => tx.apply_batch(updates)?,
-            GroupUpdate::Sparql { text, .. } => tx.apply(text)?,
+            GroupUpdate::Sparql { text, .. } => {
+                if let Some(update) = rewritten {
+                    tx.record(b"update", text.as_bytes());
+                    if !tx.replay() {
+                        if let Some(dest) = plan::relink(&mut tx, &update.operations)? {
+                            // Membership belongs to the destination branch.
+                            masked.insert(dest);
+                        } else {
+                            tx.state.prepare_update(
+                                &tx.lease.backend,
+                                &mut tx.work,
+                                &update.operations,
+                            )?;
+                            tx.execute_update(update)?;
+                        }
+                    }
+                } else {
+                    tx.apply(text)?
+                }
+            }
             GroupUpdate::NQuads { bytes, .. } => tx.insert_nquads(bytes)?,
             GroupUpdate::Upload { data, .. } => tx.apply_upload(data, None)?,
         }
@@ -390,10 +410,14 @@ impl GraphDatabase {
         // A shared RDF pack can be referenced by multiple graph histories.
         // Materialize it once before publishing any of their private roots.
         for p in &tx.work.parts {
-            if let Some(bytes) = tx.work.buffered.remove(&p.blob.name)
-                && !self.db.put_immutable(&p.blob, bytes)?
-            {
-                p.blob.load(&self.db, p.blob.bytes.try_into()?)?;
+            if let Some(bytes) = tx.work.buffered.remove(&p.blob.name) {
+                if p.origin.is_some() {
+                    // Another branch may already have promoted this tail.
+                    // A duplicate is safe only after physical byte verification.
+                    self.db.copy_verified(&p.blob.name, bytes)?;
+                } else if !self.db.put_immutable(&p.blob, bytes)? {
+                    p.blob.load(&self.db, p.blob.bytes.try_into()?)?;
+                }
             }
         }
         let epoch = rand::random();
@@ -401,25 +425,36 @@ impl GraphDatabase {
         for name in before.keys() {
             after.entry(name.clone()).or_default();
         }
-        for (name, m) in after {
-            let old = before.get(&name);
-            if old.is_some_and(|old| same(old, &m)) {
-                continue;
-            }
+        // Split ownership before dispatch. A spilled membership journal
+        // cannot be shared and falls back to a branch-local rebuild.
+        let changes = after
+            .into_iter()
+            .filter_map(|(name, m)| {
+                if before.get(&name).is_some_and(|old| same(old, &m)) {
+                    return None;
+                }
+                let pending = tx.pending.take_graph(&name);
+                Some((name, m, pending))
+            })
+            .collect::<Vec<_>>();
+        let prepare = |(name, m, pending): (
+            String,
+            Manifest,
+            Option<super::super::membership::Pending>,
+        )|
+         -> Result<Graph> {
             let g = graph(&name);
-            ensure!(g != RECEIPTS && g != SEED);
+            ensure!(![RECEIPTS, SEED, PROJECTIONS, SHARED].contains(&g));
             let mut branch = self.transaction(&cut, g, &super::super::unique("wide-"))?;
             branch.expand()?;
             branch.work = m;
-            // Reuse the existing membership pages and apply only this
-            // graph's edits. Spilled runs keep one shared scratch database.
             if branch.head.version == 0 && before.contains_key(&name) && cut.contains_key(&SEED) {
                 self.fork_seed(&cut, &mut branch)?;
             }
             if masked.contains(&name) {
                 Self::refresh_members(&mut branch, &name)?;
             } else if !branch.pending.baseline {
-                if let Some(pending) = tx.pending.take_graph(&name) {
+                if let Some(pending) = pending {
                     branch.pending = pending;
                 } else {
                     branch.pending.clear(&name);
@@ -427,9 +462,44 @@ impl GraphDatabase {
                     branch.pending.initialize(&rd)?;
                 }
             }
-            self.publish_private(&mut branch, g, epoch, &mut cut, &intent)?;
+            self.publish_private(&mut branch, g, epoch, &mut Cut::default(), &intent)?;
+            Ok(g)
+        };
+        let mut publish_receipt =
+            || self.publish_private(&mut receipt, RECEIPTS, epoch, &mut Cut::default(), &intent);
+        let (graphs, version) = if self.parallel_publish && !changes.is_empty() {
+            // Limit simultaneous branch writers per transaction. Only the
+            // fenced gate can publish these otherwise unreachable slots.
+            let (graphs, v) = rayon::join(
+                || -> Result<Vec<Graph>> {
+                    let mut remaining = changes.into_iter();
+                    let mut ids = Vec::with_capacity(remaining.len());
+                    while remaining.len() > 0 {
+                        let batch = remaining.by_ref().take(4).collect::<Vec<_>>();
+                        ids.extend(
+                            batch
+                                .into_par_iter()
+                                .map(prepare)
+                                .collect::<Result<Vec<_>>>()?,
+                        );
+                    }
+                    Ok(ids)
+                },
+                publish_receipt,
+            );
+            (graphs?, v?)
+        } else {
+            (
+                changes
+                    .into_iter()
+                    .map(prepare)
+                    .collect::<Result<Vec<_>>>()?,
+                publish_receipt()?,
+            )
+        };
+        for g in graphs.into_iter().chain([RECEIPTS]) {
+            cut.insert(g, Slot { epoch, ordinal: 1 });
         }
-        let version = self.publish_private(&mut receipt, RECEIPTS, epoch, &mut cut, &intent)?;
         Ok((
             Commit {
                 version,
@@ -445,7 +515,8 @@ fn same(a: &Manifest, b: &Manifest) -> bool {
     a.graphs == b.graphs
         && a.parts.len() == b.parts.len()
         && a.parts.iter().zip(&b.parts).all(|(a, b)| {
-            a.blob == b.blob
+            a.origin == b.origin
+                && a.blob == b.blob
                 && a.extent.map(|e| e.offset) == b.extent.map(|e| e.offset)
                 && a.deleted == b.deleted
         })
