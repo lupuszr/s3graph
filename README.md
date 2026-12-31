@@ -475,6 +475,11 @@ across reads, writes, concurrent servers, transactions and maintenance.
 [GitHub Actions](.github/workflows/engine.yml) compares release builds on each
 PR and schedules larger RustFS, MinIO and LUBM runs.
 
+[Graph transaction measurements](evidence/graph-mvcc/README.md) compare
+the old and new defaults. Independent S3 writes get faster. Repeated reads,
+mixed updates and local history have measurable costs. Earlier measurements
+below use the previous engine.
+
 ### HTTP uploads on RustFS
 
 Eight clients each sent a 50.58 MB `INSERT DATA` request to a different
