@@ -58,6 +58,12 @@ pub struct Options {
     /// Use one immutable receipt per multi-graph INSERT DATA on a fresh store.
     #[arg(long, conflicts_with_all = ["split_delta_prefixes", "graph_delta_index"])]
     shared_inserts: bool,
+    /// Use verified graph-to-receipt postings for single-graph operations.
+    #[arg(long, requires = "shared_inserts")]
+    reverse_index: bool,
+    /// Persist graph-to-object routes on a fresh shared store. All writers must use this layout.
+    #[arg(long, requires = "shared_inserts", conflicts_with = "reverse_index")]
+    persistent_reverse_index: bool,
     /// Route fresh temporary inserts directly to the MOVE destination.
     #[arg(long)]
     direct_move: bool,
@@ -372,7 +378,9 @@ pub fn run(options: Options) -> anyhow::Result<()> {
     } else {
         None
     };
-    let graphs = if options.shared_inserts {
+    let graphs = if options.persistent_reverse_index {
+        db.into_routed_inserts(seed.as_deref())?
+    } else if options.shared_inserts {
         db.into_shared_inserts(seed.as_deref())?
     } else {
         db.into_graph_tombstones_with_layout(
@@ -381,6 +389,7 @@ pub fn run(options: Options) -> anyhow::Result<()> {
             options.graph_delta_index,
         )?
     }
+    .with_reverse_index(options.reverse_index)
     .with_direct_move(options.direct_move)
     .with_parallel_publish(options.parallel_publish)
     .with_deferred_fold(options.defer_fold)

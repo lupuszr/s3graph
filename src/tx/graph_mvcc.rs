@@ -8,6 +8,9 @@ mod directory;
 mod local;
 mod plan;
 mod record;
+mod reverse;
+mod routes;
+pub(super) use routes::{ROUTE_LIMIT, is_route};
 mod storage;
 mod tombstone;
 mod wide;
@@ -74,6 +77,8 @@ pub struct GraphDatabase {
     direct_move: bool,
     parallel_publish: bool,
     defer_fold: bool,
+    reverse: Option<Box<reverse::Reverse>>,
+    routes: Option<Box<routes::Routes>>,
     shared_scopes: Mutex<LruCache<Graph, Arc<[Graph]>>>,
     catalog: Mutex<Option<archive::Cached>>,
     local_mark: Mutex<Option<(archive::Mark, Cut)>>,
@@ -115,6 +120,12 @@ impl Database {
     /// Requires a fresh prefix. New readers detect this layout from HEAD.
     pub fn into_shared_inserts(self, seed: Option<&[u8]>) -> Result<GraphDatabase> {
         self.open_deltas(seed, Mode::Shared)
+    }
+
+    /// Open a fresh prefix with durable per-graph routing pages.
+    /// Every writer registers all affected graphs before publishing a receipt.
+    pub fn into_routed_inserts(self, seed: Option<&[u8]>) -> Result<GraphDatabase> {
+        self.open_deltas(seed, Mode::Routed)
     }
 
     /// The layout is persisted in the gate and must agree across all peers.
@@ -175,6 +186,8 @@ impl Database {
             direct_move: false,
             parallel_publish: false,
             defer_fold: false,
+            reverse: None,
+            routes: None,
             shared_scopes: Mutex::new(LruCache::new(std::num::NonZeroUsize::new(1024).unwrap())),
             catalog: Mutex::default(),
             local_mark: Mutex::default(),
@@ -208,8 +221,8 @@ impl Database {
                 graphs.db.put_head(Gate::new(0, mode).bytes(), None)?;
             }
             let (gate, _) = Gate::read(&graphs.db)?;
-            if gate.mode == Mode::Shared && mode == Mode::Tombstones {
-                graphs.mode = Mode::Shared;
+            if gate.mode.shared() && mode == Mode::Tombstones {
+                graphs.mode = gate.mode;
             }
             ensure!(
                 gate.mode == graphs.mode,
@@ -220,6 +233,7 @@ impl Database {
                 graphs.load_seed(slot, &graphs.tip(SEED, slot)?)?;
             }
         }
+        graphs.routes = (graphs.mode == Mode::Routed).then(Box::default);
         Ok(graphs)
     }
 }
@@ -332,6 +346,12 @@ impl GraphDatabase {
         self.direct_move = enabled;
         self
     }
+    /// Route single-graph discovery through a bounded reverse index on shared
+    /// INSERT stores. No additional objects or changes to the on-disk format.
+    pub fn with_reverse_index(mut self, enabled: bool) -> Self {
+        self.reverse = (enabled && self.mode == Mode::Shared).then(Box::default);
+        self
+    }
     /// Prepare independent private tips concurrently before the final fence.
     pub fn with_parallel_publish(mut self, enabled: bool) -> Self {
         self.parallel_publish = enabled;
@@ -405,6 +425,17 @@ impl GraphDatabase {
         Ok(gate)
     }
     fn current(&self) -> Result<Cut> {
+        self.current_for(None)
+    }
+    fn current_for(&self, scope: Option<&Selection>) -> Result<Cut> {
+        let only = if self.reverse.is_some() || self.routes.is_some() {
+            scope
+                .and_then(Selection::exact_names)
+                .filter(|s| s.len() == 1)
+                .and_then(|s| s.into_iter().next())
+        } else {
+            None
+        };
         for attempt in 0..24 {
             // A filesystem publish always replaces HEAD atomically. Hold the
             // inode across discovery so a deleted inode cannot be reused.
@@ -420,14 +451,19 @@ impl GraphDatabase {
             }
             // Discovery validates paged listings before constructing the cut.
             // Every path still brackets the observation with fresh gate reads.
-            let cut = match self.list(gate, None) {
+            // A projection may read its ontology and other dependency graphs.
+            let only = match only {
+                Some(_) if self.inherited(gate.base)?.contains_key(&PROJECTIONS) => None,
+                v => v,
+            };
+            let cut = match self.list(gate, only) {
                 Err(e) if e.is::<Conflict>() => {
                     pause(attempt);
                     continue;
                 }
                 result => result?,
             };
-            if self.fast_discovery || cut == self.list(gate, None)? {
+            if self.fast_discovery || cut == self.list(gate, only)? {
                 #[cfg(unix)]
                 if let Some((file, dir)) = local {
                     use std::os::unix::fs::MetadataExt;
@@ -461,11 +497,11 @@ impl GraphDatabase {
         text: &str,
         union: bool,
     ) -> Result<PreparedSnapshot> {
+        let plan = self.db.reuse.parse(text, union, true)?;
         let cut = match snapshot {
             Some(id) => self.load_cut(id)?,
-            None => self.current()?,
+            None => self.current_for(plan.selection.as_ref())?,
         };
-        let plan = self.db.reuse.parse(text, union, true)?;
         let (manifest, lease, _) = self.assemble(&cut, plan.selection.as_ref(), false)?;
         PreparedSnapshot::graph_view(&plan, manifest.reader(lease)?, snapshot.unwrap_or(0), union)
     }

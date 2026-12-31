@@ -1968,7 +1968,9 @@ const SHARED_DOC: &str =
 
 fn experimental(dir: &TempDir, bits: u8) -> Result<GraphDatabase> {
     let db = Database::local(dir.path())?;
-    let db = if bits & 1 != 0 {
+    let db = if bits & 16 != 0 {
+        db.into_routed_inserts(None)?
+    } else if bits & 1 != 0 {
         db.into_shared_inserts(None)?
     } else {
         db.into_graph_store()?
@@ -2199,5 +2201,253 @@ fn shared_receipt_deals_with_racing_writers_and_spilled_groups() -> Result<()> {
         None,
         "GRAPH <urn:a> { <urn:s2047> <urn:p> 2047 } GRAPH <urn:b> { <urn:s2047> <urn:p> 2047 }"
     )?);
+    Ok(())
+}
+
+#[test]
+fn reverse_index_tracks_peer_inserts_resets_and_older_cuts() -> Result<()> {
+    check_tracks_peer_inserts_resets_and_older_cuts(false)
+}
+
+#[test]
+fn routed_tracks_peer_inserts_resets_and_older_cuts() -> Result<()> {
+    check_tracks_peer_inserts_resets_and_older_cuts(true)
+}
+
+fn check_tracks_peer_inserts_resets_and_older_cuts(persistent: bool) -> Result<()> {
+    let dir = tempdir()?;
+    let a = experimental(&dir, if persistent { 31 } else { 15 })?.with_reverse_index(!persistent);
+    let b = experimental(&dir, if persistent { 31 } else { 15 })?;
+    let check = |db: &GraphDatabase| -> Result<()> {
+        let gate = db.refresh()?;
+        let all = b.list(gate, None)?;
+        for name in ["urn:a", "urn:b", "urn:other", ""] {
+            let g = graph(name);
+            assert_eq!(
+                db.list(gate, Some(g))?,
+                GraphDatabase::graph_base(&all, g, true)
+            );
+        }
+        Ok(())
+    };
+    check(&a)?;
+    write(
+        &b,
+        "other",
+        "INSERT DATA { GRAPH <urn:other> { <urn:p> <urn:q> 5 } <urn:def> <urn:p> 1 }",
+    )?;
+    check(&a)?;
+    assert!(!ask(&a, None, HAS_X)?);
+    write(&b, "both", SHARED_DOC)?;
+    check(&a)?;
+    assert!(ask(&a, None, HAS_X)?);
+    let old = a.snapshot()?;
+    let pinned = a.prepare_query(None, &format!("ASK {{ {HAS_X} }}"), false)?;
+    let first = a.checkpoint()?;
+    write(&a, "mask", REMOVE_X)?;
+    assert!(!ask(&a, None, HAS_X)?);
+    assert_eq!(pinned.execute()?, Answer::Ask(true));
+    check(&a)?;
+    write(&a, "gone", "DROP GRAPH <urn:b>")?;
+    check(&a)?;
+    assert!(!ask(&a, None, "GRAPH <urn:b> { ?s ?p ?o }")?);
+    assert!(ask(&a, Some(old), BOTH)?);
+    write(&b, "pair2", SHARED_DOC)?;
+    assert!(ask(&a, None, HAS_X)?);
+    assert!(ask(&a, None, BOTH)?);
+    check(&a)?;
+    write(&a, "move", REPLACE_STAGE)?;
+    check(&a)?;
+    a.restore("reverse-restore", first, None)?;
+    check(&a)?;
+    assert!(ask(&a, None, BOTH)?);
+    write(
+        &b,
+        "post",
+        "INSERT DATA { <urn:def2> <urn:p> 2 . GRAPH <urn:a> { <urn:added> <urn:p> 3 } }",
+    )?;
+    let fresh = GraphDatabase::local(dir.path())?.with_reverse_index(!persistent);
+    check(&fresh)?;
+    assert!(ask(&fresh, None, "<urn:def2> <urn:p> 2")?);
+    assert!(ask(
+        &fresh,
+        None,
+        "GRAPH <urn:a> { <urn:added> <urn:p> 3 }"
+    )?);
+    assert!(!ask(
+        &fresh,
+        Some(old),
+        "GRAPH <urn:a> { <urn:added> <urn:p> 3 }"
+    )?);
+    fresh.compact_inserts()?;
+    fresh.gc(1)?;
+    check(&fresh)?;
+    assert!(ask(&fresh, None, BOTH)?);
+    Ok(())
+}
+
+#[test]
+fn reverse_index_and_ordinary_peers_race_on_shared_receipts() -> Result<()> {
+    check_and_ordinary_peers_race_on_shared_receipts(false)
+}
+
+#[test]
+fn routed_and_ordinary_peers_race_on_shared_receipts() -> Result<()> {
+    check_and_ordinary_peers_race_on_shared_receipts(true)
+}
+
+fn check_and_ordinary_peers_race_on_shared_receipts(persistent: bool) -> Result<()> {
+    let dir = tempdir()?;
+    let reader =
+        experimental(&dir, if persistent { 31 } else { 15 })?.with_reverse_index(!persistent);
+    let writer = experimental(&dir, if persistent { 31 } else { 15 })?;
+    let sync = std::sync::Barrier::new(2);
+    std::thread::scope(|s| -> Result<()> {
+        let peer = s.spawn(|| -> Result<()> {
+            sync.wait();
+            for i in 0..24 {
+                write(&writer, &format!("pair-{i}"), SHARED_DOC)?;
+                write(&writer, &format!("item-{i}"), A)?;
+            }
+            Ok(())
+        });
+        sync.wait();
+        for _ in 0..32 {
+            match reader.current_for(Selection::one("urn:a").as_ref()) {
+                Ok(c) => {
+                    let n = c.shared.len();
+                    let singles = c.inserts.len() - n;
+                    // Writers alternate SHARED then local. Neither kind
+                    // may come from a later observation than the other.
+                    assert!(n == singles || n == singles + 1);
+                    assert!(c.inserts.keys().all(|k| k.0 == graph("urn:a")));
+                }
+                Err(e) if e.is::<Conflict>() => (),
+                Err(e) => return Err(e),
+            }
+        }
+        peer.join().unwrap()
+    })?;
+    let c = reader.current_for(Selection::one("urn:a").as_ref())?;
+    assert_eq!((c.shared.len(), c.inserts.len()), (24, 48));
+    Ok(())
+}
+
+#[test]
+fn routed_reservation_is_not_a_commit_and_never_grants_the_wrong_owner() -> Result<()> {
+    let dir = tempdir()?;
+    let writer = experimental(&dir, 31)?;
+    let reader = GraphDatabase::local(dir.path())?;
+    assert!(reader.routes.is_some());
+    assert!(
+        Database::local(dir.path())?
+            .into_shared_inserts(None)
+            .is_err()
+    );
+    let g = graph("urn:a");
+    let other = graph("urn:other");
+    let route = writer.routes.as_ref().unwrap();
+    let id = Sha256::new()
+        .chain_update(b"shared-insert\0")
+        .chain_update("pair")
+        .finalize()
+        .into();
+    // A stopped writer installed the first of two routes, but not the object.
+    route.reserve(&writer, g, routes::Event::Shared(id))?;
+    let scoped = |name: &str| reader.current_for(Selection::one(name).as_ref());
+    assert!(scoped("urn:a")?.inserts.is_empty());
+    assert!(reader.current()?.inserts.is_empty());
+    let early = reader.snapshot()?;
+    write(&writer, "pair", SHARED_DOC)?;
+    assert!(ask(&reader, None, HAS_X)?);
+    assert!(!ask(&reader, Some(early), HAS_X)?);
+    assert!(write(&writer, "pair", SHARED_DOC)?.replayed);
+    let wrong = SHARED_DOC.replace("urn:a", "urn:other");
+    assert!(write(&writer, "pair", &wrong).is_err());
+    assert!(scoped("urn:other")?.inserts.is_empty());
+    assert!(
+        !reader
+            .current()?
+            .inserts
+            .contains_key(&delta::Key(other, id))
+    );
+    // Unpublished tombstones and slots must not shadow the committed pair.
+    route.reserve(&writer, g, routes::Event::Remove(graph("later")))?;
+    route.reserve(
+        &writer,
+        g,
+        routes::Event::Tip(Slot {
+            epoch: writer.refresh()?.epoch,
+            ordinal: 1,
+        }),
+    )?;
+    assert!(ask(&reader, None, HAS_X)?);
+    write(&writer, "later", REMOVE_X)?;
+    assert!(!ask(&reader, None, HAS_X)?);
+    write(&writer, "replace", A)?;
+    assert!(ask(&reader, None, HAS_X)?);
+    let before = reader.database().io().lists;
+    assert!(ask(&reader, None, HAS_X)?);
+    assert_eq!(reader.database().io().lists, before);
+    Ok(())
+}
+
+#[test]
+fn routed_stale_writers_preserve_every_insert_across_a_page_boundary() -> Result<()> {
+    let dir = tempdir()?;
+    let db = experimental(&dir, 31)?;
+    let writers = (0..4)
+        .map(|_| GraphDatabase::local(dir.path()))
+        .collect::<Result<Vec<_>>>()?;
+    let start = std::sync::Barrier::new(4);
+    std::thread::scope(|s| -> Result<()> {
+        let threads = writers
+            .iter()
+            .enumerate()
+            .map(|(i, w)| {
+                let start = &start;
+                s.spawn(move || -> Result<()> {
+                    start.wait();
+                    for n in 0..66 {
+                        write(w, &format!("row-{i}-{n}"), A)
+                            .with_context(|| format!("writer {i}, row {n}"))?;
+                    }
+                    Ok(())
+                })
+            })
+            .collect::<Vec<_>>();
+        for th in threads {
+            th.join().unwrap()?;
+        }
+        Ok(())
+    })?;
+    let scope = Selection::one("urn:a");
+    let complete = db.current()?;
+    assert_eq!(complete.inserts.len(), 264);
+    assert_eq!(db.current_for(scope.as_ref())?, complete);
+    // A hot retry of an earlier page cannot reapply data, even after a clear.
+    write(&db, "clear", "CLEAR GRAPH <urn:a>")?;
+    assert!(write(&db, "row-0-0", A)?.replayed);
+    let cold = GraphDatabase::local(dir.path())?;
+    assert!(!ask(&cold, None, HAS_X)?);
+    assert_eq!(cold.current_for(scope.as_ref())?, cold.current()?);
+    Ok(())
+}
+
+#[test]
+fn routed_partial_page_corruption_is_an_error() -> Result<()> {
+    let dir = tempdir()?;
+    let db = experimental(&dir, 31)?;
+    write(&db, "first", A)?;
+    let path = std::fs::read_dir(dir.path())?
+        .flatten()
+        .find(|p| is_route(&p.file_name().to_string_lossy()))
+        .unwrap()
+        .path();
+    let mut b = std::fs::read(&path)?;
+    b[10] ^= 1;
+    std::fs::write(path, b)?;
+    let cold = GraphDatabase::local(dir.path())?;
+    assert!(ask(&cold, None, HAS_X).is_err());
     Ok(())
 }

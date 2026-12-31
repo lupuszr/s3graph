@@ -356,7 +356,12 @@ impl GraphDatabase {
                 } else {
                     Some(self.newest(BOOK)?)
                 };
-                let cut = self.current()?;
+                // Local bookmark identity requires the complete cut.
+                let cut = if version.is_none() {
+                    self.current_for(scope)?
+                } else {
+                    self.current()?
+                };
                 let verified = match version {
                     None => Mark::default(),
                     Some(n) => self.local_version(n, &cut)?,

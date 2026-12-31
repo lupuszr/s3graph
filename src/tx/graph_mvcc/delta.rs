@@ -87,6 +87,7 @@ struct Insert {
     key: Key,
     intent: Graph,
     body: record::Body,
+    owners: Vec<Graph>,
 }
 impl Insert {
     fn prepare(r: GroupUpdate<'_>, mode: Mode, chunk: usize) -> Result<Option<Self>> {
@@ -121,7 +122,7 @@ impl Insert {
     fn owner<'a>(mode: Mode, mut names: impl ExactSizeIterator<Item = &'a str>) -> Option<Graph> {
         match names.len() {
             1 => Some(graph(names.next()?)),
-            2..=64 if mode == Mode::Shared => Some(SHARED),
+            2..=64 if mode.shared() => Some(SHARED),
             _ => None,
         }
     }
@@ -155,6 +156,7 @@ impl Insert {
         let mut ids = BTreeMap::<String, u32>::new();
         let groups = groups.into_iter();
         let count = groups.len();
+        let mut owners = Vec::new();
         let mut filters = crate::reader::persistent::FilterGroups::default();
         for group in groups {
             let (g, terms, mut rows) = group?;
@@ -166,6 +168,9 @@ impl Insert {
                     && !rows.is_empty(),
                 "invalid insert group"
             );
+            if mode == Mode::Routed {
+                owners.push(hash);
+            }
             let graph_id = (!name.is_empty()).then(|| {
                 if let Some(&i) = ids.get(name) {
                     return i;
@@ -207,7 +212,14 @@ impl Insert {
         let cat = catalog::encode(&catalog)?;
         let nonce = rand::random::<[u8; 16]>();
         let body = record::encode(&mode.insert_path(key), intent, nonce, &cat, data)?;
-        Ok(Self { key, intent, body })
+        owners.sort_unstable();
+        owners.dedup();
+        Ok(Self {
+            key,
+            intent,
+            body,
+            owners,
+        })
     }
 }
 impl GraphDatabase {
@@ -234,6 +246,10 @@ impl GraphDatabase {
             bytes: item.body.len() as u64,
             digest: item.body.digest()?,
         };
+        let event = routes::Event::insert(item.key);
+        if let Some(routes) = &self.routes {
+            routes.reserve_all(self, &item.owners, event)?;
+        }
         let outcome = self.db.upload_body(&blob, &item.body);
         let replayed = if outcome.as_ref().is_ok_and(|o| o.written) {
             if self.db.remote() && !outcome.as_ref().is_ok_and(|o| o.verified) {
@@ -263,6 +279,16 @@ impl GraphDatabase {
             }
             true
         };
+        if let Some(routes) = &self.routes
+            && !replayed
+        {
+            for &owner in &item.owners {
+                routes.confirm(owner, event);
+            }
+        }
+        if let Some(index) = &self.reverse {
+            index.remember(&blob.name);
+        }
         let (replayed, conflicts) = if self.mode.indexed() {
             self.index_insert(item.key, replayed, before)?
         } else {
@@ -388,6 +414,10 @@ impl GraphDatabase {
             return Ok(ids);
         }
         let bytes = self.insert_record(Key(SHARED, id))?;
+        self.decode_owners(id, bytes)
+    }
+
+    pub(super) fn decode_owners(&self, id: Graph, bytes: Bytes) -> Result<Arc<[Graph]>> {
         let n = u32::from_le_bytes(bytes[96..100].try_into()?) as usize;
         ensure!(
             n <= MAX_CATALOG_BYTES && n + 132 <= bytes.len(),

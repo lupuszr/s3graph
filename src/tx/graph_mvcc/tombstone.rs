@@ -74,18 +74,20 @@ pub(super) fn name(key: Key, mode: Mode) -> String {
 
 impl GraphDatabase {
     fn removal_record(&self, key: Key) -> Result<Bytes> {
+        self.try_removal(key)?.context("missing immutable removal")
+    }
+    pub(super) fn try_removal(&self, key: Key) -> Result<Option<Bytes>> {
         if let Some(b) = self.removes.get(key) {
-            return Ok(b);
+            return Ok(Some(b));
         }
         let path = name(key, self.mode);
-        let (raw, _) = self
-            .db
-            .read_physical(&path, LIMIT)?
-            .context("missing immutable removal")?;
+        let Some((raw, _)) = self.db.read_physical(&path, LIMIT)? else {
+            return Ok(None);
+        };
         let body = storage::open(&path, raw, MAGIC)?;
         ensure!(body.len() >= 32, "truncated removal");
         self.removes.remember(key, body.clone());
-        Ok(body)
+        Ok(Some(body))
     }
 
     pub(super) fn publish_removal(
@@ -204,6 +206,10 @@ impl GraphDatabase {
             bytes: body.len() as u64,
             digest: sha(&body),
         };
+        let event = routes::Event::Remove(key.1);
+        if let Some(routes) = &self.routes {
+            routes.reserve(self, key.0, event)?;
+        }
         let outcome = self.db.upload(&blob, body.clone());
         let replayed = if outcome.as_ref().is_ok_and(|o| o.written && o.verified) {
             if self.cache_written_deltas {
@@ -226,6 +232,12 @@ impl GraphDatabase {
             }
             !outcome.is_ok_and(|o| o.written)
         };
+        if let Some(routes) = &self.routes {
+            routes.confirm(key.0, event);
+        }
+        if let Some(index) = &self.reverse {
+            index.remember(&blob.name);
+        }
         if !replayed && let Some(packs) = &self.packs {
             packs.confirm(self, key, body);
         }

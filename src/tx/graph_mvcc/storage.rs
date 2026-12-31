@@ -1,4 +1,4 @@
-//! Only the epoch gate is mutable. A graph has its own create-only slot
+//! The gate and optional routing pages are mutable. A graph has its own create-only slot
 //! sequence within an epoch. Cuts reference immutable slots, never live keys.
 use super::*;
 use crate::format::take;
@@ -11,29 +11,30 @@ const PAGE: &str = "tx-gp-";
 const PAGE_BYTES: usize = 4 << 20;
 const MAX_CUT: usize = 64 << 20;
 pub(in crate::tx) fn is_key(name: &str) -> bool {
-    [
-        ("tx-gh-", 16),
-        ("tx-gf-", 16),
-        (SLOT, 112),
-        (CUT, 16),
-        (PAGE, 24),
-        (bundle::PREFIX, 128),
-        (delta::PREFIX, 128),
-        (delta::PREFIX, 130),
-        (delta::PREFIX, 112),
-        (delta::PREFIX, 114),
-        (delta::PREFIX, 80),
-        (delta::PREFIX, 82),
-        (directory::STAGED, 128),
-    ]
-    .into_iter()
-    .any(|(prefix, len)| {
-        name.strip_prefix(prefix)
-            .is_some_and(|s| s.len() == len && s.bytes().all(|b| b.is_ascii_hexdigit()))
-    })
+    routes::is_route(name)
+        || [
+            ("tx-gh-", 16),
+            ("tx-gf-", 16),
+            (SLOT, 112),
+            (CUT, 16),
+            (PAGE, 24),
+            (bundle::PREFIX, 128),
+            (delta::PREFIX, 128),
+            (delta::PREFIX, 130),
+            (delta::PREFIX, 112),
+            (delta::PREFIX, 114),
+            (delta::PREFIX, 80),
+            (delta::PREFIX, 82),
+            (directory::STAGED, 128),
+        ]
+        .into_iter()
+        .any(|(prefix, len)| {
+            name.strip_prefix(prefix)
+                .is_some_and(|s| s.len() == len && s.bytes().all(|b| b.is_ascii_hexdigit()))
+        })
 }
 pub(super) type Epoch = [u8; 16];
-#[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) struct Slot {
     pub epoch: Epoch,
     pub ordinal: u64,
@@ -104,11 +105,15 @@ pub(super) enum Mode {
     Local,
     Tombstones,
     Shared,
+    Routed,
     Split,
     Indexed,
     SplitIndexed,
 }
 impl Mode {
+    pub(super) fn shared(self) -> bool {
+        matches!(self, Self::Shared | Self::Routed)
+    }
     pub(super) fn split(self) -> bool {
         matches!(self, Self::Split | Self::SplitIndexed)
     }
@@ -123,6 +128,7 @@ impl Mode {
             Self::Inserts => b"R226GAD1",
             Self::Local => b"R226GAL1",
             Self::Shared => b"R226GMS1",
+            Self::Routed => b"R226GMR1",
             Self::Tombstones => b"R226GTR1",
             Self::Split => b"R226GTS1",
             Self::Indexed => b"R226GTI1",
@@ -164,6 +170,7 @@ impl Gate {
             Mode::Inserts,
             Mode::Local,
             Mode::Shared,
+            Mode::Routed,
             Mode::Tombstones,
             Mode::Split,
             Mode::Indexed,
@@ -297,10 +304,16 @@ impl GraphDatabase {
             || inherited.clone(),
             |g| Self::graph_base(inherited, g, !delete),
         );
+        if let (Some(g), Some(routes)) = (only, &self.routes) {
+            routes.discover(self, gate, g, &mut cut)?;
+            return self.resolve_tips(gate, cut);
+        }
         // A shared insert is a single object. Observe its key in the same
         // listing as graph-local slots to avoid tearing an atomic publication.
-        let names = if let Some(g) = only
-            && self.mode != Mode::Shared
+        let names = if let (Some(g), Some(index)) = (only, &self.reverse) {
+            index.scoped(self, g, &mut cut)?
+        } else if let Some(g) = only
+            && !self.mode.shared()
         {
             self.db.observed_keys(&format!(
                 "{}{}{}",
@@ -309,7 +322,11 @@ impl GraphDatabase {
                 if delete { "a" } else { "" }
             ))?
         } else {
-            self.delta_keys()?
+            let names = self.delta_keys()?;
+            if let Some(index) = &self.reverse {
+                index.observe(&names);
+            }
+            names
         };
         let mut directories = BTreeMap::<Graph, (u64, u64)>::new();
         for name in names {
@@ -317,16 +334,13 @@ impl GraphDatabase {
             ensure!(suffix.len() >= 64 && suffix.is_ascii(), "bad delta key");
             let (raw_graph, tail) = suffix.split_at(64);
             let g = super::super::wire::raw::<32>(raw_graph)?;
-            if self.mode == Mode::Shared && g == SHARED {
+            if self.mode.shared() && g == SHARED {
                 let id = super::super::wire::raw::<32>(tail)?;
                 for &owner in self.shared_scope(id)?.iter() {
                     if only.is_some_and(|selected| selected != owner) {
                         continue;
                     }
-                    let k = delta::Key(owner, id);
-                    if *cut.inserts.entry(k).or_insert(true) {
-                        cut.shared.insert(k);
-                    }
+                    cut.alias(owner, id);
                 }
                 continue;
             }
@@ -464,7 +478,7 @@ impl GraphDatabase {
         while !b.is_empty() {
             let k = delta::Key(take(&mut b)?, take(&mut b)?);
             let [active] = take(&mut b)?;
-            if active == 4 && self.mode == Mode::Shared {
+            if active == 4 && self.mode.shared() {
                 ensure!(
                     cut.inserts.insert(k, true).is_none() && cut.shared.insert(k),
                     "bad shared insert vector"
@@ -619,6 +633,9 @@ impl GraphDatabase {
         bytes.extend(data);
         let ok = self.put_verified(&key, seal(&key, bytes))?;
         if ok {
+            if let Some(index) = &self.reverse {
+                index.remember(&key);
+            }
             self.cache
                 .lock()
                 .unwrap()

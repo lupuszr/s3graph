@@ -320,7 +320,7 @@ impl Backend {
                 ensure!(r.status() == 200, "GET HTTP {}", r.status());
                 let n = r.content_length().context("missing length")?;
                 ensure!(n <= limit as u64, "object exceeds read budget");
-                let tag = if key == HEAD {
+                let tag = if key == HEAD || super::graph_mvcc::is_route(key) {
                     head_tag(s, r.headers())?
                 } else {
                     let tag = r
@@ -464,6 +464,16 @@ impl Backend {
         Ok(self.put_inner(key, &bytes, expected, None, true)?.written)
     }
 
+    pub(super) fn put_route(
+        &self,
+        key: &str,
+        bytes: Bytes,
+        expected: Option<&str>,
+    ) -> Result<PutOutcome> {
+        ensure!(super::graph_mvcc::is_route(key));
+        self.put_inner(key, &bytes, expected, None, true)
+    }
+
     pub(super) fn put_head(&self, bytes: Bytes, expected: Option<&str>) -> Result<PutOutcome> {
         self.put_inner(HEAD, &bytes, expected, None, !self.optimistic_write)
     }
@@ -526,8 +536,10 @@ impl Backend {
         checksum: Option<&str>,
         sync_local: bool,
     ) -> Result<PutOutcome> {
-        ensure!(valid_key(key) && (key == HEAD || expected.is_none()));
-        if key == HEAD {
+        let route = super::graph_mvcc::is_route(key);
+        let mutable = key == HEAD || route;
+        ensure!(valid_key(key) && (mutable || expected.is_none()));
+        if mutable {
             ensure!(
                 expected.is_none_or(|tag| !tag.starts_with('\0')),
                 "invalid HEAD validator"
@@ -553,14 +565,22 @@ impl Backend {
                 if sync_local {
                     file.as_file().sync_all()?;
                 }
-                if key == HEAD {
+                if mutable {
                     let lock = lock_file(dir, ".tx-publish")?;
                     lock.lock()?;
-                    let old = disk_read(&dir.join(HEAD), 4096)?.map(|b| sha(&b));
+                    let old = disk_read(
+                        &dir.join(key),
+                        if route {
+                            super::graph_mvcc::ROUTE_LIMIT
+                        } else {
+                            4096
+                        },
+                    )?
+                    .map(|b| sha(&b));
                     if old.as_deref() != expected {
                         return Ok(outcome);
                     }
-                    file.persist(dir.join(HEAD))?;
+                    file.persist(dir.join(key))?;
                     if sync_local {
                         File::open(dir)?.sync_all()?;
                     }
@@ -606,7 +626,7 @@ impl Backend {
                         }
                         // A successful PUT needs no second acknowledgement.
                         // A missing or unusable validator just prevents reuse.
-                        if key == HEAD && self.reuse_writer_head {
+                        if route || (key == HEAD && self.reuse_writer_head) {
                             outcome.head_tag = head_tag(s, r.headers()).ok().filter(|tag| {
                                 !matches!(tag.as_str(), "\"\"" | "\"*\"")
                                     && Some(tag.as_str()) != expected

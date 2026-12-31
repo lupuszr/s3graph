@@ -131,7 +131,14 @@ impl GraphDatabase {
             }
         }
         let slot = cut.get(&g).copied().unwrap_or_default().next(gate.epoch)?;
+        let event = routes::Event::Tip(slot);
+        if let Some(routes) = &self.routes {
+            routes.reserve(self, g, event)?;
+        }
         ensure!(self.put_observed(g, slot, &head, ids.into())?, Conflict);
+        if let Some(routes) = &self.routes {
+            routes.confirm(g, event);
+        }
         self.db.count(|io| {
             io.deduplicated_bytes += tx.skipped_bytes;
             io.deduplicated_triples += tx.skipped_triples;

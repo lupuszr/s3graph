@@ -86,6 +86,22 @@ The local reader can reuse a verified bookmark only when both its number
 and discovered cut match. The immutable page cache remains shared across
 versions. No query follows a changing graph tip during evaluation.
 
+### Optional reverse indexes
+
+On a fresh shared INSERT store, choose one of the following approaches.
+
+* Add [`--reverse-index`](evidence/reverse-index/README.md) to
+  `--shared-inserts` for an in-memory mapping. A single-graph read still
+  lists the graph and shared prefixes. Other shared writers can opt out.
+* Use `--shared-inserts --persistent-reverse-index` or
+  `Database::into_routed_inserts(None)` on a **new prefix** to find the
+  objects for one graph without LIST. Writers conditionally append a route
+  per affected graph before publishing the immutable receipt. A reservation
+  without its receipt is invisible. The extra directory PUTs and retries
+  on busy graphs can make writes more expensive. All peers need support
+  for this layout. Broad snapshots and multi-graph barriers still use LIST.
+  See the [page layout and measurements](evidence/persistent-reverse/README.md).
+
 ## Time travel
 
 A bookmark stores an immutable cut. Local HTTP writes and CLI updates
@@ -173,7 +189,8 @@ checksum (32). Cut IDs in keys are 16 hexadecimal digits. A 56-byte tip
 entry holds the 32-byte graph key, 16-byte epoch and a u64 slot number.
 
 The gate magic is `R226GTR1`. Optional split, indexed and combined
-layouts use `R226GTS1`, `R226GTI1` and `R226GTB1`. The projection registry
+layouts use `R226GTS1`, `R226GTI1` and `R226GTB1`. Shared INSERTs use
+`R226GMS1`, or `R226GMR1` with durable routing pages. The projection registry
 reserves 32 bytes of 0xfe. All keys below are relative to the database.
 
 | Default key | Record before the final 32-byte key-bound checksum |
@@ -189,7 +206,8 @@ reserves 32 bytes of 0xfe. All keys below are relative to the database.
 Hashes in keys use 64 hex digits, epochs 32, slots and versions 16.
 Cut delta entries encode a graph hash, a request hash and one byte
 for folded insert (0), active insert (1), removal (2) or superseded
-removal (3). The gate and bookmark formats add no per-triple fields.
+removal (3). Shared layouts also use active shared insert (4). The gate
+and bookmark formats add no per-triple fields.
 
 ### Independent INSERT DATA receipts
 

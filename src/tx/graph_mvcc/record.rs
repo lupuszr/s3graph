@@ -265,9 +265,13 @@ pub(super) fn cached_upload(body: &Body) -> Option<Bytes> {
 }
 
 pub(super) fn load(db: &Backend, path: &str) -> Result<Bytes> {
-    let (mut bytes, total) = db
-        .physical_prefix(path, FIRST_READ, MAX_OBJECT)?
-        .context("missing immutable insert")?;
+    try_load(db, path)?.context("missing immutable insert")
+}
+
+pub(super) fn try_load(db: &Backend, path: &str) -> Result<Option<Bytes>> {
+    let Some((mut bytes, total)) = db.physical_prefix(path, FIRST_READ, MAX_OBJECT)? else {
+        return Ok(None);
+    };
     ensure!(bytes.len() >= OVERHEAD, "truncated insert");
     if bytes.starts_with(LEGACY) {
         ensure!(
@@ -282,7 +286,7 @@ pub(super) fn load(db: &Backend, path: &str) -> Result<Bytes> {
         }
         storage::open(path, bytes.clone(), LEGACY)?;
         ensure!(bytes.len() >= OVERHEAD, "short legacy insert");
-        return Ok(bytes);
+        return Ok(Some(bytes));
     }
     ensure!(bytes.starts_with(MAGIC), "invalid insert version");
     let (start, size) = bounds(&bytes)?;
@@ -309,7 +313,7 @@ pub(super) fn load(db: &Backend, path: &str) -> Result<Bytes> {
     } else {
         bytes.truncate(start);
     }
-    Ok(bytes)
+    Ok(Some(bytes))
 }
 
 pub(super) fn source(path: String, bytes: &Bytes, n: usize, size: u64) -> Result<Source> {
