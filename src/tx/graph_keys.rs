@@ -5,6 +5,9 @@
 pub(super) const SWEEP_PAGE: &str = "tx-gp-ffffffff";
 
 pub(super) fn is_key(name: &str) -> bool {
+    if name == "tx-gb-01" {
+        return true;
+    }
     let Some((prefix, suffix)) = name.rsplit_once('-') else {
         return false;
     };
@@ -13,7 +16,8 @@ pub(super) fn is_key(name: &str) -> bool {
         "tx-gp" => 24,
         "tx-gr" => 80,
         "tx-gv" => 112,
-        "tx-gm" | "tx-ga" => 128,
+        "tx-gm" | "tx-ga" | "tx-gj" | "tx-ge" => 128,
+        "tx-gk" => 40,
         "tx-gi" if matches!(suffix.len(), 80 | 82 | 112 | 114 | 128 | 130) => suffix.len(),
         _ => return false,
     };
@@ -34,6 +38,9 @@ mod tests {
             ("tx-gr-", 80),
             ("tx-gv-", 112),
             ("tx-gm-", 128),
+            ("tx-gj-", 128),
+            ("tx-ge-", 128),
+            ("tx-gk-", 40),
             ("tx-ga-", 128),
             ("tx-gi-", 80),
             ("tx-gi-", 82),

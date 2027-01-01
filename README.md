@@ -5,99 +5,320 @@
 [![docs.rs](https://docs.rs/s3graph-db/badge.svg)](https://docs.rs/s3graph-db/latest/s3graph/)
 [![MIT license](https://img.shields.io/badge/license-MIT-5de7bd)](LICENSE)
 
-**s3graph is a versioned RDF database for S3 and local disk.** Query a
-knowledge graph directly from object storage, update several graphs in one
-transaction, and rerun yesterday's query against the exact version it saw.
+**s3graph is a versioned RDF database for S3 and local disk.** Run SPARQL
+directly against object storage, update several graphs in one transaction,
+and revisit any retained version.
 
-[Quick start](#quick-start) · [Time travel](#time-travel-over-http) · [Vector search](#vector-search) · [Architecture](#architecture) · [Transactions](#transactions) · [S3](#using-s3) · [Rust API](#rust-api) · [Benchmarks](#benchmarks)
+**Projections** use your ontology to turn RDF statements into text for
+**vector embeddings**. Search by meaning and join the matches with other
+facts in the same SPARQL query.
 
-## Quick start
+[Getting started](#getting-started) · [HTTP](#http-server) · [S3](#using-s3) · [Rust API](#rust-api) · [Vector search](#vector-search) · [Architecture](#architecture) · [Benchmarks](#benchmarks)
 
-> **Upgrading from 0.3** — The CLI and HTTP server now use immutable graph
-> transactions. [Migrate to a fresh directory or S3 prefix](TRANSACTIONS.md#moving-an-older-store)
-> before switching. Keep the original store for its version history.
+<a name="quick-start"></a>
 
-Install the CLI and start a local SPARQL server. This creates a database
-on disk without requiring S3 credentials.
+## Getting started
+
+Install the CLI with Cargo, then choose **one** storage backend.
 
 ```sh
 cargo install s3graph-db --locked
-s3graph serve work/graphs
 ```
 
-Open the **[dashboard](http://127.0.0.1:7878/)** to browse named graphs,
-run SPARQL and track writes, CPU and memory. To run the same server on
-[S3](#using-s3), use `s3graph serve graphs/live/ --bucket "$BUCKET"`.
+**S3** — [Configure your endpoint and credentials](#using-s3), then replace
+`my-bucket` with an existing bucket. The database lives under `s3://my-bucket/graphs/`.
 
-> The server has no authentication or TLS. Keep the default loopback address
-> unless you protect access separately.
+```sh
+s3graph serve graphs/ --bucket my-bucket
+```
 
-### HTTP server
+**Local disk** — The server creates `demo-db/` in the current directory
+and stores the database there. No S3 credentials are needed.
 
-In another terminal, write one N-Quad to the `urn:factory` graph and ask
-for the quantity of part 42.
+```sh
+s3graph serve ./demo-db
+```
+
+Both options expose the same HTTP API. Leave the server running and
+open a second terminal to try the examples with `curl`.
+
+> The [dashboard](http://127.0.0.1:7878/) and API share the same port.
+> Keep the default loopback address unless you provide authentication and TLS.
+
+### Write
+
+Write one fact about Alice. In RDF, a single fact is a **triple**.
 
 ```sh
 url=http://127.0.0.1:7878
-curl -fsSi "$url/update" \
-  -H 'Content-Type: application/n-quads' \
-  -H 'Idempotency-Key: part-42' \
-  --data-binary '<urn:part:42> <urn:property:quantity> "12" <urn:factory> .'
-
-curl -fsS "$url/query" \
-  -H 'Content-Type: application/sparql-query' \
-  -H 'Accept: text/csv' \
-  --data-binary 'SELECT ?qty WHERE {
-    GRAPH <urn:factory> { <urn:part:42> <urn:property:quantity> ?qty }
-  }'
+curl -fsSi "$url/update" --data-urlencode 'update=INSERT DATA {
+  <https://example.org/alice> <https://schema.org/name> "Alice" .
+}'
 ```
 
-The write returns `204 No Content` and an `X-S3graph-Version` header.
-The query returns a CSV column named `qty` with one value, `12`.
-If the connection drops before a write is acknowledged, retry the same
-request with the same key. Give each new write a fresh key.
+A successful write returns `204 No Content`.
 
-| Endpoint | Use |
-| --- | --- |
-| `/sparql` | Connect a SPARQL client for queries and updates |
-| `/query` | Stream results from `SELECT`, `ASK`, `CONSTRUCT` or `DESCRIBE` |
-| `/update` | POST a SPARQL Update or an N-Quads file |
-| `/metrics` · `/health` | Collect Prometheus metrics or check server liveness |
+### Read
 
-[HTTP reference](HTTP.md#send-a-request) · [Streaming uploads](HTTP.md#streaming-uploads) · [Cancellation](HTTP.md#streaming-and-cancellation) · [Build from source](#build-from-source)
-
-### Time travel over HTTP
-
-Local HTTP updates record a numbered snapshot automatically. Remote HTTP
-writes return graph-scoped receipts. On S3, take a numbered snapshot with
-`curl -fsS -X POST "$url/api/snapshot"` and use that number for time travel.
-See [moving an older store](TRANSACTIONS.md#moving-an-older-store) before upgrading.
-
-In the dashboard's SPARQL editor, switch **Latest** to **Version** or
-**Time** and run the same query again. The result shows the exact commit
-it read. **Copy curl** includes your selection.
-
-On a fresh quick-start database, version 1 contains the quantity you just
-wrote. Read it back and check what changed since then.
+Run `SELECT` to see the triple.
 
 ```sh
-curl -fsSiG "$url/query" --data-urlencode 'version=1' \
-  --data-urlencode 'query=SELECT ?qty WHERE {
-    GRAPH <urn:factory> { <urn:part:42> <urn:property:quantity> ?qty }
-  }'
-curl -fsS "$url/api/diff?from=1"
+curl -fsSG "$url/query" -H 'Accept: text/csv' \
+  --data-urlencode 'query=SELECT ?s ?p ?o WHERE { ?s ?p ?o }'
 ```
 
-For a point in time, replace `version=1` with `at=2026-12-24T12:00:00Z`.
-The server selects the last retained commit at or before that instant.
-Use the returned `X-S3graph-Version` to reproduce the exact result.
+| Subject (`?s`) | Predicate (`?p`) | Object (`?o`) |
+| --- | --- | --- |
+| https://example.org/alice | https://schema.org/name | Alice |
 
-**Compare with latest** shows changes across the entire database, including
-other graphs. [Restore](HTTP.md#compare-and-restore) creates a new commit
-after confirmation. If another writer commits after the comparison,
-the server rejects the restore so you can review the new changes.
+Read the row from left to right. The subject identifies Alice, the
+predicate says we're recording a name, and the object is the name itself.
+
+### Update
+
+Change Alice's name to “Alice Smith”. The variable `?old` matches her
+current name so the update can replace it in one request.
+
+```sh
+curl -fsSi "$url/update" --data-urlencode 'update=
+  DELETE { <https://example.org/alice> <https://schema.org/name> ?old }
+  INSERT { <https://example.org/alice> <https://schema.org/name> "Alice Smith" }
+  WHERE  { <https://example.org/alice> <https://schema.org/name> ?old }'
+```
+
+Run the [read command](#read) again. The same row now shows `Alice Smith`.
+
+### Delete
+
+Remove the updated triple.
+
+```sh
+curl -fsSi "$url/update" --data-urlencode 'update=DELETE DATA {
+  <https://example.org/alice> <https://schema.org/name> "Alice Smith" .
+}'
+```
+
+Run the read command once more. Only the CSV header remains.
+
+[Named graphs](#named-graphs) · [Time travel](#time-travel) · [Vector search](#vector-search) · [Load your own RDF](#load-an-n-quads-file)
+
+## Named graphs
+
+So far, every triple has gone into the **default graph**. A named graph
+lets you keep related facts together and choose which ones to query.
+
+Put skills in one graph and employers in another. `PREFIX` gives long
+identifiers a short form. For example, `ex:Mira` means `https://example.org/Mira`.
+
+```sh
+curl -fsSi "$url/update" --data-urlencode 'update=
+  PREFIX ex: <https://example.org/>
+  PREFIX schema: <https://schema.org/>
+  INSERT DATA {
+    GRAPH ex:people {
+      ex:Mira schema:knowsAbout "solar panels and wind turbines" .
+      ex:Alex schema:knowsAbout "database indexing" .
+      ex:Sam  schema:knowsAbout "heart surgery" .
+    }
+    GRAPH ex:jobs {
+      ex:Mira schema:worksFor ex:Acme .
+      ex:Alex schema:worksFor ex:Acme .
+      ex:Sam  schema:worksFor ex:CityHospital .
+    }
+  }'
+```
+
+### Join two graphs
+
+Who works for Acme, and what do they know about? Paste this into the
+[SPARQL editor](http://127.0.0.1:7878/#editor) and click **Run query**.
+Using `?person` in both patterns joins the two graphs.
+
+```sparql
+PREFIX ex: <https://example.org/>
+PREFIX schema: <https://schema.org/>
+
+SELECT ?person ?topic WHERE {
+  GRAPH ex:jobs   { ?person schema:worksFor ex:Acme }
+  GRAPH ex:people { ?person schema:knowsAbout ?topic }
+}
+ORDER BY ?person
+```
+
+| person | topic |
+| --- | --- |
+| https://example.org/Alex | database indexing |
+| https://example.org/Mira | solar panels and wind turbines |
+
+## Time travel
+
+### Revisit one graph
+
+Start the [source build](#build-from-source) with `--graph-history` before
+your first write. Choose one backend.
+
+```sh
+s3graph serve graphs/ --bucket my-bucket --graph-history
+# Or use local disk
+s3graph serve ./demo-db --graph-history
+```
+
+Run [Write](#write), [Update](#update) and [Delete](#delete). Each response
+includes an `X-S3Graph-Revision` header. In the dashboard, choose **Graph
+revision**, leave the graph IRI blank for the default graph and pick the
+first write. Run the [read query](#read) to see Alice again.
+
+To do the same with curl, copy the first write's revision ID.
+
+```sh
+curl -fsS "$url/api/revisions?graph="
+revision='paste-the-revision-id-here'
+curl -fsSG "$url/query" -H 'Accept: text/csv' \
+  --data-urlencode 'graph=' --data-urlencode "revision=$revision" \
+  --data-urlencode 'query=SELECT ?name WHERE {
+    <https://example.org/alice> <https://schema.org/name> ?name
+  }'
+```
+
+For a named graph, supply its full IRI in `graph` and use `GRAPH` in the
+query. Only that graph is visible. [Restore just that graph](HTTP.md#graph-revisions)
+without rolling back changes to other graphs.
+
+### Revisit the whole database
+
+[Save a numbered snapshot](#time-travel-over-http) to repeat joins across
+graphs, pin an ontology or compare the whole database. Choose **Version**
+in the dashboard and enter the snapshot number. **Compare with latest**
+shows what changed across all graphs.
 
 ## Vector search
+
+Find people by topic even when the search terms differ from the words
+in the graph. This example uses the [people graph](#named-graphs) above
+and a small file of precomputed embeddings.
+
+Run the CLI commands from the directory where you started the server.
+For S3, replace `./demo-db` with `graphs/ --bucket my-bucket` and use
+the same bucket and credentials in both terminals.
+
+### Vector embeddings
+
+Give `schema:knowsAbout` a human-readable label in a separate vocabulary
+graph. Save its version number so the projection always uses that wording.
+
+```sh
+curl -fsSi "$url/update" --data-urlencode 'update=
+  PREFIX ex: <https://example.org/>
+  PREFIX schema: <https://schema.org/>
+  PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+  INSERT DATA {
+    GRAPH ex:vocabulary { schema:knowsAbout rdfs:label "specializes in" }
+  }'
+vocabulary=$(curl -fsS -X POST "$url/api/snapshot")
+```
+
+Preview the text s3graph prepares for each statement in the people graph.
+
+```sh
+s3graph tx ./demo-db projection contexts \
+  --graph https://example.org/people \
+  --ontology https://example.org/vocabulary --ontology-version "$vocabulary"
+```
+
+Mira's statement now reads like a sentence.
+
+> Mira specializes in solar panels and wind turbines.
+
+An embedding model maps each distinct sentence to a vector. The same
+model embeds the search text so s3graph can compare the two vectors.
+
+### Create a projection
+
+A **projection** is a named index that links the vectors back to their
+RDF statements. We'll call this one `urn:expertise`.
+
+Save the raw [expertise.json](examples/projection/expertise.json) file
+in your current directory. It contains 512-dimensional embeddings for the three
+sentences and three search phrases, generated with Apple's English
+sentence model (revision 1). You can use the file on any platform.
+
+```sh
+s3graph tx ./demo-db --vectors expertise.json projection create urn:expertise \
+  --graph https://example.org/people \
+  --ontology https://example.org/vocabulary --ontology-version "$vocabulary" \
+  --model apple.nl.sentence.en.r1 --id build-expertise
+```
+
+<details>
+<summary>Generate embeddings locally and search with your own words</summary>
+
+On macOS with the English sentence model installed, save
+[model.swift](examples/projection/model.swift) in the same directory.
+Compile the local provider and create a separate projection using the live model.
+
+```sh
+swiftc -O model.swift -o ./embed
+s3graph tx ./demo-db --embedder ./embed projection create urn:live \
+  --graph https://example.org/people \
+  --ontology https://example.org/vocabulary --ontology-version "$vocabulary" \
+  --model apple.nl.sentence.en.r1 --id build-live
+
+s3graph tx ./demo-db --embedder ./embed projection search urn:live \
+  'Who can help with a slow database?' --top-k 1
+```
+
+For other models, implement the [local provider interface](TRIPLE_PROJECTIONS.md#rust-and-local-models).
+Use the same model and preprocessing for indexing and search.
+
+</details>
+
+### Search
+
+Search for `renewable energy`. Neither word appears in the graph, but
+Mira's work on solar panels and wind turbines ranks first by cosine similarity.
+
+```sh
+s3graph tx ./demo-db --vectors expertise.json projection search urn:expertise \
+  'renewable energy' --top-k 1
+```
+
+Try any of the three phrases in the sample file. Each row shows the top hit.
+
+| Search phrase | Person | `schema:knowsAbout` |
+| --- | --- | --- |
+| `renewable energy` | Mira | solar panels and wind turbines |
+| `database performance` | Alex | database indexing |
+| `cardiovascular medicine` | Sam | heart surgery |
+
+To search from the dashboard, stop the first server with Ctrl+C and
+restart it with the same vector file.
+
+```sh
+s3graph serve ./demo-db --vectors expertise.json
+```
+
+Run this in the [SPARQL editor](http://127.0.0.1:7878/#editor) with
+**Latest** selected. The local `vec:search` service binds the original
+subject, object and similarity score.
+
+```sparql
+PREFIX vec: <urn:s3graph:vector:>
+SELECT ?person ?topic ?score WHERE {
+  SERVICE vec:search {
+    ?hit vec:projection <urn:expertise> ;
+         vec:query "renewable energy" ;
+         vec:topK 1 ;
+         vec:subject ?person ;
+         vec:object ?topic ;
+         vec:score ?score .
+  }
+}
+```
+
+The sample file supports only the exact texts above. For arbitrary queries
+or changed facts, [connect an embedding model](#use-your-own-graph-or-model).
+
+## Combine vector search with graph patterns
 
 **Find a trip to work.** Pera and Mira both work for Acme. Pera went to
 the bakery on Monday and to the office on Tuesday. Which trip best matches
@@ -121,8 +342,8 @@ ex:peraTuesday a ex:Trip ;
 
 ### Create a projection and search it
 
-Use the installed `s3graph` CLI (version `0.2.0` or later). Run these commands
-from the repository root to access the example files. This example uses
+Run these commands from the [repository](https://github.com/lupuszr/s3graph)
+root to access the example files. This example uses
 Swift and Apple's English sentence embedding (revision 1) on macOS. For other
 platforms, see [precomputed vectors and local models](#use-your-own-graph-or-model).
 
@@ -227,6 +448,73 @@ a model by substituting your graph IRIs and version in this command.
   hits and SPARQL joins read the [same snapshot](TRIPLE_PROJECTIONS.md#visibility-and-recovery).
   The first search loads the projection into memory. Ordinary SPARQL queries
   skip the vector index.
+
+### Where to go next
+
+| I want to… | Start here |
+| --- | --- |
+| Load my own RDF | [Stream an N-Quads file](#load-an-n-quads-file) or [build a snapshot from N-Triples](#see-how-an-answer-changes) |
+| Connect an application | Use the [SPARQL endpoint](#http-server) or [embed s3graph in Rust](#rust-api) |
+| Store graphs in a bucket | [Configure S3](#using-s3) and [save a version](#time-travel-over-http) |
+| Filter vector hits by graph relationships | [Combine vector search with SPARQL](#combine-vector-hits-with-sparql) |
+| Undo a change | [Compare and restore a retained version](#transactions) |
+
+## HTTP server
+
+For writes you may need to retry, send an `Idempotency-Key` header.
+Reuse that key with the same request body and route after a lost response.
+Use a fresh key for each new operation. [Retry behavior](HTTP.md#publication-and-retry)
+
+| Endpoint | Use |
+| --- | --- |
+| `/sparql` | Connect a SPARQL client for queries and updates |
+| `/query` | Stream results from `SELECT`, `ASK`, `CONSTRUCT` or `DESCRIBE` |
+| `/update` | Post SPARQL Update, N-Quads or an [atomic batch](HTTP.md#atomic-workflow-saves) |
+| `/api/revisions` · `/api/restore-graph` | [List revisions and restore one graph](HTTP.md#graph-revisions) |
+| `/api/snapshot` | Save a numbered version of the current database |
+| `/api/diff` · `/api/restore` | [Review changes and restore a version](HTTP.md#compare-and-restore) |
+| `/metrics` · `/health` | Collect Prometheus metrics or check server liveness |
+
+[HTTP reference](HTTP.md#send-a-request) · [Streaming uploads](HTTP.md#streaming-uploads) · [Cancellation](HTTP.md#streaming-and-cancellation) · [Build from source](#build-from-source)
+
+### Load an N-Quads file
+
+With the server running, upload `data.nq` as one transaction. A malformed
+line rejects the whole upload. Use a new key for each different file.
+
+```sh
+url=http://127.0.0.1:7878
+curl -fsSi -X POST "$url/update" -T data.nq \
+  -H 'Content-Type: application/n-quads' \
+  -H 'Idempotency-Key: import-001'
+```
+
+In the dashboard, select a row under **Changes by graph** to load a query
+for that graph. If a line has no graph name, its triple goes into the
+**default graph**. Query it with `SELECT * WHERE { ?s ?p ?o } LIMIT 25`.
+`GRAPH ?g` visits named graphs only. See [upload limits](#limits).
+
+### Time travel over HTTP
+
+On either backend, use a numbered snapshot to revisit all graphs together.
+With `--graph-history`, automatic history is scoped to graphs. Without it,
+local HTTP writes create numbered snapshots and S3 writes return receipts.
+The example reads the default graph from an explicit snapshot.
+
+```sh
+version=$(curl -fsS -X POST "$url/api/snapshot")
+curl -fsSG "$url/query?version=$version" \
+  -H 'Accept: text/csv' \
+  --data-urlencode 'query=SELECT ?s ?p ?o WHERE { ?s ?p ?o } LIMIT 25'
+```
+
+Use `at=2026-12-24T12:00:00Z` instead of `version` to select the last
+retained snapshot at or before that time. On S3, changes between numbered
+snapshots cannot be selected individually by timestamp.
+
+[Restore](HTTP.md#compare-and-restore) creates a new version of the
+**entire database**. If another write changes the database after your
+comparison, the server rejects the restore so you can review the new diff.
 
 ## Architecture
 
@@ -372,16 +660,31 @@ Stop the quick-start server before running `s3graph serve "$demo/db"` on the sam
 
 ## Using S3
 
-Use an S3-compatible store with consistent reads and conditional PUTs.
-Set `BUCKET` to the bucket name and give each database a dedicated prefix
-ending in `/`. Graphs in one database can share objects, so keep them
-under the same access policy.
+Use an existing bucket with consistent GET and LIST operations and
+[conditional PUTs](TRANSACTIONS.md#s3-conditional-writes). Give each
+database a dedicated prefix ending in `/`. Graphs in one database can
+share objects, so keep them under the same access policy.
 
-### S3 reads
+<a name="s3-reads"></a>
 
-Configure `AWS_ENDPOINT_URL_S3` (HTTPS, path-style SigV4), `AWS_DEFAULT_REGION`,
-`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in the environment. Set
-`AWS_CA_BUNDLE` if the endpoint uses a private CA.
+### Start the server on S3
+
+Supply `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` through the environment.
+Replace the endpoint, region and bucket below with your provider's values.
+The client uses HTTPS and path-style SigV4. Set `AWS_CA_BUNDLE` for a private CA.
+If a server is already using port 7878, stop it with Ctrl+C first.
+
+```sh
+export AWS_ENDPOINT_URL_S3=https://s3.example.org
+export AWS_DEFAULT_REGION=us-east-1
+export BUCKET=my-bucket
+s3graph serve graphs/ --bucket "$BUCKET"
+```
+
+This opens `s3://my-bucket/graphs/`. Switching from local disk leaves the
+original data in `./demo-db`. Try the [write](#write) and [read](#read)
+requests against the S3 server. Before updating the graph, [save a snapshot](#time-travel-over-http)
+and use its version number for historical reads.
 
 By default, s3graph sends the ETag from GET verbatim in `If-Match`.
 For a gateway that requires bare ETags, set `S3GRAPH_S3_IF_MATCH=unquoted`
@@ -390,18 +693,24 @@ conditional PUTs. [Hetzner](https://docs.hetzner.com/storage/object-storage/supp
 does not support them on versioned buckets. See [S3 conditional writes](TRANSACTIONS.md#s3-conditional-writes)
 for the compatibility limits and conflict handling.
 
-The server can open an existing database directly from the bucket.
-To seed a fresh prefix with the [example snapshot](#transactions), uncomment
-the import command. Stop the local server first to free port 7878.
+Historical reads create temporary pins to protect retained versions.
+Keep the database prefix out of bucket expiry rules. For automatic
+[snapshot retention](TRANSACTIONS.md#expire-numbered-snapshots-online),
+set `--gc-keep` on one server. [Physical cleanup](TRANSACTIONS.md#reclaim-physical-storage-offline)
+requires stopping all clients.
+
+<details>
+<summary>Import a local snapshot into a new S3 database</summary>
+
+After building the [example snapshot](#see-how-an-answer-changes), use
+a fresh prefix and run the import once before starting the server.
 
 ```sh
-# s3graph tx graphs/live/ --bucket "$BUCKET" import --id seed "$demo/snapshot"
-s3graph serve graphs/live/ --bucket "$BUCKET"
+s3graph tx factory/ --bucket "$BUCKET" import --id seed "$demo/snapshot"
+s3graph serve factory/ --bucket "$BUCKET" --bind 127.0.0.1:7880
 ```
 
-Transactional readers create and delete pins to protect active versions
-from garbage collection. Keep pins and immutable objects out of automatic
-expiry rules. [S3 permissions](TRANSACTIONS.md#cli)
+</details>
 
 <details>
 <summary>Query a standalone snapshot with read-only credentials</summary>
@@ -466,7 +775,7 @@ fn main() -> anyhow::Result<()> {
 ```
 
 Pass `None` for the latest version. The final `false` keeps the default
-graph separate. Reuse the `Database` handle to share verified metadata and
+graph separate. Reuse the `GraphDatabase` handle to share verified metadata and
 storage connections. Joins, sorting and aggregation can require work before
 the first row arrives.
 
@@ -479,10 +788,25 @@ across reads, writes, concurrent servers, transactions and maintenance.
 [GitHub Actions](.github/workflows/engine.yml) compares release builds on each
 PR and schedules larger RustFS, MinIO and LUBM runs.
 
-[Graph transaction measurements](evidence/graph-mvcc/README.md) compare
-the old and new defaults. Independent S3 writes get faster. Repeated reads,
-mixed updates and local history have measurable costs. Earlier measurements
-below use the previous engine.
+### Concurrent writes on S3
+
+Four server processes handled 16 clients writing to different subjects
+in one graph. Independent inserts needed one PUT each. Sequential
+updates that read before writing spent more time discovering changes.
+
+| 256 requests | Previous engine | Graph transactions | PUTs before → after |
+| --- | ---: | ---: | ---: |
+| Parallel inserts | 26.03 s | **0.91 s** | 2,334 → 256 |
+| Parallel deletes | 29.73 s | **6.69 s** | 1,422 → 256 |
+| Sequential mixed updates | **25.31 s** | 46.58 s | 630 → 546 |
+
+Medians of three trials on local HTTPS MinIO with 25 ms added per storage
+request. Times include write acknowledgements. The graph engine records
+S3 snapshots separately, outside these timings. See the [full comparison](evidence/graph-mvcc/README.md)
+for the tested commits, readback times, memory and correctness checks.
+
+<details>
+<summary>Earlier engine measurements · streaming uploads and object layout</summary>
 
 ### HTTP uploads on RustFS
 
@@ -524,6 +848,8 @@ on the same reader required zero GETs in all three layouts.
 
 [Packing and range requests](DKG_PACK.md#packing-and-range-requests) · [Predicate routing](PREDICATES.md) · [Dictionary frames](FRAMES.md) · [Join benchmarks](HYPERGRAPH.md)
 
+</details>
+
 ## Limits
 
 - **Graphs.** An unscoped pattern reads the default graph. `GRAPH ?g` visits
@@ -532,7 +858,10 @@ on the same reader required zero GETs in all three layouts.
 - **Writes.** Each operation accepts up to 250,000 candidate changes before
   deduplication. Serialized terms must be shorter than 65,535 bytes.
   Large direct N-Quads and `INSERT DATA` requests can use temporary disk.
-  General updates still need the full body. [Transaction limits](HTTP.md#independent-insert-data)
+  General updates still need the full body. [Streaming uploads](HTTP.md#streaming-uploads)
+- **S3 inserts.** An independent insert can publish one encoded object up
+  to 1 GiB. `S3GRAPH_MAX_CHUNK_BYTES` sets the [encoded payload buffer](TRANSACTIONS.md#independent-insert-data-receipts)
+  (32 MiB by default). The process also uses memory for indexes and parsing.
 - **Reads.** Results have no default row or byte ceiling. The dashboard preview
   has a separate 64 MiB limit. A reader budget interval allows 32,768 reads,
   128 MiB transferred and 512 MiB decoded. The server defaults to a 30-second
@@ -597,10 +926,8 @@ compaction, garbage collection and recovery after interrupted commits.
   roots consistent with each snapshot through time travel, restore and garbage
   collection. Reuse this lifecycle for full-text, geospatial, columnar,
   inference and graph algorithm projections.
-- [ ] **Vector search.** Version embeddings and model metadata alongside RDF.
-  Support exact cosine search through `SERVICE vec:search` and rank candidates
-  after applying RDF filters. Evaluate IVF and quantization against exact
-  results for recall, memory use and S3 requests.
+- [ ] **Vector search at scale.** Compare IVF and quantized projections
+  with the existing exact cosine search for recall, memory use and S3 requests.
 - [ ] **Ontology-first vector search.** Embed classes and predicates using
   labels, definitions, hierarchy and axioms. Map questions to candidate
   concepts, then use SPARQL to find instances in the same snapshot. Compare

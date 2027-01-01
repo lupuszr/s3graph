@@ -247,12 +247,13 @@ impl Active {
         let db = &self.state.graphs;
         let text = req.sparql()?;
         let union = self.state.union;
-        let (v, at) = match req.snapshot {
-            None => (None, None),
-            Some(Snapshot::Version(v)) => (Some(v), None),
-            Some(Snapshot::Time(t)) => (None, Some(t)),
-        };
-        let mut snap = db.query(v, at, text, union).map_err(Error::database)?;
+        let mut snap = match &req.snapshot {
+            None => db.query(None, None, text, union),
+            Some(Snapshot::Version(v)) => db.query(Some(*v), None, text, union),
+            Some(Snapshot::Time(t)) => db.query(None, Some(*t), text, union),
+            Some(Snapshot::Revision(g, r)) => db.query_revision(g, r, text, union),
+        }
+        .map_err(Error::database)?;
         // The parsed query owns its terms. Release the potentially large
         // request before cloning the algebra and streaming results.
         drop(req.text);
@@ -322,7 +323,11 @@ pub(super) async fn query(
             control.stop(Stop::Timeout);
         })
     });
-    let graph_mode = state.graphs.remote();
+    let revision = match &req.snapshot {
+        Some(Snapshot::Revision(_, id)) => Some(id.clone()),
+        _ => None,
+    };
+    let graph_mode = state.graphs.remote() || state.graphs.graph_history() || revision.is_some();
     let active = Active {
         state,
         id: id.clone(),
@@ -371,6 +376,12 @@ pub(super) async fn query(
         .into_response();
     if graph_mode && first.version == 0 {
         response.headers_mut().remove("x-s3graph-version");
+    }
+    if let Some(id) = revision {
+        response.headers_mut().insert(
+            "x-s3graph-revision",
+            id.parse().map_err(|_| Error::INTERNAL)?,
+        );
     }
     if let Some(timestamp) = timestamp {
         response.headers_mut().insert(

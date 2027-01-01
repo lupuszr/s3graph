@@ -19,7 +19,7 @@ source graph at snapshot V  +  ontology at pinned version O
 
 ## Try it
 
-Start with the [commute example](README.md#vector-search) for a graph with
+Start with the [commute example](README.md#combine-vector-search-with-graph-patterns) for a graph with
 descriptive names such as `ex:traveller` and `schema:worksFor`. The regression
 fixture below deliberately uses opaque IRIs such as `urn:R1` to test how
 the renderer uses ontology labels and relationships.

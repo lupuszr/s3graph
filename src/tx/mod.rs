@@ -32,7 +32,7 @@ mod dedup;
 mod diff;
 mod graph_mvcc;
 mod group;
-pub use graph_mvcc::GraphDatabase;
+pub use graph_mvcc::{GraphDatabase, GraphRevision, RevisionOptions};
 pub use group::{CommitGroup, GroupUpdate};
 mod head_log;
 mod history;
@@ -171,6 +171,11 @@ impl Snapshot {
 }
 #[derive(Debug, Serialize)]
 pub struct Commit {
+    /// Opaque identifier of the retained graph observation, when requested.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub revision: Option<String>,
+    /// A publication receipt for graph writes. Only numbered writes return
+    /// a database bookmark here. Use `revision` for per-graph history.
     pub version: u64,
     pub replayed: bool,
     pub conflicts: u32,
@@ -744,6 +749,7 @@ impl Transaction {
             File::open(dir)?.sync_all()?;
         }
         Ok(Some(Commit {
+            revision: None,
             version: r.version,
             replayed: true,
             conflicts,
@@ -869,6 +875,7 @@ impl Transaction {
                     });
                 }
                 return Ok(Commit {
+                    revision: None,
                     version,
                     replayed: false,
                     conflicts,

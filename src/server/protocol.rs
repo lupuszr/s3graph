@@ -20,6 +20,7 @@ const N_QUADS: [&str; 3] = ["application/n-quads", "text/n-quads", "text/x-nquad
 pub(super) enum Snapshot {
     Version(u64),
     Time(u64),
+    Revision(String, String),
 }
 
 pub(super) struct Request {
@@ -86,9 +87,12 @@ fn parameters(
     url_only: bool,
 ) -> Result<Option<Request>, Error> {
     let mut operation = None;
+    let (mut graph, mut revision) = (None, None);
     for pair in fields(data) {
         let (key, value) = pair?;
         match key.as_str() {
+            "graph" if graph.is_none() => graph = Some(graph_name(value)?),
+            "revision" if revision.is_none() => revision = Some(revision_id(value)?),
             "version" | "at" if snapshot.is_some() => {
                 return Err(Error::bad("specify version or at only once"));
             }
@@ -109,7 +113,33 @@ fn parameters(
             _ => return Err(Error::bad("unexpected or duplicate parameter")),
         }
     }
+    match (graph, revision) {
+        (None, None) => (),
+        (Some(g), Some(r)) if snapshot.is_none() => *snapshot = Some(Snapshot::Revision(g, r)),
+        _ => {
+            return Err(Error::bad(
+                "use graph and revision together without version or at",
+            ));
+        }
+    }
     Ok(operation)
+}
+
+pub(super) fn graph_name(name: String) -> Result<String, Error> {
+    if !name.is_empty() {
+        oxrdf::NamedNodeRef::new(&name).map_err(|_| Error::bad("invalid graph IRI"))?;
+    }
+    Ok(name)
+}
+pub(super) fn revision_id(id: String) -> Result<String, Error> {
+    if id.len() != 128
+        || !id
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    {
+        return Err(Error::bad("invalid graph revision"));
+    }
+    Ok(id)
 }
 
 impl Request {

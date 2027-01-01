@@ -40,6 +40,8 @@ pub struct Options {
     database: String,
     #[arg(long)]
     bucket: Option<String>,
+    #[command(flatten)]
+    history: super::GraphHistoryArgs,
     /// Periodically expire numbered bookmarks, keeping at least this many. Off by default.
     #[arg(long)]
     gc_keep: Option<std::num::NonZeroU64>,
@@ -395,6 +397,8 @@ pub fn run(options: Options) -> anyhow::Result<()> {
             options.graph_delta_index,
         )?
     }
+    .with_graph_history(options.history.graph_history)
+    .with_revision_options(options.history.options())
     .with_reverse_index(options.reverse_index)
     .with_direct_move(options.direct_move)
     .with_parallel_publish(options.parallel_publish)
@@ -493,6 +497,8 @@ pub fn run(options: Options) -> anyhow::Result<()> {
             .route("/api/diff", get(history::diff))
             .route("/api/restore", post(history::restore))
             .route("/api/snapshot", post(snapshot))
+            .route("/api/revisions", get(history::revisions))
+            .route("/api/restore-graph", post(history::restore_graph))
             .route("/api/compact-inserts", post(compact_inserts))
             .route("/sparql", get(operation).post(operation))
             .route("/query", get(operation).post(operation))
@@ -614,13 +620,13 @@ fn write_response(
     }
     let mut result = result
         .map(|(c, retries)| {
-            (
+            let mut response = (
                 StatusCode::NO_CONTENT,
                 [
                     (
-                        if !numbered && c.version >> 63 != 0 {
+                        if (!numbered || c.revision.is_some()) && c.version >> 63 != 0 {
                             "x-s3graph-delta-id"
-                        } else if !numbered {
+                        } else if !numbered || c.revision.is_some() {
                             "x-s3graph-stream-version"
                         } else {
                             "x-s3graph-version"
@@ -635,7 +641,13 @@ fn write_response(
                     ("x-s3graph-retries", retries.to_string()),
                 ],
             )
-                .into_response()
+                .into_response();
+            if let Some(id) = c.revision {
+                response
+                    .headers_mut()
+                    .insert("x-s3graph-revision", id.parse().expect("hex revision"));
+            }
+            response
         })
         .unwrap_or_else(IntoResponse::into_response);
     result

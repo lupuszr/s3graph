@@ -168,7 +168,7 @@ impl Insert {
                     && !rows.is_empty(),
                 "invalid insert group"
             );
-            if mode == Mode::Routed {
+            if mode == Mode::Routed || owner == SHARED {
                 owners.push(hash);
             }
             let graph_id = (!name.is_empty()).then(|| {
@@ -295,6 +295,7 @@ impl GraphDatabase {
             (replayed, 0)
         };
         Ok(Commit {
+            revision: None,
             version: item.key.handle(),
             replayed,
             conflicts,
@@ -305,7 +306,7 @@ impl GraphDatabase {
     /// Use one [GroupUpdate::Batch] for atomic changes across graphs.
     pub fn commit(&self, requests: &[GroupUpdate<'_>], retries: u32) -> Vec<Result<Commit>> {
         if !self.share_delete_reads || requests.len() < 2 {
-            return self.commit_ordered(requests, retries);
+            return self.commit_ordered(requests, retries, false);
         }
         let mut replies = Vec::with_capacity(requests.len());
         let mut start = 0;
@@ -327,35 +328,103 @@ impl GraphDatabase {
                 end += 1;
             }
             if end - i > 1 {
-                replies.extend(self.commit_ordered(&requests[start..i], retries));
+                replies.extend(self.commit_ordered(&requests[start..i], retries, false));
                 let batch = &requests[i..end];
                 // No writes have started if observation or assembly failed.
                 // Retry separately with the ordinary conflict policy.
                 replies.extend(
                     self.remove_group(&name, batch)
-                        .unwrap_or_else(|_| self.commit_ordered(batch, retries)),
+                        .unwrap_or_else(|_| self.commit_ordered(batch, retries, false)),
                 );
                 start = end;
             }
             i = end;
         }
-        replies.extend(self.commit_ordered(&requests[start..], retries));
+        replies.extend(self.commit_ordered(&requests[start..], retries, false));
         replies
     }
 
-    fn commit_ordered(&self, requests: &[GroupUpdate<'_>], retries: u32) -> Vec<Result<Commit>> {
+    pub(super) fn commit_ordered(
+        &self,
+        requests: &[GroupUpdate<'_>],
+        retries: u32,
+        history: bool,
+    ) -> Vec<Result<Commit>> {
+        let publish = |item: &mut Insert| -> Result<Commit> {
+            if !history {
+                return self.publish_insert(item);
+            }
+            let scope = if item.key.0 == SHARED {
+                item.owners.iter().copied().collect()
+            } else {
+                std::collections::BTreeSet::from([item.key.0])
+            };
+            let observed = self.capture_parent(item.key)?;
+            if !observed.as_ref().is_some_and(|x| x.1)
+                && let Some(c) = self.replay_revision(&scope, item.key.1, item.intent)?
+            {
+                return Ok(c);
+            }
+            let inline = self.capture.options.inline && self.mode == Mode::Tombstones;
+            let mut parent = observed.map(|x| x.0);
+            // Even after disabling inline writes, an earlier DELETE can own
+            // this request ID. Check the observed state before publishing.
+            if self.mode == Mode::Tombstones && parent.is_none() {
+                parent = Some(self.observe_insert(&scope)?);
+            }
+            let id = revisions::revision_id(&scope, item.key.1);
+            let mut embedded = false;
+            if let Some(cut) = &mut parent {
+                if let Some(c) = self.replay_delta(item.key, item.intent, cut)? {
+                    return Ok(c);
+                }
+                if let std::collections::btree_map::Entry::Vacant(entry) =
+                    cut.inserts.entry(item.key)
+                {
+                    entry.insert(true);
+                    if inline {
+                        let bytes = self.encode_revision(
+                            &scope,
+                            &id,
+                            item.intent,
+                            cut.clone(),
+                            item.key.handle(),
+                        )?;
+                        embedded = record::embed(
+                            &mut item.body,
+                            &item.key.name(),
+                            bytes,
+                            self.insert_chunk_bytes,
+                        )?;
+                        if embedded {
+                            self.mark_embedded()?;
+                        }
+                    }
+                }
+            }
+            let mut c = self.publish_insert(item)?;
+            if c.replayed {
+                if let Some(winner) = self.replay_winner(&id, item.intent)? {
+                    return Ok(winner);
+                }
+                parent = None;
+            } else if embedded {
+                c.revision = Some(id);
+                return Ok(c);
+            }
+            let cut = match parent {
+                Some(cut) => cut,
+                None => self.observe_insert(&scope)?,
+            };
+            self.persist_revision(&scope, id, item.intent, cut, c)
+        };
         let mut out = Vec::with_capacity(requests.len());
         let mut ready = Vec::<Insert>::new();
         let flush = |items: &mut Vec<Insert>, out: &mut Vec<Result<Commit>>| {
             if items.len() == 1 {
-                out.push(self.publish_insert(&items[0]))
+                out.push(publish(&mut items[0]))
             } else if !items.is_empty() {
-                out.extend(
-                    items
-                        .par_iter()
-                        .map(|row| self.publish_insert(row))
-                        .collect::<Vec<_>>(),
-                )
+                out.extend(items.par_iter_mut().map(publish).collect::<Vec<_>>())
             }
             items.clear();
         };
@@ -382,20 +451,66 @@ impl GraphDatabase {
             out.push((|| {
                 parsed?;
                 let scope = route(r)?;
+                let mut observed = None;
+                let revision = if history {
+                    let owners = scope
+                        .as_ref()
+                        .and_then(Selection::exact_names)
+                        .unwrap_or_default()
+                        .into_iter()
+                        .collect();
+                    let (id, intent) = archive::operation(r);
+                    let mut absent = false;
+                    if let Some(name) = scope.as_ref().and_then(Selection::single_graph)
+                        && let GroupUpdate::Sparql { text, .. } = r
+                        && self.capture.options.discovery_enabled(self.remote())
+                        && tombstone::eligible(text)?
+                        && let Some((cut, skip)) = self.capture_parent(Key(graph(name), id))?
+                    {
+                        observed = Some(cut);
+                        absent = skip;
+                    }
+                    if !absent && let Some(c) = self.replay_revision(&owners, id, intent)? {
+                        return Ok(c);
+                    }
+                    Some((owners, id, intent))
+                } else {
+                    None
+                };
                 let mut attempt = 0;
                 loop {
                     let result = match (self.mode, scope.as_ref().and_then(Selection::single_graph))
                     {
-                        (mode, Some(name)) if mode != Mode::Inserts => self.commit_local(r, name),
-                        _ => self.wide(r, scope.as_ref()),
+                        (mode, Some(name)) if mode != Mode::Inserts => {
+                            self.commit_local(r, name, history, observed.take())
+                        }
+                        _ => self.wide(r, scope.as_ref(), history),
                     };
                     match result {
                         Err(e) if e.is::<Conflict>() && attempt < retries => {
                             pause(attempt);
                             attempt += 1
                         }
-                        Ok(mut c) => {
+                        Ok((mut c, cut)) => {
                             c.conflicts = attempt;
+                            if c.revision.is_some() {
+                                return Ok(c);
+                            }
+                            if let Some((owners, id, intent)) = revision {
+                                if c.replayed
+                                    && let Some(winner) = self.replay_winner(
+                                        &revisions::revision_id(&owners, id),
+                                        intent,
+                                    )?
+                                {
+                                    return Ok(winner);
+                                }
+                                let cut = match cut {
+                                    Some(cut) => cut,
+                                    None => self.observe_insert(&owners)?,
+                                };
+                                return self.revised_commit(&owners, id, intent, cut, c);
+                            }
                             return Ok(c);
                         }
                         Err(e) => return Err(e),
@@ -423,7 +538,7 @@ impl GraphDatabase {
             n <= MAX_CATALOG_BYTES && n + 132 <= bytes.len(),
             "bad shared catalog"
         );
-        let cat = CatalogView::parse(catalog::unpack(bytes.slice(100..100 + n))?)?;
+        let cat = CatalogView::parse(catalog::unpack(record::catalog_bytes(&bytes, n)?)?)?;
         ensure!(cat.transaction_layout() && cat.graph_count() <= 64);
         let mut ids = std::collections::BTreeSet::new();
         for i in 0..cat.segment_count() {
@@ -455,7 +570,7 @@ impl GraphDatabase {
             n <= MAX_CATALOG_BYTES && n + 32 <= b.len() && size > 0,
             "bad insert size"
         );
-        let view = CatalogView::parse(catalog::unpack(bytes.slice(100..100 + n))?)?;
+        let view = CatalogView::parse(catalog::unpack(record::catalog_bytes(&bytes, n)?)?)?;
         ensure!(view.transaction_layout(), "bad insert layout");
         let cat = view.into_owned();
         ensure!((shared || cat.graphs.len() <= 1) && !cat.segments.is_empty());

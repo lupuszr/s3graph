@@ -185,6 +185,7 @@ impl CommitGroup {
         self.skipped_bytes += tx.skipped_bytes;
         self.skipped_triples += tx.skipped_triples;
         Ok(Commit {
+            revision: None,
             version: self.head.version,
             replayed: false,
             conflicts: 0,

@@ -3,11 +3,15 @@
 mod admin;
 mod archive;
 mod bundle;
+mod capture;
 mod delta;
 mod directory;
 mod local;
 mod plan;
 mod reclaim;
+mod revisions;
+pub use capture::RevisionOptions;
+pub use revisions::GraphRevision;
 mod record;
 mod reverse;
 mod routes;
@@ -81,6 +85,8 @@ pub struct GraphDatabase {
     routes: Option<Box<routes::Routes>>,
     shared_scopes: Mutex<LruCache<Graph, Arc<[Graph]>>>,
     catalog: Mutex<Option<archive::Cached>>,
+    graph_history: bool,
+    capture: capture::Capture,
     local_mark: Mutex<Option<(archive::Mark, Cut)>>,
     replay_hints: Mutex<archive::ReplayHints>,
 }
@@ -191,6 +197,8 @@ impl Database {
             routes: None,
             shared_scopes: Mutex::new(LruCache::new(std::num::NonZeroUsize::new(1024).unwrap())),
             catalog: Mutex::default(),
+            graph_history: false,
+            capture: Default::default(),
             local_mark: Mutex::default(),
             replay_hints: Mutex::default(),
         };
@@ -222,7 +230,8 @@ impl Database {
             if graphs.db.read(HEAD, head_log::MAX_HEAD)?.is_none() {
                 graphs.db.put_head(Gate::new(0, mode).bytes(), None)?;
             }
-            let (gate, _) = Gate::read(&graphs.db)?;
+            let (gate, tag) = Gate::read(&graphs.db)?;
+            graphs.capture.remember(gate, tag);
             if gate.mode.shared() && mode == Mode::Tombstones {
                 graphs.mode = gate.mode;
             }
@@ -418,7 +427,8 @@ impl GraphDatabase {
         &self.original
     }
     fn refresh(&self) -> Result<Gate> {
-        let (gate, _) = Gate::read(&self.db)?;
+        let (gate, tag) = Gate::read(&self.db)?;
+        self.capture.remember(gate, tag);
         ensure!(
             gate.mode == self.mode,
             "incompatible graph publication mode"
@@ -438,6 +448,9 @@ impl GraphDatabase {
         } else {
             None
         };
+        self.observe(only, true)
+    }
+    fn observe(&self, only: Option<Graph>, projections: bool) -> Result<Cut> {
         for attempt in 0..24 {
             // A filesystem publish always replaces HEAD atomically. Hold the
             // inode across discovery so a deleted inode cannot be reused.
@@ -455,7 +468,9 @@ impl GraphDatabase {
             // Every path still brackets the observation with fresh gate reads.
             // A projection may read its ontology and other dependency graphs.
             let only = match only {
-                Some(_) if self.inherited(gate.base)?.contains_key(&PROJECTIONS) => None,
+                Some(_) if projections && self.inherited(gate.base)?.contains_key(&PROJECTIONS) => {
+                    None
+                }
                 v => v,
             };
             let cut = match self.list(gate, only) {

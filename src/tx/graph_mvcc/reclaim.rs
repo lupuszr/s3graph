@@ -45,7 +45,31 @@ impl GraphDatabase {
             let mut candidates = HashSet::new();
             let mut cuts = HashSet::new();
             let mut base_found = frozen.base == 0;
-            for name in self.db.observed_keys("tx-")? {
+            let inventory = self.db.observed_keys("tx-")?;
+            let retired = inventory
+                .iter()
+                .filter(|k| k.starts_with("tx-ge-"))
+                .cloned()
+                .collect();
+            let embedded =
+                self.mode == Mode::Tombstones && inventory.iter().any(|k| k == capture::MARKER);
+            let revisions: Vec<_> = inventory
+                .iter()
+                .filter(|key| {
+                    key.starts_with(revisions::JOURNAL)
+                        || embedded && revisions::embedded_path(key).is_some()
+                })
+                .collect();
+            for batch in revisions.chunks(8) {
+                for cut in batch
+                    .par_iter()
+                    .map(|id| self.retained_revision(id, &retired))
+                    .collect::<Result<Vec<_>>>()?
+                {
+                    roots.include(cut);
+                }
+            }
+            for name in inventory {
                 if name.starts_with(super::super::graph_keys::SWEEP_PAGE) {
                     continue;
                 }

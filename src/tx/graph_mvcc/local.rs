@@ -4,17 +4,52 @@ use super::*;
 use spargebra::{GraphUpdateOperation as Op, SparqlParser};
 
 impl GraphDatabase {
-    pub(super) fn commit_local(&self, request: GroupUpdate<'_>, name: &str) -> Result<Commit> {
+    pub(super) fn commit_local(
+        &self,
+        request: GroupUpdate<'_>,
+        name: &str,
+        history: bool,
+        observed: Option<Cut>,
+    ) -> Result<(Commit, Option<Cut>)> {
         let gate = *self.gate.lock().unwrap();
         if self.independent_deletes()
             && let GroupUpdate::Sparql { id, text } = request
             && tombstone::eligible(text)?
         {
-            return self.publish_removal(self.observe_delete(gate, name)?, name, id, text);
+            if history {
+                let g = graph(name);
+                let mut cut = if let Some(cut) = observed {
+                    cut
+                } else {
+                    let listed = self.list(gate, Some(g));
+                    let current = self.refresh()?;
+                    ensure!(gate.active() && current == gate, Conflict);
+                    listed?
+                };
+                if let Some(c) = self.replay_delta(delta::Key(g, graph(id)), graph(text), &cut)? {
+                    return Ok((c, None));
+                }
+                let c = self.write_removal(
+                    cut.clone(),
+                    name,
+                    id,
+                    text,
+                    self.capture.options.inline && self.mode == Mode::Tombstones,
+                )?;
+                if c.replayed {
+                    return Ok((c, None));
+                }
+                cut.removes.insert(delta::Key(g, graph(id)));
+                return Ok((c, Some(cut)));
+            }
+            return Ok((
+                self.publish_removal(self.observe_delete(gate, name)?, name, id, text)?,
+                None,
+            ));
         }
         // A cached epoch can be stale. Its slots are unreachable after a
         // successful barrier unless that barrier captured this very commit.
-        let result = self.try_local(gate, request, name);
+        let result = self.try_local(gate, request, name, history);
         let current = self.refresh()?;
         ensure!(gate.active() && gate == current, Conflict);
         result
@@ -30,12 +65,32 @@ impl GraphDatabase {
         ensure!(gate.active() && gate == current, Conflict);
         cut
     }
-    fn try_local(&self, gate: Gate, request: GroupUpdate<'_>, name: &str) -> Result<Commit> {
+    fn try_local(
+        &self,
+        gate: Gate,
+        request: GroupUpdate<'_>,
+        name: &str,
+        history: bool,
+    ) -> Result<(Commit, Option<Cut>)> {
         ensure!(gate.active(), Conflict);
         let g = graph(name);
         ensure!(g != SEED && g != RECEIPTS);
-        let cut = self.list(gate, Some(g))?;
-        self.publish_local(gate, &cut, name, request)
+        let mut cut = self.list(gate, Some(g))?;
+        if history {
+            let (id, intent) = archive::operation(request);
+            if let Some(c) = self.replay_delta(delta::Key(g, id), intent, &cut)? {
+                return Ok((c, None));
+            }
+        }
+        let commit = self.publish_local(gate, &cut, name, request)?;
+        if !history || commit.replayed {
+            return Ok((commit, None));
+        }
+        let slot = cut.get(&g).copied().unwrap_or_default().next(gate.epoch)?;
+        cut.insert(g, slot);
+        cut.inserts.clear();
+        cut.shared.clear();
+        Ok((commit, Some(cut)))
     }
 
     pub(super) fn publish_local(
@@ -144,6 +199,7 @@ impl GraphDatabase {
             io.deduplicated_triples += tx.skipped_triples;
         });
         Ok(Commit {
+            revision: None,
             version: head.version,
             replayed: false,
             conflicts: 0,
