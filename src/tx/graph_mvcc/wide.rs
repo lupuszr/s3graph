@@ -6,15 +6,12 @@ impl GraphDatabase {
     /// Abort a stranded barrier. The coordinator can no longer publish since
     /// only the owner of that exact random lock can swap the gate.
     pub fn recover(&self) -> Result<bool> {
-        let (gate, tag) = Gate::read(&self.db)?;
+        let (gate, tag) = Gate::read_raw(&self.db)?;
         ensure!(gate.mode == self.mode);
         if gate.active() {
             return Ok(false);
         }
-        let open = Gate {
-            lock: [0; 16],
-            ..gate
-        };
+        let open = gate.unlocked();
         ensure!(
             self.db.put_head(open.bytes(), Some(&tag))?.written,
             Conflict
@@ -25,47 +22,6 @@ impl GraphDatabase {
 
     pub(super) fn wide(&self, r: GroupUpdate<'_>, scope: Option<&Selection>) -> Result<Commit> {
         self.barrier(|cut| self.stage_wide(cut, r, scope))
-    }
-    pub(super) fn barrier<T>(
-        &self,
-        stage: impl FnOnce(Cut) -> Result<(T, Option<u64>)>,
-    ) -> Result<T> {
-        let (gate, tag) = Gate::read(&self.db)?;
-        ensure!(gate.mode == self.mode);
-        ensure!(gate.active(), Conflict);
-        let locked = Gate {
-            lock: rand::random(),
-            ..gate
-        };
-        ensure!(
-            self.db.put_head(locked.bytes(), Some(&tag))?.written,
-            Conflict
-        );
-        // After the conditional freeze, discovery is read-only. Overlap
-        // it with validation, but never stage or publish on a lost fence.
-        let ((actual, tag), cut) = if self.fast_discovery && self.db.remote() {
-            let (check, cut) = rayon::join(|| Gate::read(&self.db), || self.frozen_cut(gate));
-            (check?, cut)
-        } else {
-            let check = Gate::read(&self.db)?;
-            ensure!(check.0 == locked, Conflict);
-            (check, self.frozen_cut(gate))
-        };
-        ensure!(actual == locked, Conflict);
-        // Even a failed observation must release the fence via its ETag.
-        let staged = cut.and_then(stage);
-        // An error or a replay changes no data. A lost reply to the final
-        // CAS must be resolved by retrying the same request, never by undo.
-        let next = match &staged {
-            Ok((_, Some(base))) => Gate::new(*base, gate.mode),
-            _ => gate,
-        };
-        ensure!(
-            self.db.put_head(next.bytes(), Some(&tag))?.written,
-            Conflict
-        );
-        *self.gate.lock().unwrap() = next;
-        staged.map(|(c, _)| c)
     }
     pub(super) fn transaction(&self, cut: &Cut, g: Graph, id: &str) -> Result<Transaction> {
         let head = match cut.get(&g) {
@@ -290,9 +246,19 @@ impl GraphDatabase {
 
     pub(super) fn stage_wide(
         &self,
+        cut: Cut,
+        r: GroupUpdate<'_>,
+        scope: Option<&Selection>,
+    ) -> Result<(Commit, Option<u64>)> {
+        self.stage_group(cut, r, scope, &[])
+    }
+
+    pub(super) fn stage_group(
+        &self,
         mut cut: Cut,
         r: GroupUpdate<'_>,
         scope: Option<&Selection>,
+        rest: &[GroupUpdate<'_>],
     ) -> Result<(Commit, Option<u64>)> {
         let id = match r {
             GroupUpdate::Batch { id, .. }
@@ -310,6 +276,8 @@ impl GraphDatabase {
             && cut.removes.is_empty()
             && cut.ignored.is_empty()
         {
+            // A bootstrap upload has a different receipt namespace.
+            ensure!(rest.is_empty(), Conflict);
             let head = match cut.get(&SEED) {
                 Some(slot) => self.tip(SEED, *slot)?,
                 None => Head::default(),
@@ -342,7 +310,8 @@ impl GraphDatabase {
                 Some(self.save_base(&cut)?),
             ));
         }
-        let receipt = self.transaction(&cut, RECEIPTS, id)?;
+        let mut receipt = self.transaction(&cut, RECEIPTS, id)?;
+        ensure!(rest.is_empty() || !receipt.replay(), Conflict);
         let (input, rewritten) = self.plan_wide(&mut cut, r, scope)?;
         let (work, lease, changes) = self.assemble(input.as_ref().unwrap_or(&cut), scope, true)?;
         let mut tx = Transaction::begin_on(lease, Head::default(), None, id, tree::Cache::group())?;
@@ -394,6 +363,10 @@ impl GraphDatabase {
         if let Some(c) = receipt.replay_receipt(&receipt.work, &intent, 0)? {
             return Ok((c, None));
         }
+        receipt
+            .work
+            .receipts
+            .extend(self.stage_siblings(&cut, RECEIPTS, &mut tx, rest)?);
         self.install(cut, tx, receipt, intent, before, masked)
     }
 
@@ -465,9 +438,10 @@ impl GraphDatabase {
             self.publish_private(&mut branch, g, epoch, &mut Cut::default(), &intent)?;
             Ok(g)
         };
+        let parallel = self.parallel_publish || !receipt.work.receipts.is_empty();
         let mut publish_receipt =
             || self.publish_private(&mut receipt, RECEIPTS, epoch, &mut Cut::default(), &intent);
-        let (graphs, version) = if self.parallel_publish && !changes.is_empty() {
+        let (graphs, version) = if parallel && !changes.is_empty() {
             // Limit simultaneous branch writers per transaction. Only the
             // fenced gate can publish these otherwise unreachable slots.
             let (graphs, v) = rayon::join(

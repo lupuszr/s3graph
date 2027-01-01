@@ -411,9 +411,8 @@ The queue and upload share `--upload-timeout-secs` (408 on timeout).
 When the queue fills, excess writes receive 503. Reads never wait in this
 queue. Clients retrying a write should keep the same idempotency key and
 body. Waiting connections still cost socket and HTTP buffer space. The
-publisher's separate group commit queue only receives complete requests.
-It orders ready requests, so concurrent uploads can finish out of arrival
-order.
+group commit queue accepts only complete requests. Queue order follows
+upload completion, so an earlier connection may submit a later edit.
 
 The default 8 MiB write budget controls concurrency. A write reserves
 its Content-Length rounded up to KiB, up to the entire budget. Larger
@@ -434,11 +433,41 @@ hold byte credits while waiting for an operation slot.
 
 ## Group commit
 
-The queue admits independent requests together. Compatible remote
-inserts can upload in parallel. Every operation keeps its own receipt,
-result and conflict handling. On disk the server serializes recorded
-updates so that it can issue a numbered bookmark per write. Setting
-`--group-commit 0` bypasses the queue and uses the same graph engine.
+On S3 the server collects up to `--group-commit` ready writes (default
+8) over a window of up to 2 ms and routes them by graph. A busy graph
+has one publisher at a time. If an update to A is waiting on S3, a
+new update to B can start and return its own response immediately after
+publication. Both share the server's existing admission limits. A graph
+uses a worker from the blocking pool only while it has work.
+
+Within A, the next group waits for the current one. Compatible edits
+can run in queue order on the same private working copy. A reader can
+then see those edits together. For atomicity across A and B, use an
+[explicit batch](#atomic-workflow-saves).
+
+The dispatcher uses the graph set already captured by a streaming
+upload, or checks the read and write scope of a small SPARQL document.
+Multi-graph requests, explicit batches, unknown scopes and unclassified
+documents wait for earlier publishers and block later writes until done.
+This scheduling is per server. The storage protocol still checks for
+conflicts with other servers.
+
+Setting `--group-commit 1` serializes publication. Setting it to 0
+bypasses the queue entirely. Local recorded updates still serialize
+to issue a numbered bookmark per write. The S3 engine processes small
+compatible edits in groups of up to eight even with a larger queue setting.
+
+Several multi-graph `INSERT DATA` requests can share one gate change.
+Compatible removals on the same graph can share one observation.
+Each document retains its own idempotency key and digest. Requests in
+one publication can return the same `X-S3graph-Stream-Version`. Retry
+each document with its original key, including after an ambiguous reply.
+
+An existing receipt or rejected edit can cause the server to retry the
+group individually. Explicit batches, unknown scopes, large documents
+(over 64 KiB) and N-Quads use their normal paths. This optimization does
+not change the upload limit. The optional insert filter keeps its
+existing per-request semantics.
 
 ## Catalog reads during updates
 
@@ -479,8 +508,11 @@ create twelve separate receipts and intermediate versions.
 Use `--put-checksum=false` to require a read-back instead of relying
 on upload checksum confirmation. `--parallel-uploads=false` disables
 parallel staging for catalog updates. The [graph protocol](TRANSACTIONS.md#publication-and-recovery)
-requires conditional writes. A stranded epoch can be recovered on startup
-using `--recover-graph-epoch` after stopping the previous coordinator.
+requires conditional writes. A new write fence left by a crashed coordinator
+or an outage recovers on the next gate access after three seconds without
+renewal. Allow additional time for storage I/O. Use `--recover-graph-epoch`
+only for manual recovery after verifying the old owner has stopped.
+Do not enable forced recovery on every startup.
 
 ## Sharing S3 reader pins
 
@@ -760,7 +792,7 @@ late error aborts the body. Discard incomplete responses even after HTTP 200.
 | `--compact-seen` | on | Exact section-local references for duplicate suppression |
 | `--decoded-cache-mib` | 32 | Shared decoded RDF cache target in MiB |
 | `--workspace-mib` | 0 | Shared logical reservations in MiB, zero keeps local limits |
-| `--group-commit` | 8 | Maximum ready writes per publication. 1 serializes writes. 0 enables independent writers. |
+| `--group-commit` | 8 | Maximum ready writes per group. S3 graphs can publish concurrently. 1 serializes writes. 0 bypasses grouping. |
 | `--reuse-writer-head` | on | Let one S3 commit group reuse the previous HEAD and ETag under the same writer pin. |
 | `--insert-filter-mib` | omitted | Check overlaps on the read-dependent path. Zero selects segment-only reuse. A positive MiB budget selects the one-graph filter. Blind inserts deduplicate during reads. |
 | `--max-update-retries` | 16 | Extra evaluations after confirmed publication conflicts. Zero disables full reevaluation |

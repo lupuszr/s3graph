@@ -119,6 +119,7 @@ pub(super) struct Gate {
     pub epoch: Epoch,
     pub base: u64,
     pub lock: Epoch,
+    pub renewable: bool,
     pub mode: Mode,
 }
 impl Gate {
@@ -128,6 +129,7 @@ impl Gate {
             epoch: rand::random(),
             base,
             lock: [0; 16],
+            renewable: false,
         }
     }
     pub fn active(self) -> bool {
@@ -138,9 +140,12 @@ impl Gate {
         b.extend(self.epoch);
         b.extend(self.base.to_le_bytes());
         b.extend(self.lock);
+        if self.renewable {
+            b.extend(b"R226LSE1");
+        }
         seal(HEAD, b)
     }
-    pub fn read(db: &Backend) -> Result<(Self, String)> {
+    pub fn read_raw(db: &Backend) -> Result<(Self, String)> {
         let (raw, tag) = db
             .read(HEAD, head_log::MAX_HEAD)?
             .context("missing graph epoch")?;
@@ -164,8 +169,12 @@ impl Gate {
             epoch: take(&mut b)?,
             base: u64::from_le_bytes(take(&mut b)?),
             lock: take(&mut b)?,
+            renewable: b == b"R226LSE1",
         };
-        ensure!(b.is_empty(), "bad graph gate");
+        ensure!(
+            b.is_empty() || (gate.renewable && !gate.active()),
+            "bad graph gate"
+        );
         Ok((gate, tag))
     }
 }

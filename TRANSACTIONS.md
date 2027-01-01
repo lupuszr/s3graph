@@ -3,7 +3,7 @@
 Both `serve` and `tx` use graph MVCC on local disk and S3. The same engine
 is available as `s3graph::tx::GraphDatabase`. A query captures a **cut**,
 the graph tips, insert receipts and observed removals visible together.
-RDF data, graph tips and saved cuts are immutable. A mutable 80-byte gate
+RDF data, graph tips and saved cuts are immutable. A small mutable gate
 coordinates cross-graph changes. There is no total order of S3 delta IDs.
 
 ## CLI
@@ -21,8 +21,9 @@ s3graph tx db gc --keep 10
 
 For object storage substitute `graphs/ --bucket my-bucket` for `db`.
 Use a dedicated prefix. See [HTTP](HTTP.md#publication-and-retry) for
-remote write IDs and taking a snapshot. An administrator can abort a
-stranded barrier using `s3graph tx db recover` after stopping its owner.
+remote write IDs and taking a snapshot. New write fences recover automatically
+on access. For a legacy or offline maintenance fence, stop its owner and
+verify it cannot resume before running `s3graph tx db recover`.
 
 ### Moving an older store
 
@@ -233,10 +234,26 @@ gate replacement publishes the new inherited vector and starts a fresh
 append epoch. Unchanged graph slots are reused. Delayed writes to the
 retired epoch can leave unreachable objects. They cannot return a fresh
 acknowledgement for that epoch. On abort the previous gate can be restored
-only while holding that exact fence. A stranded fence requires explicit
-`recover()`. Saved snapshots and already prepared reads stay usable.
-New live reads and graph-local edits may retry while the gate is frozen.
-Blind inserts can still publish, even on a graph involved in the operation.
+only while holding that exact fence. Saved snapshots and already prepared
+reads stay usable. New live reads and graph-local edits may retry while the
+gate is frozen. Blind inserts can still publish during the operation.
+
+**Automatic recovery.** While staging immutable objects, a writer renews
+its random token about once per second using conditional replacement.
+It stops and joins the renewal worker before publishing with the last
+validator. An opener, live reader or coordinator that sees a renewable
+fence checks whether both the token and validator stay unchanged for
+three seconds on its own monotonic clock. It can then conditionally
+restore the same epoch and inherited vector with the lock cleared.
+A racing renewal or commit invalidates that conditional write. A paused
+writer that loses its fence can leave orphan objects but cannot publish
+its private vector. Retry uncertain writes with the same key and body.
+
+Recovery runs on demand. Its latency includes storage requests and
+backoff. It does not require synchronized clocks or a background scanner.
+An outage can still fail the in-flight operation. Legacy fences and
+offline physical reclamation are intentionally outside automatic recovery.
+Upgrade all processes that share a prefix before using renewable fences.
 
 
 ## Storage format
@@ -248,9 +265,13 @@ A graph key is SHA-256 of the UTF-8 graph IRI or the empty byte string for
 the default graph. All-zero and all-ones keys are reserved for cross-graph
 receipts and the seed.
 
-The 80-byte HEAD contains the mode magic (8), epoch (16), inherited
-cut ID (u64, zero for empty), lock token (16, zero while active) and
-checksum (32). Cut IDs in keys are 16 hexadecimal digits. A 56-byte tip
+An open HEAD contains the mode magic (8), epoch (16), inherited
+cut ID (u64, zero for empty), lock token (16, zero while open) and
+checksum (32). Open, legacy and offline maintenance gates occupy 80 bytes.
+A renewable fence has a nonzero token and the eight ASCII bytes
+`R226LSE1` at offset 48 before the checksum, for 88 bytes total.
+Older readers reject this extended record while the fence is held.
+Cut IDs in keys are 16 hexadecimal digits. A 56-byte tip
 entry holds the 32-byte graph key, 16-byte epoch and a u64 slot number.
 
 The gate magic is `R226GTR1`. Optional split, indexed and combined

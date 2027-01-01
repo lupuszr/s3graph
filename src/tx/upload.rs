@@ -99,6 +99,7 @@ impl<R: Read> Read for Input<R> {
 /// membership again against the new snapshot. The scratch file, if any, is
 /// anonymous and is released with the last owner of this request.
 pub struct PreparedUpload {
+    pub(super) source_bytes: u64,
     pub(super) graphs: Option<BTreeSet<String>>,
     pub(super) sparql_digest: Option<[u8; 32]>,
 
@@ -180,7 +181,7 @@ impl Stager {
         self.bytes = 0;
         Ok(())
     }
-    fn finish(mut self, intent: Sha256) -> Result<PreparedUpload> {
+    fn finish(mut self, source_bytes: u64, intent: Sha256) -> Result<PreparedUpload> {
         self.flush()?;
         let data = self
             .out
@@ -188,6 +189,7 @@ impl Stager {
             .map_err(|e| e.into_error())?
             .finish()?;
         Ok(PreparedUpload {
+            source_bytes,
             graphs: self.graphs,
             sparql_digest: None,
 
@@ -279,7 +281,7 @@ impl PreparedUpload {
             )?;
         }
 
-        stage.finish(input.finish(false)?.0)
+        stage.finish(input.seen, input.finish(false)?.0)
     }
 
     /// Incremental fast path for INSERT DATA. Preserve the original source
@@ -348,7 +350,7 @@ impl PreparedUpload {
         }
         let digest = input.document.take().map(|s| s.finalize().into());
 
-        let mut upload = stage.finish(input.finish(false)?.0)?;
+        let mut upload = stage.finish(input.seen, input.finish(false)?.0)?;
         upload.sparql_digest = digest;
         Ok(ParsedUpload::Insert(upload))
     }
@@ -359,7 +361,7 @@ impl Transaction {
     pub fn apply_upload(
         &mut self,
         upload: &PreparedUpload,
-        mut filter: Option<&mut InsertFilter>,
+        filter: Option<&mut InsertFilter>,
     ) -> Result<()> {
         ensure!(
             !self.failed && !self.recorded,
@@ -370,6 +372,16 @@ impl Transaction {
         if self.replay() {
             return Ok(());
         }
+        self.append_upload(upload, filter)
+    }
+
+    // Grouped commits record the original upload digest in a separate receipt.
+    pub(super) fn append_upload(
+        &mut self,
+        upload: &PreparedUpload,
+        mut filter: Option<&mut InsertFilter>,
+    ) -> Result<()> {
+        ensure!(!self.failed, "transaction is aborted");
         self.failed = true;
         self.pending.begin_operation();
         upload.with_groups(|groups| {

@@ -2481,3 +2481,258 @@ fn routed_partial_page_corruption_is_an_error() -> Result<()> {
     assert!(ask(&cold, None, HAS_X).is_err());
     Ok(())
 }
+
+#[test]
+fn stranded_renewable_fence_is_released_once_without_publishing_private_work() -> Result<()> {
+    let dir = tempdir()?;
+    let a = GraphDatabase::local(dir.path())?;
+    let b = GraphDatabase::local(dir.path())?;
+    write(&a, "keep", A)?;
+    write(&a, "before", B)?;
+    let (gate, tag) = Gate::read(&a.db)?;
+    let locked = Gate {
+        lock: rand::random(),
+        renewable: true,
+        ..gate
+    };
+    assert_eq!(locked.bytes().len(), 88);
+    assert!(a.db.put_head(locked.bytes(), Some(&tag))?.written);
+    let (_, stale) = Gate::read_raw(&a.db)?;
+    let req = GroupUpdate::Sparql {
+        id: "lost",
+        text: MOVE,
+    };
+    let (_, base) = a.stage_wide(a.frozen_cut(gate)?, req, route(req)?.as_ref())?;
+    let (one, two) = rayon::join(
+        || b.current(),
+        || GraphDatabase::local(dir.path())?.current(),
+    );
+    assert_eq!(one?, two?);
+    assert!(
+        !a.db
+            .put_head(Gate::new(base.unwrap(), gate.mode).bytes(), Some(&stale))?
+            .written
+    );
+    assert!(ask(&b, None, BOTH)?);
+    assert!(!ask(&b, None, MOVED)?);
+    assert!(!write(&b, "lost", MOVE)?.replayed);
+    assert!(ask(&a, None, MOVED)?);
+    assert!(write(&a, "lost", MOVE)?.replayed);
+    Ok(())
+}
+
+#[test]
+fn slow_coordinator_renews_and_finishes_under_the_latest_validator() -> Result<()> {
+    let dir = tempdir()?;
+    let a = GraphDatabase::local(dir.path())?;
+    let b = GraphDatabase::local(dir.path())?;
+    let original = Gate::read_raw(&a.db)?.0;
+    a.barrier(|_| {
+        let (locked, stale) = Gate::read_raw(&a.db)?;
+        assert!(locked.renewable);
+        let (pulse, _) = Gate::read(&b.db)?;
+        assert!(pulse.renewable && pulse.lock != locked.lock);
+        assert!(!b.db.put_head(original.bytes(), Some(&stale))?.written);
+        Ok(((), None))
+    })?;
+    assert!(Gate::read(&a.db)?.0 == original);
+    Ok(())
+}
+
+#[test]
+fn grouped_edits_keep_per_request_receipts_read_order_and_replay() -> Result<()> {
+    let dir = tempdir()?;
+    let db = GraphDatabase::local(dir.path())?;
+    let a = "DELETE WHERE { GRAPH <urn:a> { <urn:x> ?p ?o } }; INSERT DATA { GRAPH <urn:a> { <urn:x> <urn:p> 10 } }";
+    let b = "INSERT { GRAPH <urn:a> { <urn:y> <urn:copied> ?o } } WHERE { GRAPH <urn:a> { <urn:x> <urn:p> ?o } }";
+    let requests = [
+        GroupUpdate::Sparql { id: "one", text: a },
+        GroupUpdate::Sparql {
+            id: "parallel",
+            text: EDIT_B,
+        },
+        GroupUpdate::Sparql { id: "two", text: b },
+    ];
+    let results = db
+        .grouped(&requests, 2)
+        .into_iter()
+        .collect::<Result<Vec<_>>>()?;
+    assert_eq!(results.len(), 3);
+    assert_eq!(results[0].version, results[2].version);
+    assert_eq!(db.current()?[&graph("urn:a")].ordinal, 1);
+    assert!(ask(
+        &db,
+        None,
+        "GRAPH <urn:a> { <urn:y> <urn:copied> 10 } GRAPH <urn:b> { ?s ?p ?o }"
+    )?);
+    let peer = GraphDatabase::local(dir.path())?;
+    for result in peer.grouped(&requests, 2) {
+        assert!(result?.replayed);
+    }
+    assert!(write(&peer, "two", a).is_err());
+    assert!(write(&peer, "one", a)?.replayed);
+    Ok(())
+}
+
+#[test]
+fn grouped_streamed_multi_graph_inserts_keep_masks_and_independent_keys() -> Result<()> {
+    use crate::tx::{ParsedUpload, PreparedUpload};
+    let dir = tempdir()?;
+    let db = GraphDatabase::local(dir.path())?;
+    write(&db, "seed", EDIT_A)?;
+    let snapshot = db.snapshot()?;
+    let a =
+        "INSERT DATA { GRAPH <urn:a> { <urn:y> <urn:n> 1 } GRAPH <urn:b> { _:same <urn:n> 1 } }";
+    let b =
+        "INSERT DATA { GRAPH <urn:a> { <urn:z> <urn:n> 2 } GRAPH <urn:b> { _:same <urn:n> 2 } }";
+    let ParsedUpload::Insert(x) = PreparedUpload::sparql(a.as_bytes(), None)? else {
+        panic!()
+    };
+    let ParsedUpload::Insert(y) = PreparedUpload::sparql(b.as_bytes(), Some(b.len() as u64))?
+    else {
+        panic!()
+    };
+    let group = [
+        GroupUpdate::Upload { id: "x", data: &x },
+        GroupUpdate::Upload { id: "y", data: &y },
+    ];
+    let results = db
+        .grouped(&group, 2)
+        .into_iter()
+        .collect::<Result<Vec<_>>>()?;
+    assert_eq!(results[0].version, results[1].version);
+    assert_eq!(db.tip(RECEIPTS, db.current()?[&RECEIPTS])?.version, 1);
+    let both = "GRAPH <urn:a> { <urn:y> <urn:n> 1 . <urn:z> <urn:n> 2 } GRAPH <urn:b> { ?a <urn:n> 1 . ?b <urn:n> 2 FILTER(?a != ?b) }";
+    assert!(ask(&db, None, both)?);
+    assert!(!ask(&db, Some(snapshot), both)?);
+    write(
+        &db,
+        "delete",
+        "DELETE DATA { GRAPH <urn:a> { <urn:z> <urn:n> 2 } }",
+    )?;
+    let peer = GraphDatabase::local(dir.path())?;
+    assert!(write(&peer, "y", b)?.replayed);
+    assert!(write(&peer, "x", a)?.replayed);
+    assert!(write(&peer, "y", a).is_err());
+    assert!(!ask(&peer, None, both)?);
+    Ok(())
+}
+
+#[test]
+fn grouped_errors_retries_and_unknown_scopes_are_isolated() -> Result<()> {
+    let dir = tempdir()?;
+    let db = GraphDatabase::local(dir.path())?;
+    let reqs = [
+        GroupUpdate::Sparql {
+            id: "a",
+            text: EDIT_A,
+        },
+        GroupUpdate::Sparql {
+            id: "b",
+            text: "CREATE GRAPH <urn:a>",
+        },
+        GroupUpdate::Sparql {
+            id: "a",
+            text: EDIT_A,
+        },
+        GroupUpdate::Sparql {
+            id: "bad",
+            text: "INVALID",
+        },
+        GroupUpdate::Sparql {
+            id: "clear",
+            text: "CLEAR ALL",
+        },
+        GroupUpdate::Sparql {
+            id: "after",
+            text: EDIT_B,
+        },
+    ];
+    let mut out = db.grouped(&reqs, 2).into_iter();
+    assert!(!out.next().unwrap()?.replayed);
+    assert!(out.next().unwrap().is_err());
+    assert!(out.next().unwrap()?.replayed);
+    assert!(out.next().unwrap().is_err());
+    out.next().unwrap()?;
+    out.next().unwrap()?;
+    assert!(out.next().is_none());
+    assert!(!ask(&db, None, "GRAPH <urn:a> { ?s ?p ?o }")?);
+    assert!(ask(&db, None, "GRAPH <urn:b> { ?s ?p ?o }")?);
+    Ok(())
+}
+
+#[test]
+fn grouped_counters_preserve_dependent_updates_and_each_retry() -> Result<()> {
+    let dir = tempdir()?;
+    let db = GraphDatabase::local(dir.path())?;
+    write(&db, "base", A)?;
+    let edit = "DELETE { GRAPH <urn:a> { <urn:x> <urn:p> ?n } } INSERT { GRAPH <urn:a> { <urn:x> <urn:p> ?m } } WHERE { GRAPH <urn:a> { <urn:x> <urn:p> ?n } BIND(?n + 1 AS ?m) }";
+    let ids = (0..8).map(|i| format!("inc-{i}")).collect::<Vec<_>>();
+    let reqs = ids
+        .iter()
+        .map(|id| GroupUpdate::Sparql { id, text: edit })
+        .collect::<Vec<_>>();
+    for result in db.grouped(&reqs, 4) {
+        assert!(!result?.replayed);
+    }
+    let peer = GraphDatabase::local(dir.path())?;
+    for id in ids.iter().rev() {
+        assert!(write(&peer, id, edit)?.replayed);
+    }
+    assert!(ask(&peer, None, "GRAPH <urn:a> { <urn:x> <urn:p> 9 }")?);
+    assert!(!ask(
+        &peer,
+        None,
+        "GRAPH <urn:a> { <urn:x> <urn:p> ?n FILTER(?n != 9) }"
+    )?);
+    Ok(())
+}
+
+#[test]
+fn malformed_fences_never_enable_automatic_recovery() -> Result<()> {
+    let dir = tempdir()?;
+    let db = GraphDatabase::local(dir.path())?;
+    let (open, tag) = Gate::read_raw(&db.db)?;
+    let invalid = Gate {
+        renewable: true,
+        ..open
+    };
+    assert!(db.db.put_head(invalid.bytes(), Some(&tag))?.written);
+    assert!(Gate::read(&db.db).is_err());
+    assert_eq!(std::fs::read(dir.path().join(HEAD))?, invalid.bytes());
+    Ok(())
+}
+
+#[test]
+fn publisher_keys_include_read_dependencies_and_streamed_graphs() -> Result<()> {
+    use crate::tx::{ParsedUpload, PreparedUpload};
+    let key = |text: &str| GroupUpdate::Sparql { id: "id", text }.publication_graph();
+    assert_eq!(key(EDIT_A), Some(graph("urn:a")));
+    assert_eq!(key(B), Some(graph("urn:b")));
+    assert_eq!(key("CLEAR DEFAULT"), Some(graph("")));
+    assert_eq!(key(MOVE), None);
+    assert_eq!(
+        key("INSERT { GRAPH <urn:a> { ?s <urn:x> ?o } } WHERE { GRAPH <urn:b> { ?s ?p ?o } }"),
+        None
+    );
+    assert_eq!(key("DELETE WHERE { GRAPH ?g { ?s ?p ?o } }"), None);
+    assert_eq!(key("CLEAR ALL"), None);
+    assert_eq!(key("INVALID"), None);
+    let ParsedUpload::Insert(upload) = PreparedUpload::sparql(A.as_bytes(), None)? else {
+        panic!()
+    };
+    let streamed =
+        |data: &PreparedUpload| GroupUpdate::Upload { id: "stream", data }.publication_graph();
+    assert_eq!(streamed(&upload), key(EDIT_A));
+    let quad = b"<urn:a> <urn:p> <urn:v> <urn:g> .\n";
+    assert_eq!(
+        streamed(&PreparedUpload::nquads(&quad[..], None)?),
+        Some(graph("urn:g"))
+    );
+    let multiple = b"<urn:a> <urn:p> <urn:v> <urn:g> .\n<urn:a> <urn:p> <urn:v> .\n";
+    assert_eq!(
+        streamed(&PreparedUpload::nquads(&multiple[..], None)?),
+        None
+    );
+    Ok(())
+}

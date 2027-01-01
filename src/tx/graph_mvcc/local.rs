@@ -45,6 +45,17 @@ impl GraphDatabase {
         name: &str,
         request: GroupUpdate<'_>,
     ) -> Result<Commit> {
+        self.publish_group(gate, cut, name, request, &[])
+    }
+
+    pub(super) fn publish_group(
+        &self,
+        gate: Gate,
+        cut: &Cut,
+        name: &str,
+        request: GroupUpdate<'_>,
+        rest: &[GroupUpdate<'_>],
+    ) -> Result<Commit> {
         let g = graph(name);
         let id = match request {
             GroupUpdate::Batch { id, .. }
@@ -53,12 +64,15 @@ impl GraphDatabase {
             | GroupUpdate::Upload { id, .. } => id,
         };
         let mut tx = self.transaction(cut, g, id)?;
+        ensure!(rest.is_empty() || !tx.replay(), Conflict);
         let mut refresh_members = false;
         if !tx.replay() {
             let active = cut.inserts.values().any(|&live| live);
             // A graph reset needs only the graph's existence. A silent
             // drop can even shadow a seed without fetching its sections.
-            let (reset, shadow) = if let GroupUpdate::Sparql { text, .. } = request {
+            let (reset, shadow) = if rest.is_empty()
+                && let GroupUpdate::Sparql { text, .. } = request
+            {
                 match SparqlParser::new()
                     .parse_update(text)?
                     .operations
@@ -114,6 +128,8 @@ impl GraphDatabase {
         if let Some(c) = tx.replay_receipt(&tx.work, &intent, 0)? {
             return Ok(c);
         }
+        let receipts = self.stage_siblings(cut, g, &mut tx, rest)?;
+        tx.work.receipts.extend(receipts);
         if refresh_members {
             Self::refresh_members(&mut tx, name)?;
         }

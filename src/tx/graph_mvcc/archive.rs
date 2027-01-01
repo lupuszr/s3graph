@@ -279,6 +279,9 @@ impl GraphDatabase {
     /// requests retain graph-scoped acknowledgement and batch publication.
     pub fn apply(&self, requests: &[GroupUpdate<'_>], retries: u32) -> Vec<Result<Commit>> {
         if self.remote() {
+            if requests.len() > 1 && self.mode == Mode::Tombstones && self.insert_filter.is_none() {
+                return self.grouped(requests, retries);
+            }
             return self.commit(requests, retries);
         }
         requests
