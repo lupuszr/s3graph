@@ -1,0 +1,50 @@
+{
+  "question": "Where does Csordas Lena live?",
+  "topic": "<urn:fixture:person:01774>",
+  "forward_only": false,
+  "count": 8,
+  "facts": {
+    "1": [
+      "person:01774",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "2": [
+      "person:01774",
+      "rdfs:label",
+      "\"Lena\"@en"
+    ],
+    "3": [
+      "person:01774",
+      "ex:livesWith",
+      "person:18243"
+    ],
+    "4": [
+      "person:18243",
+      "rdfs:label",
+      "\"Robi\"@en"
+    ],
+    "5": [
+      "person:18243",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "6": [
+      "person:18243",
+      "ex:hasFamily",
+      "home:45694"
+    ],
+    "7": [
+      "person:18243",
+      "ex:worksIn",
+      "dbr:Germany"
+    ],
+    "8": [
+      "home:45694",
+      "dbo:residence",
+      "dbr:Switzerland"
+    ]
+  },
+  "raw": "{\n  \"answer\": \"Switzerland\",\n  \"evidence\": [8]\n}",
+  "elapsed_ms": 5768.056
+}

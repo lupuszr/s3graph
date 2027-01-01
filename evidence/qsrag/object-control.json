@@ -1,0 +1,32 @@
+{
+  "questions": 100,
+  "triples": 93688,
+  "original": {
+    "top_5": {
+      "edges": 4.97,
+      "answer_recall": 0.27066666666666667,
+      "connected_recall": 0.22366666666666668,
+      "path_recall": 0.20703499032731565
+    },
+    "top_100": {
+      "edges": 98.43,
+      "answer_recall": 0.722707509881423,
+      "connected_recall": 0.717707509881423,
+      "path_recall": 0.6924650212189718
+    }
+  },
+  "no_object_forward": {
+    "top_5": {
+      "edges": 4.97,
+      "answer_recall": 0.33066666666666666,
+      "connected_recall": 0.24333333333333335,
+      "path_recall": 0.18936275106889153
+    },
+    "top_100": {
+      "edges": 98.43,
+      "answer_recall": 0.7739130434782608,
+      "connected_recall": 0.7639130434782608,
+      "path_recall": 0.6934117763873453
+    }
+  }
+}

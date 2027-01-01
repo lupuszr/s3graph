@@ -1,0 +1,90 @@
+{
+  "question": "Where does Csordas Lena live?",
+  "topic": "<urn:fixture:person:01774>",
+  "forward_only": false,
+  "count": 16,
+  "facts": {
+    "1": [
+      "person:01774",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "2": [
+      "person:01774",
+      "dbo:parent",
+      "person:18243"
+    ],
+    "3": [
+      "person:01774",
+      "dbo:parent",
+      "person:50145"
+    ],
+    "4": [
+      "person:01774",
+      "rdfs:label",
+      "\"Lena\"@en"
+    ],
+    "5": [
+      "person:01774",
+      "ex:ageYears",
+      "\"3\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+    ],
+    "6": [
+      "person:01774",
+      "ex:likesPlayingWith",
+      "ex:Dolls"
+    ],
+    "7": [
+      "person:01774",
+      "ex:livesWith",
+      "person:18243"
+    ],
+    "8": [
+      "person:18243",
+      "rdfs:label",
+      "\"Robi\"@en"
+    ],
+    "9": [
+      "person:18243",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "10": [
+      "person:18243",
+      "ex:hasFamily",
+      "home:45694"
+    ],
+    "11": [
+      "person:18243",
+      "ex:worksIn",
+      "dbr:Germany"
+    ],
+    "12": [
+      "person:50145",
+      "rdfs:label",
+      "\"Anna\"@en"
+    ],
+    "13": [
+      "person:50145",
+      "foaf:familyName",
+      "\"Varga\""
+    ],
+    "14": [
+      "person:50145",
+      "ex:hasFamily",
+      "home:60344"
+    ],
+    "15": [
+      "home:45694",
+      "dbo:residence",
+      "dbr:Switzerland"
+    ],
+    "16": [
+      "home:60344",
+      "dbo:residence",
+      "dbr:Norway"
+    ]
+  },
+  "raw": "{\n  \"answer\": \"Switzerland\",\n  \"evidence\": [15, 10, 7]\n}",
+  "elapsed_ms": 6527.585
+}

@@ -1,0 +1,586 @@
+{
+    "question": "In what country was Mira born?",
+    "graph": "https://example.org/people",
+    "candidates": 7,
+    "truncated": false,
+    "triples": [
+        {
+            "subject": "<https://example.org/Mira>",
+            "predicate": "<https://example.org/bornIn>",
+            "object": "<https://example.org/NoviSad>",
+            "confidence": 0.006064281203318897
+        },
+        {
+            "subject": "<https://example.org/NoviSad>",
+            "predicate": "<https://example.org/country>",
+            "object": "<https://example.org/Serbia>",
+            "confidence": 0.006064373176450085
+        },
+        {
+            "subject": "<https://example.org/Mira>",
+            "predicate": "<https://example.org/occupation>",
+            "object": "<https://example.org/Architect>",
+            "confidence": 0.010898240353098524
+        },
+        {
+            "subject": "<https://example.org/NoviSad>",
+            "predicate": "<https://example.org/river>",
+            "object": "<https://example.org/Danube>",
+            "confidence": 0.006275261516635618
+        },
+        {
+            "subject": "<https://example.org/Mira>",
+            "predicate": "<https://example.org/worksIn>",
+            "object": "<https://example.org/Vienna>",
+            "confidence": 0.004011727674912893
+        }
+    ],
+    "ranking": [
+        {
+            "rank": 1,
+            "selected": true,
+            "rerank": {
+                "edge_score": 1.5506393812545738,
+                "score": 1.5506393812545738,
+                "parent_rank": null,
+                "hops": 1,
+                "position": 3,
+                "terminal_rank": 1,
+                "gain": 1.5506393812545738
+            },
+            "logit": -4.508196,
+            "subject": "<https://example.org/Mira>",
+            "predicate": "<https://example.org/occupation>",
+            "object": "<https://example.org/Architect>",
+            "confidence": 0.010898240353098524,
+            "forward": [
+                [
+                    {
+                        "alignment": -9.422859,
+                        "logit": -12.465223,
+                        "weight": 0.00016579714
+                    },
+                    {
+                        "alignment": -7.9578238,
+                        "logit": -8.668749,
+                        "weight": 0.0011977953
+                    }
+                ],
+                [
+                    {
+                        "alignment": -9.256977,
+                        "logit": -9.728151,
+                        "weight": 0.15343764
+                    },
+                    {
+                        "alignment": -7.6525507,
+                        "logit": -7.4113383,
+                        "weight": 0.029226972
+                    }
+                ]
+            ],
+            "reverse": [
+                [
+                    {
+                        "alignment": 1.778277,
+                        "logit": 0.8058009,
+                        "weight": 1.0
+                    },
+                    {
+                        "alignment": 2.4945154,
+                        "logit": 4.1986394,
+                        "weight": 1.0
+                    }
+                ],
+                [
+                    {
+                        "alignment": -6.9575605,
+                        "logit": -8.69229,
+                        "weight": 1.0
+                    },
+                    {
+                        "alignment": -3.0292559,
+                        "logit": -3.0951157,
+                        "weight": 1.0
+                    }
+                ]
+            ],
+            "mlp": {
+                "question": -0.4492578034460113,
+                "subject": -2.3229991969996453,
+                "predicate": -1.0710568978562058,
+                "object": -0.6648817925248576,
+                "active_units": 8
+            },
+            "predicate_cosine": 0.38261552223193906
+        },
+        {
+            "rank": 2,
+            "selected": false,
+            "rerank": {
+                "edge_score": -0.19618852090762914,
+                "score": -3.825828047852906,
+                "parent_rank": 7,
+                "hops": 2,
+                "position": null,
+                "terminal_rank": null,
+                "gain": null
+            },
+            "logit": -5.0648446,
+            "subject": "<https://example.org/Vienna>",
+            "predicate": "<https://example.org/river>",
+            "object": "<https://example.org/Danube>",
+            "confidence": 0.00627526449013686,
+            "forward": [
+                [
+                    {
+                        "alignment": -4.056374,
+                        "logit": -5.428276,
+                        "weight": 0.9522956
+                    },
+                    {
+                        "alignment": -3.3888144,
+                        "logit": -3.5282907,
+                        "weight": 0.96110445
+                    }
+                ],
+                [
+                    {
+                        "alignment": -5.28382,
+                        "logit": -5.659239,
+                        "weight": 0.80235255
+                    },
+                    {
+                        "alignment": -2.1564744,
+                        "logit": -1.457482,
+                        "weight": 0.29185146
+                    }
+                ]
+            ],
+            "reverse": [
+                [
+                    {
+                        "alignment": -0.5150496,
+                        "logit": -1.2962317,
+                        "weight": 0.5252292
+                    },
+                    {
+                        "alignment": -0.96783006,
+                        "logit": 0.6098088,
+                        "weight": 0.5038991
+                    }
+                ],
+                [
+                    {
+                        "alignment": -8.493164,
+                        "logit": -9.652357,
+                        "weight": 0.5
+                    },
+                    {
+                        "alignment": -4.778878,
+                        "logit": -3.1299505,
+                        "weight": 0.5
+                    }
+                ]
+            ],
+            "mlp": {
+                "question": -0.4492578034460113,
+                "subject": -3.201205122037103,
+                "predicate": -1.1028587107929388,
+                "object": -0.3115228175833966,
+                "active_units": 8
+            },
+            "predicate_cosine": 0.4026586206842767
+        },
+        {
+            "rank": 3,
+            "selected": true,
+            "rerank": {
+                "edge_score": -0.1961902778566215,
+                "score": 0.8437682167283479,
+                "parent_rank": 6,
+                "hops": 2,
+                "position": 4,
+                "terminal_rank": 3,
+                "gain": -0.1961902778566215
+            },
+            "logit": -5.064845,
+            "subject": "<https://example.org/NoviSad>",
+            "predicate": "<https://example.org/river>",
+            "object": "<https://example.org/Danube>",
+            "confidence": 0.006275261516635618,
+            "forward": [
+                [
+                    {
+                        "alignment": -4.056374,
+                        "logit": -5.482783,
+                        "weight": 0.9542332
+                    },
+                    {
+                        "alignment": -3.3888144,
+                        "logit": -3.5533051,
+                        "weight": 0.9620593
+                    }
+                ],
+                [
+                    {
+                        "alignment": -5.28382,
+                        "logit": -5.6582966,
+                        "weight": 0.8023523
+                    },
+                    {
+                        "alignment": -2.1564744,
+                        "logit": -1.4510036,
+                        "weight": 0.29185152
+                    }
+                ]
+            ],
+            "reverse": [
+                [
+                    {
+                        "alignment": -0.5150496,
+                        "logit": -1.3972344,
+                        "weight": 0.47477075
+                    },
+                    {
+                        "alignment": -0.96783006,
+                        "logit": 0.5942121,
+                        "weight": 0.49610093
+                    }
+                ],
+                [
+                    {
+                        "alignment": -8.493164,
+                        "logit": -9.652357,
+                        "weight": 0.5
+                    },
+                    {
+                        "alignment": -4.778878,
+                        "logit": -3.1299505,
+                        "weight": 0.5
+                    }
+                ]
+            ],
+            "mlp": {
+                "question": -0.4492578034460113,
+                "subject": -3.201205249482805,
+                "predicate": -1.1028587107929388,
+                "object": -0.3115228175833966,
+                "active_units": 8
+            },
+            "predicate_cosine": 0.4026586206842767
+        },
+        {
+            "rank": 4,
+            "selected": true,
+            "rerank": {
+                "edge_score": 0.7157102249349916,
+                "score": 1.755668719519961,
+                "parent_rank": 6,
+                "hops": 2,
+                "position": 2,
+                "terminal_rank": 4,
+                "gain": 1.755668719519961
+            },
+            "logit": -5.0992413,
+            "subject": "<https://example.org/NoviSad>",
+            "predicate": "<https://example.org/country>",
+            "object": "<https://example.org/Serbia>",
+            "confidence": 0.006064373176450085,
+            "forward": [
+                [
+                    {
+                        "alignment": -6.493544,
+                        "logit": -8.520132,
+                        "weight": 0.045766797
+                    },
+                    {
+                        "alignment": -6.148149,
+                        "logit": -6.786358,
+                        "weight": 0.037940662
+                    }
+                ],
+                [
+                    {
+                        "alignment": -6.5585737,
+                        "logit": -7.0593586,
+                        "weight": 0.19764763
+                    },
+                    {
+                        "alignment": -1.3854401,
+                        "logit": -0.564595,
+                        "weight": 0.7081485
+                    }
+                ]
+            ],
+            "reverse": [
+                [
+                    {
+                        "alignment": 0.3624213,
+                        "logit": -0.3633941,
+                        "weight": 1.0
+                    },
+                    {
+                        "alignment": -2.6402922,
+                        "logit": -1.3195386,
+                        "weight": 1.0
+                    }
+                ],
+                [
+                    {
+                        "alignment": -9.522542,
+                        "logit": -10.81542,
+                        "weight": 1.0
+                    },
+                    {
+                        "alignment": -4.5371766,
+                        "logit": -2.9505844,
+                        "weight": 1.0
+                    }
+                ]
+            ],
+            "mlp": {
+                "question": -0.4492578034460113,
+                "subject": -3.201205249482805,
+                "predicate": -1.1372549509411956,
+                "object": -0.3115228175833966,
+                "active_units": 8
+            },
+            "predicate_cosine": 0.47109354324673297
+        },
+        {
+            "rank": 5,
+            "selected": false,
+            "rerank": {
+                "edge_score": 0.7157102249349916,
+                "score": -2.913929302010285,
+                "parent_rank": 7,
+                "hops": 2,
+                "position": null,
+                "terminal_rank": null,
+                "gain": null
+            },
+            "logit": -5.0992413,
+            "subject": "<https://example.org/Vienna>",
+            "predicate": "<https://example.org/country>",
+            "object": "<https://example.org/Austria>",
+            "confidence": 0.006064373176450085,
+            "forward": [
+                [
+                    {
+                        "alignment": -6.493544,
+                        "logit": -8.422128,
+                        "weight": 0.04770441
+                    },
+                    {
+                        "alignment": -6.148149,
+                        "logit": -6.7354927,
+                        "weight": 0.0388956
+                    }
+                ],
+                [
+                    {
+                        "alignment": -6.5585737,
+                        "logit": -7.0603023,
+                        "weight": 0.19764741
+                    },
+                    {
+                        "alignment": -1.3854401,
+                        "logit": -0.57107306,
+                        "weight": 0.70814854
+                    }
+                ]
+            ],
+            "reverse": [
+                [
+                    {
+                        "alignment": 0.3624213,
+                        "logit": -0.28604436,
+                        "weight": 1.0
+                    },
+                    {
+                        "alignment": -2.6402922,
+                        "logit": -1.3578042,
+                        "weight": 1.0
+                    }
+                ],
+                [
+                    {
+                        "alignment": -9.522542,
+                        "logit": -10.811981,
+                        "weight": 1.0
+                    },
+                    {
+                        "alignment": -4.5371766,
+                        "logit": -2.8774488,
+                        "weight": 1.0
+                    }
+                ]
+            ],
+            "mlp": {
+                "question": -0.4492578034460113,
+                "subject": -3.201205122037103,
+                "predicate": -1.1372549509411956,
+                "object": -0.3115228175833966,
+                "active_units": 8
+            },
+            "predicate_cosine": 0.47109354324673297
+        },
+        {
+            "rank": 6,
+            "selected": true,
+            "rerank": {
+                "edge_score": 1.0399584945849694,
+                "score": 1.0399584945849694,
+                "parent_rank": null,
+                "hops": 1,
+                "position": 1,
+                "terminal_rank": 4,
+                "gain": 1.755668719519961
+            },
+            "logit": -5.0992565,
+            "subject": "<https://example.org/Mira>",
+            "predicate": "<https://example.org/bornIn>",
+            "object": "<https://example.org/NoviSad>",
+            "confidence": 0.006064281203318897,
+            "forward": [
+                [
+                    {
+                        "alignment": -4.3596087,
+                        "logit": -5.8975873,
+                        "weight": 0.117995396
+                    },
+                    {
+                        "alignment": -4.6019545,
+                        "logit": -4.8088145,
+                        "weight": 0.056850042
+                    }
+                ],
+                [
+                    {
+                        "alignment": -6.24236,
+                        "logit": -8.229222,
+                        "weight": 0.68692374
+                    },
+                    {
+                        "alignment": -3.248121,
+                        "logit": -3.92062,
+                        "weight": 0.9589226
+                    }
+                ]
+            ],
+            "reverse": [
+                [
+                    {
+                        "alignment": -0.3188971,
+                        "logit": -1.4304651,
+                        "weight": 1.0
+                    },
+                    {
+                        "alignment": -1.3580424,
+                        "logit": -0.011604279,
+                        "weight": 1.0
+                    }
+                ],
+                [
+                    {
+                        "alignment": -5.170103,
+                        "logit": -6.607194,
+                        "weight": 1.0
+                    },
+                    {
+                        "alignment": -3.7451026,
+                        "logit": -3.8003192,
+                        "weight": 1.0
+                    }
+                ]
+            ],
+            "mlp": {
+                "question": -0.4492578034460113,
+                "subject": -2.3229991969996453,
+                "predicate": -0.8639623777046116,
+                "object": -1.4630370991344424,
+                "active_units": 8
+            },
+            "predicate_cosine": 0.4924617099693527
+        },
+        {
+            "rank": 7,
+            "selected": true,
+            "rerank": {
+                "edge_score": -3.629639526945277,
+                "score": -3.629639526945277,
+                "parent_rank": null,
+                "hops": 1,
+                "position": 5,
+                "terminal_rank": 7,
+                "gain": -3.629639526945277
+            },
+            "logit": -5.5145135,
+            "subject": "<https://example.org/Mira>",
+            "predicate": "<https://example.org/worksIn>",
+            "object": "<https://example.org/Vienna>",
+            "confidence": 0.004011727674912893,
+            "forward": [
+                [
+                    {
+                        "alignment": -2.5985157,
+                        "logit": -3.8862236,
+                        "weight": 0.8818388
+                    },
+                    {
+                        "alignment": -2.0268064,
+                        "logit": -2.001277,
+                        "weight": 0.94195217
+                    }
+                ],
+                [
+                    {
+                        "alignment": -7.573944,
+                        "logit": -9.688533,
+                        "weight": 0.15963863
+                    },
+                    {
+                        "alignment": -7.176178,
+                        "logit": -8.31407,
+                        "weight": 0.011850388
+                    }
+                ]
+            ],
+            "reverse": [
+                [
+                    {
+                        "alignment": 3.1428022,
+                        "logit": 2.565003,
+                        "weight": 1.0
+                    },
+                    {
+                        "alignment": 2.9224567,
+                        "logit": 4.7158356,
+                        "weight": 1.0
+                    }
+                ],
+                [
+                    {
+                        "alignment": -3.3943887,
+                        "logit": -4.5924096,
+                        "weight": 1.0
+                    },
+                    {
+                        "alignment": 0.7498534,
+                        "logit": 1.0652374,
+                        "weight": 1.0
+                    }
+                ]
+            ],
+            "mlp": {
+                "question": -0.446604671377939,
+                "subject": -2.3181143500291945,
+                "predicate": -1.2575758398390384,
+                "object": -1.4922189050923897,
+                "active_units": 7
+            },
+            "predicate_cosine": 0.28559945915755475
+        }
+    ]
+}

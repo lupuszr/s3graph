@@ -1,0 +1,1010 @@
+{
+  "question": "Where does Csordas Lena live?",
+  "topic": "<urn:fixture:person:01774>",
+  "forward_only": false,
+  "count": 200,
+  "facts": {
+    "1": [
+      "person:01774",
+      "ex:livesWith",
+      "person:18243"
+    ],
+    "2": [
+      "person:18243",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "3": [
+      "person:20000",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "4": [
+      "person:01774",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "5": [
+      "dbr:Stermann_&_Grissemann",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "6": [
+      "dbr:Stermann_&_Grissemann",
+      "dbo:birthPlace",
+      "dbr:Germany"
+    ],
+    "7": [
+      "person:18243",
+      "rdfs:label",
+      "\"Robi\"@en"
+    ],
+    "8": [
+      "dbr:Robi",
+      "rdfs:label",
+      "\"Robi\"@en"
+    ],
+    "9": [
+      "person:01774",
+      "rdfs:label",
+      "\"Lena\"@en"
+    ],
+    "10": [
+      "person:01837",
+      "rdfs:label",
+      "\"Lena\"@en"
+    ],
+    "11": [
+      "person:01837",
+      "dbo:residence",
+      "dbr:Germany"
+    ],
+    "12": [
+      "person:20010",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "13": [
+      "person:20020",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "14": [
+      "person:20030",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "15": [
+      "person:20040",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "16": [
+      "person:20050",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "17": [
+      "person:20060",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "18": [
+      "person:20070",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "19": [
+      "person:20080",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "20": [
+      "person:20090",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "21": [
+      "person:20100",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "22": [
+      "person:20110",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "23": [
+      "person:20120",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "24": [
+      "person:20130",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "25": [
+      "person:20140",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "26": [
+      "person:20150",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "27": [
+      "person:20160",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "28": [
+      "person:20170",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "29": [
+      "person:20180",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "30": [
+      "person:20190",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "31": [
+      "person:20200",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "32": [
+      "person:20210",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "33": [
+      "person:20220",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "34": [
+      "person:20230",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "35": [
+      "person:20240",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "36": [
+      "person:20250",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "37": [
+      "person:20260",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "38": [
+      "person:20270",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "39": [
+      "person:20280",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "40": [
+      "person:20290",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "41": [
+      "person:20300",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "42": [
+      "person:20310",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "43": [
+      "person:20320",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "44": [
+      "person:20330",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "45": [
+      "person:20340",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "46": [
+      "person:20350",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "47": [
+      "person:20360",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "48": [
+      "person:20370",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "49": [
+      "person:20380",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "50": [
+      "person:20390",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "51": [
+      "person:20400",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "52": [
+      "person:20410",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "53": [
+      "person:20420",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "54": [
+      "person:20430",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "55": [
+      "person:20440",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "56": [
+      "person:20450",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "57": [
+      "person:20460",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "58": [
+      "person:20470",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "59": [
+      "person:20480",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "60": [
+      "person:20490",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "61": [
+      "person:20500",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "62": [
+      "person:20510",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "63": [
+      "person:20520",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "64": [
+      "person:20530",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "65": [
+      "person:20540",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "66": [
+      "person:20550",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "67": [
+      "person:20560",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "68": [
+      "person:20570",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "69": [
+      "person:20580",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "70": [
+      "person:20590",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "71": [
+      "person:20600",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "72": [
+      "person:20610",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "73": [
+      "person:20620",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "74": [
+      "person:20630",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "75": [
+      "person:20640",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "76": [
+      "person:20650",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "77": [
+      "person:20660",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "78": [
+      "person:20670",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "79": [
+      "person:20680",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "80": [
+      "person:20690",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "81": [
+      "person:20700",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "82": [
+      "person:20710",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "83": [
+      "person:20720",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "84": [
+      "person:20730",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "85": [
+      "person:20740",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "86": [
+      "person:20750",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "87": [
+      "person:20760",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "88": [
+      "person:20770",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "89": [
+      "person:20780",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "90": [
+      "person:20790",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "91": [
+      "person:20800",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "92": [
+      "person:20810",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "93": [
+      "person:20820",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "94": [
+      "person:20830",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "95": [
+      "person:20840",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "96": [
+      "person:20850",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "97": [
+      "person:20860",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "98": [
+      "person:20870",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "99": [
+      "person:20880",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "100": [
+      "person:20890",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "101": [
+      "person:20900",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "102": [
+      "person:20910",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "103": [
+      "person:20920",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "104": [
+      "person:20930",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "105": [
+      "person:20940",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "106": [
+      "person:20950",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "107": [
+      "person:20960",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "108": [
+      "person:20970",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "109": [
+      "person:20980",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "110": [
+      "person:20990",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "111": [
+      "person:21000",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "112": [
+      "person:21010",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "113": [
+      "person:21020",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "114": [
+      "person:21030",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "115": [
+      "person:21040",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "116": [
+      "person:21050",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "117": [
+      "person:21060",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "118": [
+      "person:21070",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "119": [
+      "person:21080",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "120": [
+      "person:21090",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "121": [
+      "person:21100",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "122": [
+      "person:21110",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "123": [
+      "person:21120",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "124": [
+      "person:21130",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "125": [
+      "person:21140",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "126": [
+      "person:21150",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "127": [
+      "person:21160",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "128": [
+      "person:21170",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "129": [
+      "person:21180",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "130": [
+      "person:21190",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "131": [
+      "person:21200",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "132": [
+      "person:21210",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "133": [
+      "person:21220",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "134": [
+      "person:21230",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "135": [
+      "person:21240",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "136": [
+      "person:21250",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "137": [
+      "person:21260",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "138": [
+      "person:21270",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "139": [
+      "person:21280",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "140": [
+      "person:21290",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "141": [
+      "person:21300",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "142": [
+      "person:21310",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "143": [
+      "person:21320",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "144": [
+      "person:21330",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "145": [
+      "person:21340",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "146": [
+      "person:21350",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "147": [
+      "person:21360",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "148": [
+      "person:21370",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "149": [
+      "person:21380",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "150": [
+      "person:21390",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "151": [
+      "person:21400",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "152": [
+      "person:21410",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "153": [
+      "person:21420",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "154": [
+      "person:21430",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "155": [
+      "person:21440",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "156": [
+      "person:21450",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "157": [
+      "person:21460",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "158": [
+      "person:21470",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "159": [
+      "person:21480",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "160": [
+      "person:21490",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "161": [
+      "person:21500",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "162": [
+      "person:21510",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "163": [
+      "person:21520",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "164": [
+      "person:21530",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "165": [
+      "person:21540",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "166": [
+      "person:21550",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "167": [
+      "person:21560",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "168": [
+      "person:21570",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "169": [
+      "person:21580",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "170": [
+      "person:21590",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "171": [
+      "person:21600",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "172": [
+      "person:21610",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "173": [
+      "person:21620",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "174": [
+      "person:21630",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "175": [
+      "person:21640",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "176": [
+      "person:21650",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "177": [
+      "person:21660",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "178": [
+      "person:21670",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "179": [
+      "person:21680",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "180": [
+      "person:21690",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "181": [
+      "person:21700",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "182": [
+      "person:21710",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "183": [
+      "person:21720",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "184": [
+      "person:21730",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "185": [
+      "person:21740",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "186": [
+      "person:21750",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "187": [
+      "person:21760",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "188": [
+      "person:21770",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "189": [
+      "person:21780",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "190": [
+      "person:21790",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "191": [
+      "person:21800",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "192": [
+      "person:21810",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "193": [
+      "person:21820",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "194": [
+      "person:21830",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "195": [
+      "person:21840",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "196": [
+      "person:21850",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "197": [
+      "person:21860",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "198": [
+      "person:21870",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "199": [
+      "person:21880",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "200": [
+      "person:21890",
+      "foaf:familyName",
+      "\"Csordas\""
+    ]
+  },
+  "raw": "{\n  \"answer\": \"Germany\",\n  \"evidence\": [11]\n}",
+  "elapsed_ms": 24449.637
+}

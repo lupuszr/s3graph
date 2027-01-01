@@ -1,0 +1,107 @@
+{
+  "changed": {
+    "question": "Where does Csordas Lena live?",
+    "topic": "<urn:fixture:person:01774>",
+    "forward_only": true,
+    "count": 10,
+    "facts": {
+      "1": [
+        "person:01774",
+        "dbo:parent",
+        "person:11774"
+      ],
+      "2": [
+        "person:11774",
+        "foaf:familyName",
+        "\"Csordas\""
+      ],
+      "3": [
+        "person:01774",
+        "ex:livesWith",
+        "home:01774"
+      ],
+      "4": [
+        "person:11774",
+        "ex:hasFamily",
+        "home:01774"
+      ],
+      "5": [
+        "person:11774",
+        "rdfs:label",
+        "\"Robi\"@en"
+      ],
+      "6": [
+        "person:01774",
+        "dbo:birthPlace",
+        "dbr:Austria"
+      ],
+      "8": [
+        "person:01774",
+        "ex:likesPlayingWith",
+        "ex:Dolls"
+      ],
+      "9": [
+        "person:11774",
+        "ex:worksIn",
+        "dbr:Germany"
+      ],
+      "10": [
+        "person:01774",
+        "ex:ageYears",
+        "\"3\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ],
+      "11": [
+        "home:01774",
+        "dbo:residence",
+        "dbr:Norway"
+      ]
+    },
+    "raw": "{\n  \"answer\": \"Norway\",\n  \"evidence\": [11]\n}",
+    "elapsed_ms": 23358.053
+  },
+  "missing": {
+    "question": "Where does Csordas Lena live?",
+    "topic": "<urn:fixture:person:01774>",
+    "forward_only": true,
+    "count": 7,
+    "facts": {
+      "1": [
+        "person:01774",
+        "ex:livesWith",
+        "home:01774"
+      ],
+      "2": [
+        "person:11774",
+        "ex:hasFamily",
+        "home:01774"
+      ],
+      "3": [
+        "person:01774",
+        "dbo:birthPlace",
+        "dbr:Austria"
+      ],
+      "5": [
+        "person:01774",
+        "dbo:parent",
+        "person:11774"
+      ],
+      "6": [
+        "person:11774",
+        "foaf:familyName",
+        "\"Csordas\""
+      ],
+      "7": [
+        "person:01774",
+        "ex:likesPlayingWith",
+        "ex:Dolls"
+      ],
+      "8": [
+        "person:01774",
+        "ex:ageYears",
+        "\"3\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+      ]
+    },
+    "raw": "{\n  \"answer\": \"Austria\",\n  \"evidence\": [3]\n}",
+    "elapsed_ms": 24656.58
+  }
+}

@@ -431,6 +431,41 @@ impl GraphDatabase {
     pub fn read(&self, v: Option<u64>) -> Result<Snapshot> {
         self.select(v, None, None)
     }
+    /// Rank evidence in a single graph with an operator-registered encoder.
+    pub fn qsrag(
+        &self,
+        version: Option<u64>,
+        model: &crate::qsrag::Model,
+        request: &crate::qsrag::Request<'_>,
+    ) -> Result<crate::qsrag::Evidence> {
+        Ok(self.qsrag_inner::<false>(version, model, request)?.evidence)
+    }
+
+    /// Trace the same snapshot, candidate set and embedding batch as a normal query.
+    pub fn explain_qsrag(
+        &self,
+        version: Option<u64>,
+        model: &crate::qsrag::Model,
+        request: &crate::qsrag::Request<'_>,
+    ) -> Result<crate::qsrag::Explanation> {
+        self.qsrag_inner::<true>(version, model, request)
+    }
+
+    fn qsrag_inner<const TRACE: bool>(
+        &self,
+        version: Option<u64>,
+        model: &crate::qsrag::Model,
+        request: &crate::qsrag::Request<'_>,
+    ) -> Result<crate::qsrag::Explanation> {
+        let encoder = self
+            .db
+            .models
+            .get(model.encoder())
+            .context("QR-GAT encoder not registered")?;
+        let graph = request.graph.as_ref().map_or("", |iri| iri.as_str());
+        let snapshot = self.select(version, None, Selection::one(graph).as_ref())?;
+        model.retrieve_inner::<TRACE>(&snapshot.reader, encoder.as_ref(), request)
+    }
     pub fn read_at(&self, t: u64) -> Result<Snapshot> {
         self.select(None, Some(t), None)
     }

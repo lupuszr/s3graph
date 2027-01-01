@@ -1,0 +1,209 @@
+{
+  "question": "Where does Kovacs Lena live?",
+  "planner_question": "Where does Kovacs Lena live?",
+  "version": 4,
+  "topic": "<https://example.org/Researcher>",
+  "identity": {
+    "candidates": [
+      "<https://example.org/Léna>",
+      "<https://example.org/Researcher>"
+    ],
+    "matching": [
+      "<https://example.org/Researcher>"
+    ],
+    "basis": "parent_hint",
+    "evidence": [
+      [
+        "<https://example.org/Researcher>",
+        "<https://example.org/name>",
+        "\"Lena\""
+      ],
+      [
+        "<https://example.org/Researcher>",
+        "<https://example.org/father>",
+        "<https://example.org/Parent0242>"
+      ],
+      [
+        "<https://example.org/Parent0242>",
+        "<https://example.org/familyName>",
+        "\"Kovacs\""
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "name": "names",
+      "sparql": "PREFIX ex: <https://example.org/> SELECT DISTINCT ?s ?given ?own ?rel ?parent ?family WHERE { VALUES ?given { \"Does\" \"Kovacs\" \"Lena\" \"Live\" \"Where\" \"does\" \"live\" } GRAPH <https://example.org/people> { ?s ex:name ?given . OPTIONAL { ?s ex:familyName ?own } OPTIONAL { VALUES ?rel { ex:father ex:mother ex:parent } ?s ?rel ?parent . ?parent ex:familyName ?family } } } ORDER BY ?s ?given ?rel ?parent",
+      "rows": 2,
+      "io": {
+        "reads": 12,
+        "data_reads": 7,
+        "data_read_bytes": 16440,
+        "data_written_bytes": 0,
+        "deduplicated_bytes": 0,
+        "deduplicated_triples": 0,
+        "metadata_hits": 0,
+        "catalog_hits": 0,
+        "rdf_cache_hits": 0,
+        "rdf_coalesced": 0,
+        "writes": 0,
+        "read_bytes": 63100,
+        "written_bytes": 0,
+        "put_bytes": 0,
+        "gets": 0,
+        "puts": 0,
+        "lists": 0,
+        "deletes": 0,
+        "conflicts": 0,
+        "head_puts": 0,
+        "checkpoint_failures": 0
+      },
+      "elapsed_ms": 10.778
+    },
+    {
+      "name": "paths",
+      "sparql": "SELECT DISTINCT ?p ?q WHERE { GRAPH <https://example.org/people> { <https://example.org/Researcher> ?p ?mid . OPTIONAL { ?mid ?q ?end } } } ORDER BY ?p ?q",
+      "rows": 17,
+      "io": {
+        "reads": 15,
+        "data_reads": 10,
+        "data_read_bytes": 29248,
+        "data_written_bytes": 0,
+        "deduplicated_bytes": 0,
+        "deduplicated_triples": 0,
+        "metadata_hits": 0,
+        "catalog_hits": 0,
+        "rdf_cache_hits": 0,
+        "rdf_coalesced": 0,
+        "writes": 0,
+        "read_bytes": 75908,
+        "written_bytes": 0,
+        "put_bytes": 0,
+        "gets": 0,
+        "puts": 0,
+        "lists": 0,
+        "deletes": 0,
+        "conflicts": 0,
+        "head_puts": 0,
+        "checkpoint_failures": 0
+      },
+      "elapsed_ms": 10.371
+    },
+    {
+      "name": "fetch",
+      "sparql": "SELECT DISTINCT ?x0 WHERE { GRAPH <https://example.org/people> { <https://example.org/Researcher> <https://example.org/livesIn> ?x0 . } }",
+      "rows": 1,
+      "io": {
+        "reads": 7,
+        "data_reads": 2,
+        "data_read_bytes": 3548,
+        "data_written_bytes": 0,
+        "deduplicated_bytes": 0,
+        "deduplicated_triples": 0,
+        "metadata_hits": 0,
+        "catalog_hits": 0,
+        "rdf_cache_hits": 0,
+        "rdf_coalesced": 0,
+        "writes": 0,
+        "read_bytes": 50208,
+        "written_bytes": 0,
+        "put_bytes": 0,
+        "gets": 0,
+        "puts": 0,
+        "lists": 0,
+        "deletes": 0,
+        "conflicts": 0,
+        "head_puts": 0,
+        "checkpoint_failures": 0
+      },
+      "elapsed_ms": 17.203
+    }
+  ],
+  "available_paths": [
+    [
+      "father"
+    ],
+    [
+      "father",
+      "familyName"
+    ],
+    [
+      "father",
+      "hasFamily"
+    ],
+    [
+      "father",
+      "knows"
+    ],
+    [
+      "father",
+      "nationality"
+    ],
+    [
+      "father",
+      "registeredAt"
+    ],
+    [
+      "father",
+      "worksIn"
+    ],
+    [
+      "livesIn"
+    ],
+    [
+      "livesWith"
+    ],
+    [
+      "livesWith",
+      "knows"
+    ],
+    [
+      "livesWith",
+      "livesIn"
+    ],
+    [
+      "livesWith",
+      "memberOf"
+    ],
+    [
+      "livesWith",
+      "vacationsIn"
+    ],
+    [
+      "livesWith",
+      "visited"
+    ],
+    [
+      "memberOf"
+    ],
+    [
+      "name"
+    ],
+    [
+      "occupation"
+    ],
+    [
+      "researches"
+    ],
+    [
+      "worksOn"
+    ]
+  ],
+  "model_output": "[\"livesIn\"]",
+  "planner_ms": 2132.803,
+  "triples": [
+    [
+      "<https://example.org/Researcher>",
+      "<https://example.org/livesIn>",
+      "<https://example.org/Serbia>"
+    ]
+  ],
+  "answers": [
+    "<https://example.org/Serbia>"
+  ],
+  "resolved_path": [
+    "livesIn"
+  ],
+  "completed_suffix": false,
+  "status": "found"
+}

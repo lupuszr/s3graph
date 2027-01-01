@@ -157,6 +157,57 @@ impl GraphHistoryArgs {
 
 #[derive(Subcommand)]
 enum TransactionCommand {
+    /// Retrieve question-specific RDF evidence from a topic's neighborhood.
+    Qsrag {
+        question: String,
+        /// Local trained QR-GAT checkpoint.
+        #[arg(long)]
+        weights: PathBuf,
+        /// Topic IRI. Repeat for multiple starting entities.
+        #[arg(long, required = true)]
+        topic: Vec<String>,
+        /// Omit to search the default graph only.
+        #[arg(long)]
+        graph: Option<String>,
+        #[arg(long)]
+        version: Option<u64>,
+        #[arg(long, default_value_t = 2)]
+        hops: usize,
+        #[arg(long, default_value_t = 2048)]
+        max_candidates: usize,
+        /// Fixed evidence count. Omit to use adaptive selection.
+        #[arg(long, conflicts_with_all = ["mass","gate","min","max"])]
+        top_k: Option<usize>,
+        #[arg(long, default_value_t = 0.9)]
+        mass: f64,
+        #[arg(long, default_value_t = 0.0001)]
+        gate: f64,
+        #[arg(long, default_value_t = 50)]
+        min: usize,
+        #[arg(long, default_value_t = 200)]
+        max: usize,
+        /// Print an evidence prompt for a local reasoning model.
+        #[arg(long)]
+        prompt: bool,
+        /// Use raw QR-GAT scores without path ranking.
+        #[arg(long, conflicts_with_all = ["paths", "adaptive_ranking", "whole_chains", "diversify"])]
+        triples: bool,
+        /// Use fixed suffix scoring, optionally with manual path switches.
+        #[arg(long)]
+        paths: bool,
+        /// Keep whole-chain priority after a shared prefix has been selected.
+        #[arg(long, requires = "paths")]
+        whole_chains: bool,
+        /// Discount repeated predicate/object pairs while ranking paths.
+        #[arg(long, requires = "paths")]
+        diversify: bool,
+        /// Choose the path strategy automatically from the QR-GAT shortlist (default).
+        #[arg(long, conflicts_with_all = ["whole_chains", "diversify"])]
+        adaptive_ranking: bool,
+        /// Include every candidate, per-head attention and final score contributions.
+        #[arg(long, conflicts_with = "prompt")]
+        explain: bool,
+    },
     /// Build and search RDF triple projections.
     Projection {
         #[command(subcommand)]
@@ -518,6 +569,70 @@ fn transact(
         db.read(version)
     };
     let result = match op {
+        TransactionCommand::Qsrag {
+            question,
+            weights,
+            topic,
+            graph,
+            version,
+            hops,
+            max_candidates,
+            top_k,
+            mass,
+            gate,
+            min,
+            max,
+            prompt,
+            triples,
+            paths,
+            whole_chains,
+            diversify,
+            adaptive_ranking,
+            explain,
+        } => {
+            use s3graph::qsrag::{Model, Ranking, Request, Selection};
+            let model = Model::load(std::fs::File::open(weights)?)?;
+            let request = Request {
+                question: &question,
+                graph: graph.map(oxrdf::NamedNode::new).transpose()?,
+                topics: topic
+                    .into_iter()
+                    .map(oxrdf::NamedNode::new)
+                    .collect::<Result<_, _>>()?,
+                hops,
+                max_candidates,
+                ranking: if triples {
+                    Ranking::Triples
+                } else if paths && !adaptive_ranking {
+                    Ranking::paths(whole_chains, diversify)
+                } else {
+                    Ranking::default()
+                },
+                selection: top_k.map_or(
+                    Selection::Adaptive {
+                        gate,
+                        mass,
+                        min,
+                        max,
+                    },
+                    Selection::TopK,
+                ),
+            };
+            if explain {
+                let explanation = db.explain_qsrag(version, &model, &request)?;
+                let mut out = BufWriter::new(io::stdout().lock());
+                serde_json::to_writer(&mut out, &explanation)?;
+                writeln!(out)?;
+                out.flush()?;
+                return Ok(());
+            }
+            let evidence = db.qsrag(version, &model, &request)?;
+            if prompt {
+                writeln!(io::stdout().lock(), "{}", evidence.prompt()?)?;
+                return Ok(());
+            }
+            json!(evidence)
+        }
         TransactionCommand::Projection { action } => action.execute(&db)?,
         TransactionCommand::Diff { from, to } => json!(db.diff(from, Some(to))?),
         TransactionCommand::Restore { id, version } => json!(db.restore(&id, version, None)?),

@@ -1,0 +1,188 @@
+{
+  "question": "Where does Csordas Lena live?",
+  "graph": "<urn:dbpedia:facts>",
+  "steps": [
+    {
+      "stage": "identity-0",
+      "query": "SELECT DISTINCT ?s ?parent WHERE { GRAPH <urn:dbpedia:facts> { ?parent <http://xmlns.com/foaf/0.1/familyName> \"Csordas\" . ?s <http://dbpedia.org/ontology/parent> ?parent . ?s <http://www.w3.org/2000/01/rdf-schema#label> \"Lena\"@en . } }",
+      "rows": 1,
+      "elapsed_ms": 1399.992,
+      "io": {
+        "reads": 75,
+        "bytes": 2171479,
+        "decoded": 2102303,
+        "calls": 2003,
+        "yielded": 2003,
+        "segment_checks": 218327
+      }
+    },
+    {
+      "stage": "identity-1",
+      "query": "SELECT DISTINCT ?s ?parent WHERE { GRAPH <urn:dbpedia:facts> { ?parent <http://xmlns.com/foaf/0.1/familyName> \"Lena\" . ?s <http://dbpedia.org/ontology/parent> ?parent . ?s <http://www.w3.org/2000/01/rdf-schema#label> \"Csordas\"@en . } }",
+      "rows": 0,
+      "elapsed_ms": 14.895,
+      "io": {
+        "reads": 41,
+        "bytes": 2031067,
+        "decoded": 1851148,
+        "calls": 1,
+        "yielded": 0,
+        "segment_checks": 109
+      }
+    },
+    {
+      "stage": "paths",
+      "query": "SELECT DISTINCT ?p ?q WHERE { GRAPH <urn:dbpedia:facts> { <urn:fixture:person:01774> ?p ?mid . OPTIONAL { ?mid ?q ?end } } }",
+      "rows": 20,
+      "elapsed_ms": 146.439,
+      "io": {
+        "reads": 325,
+        "bytes": 15690076,
+        "decoded": 15306543,
+        "calls": 7,
+        "yielded": 46,
+        "segment_checks": 763
+      }
+    },
+    {
+      "stage": "fetch",
+      "query": "SELECT DISTINCT ?x0 WHERE { GRAPH <urn:dbpedia:facts> { <urn:fixture:person:01774> <http://dbpedia.org/ontology/birthPlace> ?x0 . } }",
+      "rows": 1,
+      "elapsed_ms": 289.673,
+      "io": {
+        "reads": 7,
+        "bytes": 59560,
+        "decoded": 41735,
+        "calls": 1,
+        "yielded": 1,
+        "segment_checks": 109
+      }
+    }
+  ],
+  "answers": [
+    "<http://dbpedia.org/resource/Austria>"
+  ],
+  "triples": [
+    [
+      "<urn:fixture:person:01774>",
+      "<http://dbpedia.org/ontology/birthPlace>",
+      "<http://dbpedia.org/resource/Austria>"
+    ]
+  ],
+  "identity": [
+    [
+      [
+        "<urn:fixture:person:01774>",
+        "<http://www.w3.org/2000/01/rdf-schema#label>",
+        "\"Lena\"@en"
+      ],
+      [
+        "<urn:fixture:person:01774>",
+        "<http://dbpedia.org/ontology/parent>",
+        "<urn:fixture:person:11774>"
+      ],
+      [
+        "<urn:fixture:person:11774>",
+        "<http://xmlns.com/foaf/0.1/familyName>",
+        "\"Csordas\""
+      ]
+    ]
+  ],
+  "topic": "<urn:fixture:person:01774>",
+  "basis": "parent_hint",
+  "paths": [
+    [
+      "birthPlace"
+    ],
+    [
+      "birthPlace",
+      "capital"
+    ],
+    [
+      "birthPlace",
+      "currency"
+    ],
+    [
+      "birthPlace",
+      "ethnicGroup"
+    ],
+    [
+      "birthPlace",
+      "governmentType"
+    ],
+    [
+      "birthPlace",
+      "language"
+    ],
+    [
+      "birthPlace",
+      "leader"
+    ],
+    [
+      "birthPlace",
+      "officialLanguage"
+    ],
+    [
+      "birthPlace",
+      "timeZone"
+    ],
+    [
+      "birthPlace",
+      "subject"
+    ],
+    [
+      "birthPlace",
+      "label"
+    ],
+    [
+      "birthPlace",
+      "seeAlso"
+    ],
+    [
+      "birthPlace",
+      "isPrimaryTopicOf"
+    ],
+    [
+      "parent"
+    ],
+    [
+      "parent",
+      "label"
+    ],
+    [
+      "parent",
+      "familyName"
+    ],
+    [
+      "parent",
+      "hasFamily"
+    ],
+    [
+      "parent",
+      "worksIn"
+    ],
+    [
+      "label"
+    ],
+    [
+      "ageYears"
+    ],
+    [
+      "likesPlayingWith"
+    ],
+    [
+      "livesWith"
+    ],
+    [
+      "livesWith",
+      "residence"
+    ]
+  ],
+  "planner_ms": 10278.87,
+  "model_output": "[\"birthPlace\"]",
+  "path": [
+    "birthPlace"
+  ],
+  "completed_suffix": false,
+  "status": "candidate"
+}

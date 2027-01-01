@@ -1,0 +1,46 @@
+{
+  "small": [
+    {
+      "router": "before",
+      "fixed_ms": 0.25675,
+      "top100_ms": 15.078917
+    },
+    {
+      "router": "after",
+      "fixed_ms": 0.29604199999999997,
+      "top100_ms": 15.042625000000001
+    },
+    {
+      "router": "after",
+      "fixed_ms": 0.30129100000000003,
+      "top100_ms": 15.21825
+    },
+    {
+      "router": "before",
+      "fixed_ms": 0.25225,
+      "top100_ms": 14.966208
+    }
+  ],
+  "large": [
+    {
+      "router": "before",
+      "fixed_ms": 0.49479199999999995,
+      "top100_ms": 29.213124999999998
+    },
+    {
+      "router": "after",
+      "fixed_ms": 0.571125,
+      "top100_ms": 28.805083
+    },
+    {
+      "router": "after",
+      "fixed_ms": 0.564625,
+      "top100_ms": 28.493792
+    },
+    {
+      "router": "before",
+      "fixed_ms": 0.483458,
+      "top100_ms": 28.256916999999998
+    }
+  ]
+}

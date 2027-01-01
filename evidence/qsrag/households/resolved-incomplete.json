@@ -1,0 +1,47 @@
+{
+  "question": "Where does Lena live?",
+  "version": 4,
+  "steps": [
+    {
+      "name": "names",
+      "sparql": "PREFIX ex: <https://example.org/> SELECT DISTINCT ?s ?given ?own ?rel ?parent ?family WHERE { VALUES ?given { \"Does\" \"Lena\" \"Live\" \"Where\" \"does\" \"live\" } GRAPH <https://example.org/people> { ?s ex:name ?given . OPTIONAL { ?s ex:familyName ?own } OPTIONAL { VALUES ?rel { ex:father ex:mother ex:parent } ?s ?rel ?parent . ?parent ex:familyName ?family } } } ORDER BY ?s ?given ?rel ?parent",
+      "rows": 2,
+      "io": {
+        "reads": 12,
+        "data_reads": 7,
+        "data_read_bytes": 16440,
+        "data_written_bytes": 0,
+        "deduplicated_bytes": 0,
+        "deduplicated_triples": 0,
+        "metadata_hits": 0,
+        "catalog_hits": 0,
+        "rdf_cache_hits": 0,
+        "rdf_coalesced": 0,
+        "writes": 0,
+        "read_bytes": 63100,
+        "written_bytes": 0,
+        "put_bytes": 0,
+        "gets": 0,
+        "puts": 0,
+        "lists": 0,
+        "deletes": 0,
+        "conflicts": 0,
+        "head_puts": 0,
+        "checkpoint_failures": 0
+      },
+      "elapsed_ms": 10.836
+    }
+  ],
+  "identity": {
+    "candidates": [
+      "<https://example.org/Léna>",
+      "<https://example.org/Researcher>"
+    ],
+    "matching": [],
+    "basis": "unresolved",
+    "evidence": []
+  },
+  "status": "unresolved",
+  "triples": [],
+  "answers": []
+}

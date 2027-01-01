@@ -1,0 +1,12 @@
+PREFIX dbo: <http://dbpedia.org/ontology/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX ex: <https://example.org/>
+SELECT DISTINCT ?person ?parent ?household ?country WHERE {
+  GRAPH <urn:dbpedia:facts> {
+    ?parent foaf:familyName "Csordas" .
+    ?person rdfs:label "Lena"@en ; dbo:parent ?parent ; ex:livesWith ?parent .
+    ?parent ex:hasFamily ?household .
+    ?household dbo:residence ?country .
+  }
+}

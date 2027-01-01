@@ -1,0 +1,254 @@
+{
+  "hashes": {
+    "gguf": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+    "weights": "2eb4115b166ec752d9eab75553f3715090663a39108a0400c113c8fb9d54d7ee"
+  },
+  "encoder": {
+    "model": "qwen3:last-token:128:l2:3182695346afd57c36820fbd95b2ebbc236987d9564276444fd5ee4ff35ebd6d",
+    "dimensions": 1024
+  },
+  "distinct_texts": 55931,
+  "encoding_seconds": 337.3,
+  "first_retrieval_and_encoding_seconds": 355.69,
+  "fresh_first_equal_to_traced": true,
+  "first": {
+    "case": "first",
+    "reference": "dbr:Switzerland",
+    "candidates": 61087,
+    "stopped_at_hubs": 2,
+    "retained": 200,
+    "predicate_counts": {
+      "ex:livesWith": 1,
+      "foaf:familyName": 188,
+      "dbo:parent": 1,
+      "rdfs:label": 6,
+      "dbo:birthPlace": 3,
+      "dbo:residence": 1
+    },
+    "chain": [
+      {
+        "predicate": "ex:livesWith",
+        "raw_rank": 7,
+        "selected_position": 1,
+        "attention": [
+          0.039414413,
+          0.12895004
+        ]
+      },
+      {
+        "predicate": "ex:hasFamily",
+        "raw_rank": 1497,
+        "selected_position": null,
+        "attention": [
+          0.4241924,
+          0.05268368
+        ]
+      },
+      {
+        "predicate": "dbo:residence",
+        "raw_rank": 34157,
+        "selected_position": null,
+        "attention": [
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "answer": "{\n  \"answer\": \"Germany\",\n  \"evidence\": [15]\n}",
+    "path_options": 8,
+    "returned_path": null,
+    "path_endpoints": [],
+    "link_bytes": 4210599,
+    "rank_bytes": 98540450,
+    "rank_reads": 7459
+  },
+  "second": {
+    "case": "second",
+    "reference": "dbr:Norway",
+    "candidates": 61087,
+    "stopped_at_hubs": 2,
+    "retained": 200,
+    "predicate_counts": {
+      "ex:livesWith": 1,
+      "foaf:familyName": 187,
+      "dbo:parent": 2,
+      "rdfs:label": 6,
+      "dbo:birthPlace": 3,
+      "dbo:residence": 1
+    },
+    "chain": [
+      {
+        "predicate": "ex:livesWith",
+        "raw_rank": 3,
+        "selected_position": 1,
+        "attention": [
+          0.027007703,
+          0.06331486
+        ]
+      },
+      {
+        "predicate": "ex:hasFamily",
+        "raw_rank": 1013,
+        "selected_position": null,
+        "attention": [
+          0.41891214,
+          0.052263934
+        ]
+      },
+      {
+        "predicate": "dbo:residence",
+        "raw_rank": 60458,
+        "selected_position": null,
+        "attention": [
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "answer": "```json\n{\n  \"answer\": \"Germany\",\n  \"evidence\": [15]\n}\n```",
+    "path_options": 8,
+    "returned_path": null,
+    "path_endpoints": [],
+    "link_bytes": 4210625,
+    "rank_bytes": 98540632,
+    "rank_reads": 7459
+  },
+  "reverse-first": {
+    "case": "reverse-first",
+    "reference": "dbr:Norway",
+    "candidates": 61087,
+    "stopped_at_hubs": 2,
+    "retained": 200,
+    "predicate_counts": {
+      "ex:livesWith": 1,
+      "foaf:familyName": 188,
+      "dbo:parent": 2,
+      "rdfs:label": 4,
+      "dbo:birthPlace": 3,
+      "ex:hasFamily": 1,
+      "dbo:residence": 1
+    },
+    "chain": [
+      {
+        "predicate": "ex:livesWith",
+        "raw_rank": 4,
+        "selected_position": 1,
+        "attention": [
+          0.039414413,
+          0.12895004
+        ]
+      },
+      {
+        "predicate": "ex:hasFamily",
+        "raw_rank": 1013,
+        "selected_position": 14,
+        "attention": [
+          0.47866327,
+          0.054180484
+        ]
+      },
+      {
+        "predicate": "dbo:residence",
+        "raw_rank": 34157,
+        "selected_position": 15,
+        "attention": [
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "answer": "```json\n{\n  \"answer\": \"UNKNOWN\",\n  \"evidence\": []\n}\n```",
+    "path_options": 11,
+    "returned_path": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "path_endpoints": [
+      "dbr:Norway"
+    ],
+    "link_bytes": 4210601,
+    "rank_bytes": 98540451,
+    "rank_reads": 7459
+  },
+  "reverse-second": {
+    "case": "reverse-second",
+    "reference": "dbr:Switzerland",
+    "candidates": 61087,
+    "stopped_at_hubs": 2,
+    "retained": 200,
+    "predicate_counts": {
+      "dbo:parent": 1,
+      "foaf:familyName": 186,
+      "ex:livesWith": 1,
+      "rdfs:label": 6,
+      "dbo:birthPlace": 3,
+      "dbo:residence": 2,
+      "ex:hasFamily": 1
+    },
+    "chain": [
+      {
+        "predicate": "ex:livesWith",
+        "raw_rank": 8,
+        "selected_position": 4,
+        "attention": [
+          0.027007703,
+          0.06331486
+        ]
+      },
+      {
+        "predicate": "ex:hasFamily",
+        "raw_rank": 1497,
+        "selected_position": null,
+        "attention": [
+          0.36539936,
+          0.051601946
+        ]
+      },
+      {
+        "predicate": "dbo:residence",
+        "raw_rank": 60458,
+        "selected_position": null,
+        "attention": [
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "answer": "{\n  \"answer\": \"UNKNOWN\",\n  \"evidence\": []\n}",
+    "path_options": 10,
+    "returned_path": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "path_endpoints": [
+      "dbr:Norway"
+    ],
+    "link_bytes": 4210629,
+    "rank_bytes": 98540634,
+    "rank_reads": 7459
+  },
+  "neither": {
+    "case": "neither",
+    "reference": null,
+    "candidates": 61086,
+    "stopped_at_hubs": 2,
+    "retained": 200,
+    "predicate_counts": {
+      "dbo:parent": 2,
+      "foaf:familyName": 188,
+      "rdfs:label": 6,
+      "dbo:birthPlace": 3,
+      "dbo:residence": 1
+    },
+    "chain": [],
+    "answer": "{\n  \"answer\": \"Germany\",\n  \"evidence\": [15]\n}",
+    "path_options": 5,
+    "returned_path": null,
+    "path_endpoints": [],
+    "link_bytes": 4210599,
+    "rank_bytes": 98540445,
+    "rank_reads": 7459
+  }
+}

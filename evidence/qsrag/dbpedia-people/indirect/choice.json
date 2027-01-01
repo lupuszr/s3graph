@@ -1,0 +1,81 @@
+{
+  "question": "Where does Csordas Lena live?",
+  "offered": [
+    [
+      "birthPlace"
+    ],
+    [
+      "parent"
+    ],
+    [
+      "parent",
+      "label"
+    ],
+    [
+      "parent",
+      "familyName"
+    ],
+    [
+      "parent",
+      "hasFamily"
+    ],
+    [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    [
+      "parent",
+      "worksIn"
+    ],
+    [
+      "label"
+    ],
+    [
+      "ageYears"
+    ],
+    [
+      "likesPlayingWith"
+    ],
+    [
+      "livesWith"
+    ],
+    [
+      "livesWith",
+      "label"
+    ],
+    [
+      "livesWith",
+      "familyName"
+    ],
+    [
+      "livesWith",
+      "hasFamily"
+    ],
+    [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    [
+      "livesWith",
+      "worksIn"
+    ]
+  ],
+  "raw": "15",
+  "selected": [
+    "livesWith",
+    "hasFamily",
+    "residence"
+  ],
+  "paths": [
+    {
+      "ids": [
+        6,
+        9,
+        11
+      ],
+      "terminal": "<http://dbpedia.org/resource/Switzerland>"
+    }
+  ]
+}

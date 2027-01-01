@@ -1,0 +1,120 @@
+{
+  "strict": {
+    "questions": 392,
+    "graphs": 334,
+    "previous": 0.8321678912950934,
+    "current": 0.8415942633965197,
+    "delta": 0.00942637210142633,
+    "paired_95": [
+      0.0006715645367380901,
+      0.02018460617141089
+    ],
+    "better": [
+      "WebQTest-1300",
+      "WebQTest-1420",
+      "WebQTest-1565",
+      "WebQTest-420",
+      "WebQTest-681",
+      "WebQTest-1004",
+      "WebQTest-1147",
+      "WebQTest-1173",
+      "WebQTest-1853",
+      "WebQTest-1870"
+    ],
+    "worse": [
+      "WebQTest-214",
+      "WebQTest-322",
+      "WebQTest-1006",
+      "WebQTest-1056",
+      "WebQTest-1528",
+      "WebQTest-1562"
+    ],
+    "previous_choices": {
+      "diverse": 238,
+      "paths": 149,
+      "chains": 5
+    },
+    "inspected_median": 200.0,
+    "inspected_max": 382,
+    "beyond_two_windows": 58
+  },
+  "all": {
+    "questions": 426,
+    "graphs": 366,
+    "previous": 0.826392363194859,
+    "current": 0.8350663957388945,
+    "delta": 0.008674032544035495,
+    "paired_95": [
+      -0.0019183926538299317,
+      0.02029126265983431
+    ],
+    "better": [
+      "WebQTest-1300",
+      "WebQTest-1420",
+      "WebQTest-1565",
+      "WebQTest-1871",
+      "WebQTest-420",
+      "WebQTest-681",
+      "WebQTest-1004",
+      "WebQTest-1147",
+      "WebQTest-1173",
+      "WebQTest-1853",
+      "WebQTest-1870"
+    ],
+    "worse": [
+      "WebQTest-2001",
+      "WebQTest-214",
+      "WebQTest-322",
+      "WebQTest-1006",
+      "WebQTest-1056",
+      "WebQTest-1528",
+      "WebQTest-1562"
+    ],
+    "previous_choices": {
+      "diverse": 262,
+      "paths": 159,
+      "chains": 5
+    },
+    "inspected_median": 200.0,
+    "inspected_max": 382,
+    "beyond_two_windows": 61
+  },
+  "validation": {
+    "questions": 213,
+    "graphs": 192,
+    "previous": 0.7698479517179077,
+    "current": 0.7882450730836615,
+    "delta": 0.018397121365753954,
+    "paired_95": [
+      0.004131579000471144,
+      0.03634254826464047
+    ],
+    "better": [
+      "WebQTrn-459",
+      "WebQTrn-1019",
+      "WebQTrn-1041",
+      "WebQTrn-1109",
+      "WebQTrn-1321",
+      "WebQTrn-1449",
+      "WebQTrn-1754",
+      "WebQTrn-2328",
+      "WebQTrn-2403",
+      "WebQTrn-2631"
+    ],
+    "worse": [
+      "WebQTrn-414",
+      "WebQTrn-868",
+      "WebQTrn-1340",
+      "WebQTrn-2226",
+      "WebQTrn-2915"
+    ],
+    "previous_choices": {
+      "paths": 79,
+      "diverse": 133,
+      "chains": 1
+    },
+    "inspected_median": 200,
+    "inspected_max": 1494,
+    "beyond_two_windows": 39
+  }
+}

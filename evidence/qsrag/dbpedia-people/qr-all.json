@@ -1,0 +1,1010 @@
+{
+  "question": "Where does Csordas Lena live?",
+  "topic": "<urn:fixture:person:01774>",
+  "forward_only": false,
+  "count": 200,
+  "facts": {
+    "1": [
+      "person:01774",
+      "dbo:parent",
+      "person:11774"
+    ],
+    "2": [
+      "person:11774",
+      "foaf:familyName",
+      "\"Csordas\""
+    ],
+    "3": [
+      "person:01774",
+      "ex:livesWith",
+      "home:01774"
+    ],
+    "4": [
+      "person:11774",
+      "ex:hasFamily",
+      "home:01774"
+    ],
+    "5": [
+      "person:01774",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "6": [
+      "dbr:Albert_II_of_Germany",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "7": [
+      "person:11774",
+      "rdfs:label",
+      "\"Robi\"@en"
+    ],
+    "8": [
+      "person:01774",
+      "ex:likesPlayingWith",
+      "ex:Dolls"
+    ],
+    "9": [
+      "person:01774",
+      "ex:ageYears",
+      "\"3\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+    ],
+    "10": [
+      "home:01774",
+      "dbo:residence",
+      "dbr:Switzerland"
+    ],
+    "11": [
+      "person:11774",
+      "ex:worksIn",
+      "dbr:Germany"
+    ],
+    "12": [
+      "dbr:Anita_Wachter",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "13": [
+      "dbr:Archduchess_Gisela_of_Austria",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "14": [
+      "dbr:Barbara_Schurz",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "15": [
+      "dbr:Beate_Sirota_Gordon",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "16": [
+      "dbr:Bill_Leeb",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "17": [
+      "dbr:Brian_Laudrup",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "18": [
+      "dbr:Christiane_Hörbiger",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "19": [
+      "dbr:DJ_Ötzi",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "20": [
+      "dbr:Eli_Yablonovitch",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "21": [
+      "dbr:Ernst_Haas",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "22": [
+      "dbr:Etti_Plesch",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "23": [
+      "dbr:Falco_(musician)",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "24": [
+      "dbr:Fennesz",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "25": [
+      "dbr:Frank_R._Paul",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "26": [
+      "dbr:Frank_Stronach",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "27": [
+      "dbr:Franz_Klammer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "28": [
+      "dbr:Franz_Viehböck",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "29": [
+      "dbr:Fred_Rosenstock",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "30": [
+      "dbr:Frederick_Lowy",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "31": [
+      "dbr:Friedensreich_Hundertwasser",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "32": [
+      "dbr:Georg_Tintner",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "33": [
+      "dbr:Hans_Hass",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "34": [
+      "dbr:Hermann_Maier",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "35": [
+      "dbr:Klaus_Maria_Brandauer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "36": [
+      "dbr:Lilia_Skala",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "37": [
+      "dbr:Manuel_Ortega_(singer)",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "38": [
+      "dbr:Otto_Maria_Carpeaux",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "39": [
+      "dbr:Otto_Neurath",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "40": [
+      "dbr:Reinhard_Furrer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "41": [
+      "dbr:Rudi_Gernreich",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "42": [
+      "dbr:Thomas_Gold",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "43": [
+      "dbr:Thomas_Klestil",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "44": [
+      "dbr:Thomas_Muster",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "45": [
+      "dbr:Wilhelm_Scherer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "46": [
+      "dbr:Alfred_Gusenbauer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "47": [
+      "dbr:Anne_of_Austria,_Queen_of_Poland",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "48": [
+      "dbr:Anton_Zeilinger",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "49": [
+      "dbr:Archduke_Albrecht,_Duke_of_Teschen",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "50": [
+      "dbr:Archduke_Carl_Ludwig_of_Austria_(1918–2007)",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "51": [
+      "dbr:Bernt_Haas",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "52": [
+      "dbr:Boris_Kidrič",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "53": [
+      "dbr:Cecilia_Renata_of_Austria",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "54": [
+      "dbr:Charles_Bluhdorn",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "55": [
+      "dbr:Christoph_Brandner",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "56": [
+      "dbr:Constance_of_Austria",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "57": [
+      "dbr:Danny_Nucci",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "58": [
+      "dbr:David_Pryce-Jones",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "59": [
+      "dbr:Elisabeth_Theurer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "60": [
+      "dbr:Erhard_Busek",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "61": [
+      "dbr:Ernst_Grünfeld",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "62": [
+      "dbr:Ferdinand_II,_Archduke_of_Austria",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "63": [
+      "dbr:Ferenc_Somogyi",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "64": [
+      "dbr:Georg_Friedrich_(actor)",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "65": [
+      "dbr:Hannes_Schneider",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "66": [
+      "dbr:Hannes_Swoboda",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "67": [
+      "dbr:Hanns_Jelinek",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "68": [
+      "dbr:Hansi_Hinterseer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "69": [
+      "dbr:Hansi_Hinterseer__Hansi_Hinterseer__1",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "70": [
+      "dbr:Hermann_Bondi",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "71": [
+      "dbr:Ilse_Aichinger",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "72": [
+      "dbr:Jim_Silye",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "73": [
+      "dbr:John_Meisel",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "74": [
+      "dbr:Jörg_Leichtfried",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "75": [
+      "dbr:Karl_Wendlinger",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "76": [
+      "dbr:Konstanty_Zamoyski",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "77": [
+      "dbr:Leopold,_Duke_of_Lorraine",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "78": [
+      "dbr:Lorenz_Böhler",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "79": [
+      "dbr:Mariana_of_Austria",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "80": [
+      "dbr:Marisa_Mell",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "81": [
+      "dbr:Markus_Rogan",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "82": [
+      "dbr:Michael_Häupl",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "83": [
+      "dbr:Othmar_Karas",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "84": [
+      "dbr:Paul_Reichmann",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "85": [
+      "dbr:Penny_McLean",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "86": [
+      "dbr:Peter_Blau",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "87": [
+      "dbr:Peter_Schuster",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "88": [
+      "dbr:Peter_Seisenbacher",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "89": [
+      "dbr:Riane_Eisler",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "90": [
+      "dbr:Richard_Seeber",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "91": [
+      "dbr:Robert_G._Neumann",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "92": [
+      "dbr:Robert_Stadlober",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "93": [
+      "dbr:Robert_Strausz-Hupé",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "94": [
+      "dbr:Rollo_Gebhard",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "95": [
+      "dbr:Rudolph_Schindler_(architect)",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "96": [
+      "dbr:Susanne_Riess-Passer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "97": [
+      "dbr:Toni_Polster",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "98": [
+      "dbr:Turhan_Bey",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "99": [
+      "dbr:Ursula_Plassnik",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "100": [
+      "dbr:Wilhelm_von_Mirbach",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "101": [
+      "dbr:Wolf_Klinz",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "102": [
+      "dbr:Wolfgang_Paalen",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "103": [
+      "dbr:Wolfgang_Petritsch",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "104": [
+      "dbr:Wolfgang_Puck",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "105": [
+      "dbr:Albrecht_Gaiswinkler",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "106": [
+      "dbr:Annemarie_Moser-Pröll",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "107": [
+      "dbr:Anton_Ausserer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "108": [
+      "dbr:Arthur_Zborzil",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "109": [
+      "dbr:Baron_Karl_von_Hasenauer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "110": [
+      "dbr:Bob_Symes",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "111": [
+      "dbr:Boris_Kodjoe",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "112": [
+      "dbr:Béla_Barényi",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "113": [
+      "dbr:Christian_Schwarz-Schilling",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "114": [
+      "dbr:Cindy_Kurleto",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "115": [
+      "dbr:Dietmar_Kühbauer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "116": [
+      "dbr:Elisabeth_of_Austria,_Queen_of_France",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "117": [
+      "dbr:Emile_Zuckerkandl",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "118": [
+      "dbr:Erich_Eliskases",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "119": [
+      "dbr:Ernst_Fuchs_(doctor)",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "120": [
+      "dbr:Eugene_von_Guerard",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "121": [
+      "dbr:Florian_Metz",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "122": [
+      "dbr:Franz_Kraemer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "123": [
+      "dbr:Georg_Totschnig",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "124": [
+      "dbr:Günter_Brus",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "125": [
+      "dbr:Hans_Ulrich_von_Eggenberg",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "126": [
+      "dbr:Harald_Cerny",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "127": [
+      "dbr:Harti_Weirather",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "128": [
+      "dbr:Heinz-Christian_Strache",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "129": [
+      "dbr:Helmut_Berger",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "130": [
+      "dbr:Herbert_Feuerstein",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "131": [
+      "dbr:Itzhak_Stern",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "132": [
+      "dbr:Jaroslav_Vrchlický",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "133": [
+      "dbr:Johannes_Mario_Simmel",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "134": [
+      "dbr:Josef_Hickersberger",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "135": [
+      "dbr:Josef_Mikl",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "136": [
+      "dbr:Joseph_Urban",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "137": [
+      "dbr:Judith_Wiesner",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "138": [
+      "dbr:Katharina_Bellowitsch",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "139": [
+      "dbr:Margaret_of_Austria,_Queen_of_Spain",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "140": [
+      "dbr:Maria_Christina,_Duchess_of_Teschen",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "141": [
+      "dbr:Marianne_Hainisch",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "142": [
+      "dbr:Marlies_Schild",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "143": [
+      "dbr:Mercedes_Echerer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "144": [
+      "dbr:Micah_Barnes",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "145": [
+      "dbr:Michael_Klien",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "146": [
+      "dbr:Mirjam_Weichselbraun",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "147": [
+      "dbr:Peter_Luttenberger",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "148": [
+      "dbr:Ray_Wersching",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "149": [
+      "dbr:Renate_Götschl",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "150": [
+      "dbr:Richard_Kitzbichler",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "151": [
+      "dbr:Roland_Kickinger",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "152": [
+      "dbr:Ruediger_John",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "153": [
+      "dbr:Sonja_Kirchberger",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "154": [
+      "dbr:Stefan_Maierhofer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "155": [
+      "dbr:Sybil_Danning",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "156": [
+      "dbr:Sylvia_Watson",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "157": [
+      "dbr:Thomas_Vanek",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "158": [
+      "dbr:Valie_Export",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "159": [
+      "dbr:Walter_Wolf",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "160": [
+      "dbr:Alex_Antonitsch",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "161": [
+      "dbr:Alexandra_Meissnitzer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "162": [
+      "dbr:Alfred_Hörtnagl",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "163": [
+      "dbr:Andrea_Eckert",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "164": [
+      "dbr:Andreas_Heraf",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "165": [
+      "dbr:Andreas_Ogris",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "166": [
+      "dbr:Andreas_Reisinger",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "167": [
+      "dbr:Andreas_Ulmer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "168": [
+      "dbr:Anton_Pfeffer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "169": [
+      "dbr:Arabella_Kiesbauer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "170": [
+      "dbr:Arnold_Wetl",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "171": [
+      "dbr:Benjamin_Raich",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "172": [
+      "dbr:Bernhard_Kohl",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "173": [
+      "dbr:Bill_Kirchenbauer",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "174": [
+      "dbr:Carl_Moll",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "175": [
+      "dbr:Chaim_Gross",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "176": [
+      "dbr:Curt_Leviant",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "177": [
+      "dbr:Edmund_Hlawka",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "178": [
+      "dbr:Eduard_Roschmann",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "179": [
+      "dbr:Egon_Zimmermann",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "180": [
+      "dbr:Erich_Probst",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "181": [
+      "dbr:Ernst_Aigner",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "182": [
+      "dbr:Ernst_Stojaspal",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "183": [
+      "dbr:Eugene_Braunwald",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "184": [
+      "dbr:Evi_Adam",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "185": [
+      "dbr:Flaminio_Piccoli",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "186": [
+      "dbr:Francis_Martin_Drexel",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "187": [
+      "dbr:Franciszek_Ksawery_Lampi",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "188": [
+      "dbr:Friedrich_Koncilia",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "189": [
+      "dbr:Gandalf_(musician)",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "190": [
+      "dbr:Georg_Paul_Thomann",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "191": [
+      "dbr:Gerhard_Rodax",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "192": [
+      "dbr:Hannes_Reinmayr",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "193": [
+      "dbr:Herbert_Sausgruber",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "194": [
+      "dbr:Heribert_Weber",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "195": [
+      "dbr:Hugo_O._Engelmann",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "196": [
+      "dbr:Jed_Harris",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "197": [
+      "dbr:Joe_May",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "198": [
+      "dbr:John_Ruggie",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "199": [
+      "dbr:Josef_Stiegler",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ],
+    "200": [
+      "dbr:Karin_Knorr_Cetina",
+      "dbo:birthPlace",
+      "dbr:Austria"
+    ]
+  },
+  "raw": "{\n  \"answer\": \"Switzerland\",\n  \"evidence\": [10]\n}",
+  "elapsed_ms": 24294.125
+}

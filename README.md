@@ -457,6 +457,7 @@ a model by substituting your graph IRIs and version in this command.
 | Connect an application | Use the [SPARQL endpoint](#http-server) or [embed s3graph in Rust](#rust-api) |
 | Store graphs in a bucket | [Configure S3](#using-s3) and [save a version](#time-travel-over-http) |
 | Filter vector hits by graph relationships | [Combine vector search with SPARQL](#combine-vector-hits-with-sparql) |
+| Rank multi-hop evidence for a question | [Try experimental QSRAG with a local encoder](QSRAG.md) |
 | Undo a change | [Compare and restore a retained version](#transactions) |
 
 ## HTTP server

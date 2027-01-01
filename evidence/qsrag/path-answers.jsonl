@@ -1,0 +1,31 @@
+{"id": "WebQTest-28", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "UNKNOWN", "status": "unknown", "connected": false}}
+{"id": "WebQTest-48", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "Samsung Group", "status": "wrong", "connected": false}}
+{"id": "WebQTest-51", "triples": {"output": "Jamie Dornan", "status": "exact", "connected": true}, "paths": {"output": "m.0ydn3r2", "status": "wrong", "connected": true}}
+{"id": "WebQTest-109", "triples": {"output": "Florida Gators football", "status": "exact", "connected": true}, "paths": {"output": "Florida Gators football", "status": "exact", "connected": true}}
+{"id": "WebQTest-110", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "Denver Broncos", "status": "exact", "connected": true}}
+{"id": "WebQTest-115", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "UNKNOWN", "status": "unknown", "connected": false}}
+{"id": "WebQTest-128", "triples": {"output": "m.0g51m5_", "status": "wrong", "connected": true}, "paths": {"output": "Daryl Sabara", "status": "exact", "connected": true}}
+{"id": "WebQTest-139", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "UNKNOWN", "status": "unknown", "connected": false}}
+{"id": "WebQTest-165", "triples": {"output": "Catherine Tate", "status": "exact", "connected": false}, "paths": {"output": "Catherine Tate", "status": "exact", "connected": true}}
+{"id": "WebQTest-174", "triples": {"output": "Nevada Wolf Pack football", "status": "wrong", "connected": false}, "paths": {"output": "San Francisco 49ers", "status": "exact", "connected": true}}
+{"id": "WebQTest-175", "triples": {"output": "University of Delaware", "status": "exact", "connected": true}, "paths": {"output": "University of Delaware", "status": "exact", "connected": true}}
+{"id": "WebQTest-193", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "UNKNOWN", "status": "unknown", "connected": false}}
+{"id": "WebQTest-286", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "Karlsruhe Institute of Technology", "status": "exact", "connected": true}}
+{"id": "WebQTest-414", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "UNKNOWN", "status": "unknown", "connected": true}}
+{"id": "WebQTest-417", "triples": {"output": "Jack McBrayer", "status": "exact", "connected": true}, "paths": {"output": "UNKNOWN", "status": "unknown", "connected": true}}
+{"id": "WebQTest-432", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "m.0j4kg9x", "status": "wrong", "connected": false}}
+{"id": "WebQTest-455", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "UNKNOWN", "status": "unknown", "connected": false}}
+{"id": "WebQTest-479", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "UNKNOWN", "status": "unknown", "connected": false}}
+{"id": "WebQTest-612", "triples": {"output": "New Orleans Saints", "status": "wrong", "connected": false}, "paths": {"output": "UNKNOWN", "status": "unknown", "connected": false}}
+{"id": "WebQTest-661", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "Manchester City F.C.", "status": "wrong", "connected": false}}
+{"id": "WebQTest-694", "triples": {"output": "m.0hqg83f", "status": "wrong", "connected": false}, "paths": {"output": "Portia Simpson-Miller", "status": "exact", "connected": true}}
+{"id": "WebQTest-706", "triples": {"output": "Dallas Cowboys", "status": "exact", "connected": false}, "paths": {"output": "Dallas Cowboys", "status": "exact", "connected": true}}
+{"id": "WebQTest-707", "triples": {"output": "Jack Polick", "status": "exact", "connected": true}, "paths": {"output": "Rick Hurst", "status": "wrong", "connected": false}}
+{"id": "WebQTest-708", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "UNKNOWN", "status": "unknown", "connected": false}}
+{"id": "WebQTest-729", "triples": {"output": "Leslie David Baker", "status": "exact", "connected": true}, "paths": {"output": "Leslie David Baker", "status": "exact", "connected": true}}
+{"id": "WebQTest-768", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "Volkswagen Group", "status": "exact", "connected": true}}
+{"id": "WebQTest-894", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "2008-08-19", "status": "wrong", "connected": false}}
+{"id": "WebQTest-943", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "UNKNOWN", "status": "unknown", "connected": true}}
+{"id": "WebQTest-959", "triples": {"output": "m.03z8p87", "status": "wrong", "connected": false}, "paths": {"output": "New York Yankees", "status": "exact", "connected": true}}
+{"id": "WebQTest-990", "triples": {"output": "UNKNOWN", "status": "unknown", "connected": false}, "paths": {"output": "Basketball", "status": "exact", "connected": true}}
+{"id": "WebQTest-991", "triples": {"output": "Janel Moloney", "status": "exact", "connected": true}, "paths": {"output": "Janel Moloney", "status": "exact", "connected": true}}

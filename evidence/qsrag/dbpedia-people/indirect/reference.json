@@ -1,0 +1,406 @@
+{
+  "indirect": {
+    "link": {
+      "question": "Where does Csordas Lena live?",
+      "graph": "<urn:dbpedia:facts>",
+      "steps": [
+        {
+          "stage": "identity-0",
+          "query": "SELECT DISTINCT ?s ?parent WHERE { GRAPH <urn:dbpedia:facts> { ?parent <http://xmlns.com/foaf/0.1/familyName> \"Csordas\" . ?s <http://dbpedia.org/ontology/parent> ?parent . ?s <http://www.w3.org/2000/01/rdf-schema#label> \"Lena\"@en . } }",
+          "rows": 1,
+          "elapsed_ms": 3407.831,
+          "io": {
+            "reads": 74,
+            "bytes": 2179535,
+            "decoded": 2101949,
+            "calls": 2003,
+            "yielded": 2003,
+            "segment_checks": 218327
+          }
+        },
+        {
+          "stage": "identity-1",
+          "query": "SELECT DISTINCT ?s ?parent WHERE { GRAPH <urn:dbpedia:facts> { ?parent <http://xmlns.com/foaf/0.1/familyName> \"Lena\" . ?s <http://dbpedia.org/ontology/parent> ?parent . ?s <http://www.w3.org/2000/01/rdf-schema#label> \"Csordas\"@en . } }",
+          "rows": 0,
+          "elapsed_ms": 20.149,
+          "io": {
+            "reads": 41,
+            "bytes": 2031069,
+            "decoded": 1851148,
+            "calls": 1,
+            "yielded": 0,
+            "segment_checks": 109
+          }
+        }
+      ],
+      "answers": [],
+      "triples": [],
+      "identity": [
+        [
+          [
+            "<urn:fixture:person:01774>",
+            "<http://www.w3.org/2000/01/rdf-schema#label>",
+            "\"Lena\"@en"
+          ],
+          [
+            "<urn:fixture:person:01774>",
+            "<http://dbpedia.org/ontology/parent>",
+            "<urn:fixture:person:18243>"
+          ],
+          [
+            "<urn:fixture:person:18243>",
+            "<http://xmlns.com/foaf/0.1/familyName>",
+            "\"Csordas\""
+          ]
+        ]
+      ],
+      "topic": "<urn:fixture:person:01774>",
+      "basis": "parent_hint",
+      "status": "linked"
+    },
+    "reference": {
+      "Select": {
+        "vars": [
+          "person",
+          "parent",
+          "household",
+          "country"
+        ],
+        "rows": [
+          [
+            "<urn:fixture:person:01774>",
+            "<urn:fixture:person:18243>",
+            "<urn:fixture:household:45694>",
+            "<http://dbpedia.org/resource/Switzerland>"
+          ]
+        ]
+      }
+    },
+    "source": {
+      "hash": "a570348c25cae094ec6d766bd8a29edebd53e5129da3e5f0986f3112700734a7",
+      "name": "zz_households_en.ttl.bz2",
+      "parts": 1,
+      "records": 79435,
+      "rejected": 0
+    }
+  },
+  "relocated": {
+    "link": {
+      "question": "Where does Csordas Lena live?",
+      "graph": "<urn:dbpedia:facts>",
+      "steps": [
+        {
+          "stage": "identity-0",
+          "query": "SELECT DISTINCT ?s ?parent WHERE { GRAPH <urn:dbpedia:facts> { ?parent <http://xmlns.com/foaf/0.1/familyName> \"Csordas\" . ?s <http://dbpedia.org/ontology/parent> ?parent . ?s <http://www.w3.org/2000/01/rdf-schema#label> \"Lena\"@en . } }",
+          "rows": 1,
+          "elapsed_ms": 1950.468,
+          "io": {
+            "reads": 74,
+            "bytes": 2179536,
+            "decoded": 2101949,
+            "calls": 2003,
+            "yielded": 2003,
+            "segment_checks": 218327
+          }
+        },
+        {
+          "stage": "identity-1",
+          "query": "SELECT DISTINCT ?s ?parent WHERE { GRAPH <urn:dbpedia:facts> { ?parent <http://xmlns.com/foaf/0.1/familyName> \"Lena\" . ?s <http://dbpedia.org/ontology/parent> ?parent . ?s <http://www.w3.org/2000/01/rdf-schema#label> \"Csordas\"@en . } }",
+          "rows": 0,
+          "elapsed_ms": 13.813,
+          "io": {
+            "reads": 41,
+            "bytes": 2031070,
+            "decoded": 1851148,
+            "calls": 1,
+            "yielded": 0,
+            "segment_checks": 109
+          }
+        }
+      ],
+      "answers": [],
+      "triples": [],
+      "identity": [
+        [
+          [
+            "<urn:fixture:person:01774>",
+            "<http://www.w3.org/2000/01/rdf-schema#label>",
+            "\"Lena\"@en"
+          ],
+          [
+            "<urn:fixture:person:01774>",
+            "<http://dbpedia.org/ontology/parent>",
+            "<urn:fixture:person:18243>"
+          ],
+          [
+            "<urn:fixture:person:18243>",
+            "<http://xmlns.com/foaf/0.1/familyName>",
+            "\"Csordas\""
+          ]
+        ]
+      ],
+      "topic": "<urn:fixture:person:01774>",
+      "basis": "parent_hint",
+      "status": "linked"
+    },
+    "reference": {
+      "Select": {
+        "vars": [
+          "person",
+          "parent",
+          "household",
+          "country"
+        ],
+        "rows": [
+          [
+            "<urn:fixture:person:01774>",
+            "<urn:fixture:person:18243>",
+            "<urn:fixture:household:45694>",
+            "<http://dbpedia.org/resource/Norway>"
+          ]
+        ]
+      }
+    },
+    "source": {
+      "hash": "e4065518c7ec73dfd50a87b8bcfc2147b935327af4f3a06491106fbc25821cd1",
+      "name": "zz_households_en.ttl.bz2",
+      "parts": 1,
+      "records": 79435,
+      "rejected": 0
+    }
+  },
+  "unknown": {
+    "link": {
+      "question": "Where does Csordas Lena live?",
+      "graph": "<urn:dbpedia:facts>",
+      "steps": [
+        {
+          "stage": "identity-0",
+          "query": "SELECT DISTINCT ?s ?parent WHERE { GRAPH <urn:dbpedia:facts> { ?parent <http://xmlns.com/foaf/0.1/familyName> \"Csordas\" . ?s <http://dbpedia.org/ontology/parent> ?parent . ?s <http://www.w3.org/2000/01/rdf-schema#label> \"Lena\"@en . } }",
+          "rows": 1,
+          "elapsed_ms": 1527.322,
+          "io": {
+            "reads": 74,
+            "bytes": 2179531,
+            "decoded": 2101937,
+            "calls": 2003,
+            "yielded": 2003,
+            "segment_checks": 218327
+          }
+        },
+        {
+          "stage": "identity-1",
+          "query": "SELECT DISTINCT ?s ?parent WHERE { GRAPH <urn:dbpedia:facts> { ?parent <http://xmlns.com/foaf/0.1/familyName> \"Lena\" . ?s <http://dbpedia.org/ontology/parent> ?parent . ?s <http://www.w3.org/2000/01/rdf-schema#label> \"Csordas\"@en . } }",
+          "rows": 0,
+          "elapsed_ms": 13.425,
+          "io": {
+            "reads": 41,
+            "bytes": 2031068,
+            "decoded": 1851148,
+            "calls": 1,
+            "yielded": 0,
+            "segment_checks": 109
+          }
+        }
+      ],
+      "answers": [],
+      "triples": [],
+      "identity": [
+        [
+          [
+            "<urn:fixture:person:01774>",
+            "<http://www.w3.org/2000/01/rdf-schema#label>",
+            "\"Lena\"@en"
+          ],
+          [
+            "<urn:fixture:person:01774>",
+            "<http://dbpedia.org/ontology/parent>",
+            "<urn:fixture:person:18243>"
+          ],
+          [
+            "<urn:fixture:person:18243>",
+            "<http://xmlns.com/foaf/0.1/familyName>",
+            "\"Csordas\""
+          ]
+        ]
+      ],
+      "topic": "<urn:fixture:person:01774>",
+      "basis": "parent_hint",
+      "status": "linked"
+    },
+    "reference": {
+      "Select": {
+        "vars": [
+          "person",
+          "parent",
+          "household",
+          "country"
+        ],
+        "rows": []
+      }
+    },
+    "source": {
+      "hash": "10c85a05b062a256e923d4bed90ef0f98f1eb505b370fcb9eeae65657527930c",
+      "name": "zz_households_en.ttl.bz2",
+      "parts": 1,
+      "records": 79434,
+      "rejected": 0
+    }
+  },
+  "apart": {
+    "link": {
+      "question": "Where does Csordas Lena live?",
+      "graph": "<urn:dbpedia:facts>",
+      "steps": [
+        {
+          "stage": "identity-0",
+          "query": "SELECT DISTINCT ?s ?parent WHERE { GRAPH <urn:dbpedia:facts> { ?parent <http://xmlns.com/foaf/0.1/familyName> \"Csordas\" . ?s <http://dbpedia.org/ontology/parent> ?parent . ?s <http://www.w3.org/2000/01/rdf-schema#label> \"Lena\"@en . } }",
+          "rows": 1,
+          "elapsed_ms": 1629.103,
+          "io": {
+            "reads": 74,
+            "bytes": 2179534,
+            "decoded": 2101937,
+            "calls": 2003,
+            "yielded": 2003,
+            "segment_checks": 218327
+          }
+        },
+        {
+          "stage": "identity-1",
+          "query": "SELECT DISTINCT ?s ?parent WHERE { GRAPH <urn:dbpedia:facts> { ?parent <http://xmlns.com/foaf/0.1/familyName> \"Lena\" . ?s <http://dbpedia.org/ontology/parent> ?parent . ?s <http://www.w3.org/2000/01/rdf-schema#label> \"Csordas\"@en . } }",
+          "rows": 0,
+          "elapsed_ms": 19.426,
+          "io": {
+            "reads": 41,
+            "bytes": 2031071,
+            "decoded": 1851148,
+            "calls": 1,
+            "yielded": 0,
+            "segment_checks": 109
+          }
+        }
+      ],
+      "answers": [],
+      "triples": [],
+      "identity": [
+        [
+          [
+            "<urn:fixture:person:01774>",
+            "<http://www.w3.org/2000/01/rdf-schema#label>",
+            "\"Lena\"@en"
+          ],
+          [
+            "<urn:fixture:person:01774>",
+            "<http://dbpedia.org/ontology/parent>",
+            "<urn:fixture:person:18243>"
+          ],
+          [
+            "<urn:fixture:person:18243>",
+            "<http://xmlns.com/foaf/0.1/familyName>",
+            "\"Csordas\""
+          ]
+        ]
+      ],
+      "topic": "<urn:fixture:person:01774>",
+      "basis": "parent_hint",
+      "status": "linked"
+    },
+    "reference": {
+      "Select": {
+        "vars": [
+          "person",
+          "parent",
+          "household",
+          "country"
+        ],
+        "rows": []
+      }
+    },
+    "source": {
+      "hash": "ae9771ad926c18037141c2e1ed37a8172f9e422a85b3bfb97fe62783e6a35ada",
+      "name": "zz_households_en.ttl.bz2",
+      "parts": 1,
+      "records": 79434,
+      "rejected": 0
+    }
+  },
+  "broken": {
+    "link": {
+      "question": "Where does Csordas Lena live?",
+      "graph": "<urn:dbpedia:facts>",
+      "steps": [
+        {
+          "stage": "identity-0",
+          "query": "SELECT DISTINCT ?s ?parent WHERE { GRAPH <urn:dbpedia:facts> { ?parent <http://xmlns.com/foaf/0.1/familyName> \"Csordas\" . ?s <http://dbpedia.org/ontology/parent> ?parent . ?s <http://www.w3.org/2000/01/rdf-schema#label> \"Lena\"@en . } }",
+          "rows": 1,
+          "elapsed_ms": 2183.767,
+          "io": {
+            "reads": 74,
+            "bytes": 2179531,
+            "decoded": 2101937,
+            "calls": 2003,
+            "yielded": 2003,
+            "segment_checks": 218327
+          }
+        },
+        {
+          "stage": "identity-1",
+          "query": "SELECT DISTINCT ?s ?parent WHERE { GRAPH <urn:dbpedia:facts> { ?parent <http://xmlns.com/foaf/0.1/familyName> \"Lena\" . ?s <http://dbpedia.org/ontology/parent> ?parent . ?s <http://www.w3.org/2000/01/rdf-schema#label> \"Csordas\"@en . } }",
+          "rows": 0,
+          "elapsed_ms": 14.815,
+          "io": {
+            "reads": 41,
+            "bytes": 2031068,
+            "decoded": 1851148,
+            "calls": 1,
+            "yielded": 0,
+            "segment_checks": 109
+          }
+        }
+      ],
+      "answers": [],
+      "triples": [],
+      "identity": [
+        [
+          [
+            "<urn:fixture:person:01774>",
+            "<http://www.w3.org/2000/01/rdf-schema#label>",
+            "\"Lena\"@en"
+          ],
+          [
+            "<urn:fixture:person:01774>",
+            "<http://dbpedia.org/ontology/parent>",
+            "<urn:fixture:person:18243>"
+          ],
+          [
+            "<urn:fixture:person:18243>",
+            "<http://xmlns.com/foaf/0.1/familyName>",
+            "\"Csordas\""
+          ]
+        ]
+      ],
+      "topic": "<urn:fixture:person:01774>",
+      "basis": "parent_hint",
+      "status": "linked"
+    },
+    "reference": {
+      "Select": {
+        "vars": [
+          "person",
+          "parent",
+          "household",
+          "country"
+        ],
+        "rows": []
+      }
+    },
+    "source": {
+      "hash": "68e35f72d9de586a628c542184334f5e5fca7a61f2a42fc59d61c6d81e2e45be",
+      "name": "zz_households_en.ttl.bz2",
+      "parts": 1,
+      "records": 79434,
+      "rejected": 0
+    }
+  }
+}

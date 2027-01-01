@@ -1,0 +1,252 @@
+{
+  "reference": "<http://dbpedia.org/resource/Switzerland>",
+  "chain": [
+    {
+      "rank": 7,
+      "selected": true,
+      "rerank": {
+        "edge_score": 6.607933153982113,
+        "score": 6.607933153982113,
+        "parent_rank": null,
+        "hops": 1,
+        "position": 1,
+        "terminal_rank": 12,
+        "gain": 16.253248439500773
+      },
+      "logit": -4.4069715,
+      "subject": "<urn:fixture:person:01774>",
+      "predicate": "<https://example.org/livesWith>",
+      "object": "<urn:fixture:person:18243>",
+      "confidence": 0.012045191107810124,
+      "forward": [
+        [
+          {
+            "alignment": -5.2651577,
+            "logit": -7.237649,
+            "weight": 0.01722683
+          },
+          {
+            "alignment": -2.5736077,
+            "logit": -2.581199,
+            "weight": 0.25229415
+          }
+        ],
+        [
+          {
+            "alignment": -5.123545,
+            "logit": -6.892488,
+            "weight": 0.039414413
+          },
+          {
+            "alignment": -4.840903,
+            "logit": -5.351044,
+            "weight": 0.12895004
+          }
+        ]
+      ],
+      "reverse": [
+        [
+          {
+            "alignment": -0.37150362,
+            "logit": -1.6001695,
+            "weight": 0.6696199
+          },
+          {
+            "alignment": -2.1771326,
+            "logit": -0.9698045,
+            "weight": 0.0468463
+          }
+        ],
+        [
+          {
+            "alignment": -7.972337,
+            "logit": -9.694709,
+            "weight": 0.0019767259
+          },
+          {
+            "alignment": -5.9472165,
+            "logit": -6.3880997,
+            "weight": 0.0050214473
+          }
+        ]
+      ],
+      "mlp": {
+        "question": -0.4248443840128252,
+        "subject": -2.3692995021767596,
+        "predicate": -1.060206371147321,
+        "object": -0.5526214637242148,
+        "active_units": 8
+      },
+      "predicate_cosine": 0.42331490962297297
+    },
+    {
+      "rank": 1497,
+      "selected": false,
+      "rerank": {
+        "edge_score": 2.0857239345970666,
+        "score": 8.69365708857918,
+        "parent_rank": 7,
+        "hops": 2,
+        "position": null,
+        "terminal_rank": null,
+        "gain": null
+      },
+      "logit": -4.972312,
+      "subject": "<urn:fixture:person:18243>",
+      "predicate": "<https://example.org/hasFamily>",
+      "object": "<urn:fixture:household:45694>",
+      "confidence": 0.006879459401105965,
+      "forward": [
+        [
+          {
+            "alignment": -4.401964,
+            "logit": -6.114511,
+            "weight": 0.11949119
+          },
+          {
+            "alignment": -2.508663,
+            "logit": -2.489335,
+            "weight": 0.36459142
+          }
+        ],
+        [
+          {
+            "alignment": -4.341347,
+            "logit": -6.008748,
+            "weight": 0.4241924
+          },
+          {
+            "alignment": -5.899063,
+            "logit": -7.036714,
+            "weight": 0.05268368
+          }
+        ]
+      ],
+      "reverse": [
+        [
+          {
+            "alignment": -1.3371246,
+            "logit": -1.9319296,
+            "weight": 1.0
+          },
+          {
+            "alignment": -0.4512214,
+            "logit": 1.4028993,
+            "weight": 1.0
+          }
+        ],
+        [
+          {
+            "alignment": -7.6869206,
+            "logit": -8.815346,
+            "weight": 1.0
+          },
+          {
+            "alignment": -7.5358353,
+            "logit": -6.263818,
+            "weight": 1.0
+          }
+        ]
+      ],
+      "mlp": {
+        "question": -0.4248443840128252,
+        "subject": -2.5269598280520116,
+        "predicate": -1.1339779416540674,
+        "object": -0.8865296228621578,
+        "active_units": 8
+      },
+      "predicate_cosine": 0.3452458003429861
+    },
+    {
+      "rank": 34157,
+      "selected": false,
+      "rerank": {
+        "edge_score": 1.5534398888921666,
+        "score": 10.247096977471346,
+        "parent_rank": 1497,
+        "hops": 3,
+        "position": null,
+        "terminal_rank": null,
+        "gain": null
+      },
+      "logit": -5.562727,
+      "subject": "<urn:fixture:household:45694>",
+      "predicate": "<http://dbpedia.org/ontology/residence>",
+      "object": "<http://dbpedia.org/resource/Switzerland>",
+      "confidence": 0.003823619001683952,
+      "forward": [
+        [
+          {
+            "alignment": -6.4664116,
+            "logit": -8.539016,
+            "weight": 1.0
+          },
+          {
+            "alignment": -4.661972,
+            "logit": -5.0762405,
+            "weight": 1.0
+          }
+        ],
+        [
+          {
+            "alignment": -7.3648167,
+            "logit": -7.865458,
+            "weight": 1.0
+          },
+          {
+            "alignment": -4.9146757,
+            "logit": -4.937367,
+            "weight": 1.0
+          }
+        ]
+      ],
+      "reverse": [
+        [
+          {
+            "alignment": -0.9012944,
+            "logit": -1.4784243,
+            "weight": 1.0
+          },
+          {
+            "alignment": -1.6583552,
+            "logit": -0.16855842,
+            "weight": 1.0
+          }
+        ],
+        [
+          {
+            "alignment": -9.46594,
+            "logit": -10.010345,
+            "weight": 1.0
+          },
+          {
+            "alignment": -7.047546,
+            "logit": -4.425196,
+            "weight": 1.0
+          }
+        ]
+      ],
+      "mlp": {
+        "question": -0.4248443840128252,
+        "subject": -2.6053792167242813,
+        "predicate": -1.098565230439196,
+        "object": -1.4339379647573942,
+        "active_units": 8
+      },
+      "predicate_cosine": 0.43076650668085203
+    }
+  ],
+  "selected_positions": [
+    1,
+    null,
+    null
+  ],
+  "selected_predicates": {
+    "<https://example.org/livesWith>": 1,
+    "<http://xmlns.com/foaf/0.1/familyName>": 188,
+    "<http://dbpedia.org/ontology/parent>": 1,
+    "<http://www.w3.org/2000/01/rdf-schema#label>": 6,
+    "<http://dbpedia.org/ontology/birthPlace>": 3,
+    "<http://dbpedia.org/ontology/residence>": 1
+  }
+}

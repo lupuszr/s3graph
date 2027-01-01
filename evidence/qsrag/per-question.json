@@ -1,0 +1,5802 @@
+[
+  {
+    "id": "WebQTest-6",
+    "pool": {
+      "edges": 1081,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0009250693802035153,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-14",
+    "pool": {
+      "edges": 509,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005893909626719057,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.6666666666666666,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.015,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.015,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-28",
+    "pool": {
+      "edges": 729,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0054869684499314125,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 50,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5,
+      "path_precision": 0.04,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.08,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-31",
+    "pool": {
+      "edges": 1014,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-48",
+    "pool": {
+      "edges": 892,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.002242152466367713,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5,
+      "path_precision": 0.01,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5,
+      "path_precision": 0.01,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5,
+      "path_precision": 0.005,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5,
+      "path_precision": 0.005,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-51",
+    "pool": {
+      "edges": 278,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02158273381294964,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.06,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.06,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.12,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.12,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-69",
+    "pool": {
+      "edges": 1076,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0027881040892193307,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.015,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.015,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-73",
+    "pool": {
+      "edges": 77,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.012987012987012988,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 77,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.012987012987012988,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 77,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.012987012987012988,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-109",
+    "pool": {
+      "edges": 1252,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0023961661341853034,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.015,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.015,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-110",
+    "pool": {
+      "edges": 1330,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.006766917293233083,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.1111111111111111,
+      "path_precision": 0.01,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.3333333333333333,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.045,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.2222222222222222,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-115",
+    "pool": {
+      "edges": 1330,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.002255639097744361,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.3333333333333333,
+      "path_precision": 0.005,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-126",
+    "pool": {
+      "edges": 515,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.011650485436893204,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.6666666666666666,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8333333333333334,
+      "path_precision": 0.05,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8333333333333334,
+      "path_precision": 0.025,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-128",
+    "pool": {
+      "edges": 249,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.08032128514056225,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.2,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.2,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.4,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.95,
+      "path_precision": 0.38,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-139",
+    "pool": {
+      "edges": 327,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0061162079510703364,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.5,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 57,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5,
+      "path_precision": 0.017543859649122806,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 57,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03508771929824561,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-142",
+    "pool": {
+      "edges": 334,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.023952095808383235,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.08,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.08,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-157",
+    "pool": {
+      "edges": 492,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.006097560975609756,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.6666666666666666,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.015,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.015,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-165",
+    "pool": {
+      "edges": 1202,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.059900166389351084,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.9166666666666666,
+      "path_precision": 0.66,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.9444444444444444,
+      "path_precision": 0.68,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 90,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8194444444444444,
+      "path_precision": 0.6555555555555556,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 90,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.9166666666666666,
+      "path_precision": 0.7333333333333333,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-171",
+    "pool": {
+      "edges": 1038,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0038535645472061657,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-172",
+    "pool": {
+      "edges": 1138,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-174",
+    "pool": {
+      "edges": 1393,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.008614501076812634,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.12,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.12,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.06,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.06,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-175",
+    "pool": {
+      "edges": 1040,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.007692307692307693,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.5,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.5,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.625,
+      "path_precision": 0.025,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.625,
+      "path_precision": 0.025,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-188",
+    "pool": {
+      "edges": 1444,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.008310249307479225,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.12,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.12,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.06,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.06,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-191",
+    "pool": {
+      "edges": 1021,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.00881488736532811,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.6666666666666666,
+      "path_precision": 0.06,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.5,
+      "connected_recall": 0.0,
+      "path_recall": 0.4444444444444444,
+      "path_precision": 0.04,
+      "full": 0,
+      "partial": 1,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 0.5,
+      "path_recall": 0.5555555555555556,
+      "path_precision": 0.025,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.7777777777777778,
+      "path_precision": 0.035,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-193",
+    "pool": {
+      "edges": 1398,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005722460658082976,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.375,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5,
+      "path_precision": 0.04,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5,
+      "path_precision": 0.02,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.5,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-245",
+    "pool": {
+      "edges": 1133,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-260",
+    "pool": {
+      "edges": 846,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.001182033096926714,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-276",
+    "pool": {
+      "edges": 573,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005235602094240838,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.6666666666666666,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.015,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.015,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-277",
+    "pool": {
+      "edges": 1296,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.019290123456790122,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.32,
+      "path_precision": 0.08,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.72,
+      "path_precision": 0.18,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8,
+      "path_precision": 0.1,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.32,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-286",
+    "pool": {
+      "edges": 1127,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.008873114463176575,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8,
+      "path_precision": 0.08,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5,
+      "path_precision": 0.05,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5,
+      "path_precision": 0.025,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-305",
+    "pool": {
+      "edges": 1454,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0041265474552957355,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.06,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.5,
+      "connected_recall": 0.5,
+      "path_recall": 0.8333333333333334,
+      "path_precision": 0.025,
+      "full": 0,
+      "partial": 1,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-313",
+    "pool": {
+      "edges": 1011,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.012858555885262116,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.5384615384615384,
+      "path_precision": 0.07,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.7692307692307693,
+      "path_precision": 0.1,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 154,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.08441558441558442,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 154,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.08441558441558442,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-349",
+    "pool": {
+      "edges": 987,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0182370820668693,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.18,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.18,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.36,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.6666666666666666,
+      "path_precision": 0.24,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-351",
+    "pool": {
+      "edges": 1220,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.001639344262295082,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-359",
+    "pool": {
+      "edges": 724,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.031767955801104975,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.23,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.23,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.46,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.6086956521739131,
+      "path_precision": 0.28,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-390",
+    "pool": {
+      "edges": 143,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 60,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 60,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-392",
+    "pool": {
+      "edges": 1209,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.16377171215880892,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.41919191919191917,
+      "path_precision": 0.83,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.3787878787878788,
+      "path_precision": 0.75,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8686868686868687,
+      "path_precision": 0.86,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.9242424242424242,
+      "path_precision": 0.915,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-408",
+    "pool": {
+      "edges": 758,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005277044854881266,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.5,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.5,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-414",
+    "pool": {
+      "edges": 882,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.061224489795918366,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.7037037037037037,
+      "path_precision": 0.38,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.9814814814814815,
+      "path_precision": 0.53,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 129,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.4186046511627907,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 129,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.7037037037037037,
+      "path_precision": 0.29457364341085274,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-417",
+    "pool": {
+      "edges": 1247,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0048115477145148355,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.16666666666666666,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.06,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.6666666666666666,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-421",
+    "pool": {
+      "edges": 1306,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.016845329249617153,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.36363636363636365,
+      "path_precision": 0.08,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.36363636363636365,
+      "path_precision": 0.08,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.9090909090909091,
+      "path_precision": 0.1,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.11,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-432",
+    "pool": {
+      "edges": 545,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.007339449541284404,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 53,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5,
+      "path_precision": 0.03773584905660377,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 53,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.07547169811320754,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-451",
+    "pool": {
+      "edges": 1177,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0008496176720475786,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-455",
+    "pool": {
+      "edges": 734,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005449591280653951,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5,
+      "path_precision": 0.02,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 152,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02631578947368421,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 152,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02631578947368421,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-461",
+    "pool": {
+      "edges": 952,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01050420168067227,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.5,
+      "path_precision": 0.05,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5,
+      "path_precision": 0.05,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 172,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8,
+      "path_precision": 0.046511627906976744,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 172,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.7,
+      "path_precision": 0.040697674418604654,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-479",
+    "pool": {
+      "edges": 1339,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.00597460791635549,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.375,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5,
+      "path_precision": 0.04,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5,
+      "path_precision": 0.02,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.375,
+      "path_precision": 0.015,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-501",
+    "pool": {
+      "edges": 1008,
+      "answer_recall": 0.8695652173913043,
+      "connected_recall": 0.8695652173913043,
+      "path_recall": 1.0,
+      "path_precision": 0.14087301587301587,
+      "full": 0,
+      "partial": 1,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.043478260869565216,
+      "connected_recall": 0.043478260869565216,
+      "path_recall": 0.3028169014084507,
+      "path_precision": 0.43,
+      "full": 0,
+      "partial": 1,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.6086956521739131,
+      "connected_recall": 0.6086956521739131,
+      "path_recall": 0.5422535211267606,
+      "path_precision": 0.385,
+      "full": 0,
+      "partial": 1,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.007042253521126761,
+      "path_precision": 0.005,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-521",
+    "pool": {
+      "edges": 2,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 2,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 2,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 2,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 2,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-556",
+    "pool": {
+      "edges": 986,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.002028397565922921,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-568",
+    "pool": {
+      "edges": 1333,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-592",
+    "pool": {
+      "edges": 925,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-600",
+    "pool": {
+      "edges": 1324,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0007552870090634441,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-612",
+    "pool": {
+      "edges": 766,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.007832898172323759,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.06,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.6666666666666666,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 155,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8333333333333334,
+      "path_precision": 0.03225806451612903,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 155,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03870967741935484,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-617",
+    "pool": {
+      "edges": 1252,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.001597444089456869,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-622",
+    "pool": {
+      "edges": 912,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0021929824561403508,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.5,
+      "path_precision": 0.005,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-631",
+    "pool": {
+      "edges": 1483,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-639",
+    "pool": {
+      "edges": 1395,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-650",
+    "pool": {
+      "edges": 1033,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.00968054211035818,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.7,
+      "path_precision": 0.07,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.1,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8,
+      "path_precision": 0.16,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.7,
+      "path_precision": 0.14,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-655",
+    "pool": {
+      "edges": 775,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0025806451612903226,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-661",
+    "pool": {
+      "edges": 1060,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.006603773584905661,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.07,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.07,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.14,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.14,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-663",
+    "pool": {
+      "edges": 1388,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-664",
+    "pool": {
+      "edges": 1198,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.004173622704507512,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.05,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.025,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 0.6,
+      "connected_recall": 0.4,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 1,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-666",
+    "pool": {
+      "edges": 509,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0019646365422396855,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-677",
+    "pool": {
+      "edges": 345,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.002898550724637681,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-683",
+    "pool": {
+      "edges": 1058,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.003780718336483932,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.25,
+      "path_precision": 0.005,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-694",
+    "pool": {
+      "edges": 168,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.047619047619047616,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.08,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.08,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 78,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.10256410256410256,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 78,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.75,
+      "path_precision": 0.07692307692307693,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-696",
+    "pool": {
+      "edges": 1165,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0017167381974248926,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 145,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.013793103448275862,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 145,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.013793103448275862,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-701",
+    "pool": {
+      "edges": 1056,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.16287878787878787,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.47093023255813954,
+      "path_precision": 0.81,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.436046511627907,
+      "path_precision": 0.75,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.7965116279069767,
+      "path_precision": 0.685,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8372093023255814,
+      "path_precision": 0.72,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-706",
+    "pool": {
+      "edges": 1190,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0025210084033613447,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.015,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.015,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-707",
+    "pool": {
+      "edges": 234,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02564102564102564,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.06,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.06,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.12,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.12,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-708",
+    "pool": {
+      "edges": 714,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.015406162464985995,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.09090909090909091,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.36363636363636365,
+      "path_precision": 0.04,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5454545454545454,
+      "path_precision": 0.03,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.18181818181818182,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-728",
+    "pool": {
+      "edges": 1259,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.009531374106433678,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.25,
+      "path_precision": 0.03,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8333333333333334,
+      "path_precision": 0.05,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.16666666666666666,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-729",
+    "pool": {
+      "edges": 949,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.006322444678609062,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.6666666666666666,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.06,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8333333333333334,
+      "path_precision": 0.025,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-748",
+    "pool": {
+      "edges": 1180,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.010169491525423728,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.9166666666666666,
+      "path_precision": 0.11,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.7272727272727273,
+      "connected_recall": 0.7272727272727273,
+      "path_recall": 0.75,
+      "path_precision": 0.09,
+      "full": 0,
+      "partial": 1,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.06,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.9166666666666666,
+      "path_precision": 0.055,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-753",
+    "pool": {
+      "edges": 972,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0030864197530864196,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.015,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.015,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-758",
+    "pool": {
+      "edges": 1461,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0013689253935660506,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-762",
+    "pool": {
+      "edges": 683,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03513909224011713,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.24,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.24,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.48,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.48,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-768",
+    "pool": {
+      "edges": 738,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.018970189701897018,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.7142857142857143,
+      "path_precision": 0.1,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.7857142857142857,
+      "path_precision": 0.11,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.9285714285714286,
+      "path_precision": 0.065,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.7142857142857143,
+      "path_precision": 0.05,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-782",
+    "pool": {
+      "edges": 605,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.024793388429752067,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8666666666666667,
+      "path_precision": 0.13,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8,
+      "path_precision": 0.12,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8666666666666667,
+      "path_precision": 0.065,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8666666666666667,
+      "path_precision": 0.065,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-787",
+    "pool": {
+      "edges": 914,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0010940919037199124,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-792",
+    "pool": {
+      "edges": 64,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03125,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 64,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03125,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 64,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03125,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 52,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.038461538461538464,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 52,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.038461538461538464,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-797",
+    "pool": {
+      "edges": 1484,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0020215633423180594,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.3333333333333333,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.015,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.3333333333333333,
+      "path_precision": 0.005,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-825",
+    "pool": {
+      "edges": 780,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.07435897435897436,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.7068965517241379,
+      "path_precision": 0.41,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.5,
+      "connected_recall": 0.5,
+      "path_recall": 0.8275862068965517,
+      "path_precision": 0.48,
+      "full": 0,
+      "partial": 1,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 171,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.3391812865497076,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 171,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.3391812865497076,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-843",
+    "pool": {
+      "edges": 1096,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.014598540145985401,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.4375,
+      "path_precision": 0.07,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.6666666666666666,
+      "connected_recall": 0.6666666666666666,
+      "path_recall": 0.6875,
+      "path_precision": 0.11,
+      "full": 0,
+      "partial": 1,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.08,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8125,
+      "path_precision": 0.065,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-847",
+    "pool": {
+      "edges": 840,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.04285714285714286,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.36,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.7777777777777778,
+      "path_precision": 0.28,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 80,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.75,
+      "path_precision": 0.3375,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 80,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.45,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-885",
+    "pool": {
+      "edges": 1030,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.003883495145631068,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.08,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.08,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-893",
+    "pool": {
+      "edges": 1381,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.001448225923244026,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-894",
+    "pool": {
+      "edges": 831,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.010830324909747292,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.7777777777777778,
+      "path_precision": 0.07,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.09,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.6666666666666666,
+      "path_precision": 0.12,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.6666666666666666,
+      "path_precision": 0.12,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-898",
+    "pool": {
+      "edges": 568,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.00528169014084507,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 83,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03614457831325301,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 83,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.03614457831325301,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-900",
+    "pool": {
+      "edges": 606,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0033003300330033004,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-929",
+    "pool": {
+      "edges": 730,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01643835616438356,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.12,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.12,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 166,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.07228915662650602,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 166,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.07228915662650602,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-936",
+    "pool": {
+      "edges": 253,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.17786561264822134,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8,
+      "path_precision": 0.36,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.8333333333333334,
+      "connected_recall": 0.8333333333333334,
+      "path_recall": 0.8888888888888888,
+      "path_precision": 0.4,
+      "full": 0,
+      "partial": 1,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 127,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.9333333333333333,
+      "path_precision": 0.33070866141732286,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 127,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8888888888888888,
+      "path_precision": 0.31496062992125984,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-943",
+    "pool": {
+      "edges": 1259,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.007942811755361398,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.4,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.5,
+      "path_precision": 0.05,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.9,
+      "path_precision": 0.045,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.4,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-959",
+    "pool": {
+      "edges": 1125,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.008,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.09,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.09,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 103,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.08737864077669903,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 103,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.08737864077669903,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-980",
+    "pool": {
+      "edges": 1276,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.001567398119122257,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.5,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.01,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-989",
+    "pool": {
+      "edges": 1389,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.0028797696184305254,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.75,
+      "path_precision": 0.03,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 200,
+      "answer_recall": 1.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-990",
+    "pool": {
+      "edges": 1321,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.006056018168054504,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.625,
+      "path_precision": 0.05,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.25,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 108,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.375,
+      "path_precision": 0.027777777777777776,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 108,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.625,
+      "path_precision": 0.046296296296296294,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-991",
+    "pool": {
+      "edges": 1009,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005946481665014866,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.06,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.06,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.12,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.8333333333333334,
+      "path_precision": 0.1,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-996",
+    "pool": {
+      "edges": 379,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.005277044854881266,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.02,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 50,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.04,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-997",
+    "pool": {
+      "edges": 1005,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 127,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 127,
+      "answer_recall": 0.0,
+      "connected_recall": 0.0,
+      "path_recall": 0.0,
+      "path_precision": 0.0,
+      "full": 0,
+      "partial": 0,
+      "missing": 1,
+      "empty": 0
+    }
+  },
+  {
+    "id": "WebQTest-1028",
+    "pool": {
+      "edges": 1400,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 1.0,
+      "path_precision": 0.024285714285714285,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "baseline": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.4411764705882353,
+      "path_precision": 0.15,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "fixed": {
+      "edges": 100,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.9411764705882353,
+      "path_precision": 0.32,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "adaptive": {
+      "edges": 53,
+      "answer_recall": 1.0,
+      "connected_recall": 1.0,
+      "path_recall": 0.7058823529411765,
+      "path_precision": 0.4528301886792453,
+      "full": 1,
+      "partial": 0,
+      "missing": 0,
+      "empty": 0
+    },
+    "matched": {
+      "edges": 53,
+      "answer_recall": 0.2,
+      "connected_recall": 0.2,
+      "path_recall": 0.11764705882352941,
+      "path_precision": 0.07547169811320754,
+      "full": 0,
+      "partial": 1,
+      "missing": 0,
+      "empty": 0
+    }
+  }
+]

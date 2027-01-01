@@ -1,0 +1,1397 @@
+[
+  {
+    "case": "first",
+    "seed": 0,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "parent"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "label"
+      ]
+    ],
+    "raw": "5",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "paths": [
+      {
+        "ids": [
+          4,
+          10,
+          13
+        ],
+        "terminal": "<http://dbpedia.org/resource/Switzerland>"
+      }
+    ]
+  },
+  {
+    "case": "second",
+    "seed": 0,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "parent"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ]
+    ],
+    "raw": "12",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "paths": [
+      {
+        "ids": [
+          5,
+          12,
+          14
+        ],
+        "terminal": "<http://dbpedia.org/resource/Norway>"
+      }
+    ]
+  },
+  {
+    "case": "reverse-first",
+    "seed": 0,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "parent"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ]
+    ],
+    "raw": "5",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "paths": [
+      {
+        "ids": [
+          4,
+          7,
+          12
+        ],
+        "terminal": "<http://dbpedia.org/resource/Norway>"
+      }
+    ]
+  },
+  {
+    "case": "reverse-second",
+    "seed": 0,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "parent"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ]
+    ],
+    "raw": "12",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "paths": [
+      {
+        "ids": [
+          4,
+          11,
+          13
+        ],
+        "terminal": "<http://dbpedia.org/resource/Switzerland>"
+      }
+    ]
+  },
+  {
+    "case": "first",
+    "seed": 1,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "label"
+      ]
+    ],
+    "raw": "4",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "paths": [
+      {
+        "ids": [
+          4,
+          10,
+          13
+        ],
+        "terminal": "<http://dbpedia.org/resource/Switzerland>"
+      }
+    ]
+  },
+  {
+    "case": "second",
+    "seed": 1,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "label"
+      ]
+    ],
+    "raw": "2",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "paths": [
+      {
+        "ids": [
+          5,
+          12,
+          14
+        ],
+        "terminal": "<http://dbpedia.org/resource/Norway>"
+      }
+    ]
+  },
+  {
+    "case": "reverse-first",
+    "seed": 1,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "label"
+      ]
+    ],
+    "raw": "4",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "paths": [
+      {
+        "ids": [
+          4,
+          7,
+          12
+        ],
+        "terminal": "<http://dbpedia.org/resource/Norway>"
+      }
+    ]
+  },
+  {
+    "case": "reverse-second",
+    "seed": 1,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "label"
+      ]
+    ],
+    "raw": "2",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "paths": [
+      {
+        "ids": [
+          4,
+          11,
+          13
+        ],
+        "terminal": "<http://dbpedia.org/resource/Switzerland>"
+      }
+    ]
+  },
+  {
+    "case": "first",
+    "seed": 2,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "birthPlace"
+      ]
+    ],
+    "raw": "11",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "paths": [
+      {
+        "ids": [
+          4,
+          10,
+          13
+        ],
+        "terminal": "<http://dbpedia.org/resource/Switzerland>"
+      }
+    ]
+  },
+  {
+    "case": "second",
+    "seed": 2,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "birthPlace"
+      ]
+    ],
+    "raw": "4. person -> lives with -> has family -> residence",
+    "selected": null,
+    "paths": []
+  },
+  {
+    "case": "reverse-first",
+    "seed": 2,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "birthPlace"
+      ]
+    ],
+    "raw": "11",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "paths": [
+      {
+        "ids": [
+          4,
+          7,
+          12
+        ],
+        "terminal": "<http://dbpedia.org/resource/Norway>"
+      }
+    ]
+  },
+  {
+    "case": "reverse-second",
+    "seed": 2,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "birthPlace"
+      ]
+    ],
+    "raw": "4. person -> lives with -> has family -> residence",
+    "selected": null,
+    "paths": []
+  },
+  {
+    "case": "first",
+    "seed": 3,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "label"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "familyName"
+      ]
+    ],
+    "raw": "9. person -> parent -> has family -> residence",
+    "selected": null,
+    "paths": []
+  },
+  {
+    "case": "second",
+    "seed": 3,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ]
+    ],
+    "raw": "9",
+    "selected": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "paths": [
+      {
+        "ids": [
+          2,
+          8,
+          13
+        ],
+        "terminal": "<http://dbpedia.org/resource/Switzerland>"
+      },
+      {
+        "ids": [
+          3,
+          12,
+          14
+        ],
+        "terminal": "<http://dbpedia.org/resource/Norway>"
+      }
+    ]
+  },
+  {
+    "case": "reverse-first",
+    "seed": 3,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "familyName"
+      ]
+    ],
+    "raw": "9. person -> parent -> has family -> residence",
+    "selected": null,
+    "paths": []
+  },
+  {
+    "case": "reverse-second",
+    "seed": 3,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ]
+    ],
+    "raw": "9",
+    "selected": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "paths": [
+      {
+        "ids": [
+          2,
+          7,
+          12
+        ],
+        "terminal": "<http://dbpedia.org/resource/Norway>"
+      }
+    ]
+  },
+  {
+    "case": "first",
+    "seed": 4,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "label"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "familyName"
+      ]
+    ],
+    "raw": "9. person -> lives with",
+    "selected": null,
+    "paths": []
+  },
+  {
+    "case": "second",
+    "seed": 4,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "label"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "familyName"
+      ]
+    ],
+    "raw": "4",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "paths": [
+      {
+        "ids": [
+          5,
+          12,
+          14
+        ],
+        "terminal": "<http://dbpedia.org/resource/Norway>"
+      }
+    ]
+  },
+  {
+    "case": "reverse-first",
+    "seed": 4,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "familyName"
+      ]
+    ],
+    "raw": "9. person -> lives with",
+    "selected": null,
+    "paths": []
+  },
+  {
+    "case": "reverse-second",
+    "seed": 4,
+    "question": "Where does Csordas Lena live?",
+    "offered": [
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "label"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "familyName"
+      ]
+    ],
+    "raw": "4",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "paths": [
+      {
+        "ids": [
+          4,
+          11,
+          13
+        ],
+        "terminal": "<http://dbpedia.org/resource/Switzerland>"
+      }
+    ]
+  }
+]

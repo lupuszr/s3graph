@@ -1,0 +1,116 @@
+{
+  "question": "Where does Csordas Lena live?",
+  "graph": "urn:dbpedia:facts",
+  "topic": "<urn:fixture:person:01774>",
+  "ranked_start": false,
+  "incident": true,
+  "degree": 64,
+  "hops": 3,
+  "budget": 200,
+  "steps": [
+    {
+      "query": "SELECT ?p ?o WHERE { GRAPH <urn:dbpedia:facts> { { <urn:fixture:person:01774> ?p ?o } UNION { ?incoming ?p <urn:fixture:person:01774> } } } LIMIT 65",
+      "rows": 6,
+      "reads": 228,
+      "bytes": 14707596,
+      "ms": 54.639
+    },
+    {
+      "query": "SELECT ?p ?o WHERE { GRAPH <urn:dbpedia:facts> { { <http://dbpedia.org/resource/Austria> ?p ?o } UNION { ?incoming ?p <http://dbpedia.org/resource/Austria> } } } LIMIT 65",
+      "rows": 65,
+      "reads": 142,
+      "bytes": 8070822,
+      "ms": 31.391
+    },
+    {
+      "query": "SELECT ?p ?o WHERE { GRAPH <urn:dbpedia:facts> { { <urn:fixture:person:18243> ?p ?o } UNION { ?incoming ?p <urn:fixture:person:18243> } } } LIMIT 65",
+      "rows": 6,
+      "reads": 229,
+      "bytes": 14702896,
+      "ms": 53.094
+    },
+    {
+      "query": "SELECT ?p ?o WHERE { GRAPH <urn:dbpedia:facts> { { <https://example.org/Dolls> ?p ?o } UNION { ?incoming ?p <https://example.org/Dolls> } } } LIMIT 65",
+      "rows": 1,
+      "reads": 223,
+      "bytes": 14767827,
+      "ms": 58.353
+    },
+    {
+      "query": "SELECT ?p ?o WHERE { GRAPH <urn:dbpedia:facts> { { <urn:fixture:household:45694> ?p ?o } UNION { ?incoming ?p <urn:fixture:household:45694> } } } LIMIT 65",
+      "rows": 2,
+      "reads": 227,
+      "bytes": 14694010,
+      "ms": 53.377
+    },
+    {
+      "query": "SELECT ?p ?o WHERE { GRAPH <urn:dbpedia:facts> { { <http://dbpedia.org/resource/Germany> ?p ?o } UNION { ?incoming ?p <http://dbpedia.org/resource/Germany> } } } LIMIT 65",
+      "rows": 65,
+      "reads": 107,
+      "bytes": 7856930,
+      "ms": 30.652
+    }
+  ],
+  "stopped": [
+    "<http://dbpedia.org/resource/Austria>",
+    "<http://dbpedia.org/resource/Germany>"
+  ],
+  "truncated": false,
+  "triples": [
+    {
+      "subject": "<urn:fixture:person:01774>",
+      "predicate": "<http://dbpedia.org/ontology/birthPlace>",
+      "object": "<http://dbpedia.org/resource/Austria>"
+    },
+    {
+      "subject": "<urn:fixture:person:01774>",
+      "predicate": "<http://dbpedia.org/ontology/parent>",
+      "object": "<urn:fixture:person:18243>"
+    },
+    {
+      "subject": "<urn:fixture:person:01774>",
+      "predicate": "<http://www.w3.org/2000/01/rdf-schema#label>",
+      "object": "\"Lena\"@en"
+    },
+    {
+      "subject": "<urn:fixture:person:01774>",
+      "predicate": "<https://example.org/ageYears>",
+      "object": "\"3\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+    },
+    {
+      "subject": "<urn:fixture:person:01774>",
+      "predicate": "<https://example.org/likesPlayingWith>",
+      "object": "<https://example.org/Dolls>"
+    },
+    {
+      "subject": "<urn:fixture:person:01774>",
+      "predicate": "<https://example.org/livesWith>",
+      "object": "<urn:fixture:person:18243>"
+    },
+    {
+      "subject": "<urn:fixture:person:18243>",
+      "predicate": "<http://www.w3.org/2000/01/rdf-schema#label>",
+      "object": "\"Robi\"@en"
+    },
+    {
+      "subject": "<urn:fixture:person:18243>",
+      "predicate": "<http://xmlns.com/foaf/0.1/familyName>",
+      "object": "\"Csordas\""
+    },
+    {
+      "subject": "<urn:fixture:person:18243>",
+      "predicate": "<https://example.org/hasFamily>",
+      "object": "<urn:fixture:household:45694>"
+    },
+    {
+      "subject": "<urn:fixture:person:18243>",
+      "predicate": "<https://example.org/worksIn>",
+      "object": "<http://dbpedia.org/resource/Germany>"
+    },
+    {
+      "subject": "<urn:fixture:household:45694>",
+      "predicate": "<http://dbpedia.org/ontology/residence>",
+      "object": "<http://dbpedia.org/resource/Switzerland>"
+    }
+  ]
+}

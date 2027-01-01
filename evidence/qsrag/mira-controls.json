@@ -1,0 +1,331 @@
+{
+  "original": [
+    {
+      "rank": 1,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/occupation>",
+      "object": "<https://example.org/Architect>",
+      "logit": -4.508196
+    },
+    {
+      "rank": 2,
+      "subject": "<https://example.org/Vienna>",
+      "predicate": "<https://example.org/river>",
+      "object": "<https://example.org/Danube>",
+      "logit": -5.0648446
+    },
+    {
+      "rank": 3,
+      "subject": "<https://example.org/NoviSad>",
+      "predicate": "<https://example.org/river>",
+      "object": "<https://example.org/Danube>",
+      "logit": -5.064845
+    },
+    {
+      "rank": 4,
+      "subject": "<https://example.org/NoviSad>",
+      "predicate": "<https://example.org/country>",
+      "object": "<https://example.org/Serbia>",
+      "logit": -5.0992413
+    },
+    {
+      "rank": 5,
+      "subject": "<https://example.org/Vienna>",
+      "predicate": "<https://example.org/country>",
+      "object": "<https://example.org/Austria>",
+      "logit": -5.0992413
+    },
+    {
+      "rank": 6,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/bornIn>",
+      "object": "<https://example.org/NoviSad>",
+      "logit": -5.0992565
+    },
+    {
+      "rank": 7,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/worksIn>",
+      "object": "<https://example.org/Vienna>",
+      "logit": -5.5145135
+    }
+  ],
+  "one_hop": [
+    {
+      "rank": 1,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/bornIn>",
+      "object": "<https://example.org/NoviSad>",
+      "logit": -4.825696
+    },
+    {
+      "rank": 2,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/occupation>",
+      "object": "<https://example.org/Architect>",
+      "logit": -5.030914
+    },
+    {
+      "rank": 3,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/worksIn>",
+      "object": "<https://example.org/Vienna>",
+      "logit": -5.227032
+    }
+  ],
+  "uniform_attention": [
+    {
+      "rank": 1,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/occupation>",
+      "object": "<https://example.org/Architect>",
+      "logit": -4.5844646
+    },
+    {
+      "rank": 2,
+      "subject": "<https://example.org/NoviSad>",
+      "predicate": "<https://example.org/river>",
+      "object": "<https://example.org/Danube>",
+      "logit": -5.0648446
+    },
+    {
+      "rank": 3,
+      "subject": "<https://example.org/Vienna>",
+      "predicate": "<https://example.org/river>",
+      "object": "<https://example.org/Danube>",
+      "logit": -5.0648446
+    },
+    {
+      "rank": 4,
+      "subject": "<https://example.org/NoviSad>",
+      "predicate": "<https://example.org/country>",
+      "object": "<https://example.org/Serbia>",
+      "logit": -5.0992413
+    },
+    {
+      "rank": 5,
+      "subject": "<https://example.org/Vienna>",
+      "predicate": "<https://example.org/country>",
+      "object": "<https://example.org/Austria>",
+      "logit": -5.0992413
+    },
+    {
+      "rank": 6,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/bornIn>",
+      "object": "<https://example.org/NoviSad>",
+      "logit": -5.1755257
+    },
+    {
+      "rank": 7,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/worksIn>",
+      "object": "<https://example.org/Vienna>",
+      "logit": -5.586289
+    }
+  ],
+  "no_object_forward": [
+    {
+      "rank": 1,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/bornIn>",
+      "object": "<https://example.org/NoviSad>",
+      "logit": -4.241534
+    },
+    {
+      "rank": 2,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/occupation>",
+      "object": "<https://example.org/Architect>",
+      "logit": -4.4486284
+    },
+    {
+      "rank": 3,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/worksIn>",
+      "object": "<https://example.org/Vienna>",
+      "logit": -4.656424
+    },
+    {
+      "rank": 4,
+      "subject": "<https://example.org/NoviSad>",
+      "predicate": "<https://example.org/river>",
+      "object": "<https://example.org/Danube>",
+      "logit": -5.0052776
+    },
+    {
+      "rank": 5,
+      "subject": "<https://example.org/Vienna>",
+      "predicate": "<https://example.org/river>",
+      "object": "<https://example.org/Danube>",
+      "logit": -5.0052776
+    },
+    {
+      "rank": 6,
+      "subject": "<https://example.org/NoviSad>",
+      "predicate": "<https://example.org/country>",
+      "object": "<https://example.org/Serbia>",
+      "logit": -5.039674
+    },
+    {
+      "rank": 7,
+      "subject": "<https://example.org/Vienna>",
+      "predicate": "<https://example.org/country>",
+      "object": "<https://example.org/Austria>",
+      "logit": -5.039674
+    }
+  ],
+  "no_object_reverse": [
+    {
+      "rank": 1,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/occupation>",
+      "object": "<https://example.org/Architect>",
+      "logit": -3.8861163
+    },
+    {
+      "rank": 2,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/bornIn>",
+      "object": "<https://example.org/NoviSad>",
+      "logit": -4.4790487
+    },
+    {
+      "rank": 3,
+      "subject": "<https://example.org/NoviSad>",
+      "predicate": "<https://example.org/river>",
+      "object": "<https://example.org/Danube>",
+      "logit": -4.8128886
+    },
+    {
+      "rank": 4,
+      "subject": "<https://example.org/Vienna>",
+      "predicate": "<https://example.org/river>",
+      "object": "<https://example.org/Danube>",
+      "logit": -4.8128886
+    },
+    {
+      "rank": 5,
+      "subject": "<https://example.org/NoviSad>",
+      "predicate": "<https://example.org/country>",
+      "object": "<https://example.org/Serbia>",
+      "logit": -4.847285
+    },
+    {
+      "rank": 6,
+      "subject": "<https://example.org/Vienna>",
+      "predicate": "<https://example.org/country>",
+      "object": "<https://example.org/Austria>",
+      "logit": -4.847285
+    },
+    {
+      "rank": 7,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/worksIn>",
+      "object": "<https://example.org/Vienna>",
+      "logit": -4.880385
+    }
+  ],
+  "no_object": [
+    {
+      "rank": 1,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/bornIn>",
+      "object": "<https://example.org/NoviSad>",
+      "logit": -3.6209583
+    },
+    {
+      "rank": 2,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/occupation>",
+      "object": "<https://example.org/Architect>",
+      "logit": -3.8261757
+    },
+    {
+      "rank": 3,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/worksIn>",
+      "object": "<https://example.org/Vienna>",
+      "logit": -4.022295
+    },
+    {
+      "rank": 4,
+      "subject": "<https://example.org/NoviSad>",
+      "predicate": "<https://example.org/river>",
+      "object": "<https://example.org/Danube>",
+      "logit": -4.753321
+    },
+    {
+      "rank": 5,
+      "subject": "<https://example.org/Vienna>",
+      "predicate": "<https://example.org/river>",
+      "object": "<https://example.org/Danube>",
+      "logit": -4.753321
+    },
+    {
+      "rank": 6,
+      "subject": "<https://example.org/NoviSad>",
+      "predicate": "<https://example.org/country>",
+      "object": "<https://example.org/Serbia>",
+      "logit": -4.787718
+    },
+    {
+      "rank": 7,
+      "subject": "<https://example.org/Vienna>",
+      "predicate": "<https://example.org/country>",
+      "object": "<https://example.org/Austria>",
+      "logit": -4.787718
+    }
+  ],
+  "no_predicate": [
+    {
+      "rank": 1,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/occupation>",
+      "object": "<https://example.org/Architect>",
+      "logit": -3.43671
+    },
+    {
+      "rank": 2,
+      "subject": "<https://example.org/NoviSad>",
+      "predicate": "<https://example.org/country>",
+      "object": "<https://example.org/Serbia>",
+      "logit": -3.9619858
+    },
+    {
+      "rank": 3,
+      "subject": "<https://example.org/NoviSad>",
+      "predicate": "<https://example.org/river>",
+      "object": "<https://example.org/Danube>",
+      "logit": -3.9619858
+    },
+    {
+      "rank": 4,
+      "subject": "<https://example.org/Vienna>",
+      "predicate": "<https://example.org/country>",
+      "object": "<https://example.org/Austria>",
+      "logit": -3.9619858
+    },
+    {
+      "rank": 5,
+      "subject": "<https://example.org/Vienna>",
+      "predicate": "<https://example.org/river>",
+      "object": "<https://example.org/Danube>",
+      "logit": -3.9619858
+    },
+    {
+      "rank": 6,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/bornIn>",
+      "object": "<https://example.org/NoviSad>",
+      "logit": -4.234844
+    },
+    {
+      "rank": 7,
+      "subject": "<https://example.org/Mira>",
+      "predicate": "<https://example.org/worksIn>",
+      "object": "<https://example.org/Vienna>",
+      "logit": -4.234844
+    }
+  ]
+}

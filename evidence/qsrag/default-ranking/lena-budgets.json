@@ -1,0 +1,82 @@
+{
+  "100": {
+    "candidates": 61087,
+    "returned": 100,
+    "decision": {
+      "chosen": "chains",
+      "budget": 100,
+      "inspected": 200,
+      "eligible": 61087,
+      "repeats": 191,
+      "largest_group": 190
+    },
+    "chain": [
+      {
+        "position": 1,
+        "spo": [
+          "<urn:fixture:person:01774>",
+          "<https://example.org/livesWith>",
+          "<urn:fixture:person:18243>"
+        ]
+      },
+      {
+        "position": 9,
+        "spo": [
+          "<urn:fixture:person:18243>",
+          "<https://example.org/hasFamily>",
+          "<urn:fixture:household:45694>"
+        ]
+      },
+      {
+        "position": 10,
+        "spo": [
+          "<urn:fixture:household:45694>",
+          "<http://dbpedia.org/ontology/residence>",
+          "<http://dbpedia.org/resource/Switzerland>"
+        ]
+      }
+    ],
+    "reads": 7459,
+    "bytes": 98540450
+  },
+  "default": {
+    "candidates": 61087,
+    "returned": 200,
+    "decision": {
+      "chosen": "chains",
+      "budget": 200,
+      "inspected": 200,
+      "eligible": 61087,
+      "repeats": 191,
+      "largest_group": 190
+    },
+    "chain": [
+      {
+        "position": 1,
+        "spo": [
+          "<urn:fixture:person:01774>",
+          "<https://example.org/livesWith>",
+          "<urn:fixture:person:18243>"
+        ]
+      },
+      {
+        "position": 9,
+        "spo": [
+          "<urn:fixture:person:18243>",
+          "<https://example.org/hasFamily>",
+          "<urn:fixture:household:45694>"
+        ]
+      },
+      {
+        "position": 10,
+        "spo": [
+          "<urn:fixture:household:45694>",
+          "<http://dbpedia.org/ontology/residence>",
+          "<http://dbpedia.org/resource/Switzerland>"
+        ]
+      }
+    ],
+    "reads": 7459,
+    "bytes": 98540450
+  }
+}

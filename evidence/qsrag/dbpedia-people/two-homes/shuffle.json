@@ -1,0 +1,3112 @@
+[
+  {
+    "seed": 0,
+    "offered": [
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "label"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ]
+    ],
+    "raw": "2",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 0,
+    "offered": [
+      [
+        "parent"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "label"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ]
+    ],
+    "raw": "12",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "second": [
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-second": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 1,
+    "offered": [
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ]
+    ],
+    "raw": "6",
+    "selected": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>",
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>",
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 1,
+    "offered": [
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "label"
+      ]
+    ],
+    "raw": "2",
+    "selected": [
+      "livesWith"
+    ],
+    "outputs": {
+      "second": [
+        "<urn:fixture:person:50145>"
+      ],
+      "reverse-second": [
+        "<urn:fixture:person:50145>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 2,
+    "offered": [
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "parent"
+      ]
+    ],
+    "raw": "14",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 2,
+    "offered": [
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "label"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ]
+    ],
+    "raw": "10",
+    "selected": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "second": [
+        "<http://dbpedia.org/resource/Switzerland>",
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-second": [
+        "<http://dbpedia.org/resource/Norway>",
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 3,
+    "offered": [
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "label"
+      ]
+    ],
+    "raw": "8",
+    "selected": [
+      "birthPlace"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Austria>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Austria>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 3,
+    "offered": [
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "familyName"
+      ]
+    ],
+    "raw": "5. person -> lives with -> label",
+    "selected": null,
+    "outputs": {
+      "second": [],
+      "reverse-second": []
+    },
+    "correct": 0
+  },
+  {
+    "seed": 4,
+    "offered": [
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "label"
+      ]
+    ],
+    "raw": "5",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 4,
+    "offered": [
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "label"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "familyName"
+      ]
+    ],
+    "raw": "5. person -> lives with -> has family -> residence",
+    "selected": null,
+    "outputs": {
+      "second": [],
+      "reverse-second": []
+    },
+    "correct": 0
+  },
+  {
+    "seed": 5,
+    "offered": [
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "label"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "ageYears"
+      ]
+    ],
+    "raw": "12",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 5,
+    "offered": [
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "label"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "likesPlayingWith"
+      ]
+    ],
+    "raw": "12",
+    "selected": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "second": [
+        "<http://dbpedia.org/resource/Switzerland>",
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-second": [
+        "<http://dbpedia.org/resource/Norway>",
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 6,
+    "offered": [
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "label"
+      ],
+      [
+        "parent",
+        "label"
+      ]
+    ],
+    "raw": "9",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 6,
+    "offered": [
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "label"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ]
+    ],
+    "raw": "3",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "second": [
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-second": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 7,
+    "offered": [
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "label"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith"
+      ]
+    ],
+    "raw": "8",
+    "selected": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>",
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>",
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 7,
+    "offered": [
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ]
+    ],
+    "raw": "15. person -> parent -> has family -> residence",
+    "selected": null,
+    "outputs": {
+      "second": [],
+      "reverse-second": []
+    },
+    "correct": 0
+  },
+  {
+    "seed": 8,
+    "offered": [
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "label"
+      ]
+    ],
+    "raw": "11",
+    "selected": [
+      "birthPlace"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Austria>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Austria>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 8,
+    "offered": [
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "familyName"
+      ]
+    ],
+    "raw": "11",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "second": [
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-second": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 9,
+    "offered": [
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ]
+    ],
+    "raw": "14",
+    "selected": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>",
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>",
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 9,
+    "offered": [
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "label"
+      ]
+    ],
+    "raw": "13",
+    "selected": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "second": [
+        "<http://dbpedia.org/resource/Switzerland>",
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-second": [
+        "<http://dbpedia.org/resource/Norway>",
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 10,
+    "offered": [
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "label"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent"
+      ]
+    ],
+    "raw": "3",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 10,
+    "offered": [
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "label"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "likesPlayingWith"
+      ]
+    ],
+    "raw": "11",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "second": [
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-second": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 11,
+    "offered": [
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ]
+    ],
+    "raw": "16",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 11,
+    "offered": [
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "label"
+      ]
+    ],
+    "raw": "12",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "second": [
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-second": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 12,
+    "offered": [
+      [
+        "parent"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ]
+    ],
+    "raw": "11",
+    "selected": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>",
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>",
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 12,
+    "offered": [
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "label"
+      ]
+    ],
+    "raw": "10",
+    "selected": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "second": [
+        "<http://dbpedia.org/resource/Switzerland>",
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-second": [
+        "<http://dbpedia.org/resource/Norway>",
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 13,
+    "offered": [
+      [
+        "label"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "ageYears"
+      ]
+    ],
+    "raw": "4",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 13,
+    "offered": [
+      [
+        "label"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ]
+    ],
+    "raw": "14",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "second": [
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-second": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 14,
+    "offered": [
+      [
+        "label"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "familyName"
+      ]
+    ],
+    "raw": "4",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 14,
+    "offered": [
+      [
+        "label"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent"
+      ]
+    ],
+    "raw": "3",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "second": [
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-second": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 15,
+    "offered": [
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ]
+    ],
+    "raw": "6",
+    "selected": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>",
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>",
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 15,
+    "offered": [
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "familyName"
+      ]
+    ],
+    "raw": "6",
+    "selected": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "second": [
+        "<http://dbpedia.org/resource/Switzerland>",
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-second": [
+        "<http://dbpedia.org/resource/Norway>",
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 16,
+    "offered": [
+      [
+        "livesWith"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith",
+        "label"
+      ]
+    ],
+    "raw": "14",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 16,
+    "offered": [
+      [
+        "livesWith"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ]
+    ],
+    "raw": "6",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "second": [
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-second": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 17,
+    "offered": [
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "label"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ]
+    ],
+    "raw": "13",
+    "selected": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>",
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>",
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 17,
+    "offered": [
+      [
+        "livesWith"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "ageYears"
+      ]
+    ],
+    "raw": "3",
+    "selected": [
+      "livesWith",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "second": [
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-second": [
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 2
+  },
+  {
+    "seed": 18,
+    "offered": [
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ]
+    ],
+    "raw": "16",
+    "selected": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>",
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>",
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 18,
+    "offered": [
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "label"
+      ],
+      [
+        "livesWith"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "parent",
+        "label"
+      ]
+    ],
+    "raw": "11",
+    "selected": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "second": [
+        "<http://dbpedia.org/resource/Switzerland>",
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-second": [
+        "<http://dbpedia.org/resource/Norway>",
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 19,
+    "offered": [
+      [
+        "livesWith"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "livesWith",
+        "worksIn"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "parent"
+      ]
+    ],
+    "raw": "9",
+    "selected": [
+      "parent",
+      "hasFamily",
+      "residence"
+    ],
+    "outputs": {
+      "first": [
+        "<http://dbpedia.org/resource/Switzerland>",
+        "<http://dbpedia.org/resource/Norway>"
+      ],
+      "reverse-first": [
+        "<http://dbpedia.org/resource/Norway>",
+        "<http://dbpedia.org/resource/Switzerland>"
+      ]
+    },
+    "correct": 0
+  },
+  {
+    "seed": 19,
+    "offered": [
+      [
+        "livesWith",
+        "hasFamily"
+      ],
+      [
+        "likesPlayingWith"
+      ],
+      [
+        "parent",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "livesWith",
+        "hasFamily",
+        "residence"
+      ],
+      [
+        "label"
+      ],
+      [
+        "parent",
+        "hasFamily"
+      ],
+      [
+        "parent",
+        "label"
+      ],
+      [
+        "parent",
+        "worksIn"
+      ],
+      [
+        "parent",
+        "familyName"
+      ],
+      [
+        "livesWith",
+        "label"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "ageYears"
+      ],
+      [
+        "livesWith",
+        "familyName"
+      ],
+      [
+        "birthPlace"
+      ],
+      [
+        "livesWith"
+      ]
+    ],
+    "raw": "14. person -> birth place",
+    "selected": null,
+    "outputs": {
+      "second": [],
+      "reverse-second": []
+    },
+    "correct": 0
+  }
+]

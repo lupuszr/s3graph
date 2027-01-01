@@ -1,0 +1,12 @@
+[
+ ["original","Where does Csordas Lena live?","Switzerland"],
+ ["swapped","Where does Csordas Lena live?","Serbia"],
+ ["ambiguous","Where does Csordas Lena live?","ambiguous"],
+ ["absent","Where does Csordas Lena live?","no-match"],
+ ["original","Where was Csordas Lena born?","Austria"],
+ ["original","Where does Csordas Lena's parent work?","Germany"],
+ ["original","What is the name of Csordas Lena's parent?","Robi"],
+ ["original","How old is Csordas Lena?","3"],
+ ["original","Where does Kovacs Lena live?","Serbia"],
+ ["original","What does Kovacs Lena research?","Artificial_intelligence"]
+]

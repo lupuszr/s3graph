@@ -1,0 +1,332 @@
+{
+  "index": {
+    "snapshot": {
+      "bytes": 42025,
+      "sha256": "907e18437311e7897c981e3e9585aca3fe373af25c532c3163f3ce21c7e34162"
+    },
+    "section_count": 108,
+    "stored": 106930810,
+    "rdf_bytes": 1459513576,
+    "catalog_bytes": 42025,
+    "source": null,
+    "checks": {
+      "control": {
+        "answer": {
+          "vars": [
+            "person",
+            "parent",
+            "name",
+            "household",
+            "country",
+            "label",
+            "capital"
+          ],
+          "rows": []
+        },
+        "metrics": {
+          "reads": 39,
+          "bytes": 2023671,
+          "decoded": 1844364,
+          "calls": 1,
+          "segment_checks": 108,
+          "yielded": 0
+        }
+      },
+      "count-label": {
+        "answer": {
+          "vars": [
+            "n"
+          ],
+          "rows": [
+            [
+              "\"1\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+            ]
+          ]
+        },
+        "metrics": {
+          "reads": 31,
+          "bytes": 4614126,
+          "decoded": 4519859,
+          "calls": 1,
+          "segment_checks": 108,
+          "yielded": 1
+        }
+      },
+      "count-surname": {
+        "answer": {
+          "vars": [
+            "n"
+          ],
+          "rows": [
+            [
+              "\"0\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+            ]
+          ]
+        },
+        "metrics": {
+          "reads": 39,
+          "bytes": 2023671,
+          "decoded": 1844364,
+          "calls": 1,
+          "segment_checks": 108,
+          "yielded": 0
+        }
+      }
+    },
+    "lenas": {
+      "count": 1,
+      "from_dbpedia": [
+        "<http://dbpedia.org/resource/Lena>"
+      ]
+    }
+  },
+  "original": {
+    "snapshot": {
+      "bytes": 42537,
+      "sha256": "7b9ae37c5975745865aadb68366e6112a28a61bbf029718f9b0fd763350e09e6"
+    },
+    "section_count": 109,
+    "stored": 107010245,
+    "rdf_bytes": 1460070228,
+    "catalog_bytes": 42537,
+    "source": {
+      "hash": "9d096619be63d88611af37bc12cc3fa215e6103724fb770334453edec8ce36dc",
+      "name": "zz_households_en.ttl.bz2",
+      "parts": 1,
+      "records": 79435,
+      "rejected": 0
+    },
+    "checks": {
+      "control": {
+        "answer": {
+          "vars": [
+            "person",
+            "parent",
+            "name",
+            "household",
+            "country",
+            "label",
+            "capital"
+          ],
+          "rows": [
+            [
+              "<urn:fixture:person:01774>",
+              "<urn:fixture:person:11774>",
+              "\"Robi\"@en",
+              "<urn:fixture:household:01774>",
+              "<http://dbpedia.org/resource/Switzerland>",
+              "\"Switzerland\"@en",
+              "<http://dbpedia.org/resource/Bern>"
+            ]
+          ]
+        },
+        "metrics": {
+          "reads": 185,
+          "bytes": 7267002,
+          "decoded": 7496088,
+          "calls": 2008,
+          "segment_checks": 218872,
+          "yielded": 2008
+        }
+      },
+      "count-label": {
+        "answer": {
+          "vars": [
+            "n"
+          ],
+          "rows": [
+            [
+              "\"10001\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+            ]
+          ]
+        },
+        "metrics": {
+          "reads": 41,
+          "bytes": 4666494,
+          "decoded": 4747933,
+          "calls": 1,
+          "segment_checks": 109,
+          "yielded": 10001
+        }
+      },
+      "count-surname": {
+        "answer": {
+          "vars": [
+            "n"
+          ],
+          "rows": [
+            [
+              "\"1001\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+            ]
+          ]
+        },
+        "metrics": {
+          "reads": 47,
+          "bytes": 2047879,
+          "decoded": 1894705,
+          "calls": 1,
+          "segment_checks": 109,
+          "yielded": 1001
+        }
+      }
+    },
+    "lenas": {
+      "count": 10001,
+      "from_dbpedia": [
+        "<http://dbpedia.org/resource/Lena>"
+      ]
+    }
+  },
+  "swapped": {
+    "snapshot": {
+      "bytes": 42538,
+      "sha256": "990b4483061b30b9d94588e65dea21a37c7fe7ab5052d1fc374f706719cd632f"
+    },
+    "section_count": 109,
+    "stored": 107010245,
+    "rdf_bytes": 1460070226,
+    "catalog_bytes": 42538,
+    "source": {
+      "hash": "39ebb44281ed67f7aed093aa056f3f7cfca920603c551bff173204879dde8609",
+      "name": "zz_households_en.ttl.bz2",
+      "parts": 1,
+      "records": 79435,
+      "rejected": 0
+    },
+    "checks": {
+      "control": {
+        "answer": {
+          "vars": [
+            "person",
+            "parent",
+            "name",
+            "household",
+            "country",
+            "label",
+            "capital"
+          ],
+          "rows": [
+            [
+              "<urn:fixture:person:07603>",
+              "<urn:fixture:person:17603>",
+              null,
+              "<urn:fixture:household:07603>",
+              "<http://dbpedia.org/resource/Serbia>",
+              "\"Serbia\"@en",
+              "<http://dbpedia.org/resource/Belgrade>"
+            ]
+          ]
+        },
+        "metrics": {
+          "reads": 185,
+          "bytes": 7257551,
+          "decoded": 7492573,
+          "calls": 2008,
+          "segment_checks": 218872,
+          "yielded": 2007
+        }
+      }
+    }
+  },
+  "ambiguous": {
+    "snapshot": {
+      "bytes": 42539,
+      "sha256": "87c1d74dd3e08137a43fafea8baff002524847ccbacba91f2b41bf27b5eac816"
+    },
+    "section_count": 109,
+    "stored": 107010245,
+    "rdf_bytes": 1460069576,
+    "catalog_bytes": 42539,
+    "source": {
+      "hash": "87b8ba744b746d47b5a66a8d2a6a52940972ce4ee4aa2ed5d97963f71d66e348",
+      "name": "zz_households_en.ttl.bz2",
+      "parts": 1,
+      "records": 79435,
+      "rejected": 0
+    },
+    "checks": {
+      "control": {
+        "answer": {
+          "vars": [
+            "person",
+            "parent",
+            "name",
+            "household",
+            "country",
+            "label",
+            "capital"
+          ],
+          "rows": [
+            [
+              "<urn:fixture:person:01774>",
+              "<urn:fixture:person:11774>",
+              "\"Robi\"@en",
+              "<urn:fixture:household:01774>",
+              "<http://dbpedia.org/resource/Switzerland>",
+              "\"Switzerland\"@en",
+              "<http://dbpedia.org/resource/Bern>"
+            ],
+            [
+              "<urn:fixture:person:07603>",
+              "<urn:fixture:person:17603>",
+              null,
+              "<urn:fixture:household:07603>",
+              "<http://dbpedia.org/resource/Serbia>",
+              "\"Serbia\"@en",
+              "<http://dbpedia.org/resource/Belgrade>"
+            ]
+          ]
+        },
+        "metrics": {
+          "reads": 246,
+          "bytes": 7742484,
+          "decoded": 8387082,
+          "calls": 2015,
+          "segment_checks": 219635,
+          "yielded": 2015
+        }
+      }
+    }
+  },
+  "absent": {
+    "snapshot": {
+      "bytes": 42533,
+      "sha256": "3b265aac8ae95085debf190994af3c1fba3cd825481d37e7a753a8da8d627027"
+    },
+    "section_count": 109,
+    "stored": 107010245,
+    "rdf_bytes": 1460069639,
+    "catalog_bytes": 42533,
+    "source": {
+      "hash": "272f26d0ca68879f56d3f19cdf4c0de0c9e665462ce7ab209294f21582b639e6",
+      "name": "zz_households_en.ttl.bz2",
+      "parts": 1,
+      "records": 79435,
+      "rejected": 0
+    },
+    "checks": {
+      "control": {
+        "answer": {
+          "vars": [
+            "person",
+            "parent",
+            "name",
+            "household",
+            "country",
+            "label",
+            "capital"
+          ],
+          "rows": []
+        },
+        "metrics": {
+          "reads": 71,
+          "bytes": 2161389,
+          "decoded": 2034337,
+          "calls": 2001,
+          "segment_checks": 218109,
+          "yielded": 2000
+        }
+      }
+    }
+  }
+}

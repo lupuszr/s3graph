@@ -1,0 +1,415 @@
+{
+  "last_combined_rank": 196,
+  "modes": {
+    "paths": [
+      {
+        "triple": [
+          "person:18243",
+          "foaf:familyName",
+          "\"Csordas\""
+        ],
+        "rank": 5,
+        "rerank": {
+          "edge_score": 5.616229524125488,
+          "score": 12.2241626781076,
+          "parent_rank": 7,
+          "hops": 2,
+          "position": 2,
+          "terminal_rank": 12,
+          "gain": 16.253248439500773
+        }
+      },
+      {
+        "triple": [
+          "person:01774",
+          "ex:livesWith",
+          "person:18243"
+        ],
+        "rank": 7,
+        "rerank": {
+          "edge_score": 6.607933153982113,
+          "score": 6.607933153982113,
+          "parent_rank": null,
+          "hops": 1,
+          "position": 1,
+          "terminal_rank": 12,
+          "gain": 16.253248439500773
+        }
+      },
+      {
+        "triple": [
+          "person:21840",
+          "foaf:familyName",
+          "\"Csordas\""
+        ],
+        "rank": 196,
+        "rerank": {
+          "edge_score": 4.029085761393171,
+          "score": 16.253248439500773,
+          "parent_rank": 5,
+          "hops": 3,
+          "position": 199,
+          "terminal_rank": 196,
+          "gain": 4.029085761393171
+        }
+      },
+      {
+        "triple": [
+          "person:21850",
+          "foaf:familyName",
+          "\"Csordas\""
+        ],
+        "rank": 197,
+        "rerank": {
+          "edge_score": 4.029085761393171,
+          "score": 16.253248439500773,
+          "parent_rank": 5,
+          "hops": 3,
+          "position": 200,
+          "terminal_rank": 197,
+          "gain": 4.029085761393171
+        }
+      },
+      {
+        "triple": [
+          "person:18243",
+          "ex:hasFamily",
+          "home:45694"
+        ],
+        "rank": 1497,
+        "rerank": {
+          "edge_score": 2.0857239345970666,
+          "score": 8.69365708857918,
+          "parent_rank": 7,
+          "hops": 2,
+          "position": null,
+          "terminal_rank": null,
+          "gain": null
+        }
+      },
+      {
+        "triple": [
+          "home:45694",
+          "dbo:residence",
+          "dbr:Switzerland"
+        ],
+        "rank": 34157,
+        "rerank": {
+          "edge_score": 1.5534398888921666,
+          "score": 10.247096977471346,
+          "parent_rank": 1497,
+          "hops": 3,
+          "position": null,
+          "terminal_rank": null,
+          "gain": null
+        }
+      }
+    ],
+    "chains": [
+      {
+        "triple": [
+          "person:18243",
+          "foaf:familyName",
+          "\"Csordas\""
+        ],
+        "rank": 5,
+        "rerank": {
+          "edge_score": 5.616229524125488,
+          "score": 10.6147247656735,
+          "parent_rank": 7,
+          "hops": 2,
+          "position": 6,
+          "terminal_rank": 5,
+          "gain": 10.6147247656735
+        }
+      },
+      {
+        "triple": [
+          "person:01774",
+          "ex:livesWith",
+          "person:18243"
+        ],
+        "rank": 7,
+        "rerank": {
+          "edge_score": 6.607933153982113,
+          "score": 6.607933153982113,
+          "parent_rank": null,
+          "hops": 1,
+          "position": 1,
+          "terminal_rank": 10,
+          "gain": 11.312971540472263
+        }
+      },
+      {
+        "triple": [
+          "person:21840",
+          "foaf:familyName",
+          "\"Csordas\""
+        ],
+        "rank": 196,
+        "rerank": {
+          "edge_score": 4.029085761393171,
+          "score": 7.736055248084535,
+          "parent_rank": 5,
+          "hops": 3,
+          "position": 195,
+          "terminal_rank": 196,
+          "gain": 7.736055248084535
+        }
+      },
+      {
+        "triple": [
+          "person:21890",
+          "foaf:familyName",
+          "\"Csordas\""
+        ],
+        "rank": 201,
+        "rerank": {
+          "edge_score": 4.029085761393171,
+          "score": 7.736055248084535,
+          "parent_rank": 5,
+          "hops": 3,
+          "position": 200,
+          "terminal_rank": 201,
+          "gain": 7.736055248084535
+        }
+      },
+      {
+        "triple": [
+          "person:18243",
+          "ex:hasFamily",
+          "home:45694"
+        ],
+        "rank": 1497,
+        "rerank": {
+          "edge_score": 2.0857239345970666,
+          "score": 7.08421917614508,
+          "parent_rank": 7,
+          "hops": 2,
+          "position": 9,
+          "terminal_rank": 34157,
+          "gain": 8.637659065037246
+        }
+      },
+      {
+        "triple": [
+          "home:45694",
+          "dbo:residence",
+          "dbr:Switzerland"
+        ],
+        "rank": 34157,
+        "rerank": {
+          "edge_score": 1.5534398888921666,
+          "score": 8.637659065037246,
+          "parent_rank": 1497,
+          "hops": 3,
+          "position": 10,
+          "terminal_rank": 34157,
+          "gain": 8.637659065037246
+        }
+      }
+    ],
+    "diverse": [
+      {
+        "triple": [
+          "person:18243",
+          "foaf:familyName",
+          "\"Csordas\""
+        ],
+        "rank": 5,
+        "rerank": {
+          "edge_score": 5.616229524125488,
+          "repeat_rank": 1,
+          "score": 12.2241626781076,
+          "parent_rank": 7,
+          "hops": 2,
+          "position": 2,
+          "terminal_rank": 12,
+          "gain": 15.560101258940826
+        }
+      },
+      {
+        "triple": [
+          "person:01774",
+          "ex:livesWith",
+          "person:18243"
+        ],
+        "rank": 7,
+        "rerank": {
+          "edge_score": 6.607933153982113,
+          "repeat_rank": 1,
+          "score": 6.607933153982113,
+          "parent_rank": null,
+          "hops": 1,
+          "position": 1,
+          "terminal_rank": 12,
+          "gain": 15.560101258940826
+        }
+      },
+      {
+        "triple": [
+          "person:21150",
+          "foaf:familyName",
+          "\"Csordas\""
+        ],
+        "rank": 127,
+        "rerank": {
+          "edge_score": -0.7330881734045853,
+          "repeat_rank": 117,
+          "score": 11.491074504703015,
+          "parent_rank": 5,
+          "hops": 3,
+          "position": 200,
+          "terminal_rank": 127,
+          "gain": -0.7330881734045853
+        }
+      },
+      {
+        "triple": [
+          "person:21840",
+          "foaf:familyName",
+          "\"Csordas\""
+        ],
+        "rank": 196,
+        "rerank": {
+          "edge_score": -1.1966609123200307,
+          "repeat_rank": 186,
+          "score": 11.02750176578757,
+          "parent_rank": 5,
+          "hops": 3,
+          "position": null,
+          "terminal_rank": null,
+          "gain": null
+        }
+      },
+      {
+        "triple": [
+          "person:18243",
+          "ex:hasFamily",
+          "home:45694"
+        ],
+        "rank": 1497,
+        "rerank": {
+          "edge_score": 2.0857239345970666,
+          "repeat_rank": 1,
+          "score": 8.69365708857918,
+          "parent_rank": 7,
+          "hops": 2,
+          "position": 12,
+          "terminal_rank": 34157,
+          "gain": 3.639163823489233
+        }
+      },
+      {
+        "triple": [
+          "home:45694",
+          "dbo:residence",
+          "dbr:Switzerland"
+        ],
+        "rank": 34157,
+        "rerank": {
+          "edge_score": 1.5534398888921666,
+          "repeat_rank": 1,
+          "score": 10.247096977471346,
+          "parent_rank": 1497,
+          "hops": 3,
+          "position": 13,
+          "terminal_rank": 34157,
+          "gain": 3.639163823489233
+        }
+      }
+    ],
+    "both": [
+      {
+        "triple": [
+          "person:18243",
+          "foaf:familyName",
+          "\"Csordas\""
+        ],
+        "rank": 5,
+        "rerank": {
+          "edge_score": 5.616229524125488,
+          "repeat_rank": 1,
+          "score": 10.6147247656735,
+          "parent_rank": 7,
+          "hops": 2,
+          "position": 6,
+          "terminal_rank": 5,
+          "gain": 10.6147247656735
+        }
+      },
+      {
+        "triple": [
+          "person:01774",
+          "ex:livesWith",
+          "person:18243"
+        ],
+        "rank": 7,
+        "rerank": {
+          "edge_score": 6.607933153982113,
+          "repeat_rank": 1,
+          "score": 6.607933153982113,
+          "parent_rank": null,
+          "hops": 1,
+          "position": 3,
+          "terminal_rank": 10,
+          "gain": 10.619824359912318
+        }
+      },
+      {
+        "triple": [
+          "person:21840",
+          "foaf:familyName",
+          "\"Csordas\""
+        ],
+        "rank": 196,
+        "rerank": {
+          "edge_score": -1.1966609123200307,
+          "repeat_rank": 186,
+          "score": 2.510308574371333,
+          "parent_rank": 5,
+          "hops": 3,
+          "position": 200,
+          "terminal_rank": 196,
+          "gain": 2.510308574371333
+        }
+      },
+      {
+        "triple": [
+          "person:18243",
+          "ex:hasFamily",
+          "home:45694"
+        ],
+        "rank": 1497,
+        "rerank": {
+          "edge_score": 2.0857239345970666,
+          "repeat_rank": 1,
+          "score": 7.08421917614508,
+          "parent_rank": 7,
+          "hops": 2,
+          "position": 9,
+          "terminal_rank": 34157,
+          "gain": 8.637659065037246
+        }
+      },
+      {
+        "triple": [
+          "home:45694",
+          "dbo:residence",
+          "dbr:Switzerland"
+        ],
+        "rank": 34157,
+        "rerank": {
+          "edge_score": 1.5534398888921666,
+          "repeat_rank": 1,
+          "score": 8.637659065037246,
+          "parent_rank": 1497,
+          "hops": 3,
+          "position": 10,
+          "terminal_rank": 34157,
+          "gain": 8.637659065037246
+        }
+      }
+    ]
+  }
+}

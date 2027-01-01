@@ -16,6 +16,7 @@ pub mod policy;
 pub mod predicates;
 pub mod prepare;
 mod prune;
+pub mod qsrag;
 pub mod query;
 pub mod reader;
 mod routing;
