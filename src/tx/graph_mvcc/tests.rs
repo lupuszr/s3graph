@@ -2702,3 +2702,37 @@ fn malformed_fences_never_enable_automatic_recovery() -> Result<()> {
     assert_eq!(std::fs::read(dir.path().join(HEAD))?, invalid.bytes());
     Ok(())
 }
+
+#[test]
+fn publisher_keys_include_read_dependencies_and_streamed_graphs() -> Result<()> {
+    use crate::tx::{ParsedUpload, PreparedUpload};
+    let key = |text: &str| GroupUpdate::Sparql { id: "id", text }.publication_graph();
+    assert_eq!(key(EDIT_A), Some(graph("urn:a")));
+    assert_eq!(key(B), Some(graph("urn:b")));
+    assert_eq!(key("CLEAR DEFAULT"), Some(graph("")));
+    assert_eq!(key(MOVE), None);
+    assert_eq!(
+        key("INSERT { GRAPH <urn:a> { ?s <urn:x> ?o } } WHERE { GRAPH <urn:b> { ?s ?p ?o } }"),
+        None
+    );
+    assert_eq!(key("DELETE WHERE { GRAPH ?g { ?s ?p ?o } }"), None);
+    assert_eq!(key("CLEAR ALL"), None);
+    assert_eq!(key("INVALID"), None);
+    let ParsedUpload::Insert(upload) = PreparedUpload::sparql(A.as_bytes(), None)? else {
+        panic!()
+    };
+    let streamed =
+        |data: &PreparedUpload| GroupUpdate::Upload { id: "stream", data }.publication_graph();
+    assert_eq!(streamed(&upload), key(EDIT_A));
+    let quad = b"<urn:a> <urn:p> <urn:v> <urn:g> .\n";
+    assert_eq!(
+        streamed(&PreparedUpload::nquads(&quad[..], None)?),
+        Some(graph("urn:g"))
+    );
+    let multiple = b"<urn:a> <urn:p> <urn:v> <urn:g> .\n<urn:a> <urn:p> <urn:v> .\n";
+    assert_eq!(
+        streamed(&PreparedUpload::nquads(&multiple[..], None)?),
+        None
+    );
+    Ok(())
+}

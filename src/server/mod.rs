@@ -234,7 +234,7 @@ struct Server {
     optimizations: s3graph::reader::ReadOptimizations,
 
     group_limit: usize,
-    group_sender: Option<std::sync::mpsc::Sender<group::Job>>,
+    group_sender: Option<std::sync::mpsc::Sender<group::Event>>,
     queries: Mutex<HashMap<String, Arc<stream::Control>>>,
     batch_rows: bool,
     fast_json: bool,
@@ -447,11 +447,12 @@ pub fn run(options: Options) -> anyhow::Result<()> {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?;
+    let pool = runtime.handle().clone();
     let worker = (group_limit > 0)
         .then(|| {
             std::thread::Builder::new()
-                .name("s3graph-publish".into())
-                .spawn(move || group::run(receiver, group_limit))
+                .name("s3graph-dispatch".into())
+                .spawn(move || group::run(receiver, group_limit, pool))
         })
         .transpose()?;
     // Use a dedicated blocking worker so a slow object store cannot stall
@@ -523,7 +524,6 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         Ok(())
     });
     drop(gc_stop);
-    drop(runtime);
     if let Some(worker) = collector {
         worker
             .join()
@@ -534,6 +534,8 @@ pub fn run(options: Options) -> anyhow::Result<()> {
             .join()
             .map_err(|_| anyhow::anyhow!("group writer panicked"))?;
     }
+    // Disconnected clients may still have admitted work on the blocking pool.
+    drop(runtime);
     result
 }
 

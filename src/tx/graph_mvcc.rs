@@ -242,6 +242,27 @@ impl Database {
     }
 }
 
+impl GroupUpdate<'_> {
+    /// Scheduling hint for independent S3 publishers. Only return a key
+    /// when both reads and writes are confined to a single known graph.
+    /// Publication still performs its own routing and conflict checks.
+    pub fn publication_graph(self) -> Option<[u8; 32]> {
+        match self {
+            // Reuse the streamed parser's exact graph set, even on large uploads.
+            Self::Upload { data, .. } => {
+                let names = data.graphs.as_ref()?;
+                (names.len() == 1).then(|| graph(names.first().unwrap()))
+            }
+            // Bound parsing work in the dispatcher. A missing hint just
+            // sends the request through the ordinary coordinated path.
+            Self::Sparql { text, .. } if text.len() <= crate::reader::SMALL as usize => {
+                route(self).ok()??.single_graph().map(graph)
+            }
+            _ => None,
+        }
+    }
+}
+
 fn route(update: GroupUpdate<'_>) -> Result<Option<Selection>> {
     use spargebra::SparqlParser;
     let selected = match update {
