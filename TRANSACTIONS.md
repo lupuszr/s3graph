@@ -155,7 +155,7 @@ request. A larger keep value cannot recover an expired version.
 checks pins again before deleting expired bookmark vectors and pages.
 Local readers hold a shared filesystem lease. Historical S3 readers pin
 before checking retention. A late pin can delay deletion after the floor
-advances. Live S3 traffic can continue because the online pass never
+advances. Live S3 traffic can continue because bookmark expiry never
 deletes graph data or replaces the live gate. The server does not run
 compaction or create new snapshots as part of GC.
 
@@ -173,7 +173,86 @@ individual deletes. One key uses a single DELETE. The reported count
 refers to deleted objects, not HTTP requests. Bucket versioning can
 retain older object versions independently.
 
+### Reclaim physical storage online
+
+Enable this protocol once, with **all clients stopped**, on a dedicated
+graph store. Plan the upgrade before starting new servers. An older binary
+cannot open the extended HEAD. A client that was already running would
+have no registration. There is no in-place downgrade. Local stores
+require durable writes. Use one scheduled collector per store.
+
+```sh
+# Run once while the store is offline.
+s3graph tx graphs/ --bucket my-bucket enable-online-gc
+
+# Start the server. All upgraded clients register automatically.
+s3graph serve graphs/ --bucket my-bucket --gc-keep 10 --gc-reclaim-online --gc-interval-secs 300
+```
+
+For manual operation omit the server GC options. Use either command
+below while clients are running. Omit `--bucket my-bucket` and pass a
+directory for local storage.
+
+```sh
+# Preserve all numbered bookmarks.
+s3graph tx graphs/ --bucket my-bucket reclaim-online
+# Expire old bookmarks first, then reclaim physical storage.
+s3graph tx graphs/ --bucket my-bucket gc --keep 10 --reclaim-online
+```
+
+In Rust, `GraphDatabase::enable_online_gc(self)` consumes the handle and
+returns the registered store. Check `online_gc_enabled()` on reopen.
+`reclaim_online()` returns the number of objects deleted. Run it outside
+a query on its own blocking thread. Holding an old snapshot while waiting
+for the collector can delay the pass. Automatic collection is opt-in.
+
+1. The collector lists possible garbage **before** changing the gate.
+   It uses that inventory to read immutable graph tips in batches of up
+   to eight while clients continue to work. It also loads the previous
+   base into the existing cache. Temporary hints hold one entry per
+   graph edited in this epoch and up to 8 MiB of copied receipt IDs.
+   The collector takes a renewable fence and lists the live keys again.
+   It reuses a hint only for the same graph, epoch and slot number.
+   A new, changed or uncached slot is read under the fence. The temporary
+   budget does not limit the number of graphs or transactions.
+   The collector captures the current graph tips and overlay state,
+   then publishes a new base and increments the GC generation. A query or
+   coordinated write may wait during this step. The collector retries a
+   competing gate acquisition up to eight times before deferring. It
+   never repeats a staged publication on an ambiguous response.
+   Ordinary graph updates do not advance the GC generation.
+2. The fence is released before waiting. A local ticket tracks each
+   active operation through its last lazy read. The collector waits for
+   registrations to move past the previous generation and for preexisting
+   persistent pins to clear. New work can proceed. A busy wait defers the
+   sweep after about 30 seconds plus storage I/O.
+3. The collector marks the captured state, retained history and opaque
+   snapshots. It rechecks the retention floor and generation before
+   deleting only unmarked objects in the original inventory. A failed
+   pass can leave a new base or a partial deletion. Retry the pass.
+   A completed history expiry remains effective.
+
+Each open `GraphDatabase` shares one registration across all requests.
+Every two seconds the worker reads HEAD and conditionally refreshes the
+oldest active generation. A missing PUT validator adds a read-back.
+Live queries do not register individually. Each refresh uses a fresh nonce.
+If a client cannot confirm a refresh within 12 seconds of the previous
+successful request's start, it rejects new operations with
+`RegistrationExpired`. Reopen the database or restart the server.
+A collector may retire an unchanged old registration only after
+observing it for 15 seconds and winning a
+conditional replacement with the same ETag. Wall clocks need no cross-host
+synchronization. Elapsed clocks must progress normally. A local time jump
+can invalidate the client early. Never delete registration objects manually.
+
+This protocol assumes consistent reads and listings and conditional writes
+on the storage backend. It does not expire separate historical or
+administrative pins. A crash with such a pin may still require the manual
+recovery procedure below.
+
 ### Reclaim physical storage offline
+
+Use this path only on a store that has not enabled online reclamation.
 
 **Stop every other client first**, including HTTP servers, readers, writers,
 compactors and collectors. Use a fresh handle on a dedicated prefix.
@@ -202,7 +281,7 @@ on total storage. Never use bucket expiry rules on the transaction prefix.
 A failed sweep can be retried. Recover a stranded fence only after verifying
 that its coordinator stopped.
 
-Pins have no automatic timeout. Inspect `s3graph tx graphs/ --bucket my-bucket pins`
+Persistent `tx-pin-` pins have no automatic timeout. Inspect `s3graph tx graphs/ --bucket my-bucket pins`
 after a crash. Only after verifying the owner is stopped, release its exact
 key with `s3graph tx graphs/ --bucket my-bucket release-abandoned-pin KEY --owner-stopped`.
 Never release all pins on startup. Another process can still be reading.
@@ -271,6 +350,16 @@ checksum (32). Open, legacy and offline maintenance gates occupy 80 bytes.
 A renewable fence has a nonzero token and the eight ASCII bytes
 `R226LSE1` at offset 48 before the checksum, for 88 bytes total.
 Older readers reject this extended record while the fence is held.
+
+A store upgraded for online reclamation always carries `R226GCE1` at
+offset 48 and the nonzero u64 GC generation at offset 56. The optional
+`R226LSE1` follows at offset 64. Total HEAD sizes including the checksum
+are 96 bytes open and 104 bytes with a renewable fence. A registration
+key is `tx-gl-` followed by 32 hex digits. Its 64-byte value contains
+`R226LOW1` at offset 0, a u64 oldest active generation at offset 8
+(zero means revoked), a 16-byte nonce at offset 16 and the 32-byte
+key-bound checksum at offset 32. There is no padding or per-triple field.
+
 Cut IDs in keys are 16 hexadecimal digits. A 56-byte tip
 entry holds the 32-byte graph key, 16-byte epoch and a u64 slot number.
 
@@ -294,8 +383,7 @@ Public snapshot and bookmark cut IDs start with bit 0. New internal gate
 base IDs start with bits 10. The remaining range (bits 11) is reserved
 for control pages. Progress pages use a reserved eight-hex-digit tag
 and a 16-digit version under the same page prefix. Older bases with the
-bit clear remain readable and are conservatively retained. No fields or
-padding were added to the cut or the gate.
+bit clear remain readable and are conservatively retained. The cut layout is unchanged.
 
 Hashes in keys use 64 hex digits, epochs 32, slots and versions 16.
 Cut delta entries encode a graph hash, a request hash and one byte

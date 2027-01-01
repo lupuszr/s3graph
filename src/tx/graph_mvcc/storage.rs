@@ -116,6 +116,7 @@ impl Mode {
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) struct Gate {
+    pub generation: u64,
     pub epoch: Epoch,
     pub base: u64,
     pub lock: Epoch,
@@ -126,6 +127,7 @@ impl Gate {
     pub fn new(base: u64, mode: Mode) -> Self {
         Self {
             mode,
+            generation: 0,
             epoch: rand::random(),
             base,
             lock: [0; 16],
@@ -140,6 +142,10 @@ impl Gate {
         b.extend(self.epoch);
         b.extend(self.base.to_le_bytes());
         b.extend(self.lock);
+        if self.generation != 0 {
+            b.extend(b"R226GCE1");
+            b.extend(self.generation.to_le_bytes());
+        }
         if self.renewable {
             b.extend(b"R226LSE1");
         }
@@ -169,6 +175,14 @@ impl Gate {
             epoch: take(&mut b)?,
             base: u64::from_le_bytes(take(&mut b)?),
             lock: take(&mut b)?,
+            generation: if let Some(rest) = b.strip_prefix(b"R226GCE1") {
+                b = rest;
+                let n = u64::from_le_bytes(take(&mut b)?);
+                ensure!(n > 0, "invalid GC generation");
+                n
+            } else {
+                0
+            },
             renewable: b == b"R226LSE1",
         };
         ensure!(
@@ -234,9 +248,18 @@ impl GraphDatabase {
     }
 
     pub(super) fn list(&self, gate: Gate, graph: Option<Graph>) -> Result<Cut> {
+        self.list_with_hints(gate, graph, None)
+    }
+
+    pub(super) fn list_with_hints(
+        &self,
+        gate: Gate,
+        graph: Option<Graph>,
+        hints: Option<&reclaim::RotationHints>,
+    ) -> Result<Cut> {
         let inherited = self.inherited(gate.base)?;
         match gate.mode {
-            mode if mode != Mode::Inserts => self.local_cut(gate, graph, &inherited, false),
+            mode if mode != Mode::Inserts => self.local_cut(gate, graph, &inherited, false, hints),
             _ => {
                 ensure!(graph.is_none());
                 let mut cut = (*inherited).clone();
@@ -253,7 +276,13 @@ impl GraphDatabase {
         if self.mode.indexed() {
             self.indexed_cut(gate, g)
         } else if self.mode.split() {
-            self.local_cut(gate, Some(g), self.inherited(gate.base)?.as_ref(), true)
+            self.local_cut(
+                gate,
+                Some(g),
+                self.inherited(gate.base)?.as_ref(),
+                true,
+                None,
+            )
         } else {
             self.list(gate, Some(g))
         }
@@ -286,6 +315,7 @@ impl GraphDatabase {
         only: Option<Graph>,
         inherited: &Cut,
         delete: bool,
+        hints: Option<&reclaim::RotationHints>,
     ) -> Result<Cut> {
         let mut cut = only.map_or_else(
             || inherited.clone(),
@@ -293,7 +323,7 @@ impl GraphDatabase {
         );
         if let (Some(g), Some(routes)) = (only, &self.routes) {
             routes.discover(self, gate, g, &mut cut)?;
-            return self.resolve_tips(gate, cut);
+            return self.resolve_tips(gate, cut, hints);
         }
         // A shared insert is a single object. Observe its key in the same
         // listing as graph-local slots to avoid tearing an atomic publication.
@@ -386,15 +416,23 @@ impl GraphDatabase {
             ensure!(last == count, "noncontiguous insert directory");
             self.add_directory(g, last, &mut cut)?;
         }
-        self.resolve_tips(gate, cut)
+        self.resolve_tips(gate, cut, hints)
     }
 
-    pub(super) fn resolve_tips(&self, gate: Gate, mut cut: Cut) -> Result<Cut> {
+    pub(super) fn resolve_tips(
+        &self,
+        gate: Gate,
+        mut cut: Cut,
+        hints: Option<&reclaim::RotationHints>,
+    ) -> Result<Cut> {
         for (&g, &slot) in &cut.tips {
             if slot.epoch != gate.epoch {
                 continue;
             }
-            let (_, ids) = self.tip_record(g, slot)?;
+            let ids = match hints.and_then(|h| h.observed(g, slot)) {
+                Some(ids) => ids,
+                None => self.tip_record(g, slot)?.1,
+            };
             for id in ids.chunks_exact(32) {
                 // LIST can straddle a concurrent addition on another page.
                 // An observed ID is necessarily present before publication.
@@ -651,7 +689,7 @@ impl GraphDatabase {
     pub(super) fn tip(&self, g: Graph, slot: Slot) -> Result<Head> {
         self.tip_record(g, slot).map(|(h, _)| h)
     }
-    fn tip_record(&self, g: Graph, slot: Slot) -> Result<(Head, Bytes)> {
+    pub(super) fn tip_record(&self, g: Graph, slot: Slot) -> Result<(Head, Bytes)> {
         self.try_tip(g, slot)?.context("missing graph tip")
     }
     pub(super) fn cached_slot(&self, g: Graph, gate: Gate) -> u64 {

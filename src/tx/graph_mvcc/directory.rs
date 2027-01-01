@@ -174,7 +174,7 @@ impl GraphDatabase {
                     );
                 }
                 self.add_directory(g, last, &mut cut)?;
-                return self.resolve_tips(gate, cut);
+                return self.resolve_tips(gate, cut, None);
             }
             // Skip ahead over long immutable prefixes on a cold server.
             let (tips, ids) = rayon::join(

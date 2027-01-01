@@ -61,6 +61,7 @@ impl Backend {
     pub(super) fn sweep(&self, keys: &[String]) -> Result<()> {
         ensure!(keys.iter().all(|k| sweepable(k)), "unsafe sweep target");
         for chunk in keys.chunks(1000) {
+            self.check_epoch()?;
             if let Medium::S3(s) = &self.storage
                 && chunk.len() > 1
             {

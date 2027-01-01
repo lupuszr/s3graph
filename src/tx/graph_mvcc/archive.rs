@@ -260,6 +260,7 @@ impl GraphDatabase {
     }
     /// Register an immutable point in time on either backend.
     pub fn checkpoint(&self) -> Result<u64> {
+        let _ticket = self.ticket()?;
         let _pin = self.db.lease()?;
         let _guard = self.local_guard()?;
         for _ in 0..16 {
@@ -280,6 +281,12 @@ impl GraphDatabase {
     pub fn apply(&self, requests: &[GroupUpdate<'_>], retries: u32) -> Vec<Result<Commit>> {
         if self.remote() {
             if requests.len() > 1 && self.mode == Mode::Tombstones && self.insert_filter.is_none() {
+                let _ticket = match self.ticket() {
+                    Ok(t) => t,
+                    Err(e) => {
+                        return requests.iter().map(|_| Err(e.into())).collect();
+                    }
+                };
                 return self.grouped(requests, retries);
             }
             return self.commit(requests, retries);
@@ -294,6 +301,7 @@ impl GraphDatabase {
         self.update_recorded(GroupUpdate::Sparql { id, text }, 16)
     }
     pub fn update_recorded(&self, r: GroupUpdate<'_>, retries: u32) -> Result<Commit> {
+        let _ticket = self.ticket()?;
         let _pin = self.db.lease()?;
         let _guard = self.local_guard()?;
         let (request, intent) = operation(r);
@@ -387,6 +395,7 @@ impl GraphDatabase {
         at: Option<u64>,
         scope: Option<&Selection>,
     ) -> Result<Snapshot> {
+        let ticket = self.ticket()?;
         let pin = if self.remote() && v.is_none() && at.is_none() {
             None
         } else {
@@ -421,7 +430,7 @@ impl GraphDatabase {
             }
             _ => anyhow::bail!("ambiguous snapshot"),
         };
-        self.view(m, &cut, scope, pin)
+        self.view(m, &cut, scope, Lease::protect(&self.db, pin, ticket))
     }
     pub fn read(&self, v: Option<u64>) -> Result<Snapshot> {
         self.select(v, None, None)
@@ -450,6 +459,7 @@ impl GraphDatabase {
         diff::between(self.read(Some(from))?, self.read(Some(to))?)
     }
     pub fn restore(&self, id: &str, version: u64, expected: Option<u64>) -> Result<Commit> {
+        let _ticket = self.ticket()?;
         let _pin = self.db.lease()?;
         let _guard = self.local_guard()?;
         let req = graph(id);
@@ -492,8 +502,14 @@ impl GraphDatabase {
             replayed,
         })
     }
-    pub(super) fn check_retained(&self, cuts: &std::collections::HashSet<u64>) -> Result<()> {
-        let end = self.newest(BOOK)?;
+    pub(super) fn latest_bookmark(&self) -> Result<u64> {
+        self.newest(BOOK)
+    }
+    pub(super) fn check_retained(
+        &self,
+        cuts: &std::collections::HashSet<u64>,
+        end: u64,
+    ) -> Result<()> {
         for first in (self.oldest()?.max(1)..=end).step_by(8) {
             (first..=first.saturating_add(7).min(end))
                 .into_par_iter()

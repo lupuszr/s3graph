@@ -215,13 +215,20 @@ enum TransactionCommand {
     Recover,
     /// Start a new graph store from a plain HEAD after copying immutable dependencies.
     Seed { head: PathBuf },
-    /// Expire older numbered bookmarks. Physical reclamation requires offline access.
+    /// Upgrade the storage protocol once. Stop every client before running this command.
+    EnableOnlineGc,
+    /// Reclaim unreachable objects without expiring numbered snapshots.
+    ReclaimOnline,
+    /// Expire older numbered bookmarks and optionally reclaim storage.
     Gc {
         #[arg(long)]
         keep: u64,
         /// Also reclaim unreachable graph storage. Stop ALL other clients first, including readers.
         #[arg(long)]
         reclaim_offline: bool,
+        /// Also reclaim objects using registered graph readers and writers.
+        #[arg(long, conflicts_with = "reclaim_offline")]
+        reclaim_online: bool,
     },
     /// List persistent S3 reader/writer pins.
     Pins,
@@ -455,7 +462,14 @@ fn transact(
         }
         db.read(version)
     };
+    if matches!(op, TransactionCommand::EnableOnlineGc) {
+        let db = db.enable_online_gc()?;
+        println!("{}", json!({"online_gc":db.online_gc_enabled()}));
+        return Ok(());
+    }
     let result = match op {
+        TransactionCommand::EnableOnlineGc => unreachable!(),
+        TransactionCommand::ReclaimOnline => json!({"deleted": db.reclaim_online()?}),
         TransactionCommand::Projection { action } => action.execute(&db)?,
         TransactionCommand::Diff { from, to } => json!(db.diff(from, Some(to))?),
         TransactionCommand::Restore { id, version } => json!(db.restore(&id, version, None)?),
@@ -526,10 +540,21 @@ fn transact(
         TransactionCommand::Gc {
             keep,
             reclaim_offline,
+            reclaim_online,
         } => {
+            anyhow::ensure!(
+                !reclaim_online || db.online_gc_enabled(),
+                "run enable-online-gc offline before online reclamation"
+            );
+            anyhow::ensure!(
+                !reclaim_offline || !db.online_gc_enabled(),
+                "use --reclaim-online on an upgraded store"
+            );
             let mut report = db.gc(keep)?;
             if reclaim_offline {
                 report.deleted += db.reclaim_offline()?;
+            } else if reclaim_online {
+                report.deleted += db.reclaim_online()?;
             }
             json!(report)
         }

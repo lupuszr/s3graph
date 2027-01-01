@@ -43,6 +43,10 @@ pub struct Options {
     /// Periodically expire numbered bookmarks, keeping at least this many. Off by default.
     #[arg(long)]
     gc_keep: Option<std::num::NonZeroU64>,
+    /// Reclaim unreachable data after each successful bookmark collection.
+    /// Requires a store previously upgraded with tx enable-online-gc.
+    #[arg(long, requires = "gc_keep")]
+    gc_reclaim_online: bool,
     /// Delay between bookmark collections, in seconds.
     #[arg(long, requires = "gc_keep", default_value = "300")]
     gc_interval_secs: std::num::NonZeroU64,
@@ -254,6 +258,12 @@ impl Error {
         if e.is::<spargebra::SparqlSyntaxError>() {
             return Self::bad("invalid SPARQL syntax");
         }
+        if e.is::<s3graph::tx::RegistrationExpired>() {
+            return Self(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "storage registration expired, restart the server",
+            );
+        }
         if e.is::<Conflict>() {
             return Self(StatusCode::CONFLICT, "transaction conflict");
         }
@@ -413,6 +423,10 @@ pub fn run(options: Options) -> anyhow::Result<()> {
             .with_delta_write_cache(true)
             .with_fast_delta_discovery(true),
     );
+    anyhow::ensure!(
+        !options.gc_reclaim_online || graphs.online_gc_enabled(),
+        "run tx enable-online-gc with all clients stopped before --gc-reclaim-online"
+    );
     if options.recover_graph_epoch {
         graphs.recover()?;
     }
@@ -470,11 +484,24 @@ pub fn run(options: Options) -> anyhow::Result<()> {
                         gc_shutdown.recv_timeout(interval)
                     {
                         match graphs.gc(keep.get()) {
-                            Ok(report) if report.deleted > 0 => eprintln!(
-                                "GC retained from version {}, deleted {} bookmark objects",
-                                report.oldest, report.deleted
-                            ),
-                            Ok(_) => (),
+                            Ok(report) => {
+                                if report.deleted > 0 {
+                                    eprintln!(
+                                        "GC retained from version {}, deleted {} bookmark objects",
+                                        report.oldest, report.deleted
+                                    );
+                                }
+                                if options.gc_reclaim_online {
+                                    match graphs.reclaim_online() {
+                                        Ok(n) => {
+                                            eprintln!("Online GC reclaimed {n} physical objects")
+                                        }
+                                        Err(e) => eprintln!(
+                                            "Online GC deferred until the next interval: {e:#}"
+                                        ),
+                                    }
+                                }
+                            }
                             Err(e) => {
                                 eprintln!("Bookmark GC deferred until the next interval: {e:#}")
                             }

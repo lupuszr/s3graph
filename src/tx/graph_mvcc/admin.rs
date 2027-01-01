@@ -28,6 +28,7 @@ impl GraphDatabase {
         record: &[u8],
         edit: impl FnOnce(&Database, &mut Transaction, &Snapshot) -> Result<(usize, usize)>,
     ) -> Result<IndexReport> {
+        let _ticket = self.ticket()?;
         let _pin = self.db.lease()?;
         let _guard = self.local_guard()?;
         let (request, intent) = (graph(id), Sha256::digest(record).into());
@@ -67,6 +68,7 @@ impl GraphDatabase {
         record: &str,
         apply: impl FnOnce(&mut Transaction) -> Result<()>,
     ) -> Result<Commit> {
+        let _ticket = self.ticket()?;
         let _pin = self.db.lease()?;
         let _guard = self.local_guard()?;
         let (request, intent) = (graph(id), graph(record));

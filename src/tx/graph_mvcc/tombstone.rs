@@ -110,7 +110,7 @@ impl GraphDatabase {
         name: &str,
         group: &[GroupUpdate<'_>],
     ) -> Result<Vec<Result<Commit>>> {
-        let gate = *self.gate.lock().unwrap();
+        let gate = self.writer_gate()?;
         let mut cut = self.observe_delete(gate, name)?;
         let seen = std::mem::take(&mut cut.removes);
         let (work, lease, _) = self.assemble(&cut, Selection::one(name).as_ref(), true)?;

@@ -1,4 +1,5 @@
-//! One mutable key. Everything referenced from it is immutable.
+//! Conditional publication and client registrations over immutable data.
+use super::graph_mvcc::epoch;
 use crate::{
     s3::{S3, send},
     store::{Local, Store},
@@ -122,6 +123,7 @@ impl Backend {
     }
 }
 pub(super) struct Shared {
+    pub lease_clock: std::sync::OnceLock<Mutex<epoch::Clock>>,
     pub log: super::head_log::Log,
     pub storage: Medium,
     pub models: std::collections::BTreeMap<String, Arc<dyn super::projection::Embedder>>,
@@ -139,7 +141,21 @@ pub(super) struct Shared {
     pub reuse: super::reuse::Reuse,
 }
 impl Lease {
-    // Graph MVCC keys are append-only. They never participate in ordered GC.
+    // Keep a ticket on the returned reader, never on the cached manifest.
+    pub(super) fn protect(
+        db: &Arc<Backend>,
+        pin: Option<Arc<Self>>,
+        ticket: Option<epoch::Ticket>,
+    ) -> Option<Arc<Self>> {
+        let Some(guard) = ticket else { return pin };
+        Some(Arc::new(Self {
+            backend: db.clone(),
+            _registration: pin,
+            _epoch: Some(guard),
+            reader_lock: None,
+            pin: None,
+        }))
+    }
     pub(super) fn branch(db: &Backend, view: super::graph_mvcc::View, write: bool) -> Arc<Self> {
         Arc::new(Self {
             backend: Arc::new(Backend {
@@ -147,6 +163,7 @@ impl Lease {
                 branch: Some(view),
                 stage: write.then(Mutex::default),
             }),
+            _epoch: None,
             _registration: None,
             reader_lock: None,
             pin: None,
@@ -158,6 +175,7 @@ impl Lease {
         }
         Arc::new(Self {
             backend: self.backend.clone(),
+            _epoch: None,
             _registration: pin,
             reader_lock: None,
             pin: None,
@@ -174,6 +192,7 @@ impl Lease {
                 stage: Some(Mutex::default()),
                 branch: None,
             }),
+            _epoch: None,
             _registration: Some(self),
             reader_lock: None,
             pin: None,
@@ -182,6 +201,7 @@ impl Lease {
 }
 pub(super) struct Lease {
     _registration: Option<Arc<Lease>>,
+    _epoch: Option<epoch::Ticket>,
     pub backend: Arc<Backend>,
     reader_lock: Option<File>,
     pin: Option<String>,
@@ -254,6 +274,7 @@ impl Backend {
     fn register(self: &Arc<Self>, body: Bytes) -> Result<Arc<Lease>> {
         let mut guard = Lease {
             backend: self.clone(),
+            _epoch: None,
             _registration: None,
             reader_lock: None,
             pin: None,
@@ -301,6 +322,7 @@ impl Backend {
         Ok(Some((body, tag)))
     }
     pub(super) fn read_physical(&self, key: &str, limit: usize) -> Result<Option<Tagged>> {
+        self.check_epoch()?;
         ensure!(valid_key(key));
         self.count(|s| {
             s.reads += 1;
@@ -320,7 +342,10 @@ impl Backend {
                 ensure!(r.status() == 200, "GET HTTP {}", r.status());
                 let n = r.content_length().context("missing length")?;
                 ensure!(n <= limit as u64, "object exceeds read budget");
-                let tag = if key == HEAD || super::graph_mvcc::is_route(key) {
+                let tag = if key == HEAD
+                    || super::graph_mvcc::is_route(key)
+                    || key.starts_with(epoch::PREFIX)
+                {
                     head_tag(s, r.headers())?
                 } else {
                     let tag = r
@@ -354,6 +379,7 @@ impl Backend {
         len: usize,
         limit: usize,
     ) -> Result<Option<(Bytes, usize)>> {
+        self.check_epoch()?;
         ensure!(valid_key(key) && (1..=limit).contains(&len));
         self.count(|s| {
             s.reads += 1;
@@ -440,6 +466,7 @@ impl Backend {
         total: u64,
         rdf: bool,
     ) -> Result<Bytes> {
+        self.check_epoch()?;
         ensure!(valid_key(key));
         self.count(|s| {
             s.reads += 1;
@@ -464,6 +491,15 @@ impl Backend {
         Ok(self.put_inner(key, &bytes, expected, None, true)?.written)
     }
 
+    pub(super) fn put_registration(
+        &self,
+        key: &str,
+        bytes: Bytes,
+        expected: &str,
+    ) -> Result<PutOutcome> {
+        ensure!(matches_key(key, epoch::PREFIX));
+        self.put_inner(key, &bytes, Some(expected), None, true)
+    }
     pub(super) fn put_route(
         &self,
         key: &str,
@@ -536,7 +572,8 @@ impl Backend {
         checksum: Option<&str>,
         sync_local: bool,
     ) -> Result<PutOutcome> {
-        let route = super::graph_mvcc::is_route(key);
+        self.check_epoch()?;
+        let route = super::graph_mvcc::is_route(key) || key.starts_with(epoch::PREFIX);
         let mutable = key == HEAD || route;
         ensure!(valid_key(key) && (mutable || expected.is_none()));
         if mutable {
@@ -710,6 +747,7 @@ impl Backend {
         details: bool,
         mut visit: impl FnMut(&str, u64, i64),
     ) -> Result<bool> {
+        self.check_epoch()?;
         match &self.storage {
             Medium::Disk(dir) => {
                 for entry in fs::read_dir(dir)? {

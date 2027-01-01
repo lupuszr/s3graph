@@ -213,9 +213,19 @@ fn broken_retained_cut_aborts_reclamation_before_any_delete() -> Result<()> {
 
 #[test]
 fn physical_reclamation_preserves_shared_segments_and_masks_across_epochs() -> Result<()> {
+    check_shared_reclamation(false)
+}
+
+#[test]
+fn online_gc_preserves_shared_segments_and_masks_across_epochs() -> Result<()> {
+    check_shared_reclamation(true)
+}
+
+fn check_shared_reclamation(online: bool) -> Result<()> {
     let dir = tempfile::tempdir()?;
     let open = || Database::local(dir.path())?.into_shared_inserts(None);
     let db = open()?;
+    let db = if online { db.enable_online_gc()? } else { db };
     let both =
         "INSERT DATA { GRAPH <urn:g> { <urn:s> <urn:p> 1 } GRAPH <urn:b> { <urn:s> <urn:q> 2 } }";
     db.update("both", both)?;
@@ -225,8 +235,13 @@ fn physical_reclamation_preserves_shared_segments_and_masks_across_epochs() -> R
     db.update("new-add", ADD)?;
     db.update("move", "MOVE GRAPH <urn:b> TO GRAPH <urn:c>")?;
     db.gc(1)?;
-    drop(db);
-    open()?.reclaim_offline()?;
+    if online {
+        db.reclaim_online()?;
+        drop(db);
+    } else {
+        drop(db);
+        open()?.reclaim_offline()?;
+    }
     let db = open()?;
     assert!(present(&db, None)?);
     let q = "ASK {GRAPH <urn:c> {<urn:s> <urn:q> 2}}";

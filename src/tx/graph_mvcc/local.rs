@@ -5,7 +5,7 @@ use spargebra::{GraphUpdateOperation as Op, SparqlParser};
 
 impl GraphDatabase {
     pub(super) fn commit_local(&self, request: GroupUpdate<'_>, name: &str) -> Result<Commit> {
-        let gate = *self.gate.lock().unwrap();
+        let gate = self.writer_gate()?;
         if self.independent_deletes()
             && let GroupUpdate::Sparql { id, text } = request
             && tombstone::eligible(text)?

@@ -1,4 +1,4 @@
-//! Optimistic, immutable RDF snapshots. Only HEAD is replaced.
+//! Immutable RDF snapshots with conditional publication and optional online reclamation.
 mod activity;
 pub use activity::{Activity, ActivityCache, WindowEnd};
 mod backend;
@@ -33,6 +33,11 @@ mod diff;
 mod graph_mvcc;
 mod group;
 pub use graph_mvcc::GraphDatabase;
+
+/// The shared registration expired. Open a new database handle before retrying.
+#[derive(Debug, Clone, Copy, thiserror::Error)]
+#[error("graph GC lease expired, reopen the database")]
+pub struct RegistrationExpired;
 pub use group::{CommitGroup, GroupUpdate};
 mod head_log;
 mod history;
@@ -259,6 +264,7 @@ impl Database {
         }
         Ok(Self(
             Arc::new(Backend::new(backend::Shared {
+                lease_clock: Default::default(),
                 log: Default::default(),
                 models: Default::default(),
                 storage: Medium::Disk(dir),
@@ -286,6 +292,7 @@ impl Database {
         ensure!(!client.prefix.is_empty(), "dedicated S3 prefix required");
         Self(
             Arc::new(Backend::new(backend::Shared {
+                lease_clock: Default::default(),
                 log: Default::default(),
                 models: Default::default(),
                 storage: Medium::S3(client),
