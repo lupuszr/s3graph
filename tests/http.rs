@@ -24,7 +24,9 @@ impl Drop for Server {
 }
 impl Server {
     fn start(args: &[&str]) -> Result<Self> {
-        let dir = tempfile::tempdir()?;
+        Self::start_in(tempfile::tempdir()?, args)
+    }
+    fn start_in(dir: TempDir, args: &[&str]) -> Result<Self> {
         let mut process = Command::new(env!("CARGO_BIN_EXE_s3graph"))
             .arg("serve")
             .arg(dir.path())
@@ -1843,5 +1845,54 @@ fn optimistic_write_is_explicit_and_acknowledges_the_published_version() -> Resu
             "1"
         );
     }
+    Ok(())
+}
+
+#[test]
+fn online_gc_worker_reclaims_while_http_is_running() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let tx = |cmd: &str| {
+        Command::new(env!("CARGO_BIN_EXE_s3graph"))
+            .arg("tx")
+            .arg(dir.path())
+            .arg(cmd)
+            .output()
+    };
+    assert!(!tx("reclaim-online")?.status.success());
+    for _ in 0..2 {
+        let enabled = tx("enable-online-gc")?;
+        ensure!(
+            enabled.status.success(),
+            "{}",
+            String::from_utf8_lossy(&enabled.stderr)
+        );
+    }
+    let garbage = dir.path().join(format!("tx-version-{:032x}", 0));
+    std::fs::write(&garbage, b"orphan")?;
+    let s = Server::start_in(
+        dir,
+        &[
+            "--gc-keep",
+            "1",
+            "--gc-reclaim-online",
+            "--gc-interval-secs",
+            "1",
+        ],
+    )?;
+    let ask = "ASK { <urn:item> <urn:state> 1 }";
+    s.update("INSERT DATA { <urn:item> <urn:state> 1 }")
+        .send()?
+        .error_for_status()?;
+    assert_eq!(s.json(ask)?["boolean"], true);
+    let until = Instant::now() + Duration::from_secs(10);
+    while garbage.exists() {
+        ensure!(Instant::now() < until, "background GC stalled");
+        thread::sleep(Duration::from_millis(40));
+    }
+    assert_eq!(s.json(ask)?["boolean"], true);
+    s.update("DELETE DATA { <urn:item> <urn:state> 1 }")
+        .send()?
+        .error_for_status()?;
+    assert_eq!(s.json(ask)?["boolean"], false);
     Ok(())
 }

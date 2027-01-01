@@ -71,6 +71,8 @@ struct Store {
     page_deltas: bool,
     omit_first_delta_once: bool,
     delta_gets: usize,
+    tip_gets: usize,
+    fenced_tip_gets: usize,
     offers_ready: Option<Arc<tokio::sync::Barrier>>,
     objects: HashMap<String, Bytes>,
     bare_only: bool,
@@ -102,7 +104,9 @@ impl Store {
             headers.get(header::IF_MATCH),
             headers.get(header::IF_NONE_MATCH),
         ) {
-            (Some(t), None) if key == "HEAD" && t != "*" => t.to_str().unwrap(),
+            (Some(t), None) if (key == "HEAD" || key.starts_with("tx-gl-")) && t != "*" => {
+                t.to_str().unwrap()
+            }
             (None, Some(t)) if t == "*" => "*",
             _ => return StatusCode::BAD_REQUEST,
         };
@@ -117,7 +121,7 @@ impl Store {
         }
         let matches = match self.objects.get(key) {
             None => condition == "*",
-            Some(old) if key == "HEAD" => {
+            Some(old) if key == "HEAD" || key.starts_with("tx-gl-") => {
                 let etag = tag(old);
                 let expected = if self.bare_only {
                     etag
@@ -349,6 +353,16 @@ async fn handle(
             StatusCode::NO_CONTENT.into_response()
         }
         Method::GET => {
+            if key.starts_with("tx-gi-") && matches!(key.len(), 118 | 120) {
+                store.tip_gets += 1;
+                if store
+                    .objects
+                    .get("HEAD")
+                    .is_some_and(|h| h.get(32..48).is_some_and(|lock| lock != [0; 16]))
+                {
+                    store.fenced_tip_gets += 1;
+                }
+            }
             store.bundle_gets += usize::from(key.starts_with("tx-gm-"));
             store.removal_gets += usize::from(key.starts_with("tx-gi-") && key.len() == 136);
             store.version_gets += usize::from(key.starts_with("tx-version-"));
@@ -1386,5 +1400,109 @@ fn graph_reclamation_splits_large_batches_and_handles_unsupported_delete_objects
         );
         assert_eq!(db.reclaim_offline()?, 0);
     }
+    Ok(())
+}
+
+#[test]
+fn online_gc_retries_partial_delete_without_per_query_pins() -> Result<()> {
+    for (mode, bare) in [(IfMatch::Verbatim, false), (IfMatch::Unquoted, true)] {
+        let (db, store, _runtime) = database(mode, bare)?;
+        let db = db.into_graph_store()?.enable_online_gc()?;
+        db.update("live", ADD)?;
+        let queries: Vec<_> = (0..12).map(|_| db.read(None)).collect::<Result<_>>()?;
+        {
+            let mut server = store.lock().unwrap();
+            assert_eq!(
+                server
+                    .objects
+                    .keys()
+                    .filter(|k| k.starts_with("tx-gl-"))
+                    .count(),
+                1
+            );
+            assert!(!server.objects.keys().any(|k| k.starts_with("tx-pin-")));
+            server.fail_one_delete = true;
+            for i in 0..5 {
+                server.objects.insert(
+                    format!("tx-version-{i:032x}"),
+                    Bytes::from_static(b"orphan"),
+                );
+            }
+        }
+        drop(queries);
+        assert!(db.reclaim_offline().is_err());
+        let err = db.reclaim_online().unwrap_err();
+        assert!(err.to_string().contains("rejected"), "{err}");
+        db.update("more", OTHER)?;
+        assert!(db.reclaim_online()? > 0);
+        assert_eq!(
+            db.read(None)?
+                .query("ASK { <urn:a> <urn:p> 1 . <urn:b> <urn:p> 2 }")?,
+            crate::query::Answer::Ask(true)
+        );
+        assert_eq!(
+            db.read(Some(1))?.query("ASK { <urn:b> <urn:p> 2 }")?,
+            crate::query::Answer::Ask(false)
+        );
+        drop(db);
+        assert!(
+            !store
+                .lock()
+                .unwrap()
+                .objects
+                .keys()
+                .any(|k| k.starts_with("tx-gl-") || k.starts_with("tx-pin-"))
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn online_gc_retries_gate_contention_but_not_storage_errors() -> Result<()> {
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    let db = db.into_graph_store()?.enable_online_gc()?;
+    db.update("live", ADD)?;
+    let puts = || store.lock().unwrap().head_puts.len();
+    let initial = puts();
+    store.lock().unwrap().next = Some(Fault::Reject(StatusCode::PRECONDITION_FAILED));
+    db.reclaim_online()?;
+    assert_eq!(puts(), initial + 3);
+    let before = puts();
+    store.lock().unwrap().next = Some(Fault::Reject(StatusCode::SERVICE_UNAVAILABLE));
+    assert!(db.reclaim_online().is_err());
+    assert_eq!(puts(), before + 1);
+    assert_eq!(
+        db.read(None)?.query("ASK { <urn:a> <urn:p> 1 }")?,
+        crate::query::Answer::Ask(true)
+    );
+    Ok(())
+}
+
+#[test]
+fn online_gc_reads_cold_unchanged_tips_before_locking() -> Result<()> {
+    let (db, store, _runtime) = database(IfMatch::Verbatim, false)?;
+    let writer = db.into_graph_store()?.enable_online_gc()?;
+    for i in 0..12 {
+        writer.update(
+            &format!("edit-{i}"),
+            &format!("INSERT {{ GRAPH <urn:g{i}> {{ <urn:s> <urn:p> {i} }} }} WHERE {{}}"),
+        )?;
+    }
+    drop(writer);
+    let (db, _runtime2) = client(IfMatch::Verbatim, store.clone())?;
+    let collector = db.into_graph_store()?;
+    let before = store.lock().unwrap().tip_gets;
+    collector.reclaim_online()?;
+    {
+        let counts = store.lock().unwrap();
+        assert_eq!(counts.tip_gets - before, 12);
+        assert_eq!(counts.fenced_tip_gets, 0);
+    }
+    assert_eq!(
+        collector
+            .read(None)?
+            .query("ASK { GRAPH <urn:g11> { <urn:s> <urn:p> 11 } }")?,
+        crate::query::Answer::Ask(true)
+    );
     Ok(())
 }

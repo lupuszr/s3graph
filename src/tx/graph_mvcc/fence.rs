@@ -58,31 +58,64 @@ impl GraphDatabase {
         &self,
         stage: impl FnOnce(Cut) -> Result<(T, Option<u64>)>,
     ) -> Result<T> {
-        self.fenced(false, stage)
+        self.fenced(false, None, stage).map(|v| v.0)
     }
 
     pub(super) fn barrier<T>(
         &self,
         stage: impl FnOnce(Cut) -> Result<(T, Option<u64>)>,
     ) -> Result<T> {
-        self.fenced(true, stage)
+        let _ticket = self.ticket()?;
+        self.fenced(true, None, stage).map(|v| v.0)
     }
 
+    pub(super) fn rotate_for_gc(&self, hints: &reclaim::RotationHints) -> Result<(Cut, Gate)> {
+        self.fenced(true, Some(hints), |cut| {
+            let base = self.save_base(&cut)?;
+            Ok((cut, Some(base)))
+        })
+    }
     fn fenced<T>(
         &self,
         renewable: bool,
+        rotation: Option<&reclaim::RotationHints>,
         stage: impl FnOnce(Cut) -> Result<(T, Option<u64>)>,
-    ) -> Result<T> {
-        let (gate, tag) = Gate::read(&self.db)?;
-        ensure!(gate.mode == self.mode);
-        ensure!(gate.active(), Conflict);
-        let locked = Gate {
-            lock: rand::random(),
-            renewable,
-            ..gate
+    ) -> Result<(T, Gate)> {
+        let rotate = rotation.is_some();
+        // Ordinary writers can win the gate between our read and CAS.
+        // Retry only acquisition for maintenance. Never rerun a staged
+        // operation or a final publication on an ambiguous response.
+        let acquire = || -> Result<_> {
+            let (gate, tag) = Gate::read(&self.db)?;
+            ensure!(gate.mode == self.mode);
+            ensure!(gate.active(), Conflict);
+            ensure!(
+                (gate.generation != 0) == self.session.is_some(),
+                "reopen after GC upgrade"
+            );
+            let generation = gate
+                .generation
+                .checked_add(u64::from(rotate))
+                .context("GC generation overflow")?;
+            let locked = Gate {
+                lock: rand::random(),
+                renewable,
+                ..gate
+            };
+            let tag = locked.acquire(&self.db, &tag)?;
+            Ok((gate, locked, generation, tag))
         };
-        let tag = locked.acquire(&self.db, &tag)?;
-        let prepare = || self.frozen_cut(gate).and_then(stage);
+        let mut retries = 0;
+        let (gate, locked, generation, tag) = loop {
+            match acquire() {
+                Err(e) if rotate && e.is::<Conflict>() && retries < 8 => {
+                    pause(retries);
+                    retries += 1;
+                }
+                result => break result?,
+            }
+        };
+        let prepare = || self.frozen_cut(gate, rotation).and_then(stage);
         let (staged, tag) = if renewable {
             // Join the renewer *before* the final CAS. A paused owner may
             // keep staging private data but can never publish on a lost tag.
@@ -113,7 +146,10 @@ impl GraphDatabase {
             (prepare(), tag)
         };
         let next = match &staged {
-            Ok((_, Some(base))) => Gate::new(*base, gate.mode),
+            Ok((_, Some(base))) => Gate {
+                generation,
+                ..Gate::new(*base, gate.mode)
+            },
             _ => gate,
         };
         // A lost final response is resolved only by replaying the request ID.
@@ -122,6 +158,6 @@ impl GraphDatabase {
             Conflict
         );
         *self.gate.lock().unwrap() = next;
-        staged.map(|(c, _)| c)
+        staged.map(|(c, _)| (c, next))
     }
 }

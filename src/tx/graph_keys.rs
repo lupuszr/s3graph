@@ -11,6 +11,7 @@ pub(super) fn is_key(name: &str) -> bool {
     let width = match prefix {
         "tx-gh" | "tx-gf" | "tx-gc" => 16,
         "tx-gp" => 24,
+        "tx-gl" => 32,
         "tx-gr" => 80,
         "tx-gv" => 112,
         "tx-gm" | "tx-ga" => 128,
@@ -31,6 +32,7 @@ mod tests {
             ("tx-gf-", 16),
             ("tx-gc-", 16),
             ("tx-gp-", 24),
+            ("tx-gl-", 32),
             ("tx-gr-", 80),
             ("tx-gv-", 112),
             ("tx-gm-", 128),

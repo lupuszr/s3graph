@@ -304,6 +304,12 @@ impl GraphDatabase {
     /// Publish independently retryable requests and return results in input order.
     /// Use one [GroupUpdate::Batch] for atomic changes across graphs.
     pub fn commit(&self, requests: &[GroupUpdate<'_>], retries: u32) -> Vec<Result<Commit>> {
+        let _ticket = match self.ticket() {
+            Ok(t) => t,
+            Err(e) => {
+                return requests.iter().map(|_| Err(e.into())).collect();
+            }
+        };
         if !self.share_delete_reads || requests.len() < 2 {
             return self.commit_ordered(requests, retries);
         }

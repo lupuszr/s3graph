@@ -144,7 +144,7 @@ impl GraphDatabase {
         retries: u32,
     ) -> Vec<Result<Commit>> {
         let publish = || -> Result<Commit> {
-            let gate = *self.gate.lock().unwrap();
+            let gate = self.writer_gate()?;
             ensure!(gate.active(), Conflict);
             let cut = self.list(gate, Some(graph(name)))?;
             let c = self.publish_group(gate, &cut, name, items[0], &items[1..]);

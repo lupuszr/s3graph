@@ -49,13 +49,17 @@ impl GraphDatabase {
     }
     // Inserts need no gate GET. They can arrive while we own this
     // fence. Use an atomic key observation or two matching full cuts.
-    pub(super) fn frozen_cut(&self, gate: Gate) -> Result<Cut> {
-        let mut prior = self.list(gate, None)?;
+    pub(super) fn frozen_cut(
+        &self,
+        gate: Gate,
+        rotation: Option<&reclaim::RotationHints>,
+    ) -> Result<Cut> {
+        let mut prior = self.list_with_hints(gate, None, rotation)?;
         if self.fast_discovery {
             return Ok(prior);
         }
         for _ in 0..8 {
-            let next = self.list(gate, None)?;
+            let next = self.list_with_hints(gate, None, rotation)?;
             if prior == next {
                 return Ok(next);
             }

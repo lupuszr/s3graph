@@ -519,9 +519,14 @@ Do not enable forced recovery on every startup.
 Live views retain immutable dependencies. Historical reads register a
 storage pin before checking retention. To expire numbered history in the
 background, run one server with `--gc-keep 10 --gc-interval-secs 300`.
-Automatic expiry is off by default. The worker defers a busy sweep and
-leaves graph data in place. Stop all clients before running physical
-reclamation. See [retention and crash recovery](TRANSACTIONS.md#compaction-and-gc).
+Automatic expiry is off by default. To also delete unreachable graph
+storage, [upgrade the store once](TRANSACTIONS.md#reclaim-physical-storage-online)
+with every client stopped, then add `--gc-reclaim-online` to that server.
+On upgraded stores all clients register on open. The worker retries busy
+passes at the next interval. After 12 seconds without a confirmed
+renewal, new queries and writes return HTTP 503. Restart that server to
+register again. A response that has already started streaming may end
+early on an I/O error. See [retention and crash recovery](TRANSACTIONS.md#compaction-and-gc).
 
 ## Sharing immutable reads
 

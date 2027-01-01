@@ -5,6 +5,7 @@ mod archive;
 mod bundle;
 mod delta;
 mod directory;
+pub(super) mod epoch;
 mod fence;
 mod grouped;
 mod local;
@@ -59,6 +60,7 @@ impl View {
 
 /// Append-only database with graph-scoped versions and receipts.
 pub struct GraphDatabase {
+    session: Option<Arc<epoch::Session>>,
     db: Arc<Backend>,
     original: Database,
     seed: Mutex<Option<(Slot, tree::Roots)>>,
@@ -167,6 +169,7 @@ impl Database {
         log.limit = 64 << 10;
         let db = self.0.clone();
         let mut graphs = GraphDatabase {
+            session: None,
             db,
             original: self,
             seed: Mutex::default(),
@@ -224,7 +227,20 @@ impl Database {
             if graphs.db.read(HEAD, head_log::MAX_HEAD)?.is_none() {
                 graphs.db.put_head(Gate::new(0, mode).bytes(), None)?;
             }
-            let (gate, _) = Gate::read(&graphs.db)?;
+            let (mut gate, _) = Gate::read(&graphs.db)?;
+            if gate.generation != 0 {
+                ensure!(
+                    !graphs.db.optimistic_write,
+                    "online GC requires durable local writes"
+                );
+                graphs.session = Some(epoch::Session::register(&graphs.db, gate.generation)?);
+                // Register before discovery. A concurrent rotation may already
+                // have inventoried participants for the original gate.
+            }
+            let _ticket = graphs.ticket()?;
+            if graphs.session.is_some() {
+                gate = Gate::read(&graphs.db)?.0;
+            }
             if gate.mode.shared() && mode == Mode::Tombstones {
                 graphs.mode = gate.mode;
             }
@@ -443,8 +459,8 @@ impl GraphDatabase {
     fn refresh(&self) -> Result<Gate> {
         let (gate, _) = Gate::read(&self.db)?;
         ensure!(
-            gate.mode == self.mode,
-            "incompatible graph publication mode"
+            gate.mode == self.mode && (gate.generation != 0) == self.session.is_some(),
+            "incompatible graph publication mode, reopen the store"
         );
         *self.gate.lock().unwrap() = gate;
         Ok(gate)
@@ -512,6 +528,17 @@ impl GraphDatabase {
     }
     /// Persist an immutable version vector. The returned handle is opaque.
     pub fn snapshot(&self) -> Result<u64> {
+        let _ticket = self.ticket()?;
+        let _pin = if self.session.is_some() {
+            Some(self.db.lease()?)
+        } else {
+            None
+        };
+        let _guard = if self.online_gc_enabled() {
+            self.local_guard()?
+        } else {
+            None
+        };
         self.save_cut(&self.current()?)
     }
 
@@ -523,6 +550,7 @@ impl GraphDatabase {
         union: bool,
     ) -> Result<PreparedSnapshot> {
         let plan = self.db.reuse.parse(text, union, true)?;
+        let ticket = self.ticket()?;
         let cut = match snapshot {
             Some(id) => {
                 ensure!(
@@ -534,6 +562,7 @@ impl GraphDatabase {
             None => self.current_for(plan.selection.as_ref())?,
         };
         let (manifest, lease, _) = self.assemble(&cut, plan.selection.as_ref(), false)?;
+        let lease = lease.pinned(Lease::protect(&self.db, None, ticket));
         PreparedSnapshot::graph_view(&plan, manifest.reader(lease)?, snapshot.unwrap_or(0), union)
     }
     fn assemble(

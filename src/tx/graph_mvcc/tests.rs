@@ -575,7 +575,7 @@ fn failed_operation_does_not_consume_insert_receipts() -> Result<()> {
         ..gate
     };
     assert!(db.db.put_head(lock.bytes(), Some(&tag))?.written);
-    let captured = db.frozen_cut(gate)?;
+    let captured = db.frozen_cut(gate, None)?;
     write(&db, "b", B)?;
     assert_eq!(captured.inserts.len(), 1);
     assert!(db.recover()?);
@@ -644,7 +644,7 @@ fn insert_after_a_frozen_delete_cut_survives_the_gate_swap() -> Result<()> {
         id: "del",
         text: "DELETE DATA { GRAPH <urn:a> { <urn:x> <urn:p> 1 } }",
     };
-    let (_, base) = a.stage_wide(a.frozen_cut(gate)?, req, route(req)?.as_ref())?;
+    let (_, base) = a.stage_wide(a.frozen_cut(gate, None)?, req, route(req)?.as_ref())?;
     let base = base.unwrap();
     let pat = "GRAPH <urn:a> {<urn:x> <urn:p> 1}";
     // This is an unpublished internal base. Exercise the exact staged cut
@@ -2502,7 +2502,7 @@ fn stranded_renewable_fence_is_released_once_without_publishing_private_work() -
         id: "lost",
         text: MOVE,
     };
-    let (_, base) = a.stage_wide(a.frozen_cut(gate)?, req, route(req)?.as_ref())?;
+    let (_, base) = a.stage_wide(a.frozen_cut(gate, None)?, req, route(req)?.as_ref())?;
     let (one, two) = rayon::join(
         || b.current(),
         || GraphDatabase::local(dir.path())?.current(),
@@ -2734,5 +2734,203 @@ fn publisher_keys_include_read_dependencies_and_streamed_graphs() -> Result<()> 
         streamed(&PreparedUpload::nquads(&multiple[..], None)?),
         None
     );
+    Ok(())
+}
+
+#[test]
+fn online_gc_reclaims_after_oldest_reader_without_stopping_new_work() -> Result<()> {
+    let dir = tempdir()?;
+    let db = GraphDatabase::local(dir.path())?;
+    assert!(db.reclaim_online().is_err());
+    let db = db.enable_online_gc()?;
+    let peer = GraphDatabase::local(dir.path())?;
+    write(&db, "before", EDIT_A)?;
+    let prior = peer.prepare_query(None, "ASK { GRAPH <urn:a> { <urn:x> <urn:p> 1 } }", false)?;
+    let old = db.current()?.tips[&graph("urn:a")];
+    let key = dir.path().join(db.slot_key(graph("urn:a"), old));
+    drop(peer);
+    write(&db, "clear", "CLEAR GRAPH <urn:a>")?;
+    assert_eq!(db.db.list(epoch::PREFIX)?.len(), 2);
+    std::thread::scope(|scope| -> Result<()> {
+        let job = scope.spawn(|| db.reclaim_online());
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while Gate::read_raw(&db.db)?.0.generation < 2 {
+            ensure!(std::time::Instant::now() < deadline, "rotation stalled");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(!job.is_finished());
+        assert!(key.is_file());
+        write(&db, "during", EDIT_B)?;
+        assert!(ask(&db, None, "GRAPH <urn:b> { ?s ?p ?o }")?);
+        assert_eq!(prior.execute()?, Answer::Ask(true));
+        drop(prior);
+        assert!(job.join().unwrap()? > 0);
+        Ok(())
+    })?;
+    assert!(!key.exists());
+    drop(db);
+    let fresh = GraphDatabase::local(dir.path())?;
+    assert!(fresh.online_gc_enabled());
+    assert!(ask(&fresh, None, "GRAPH <urn:b> { ?s ?p ?o }")?);
+    assert!(!ask(&fresh, None, "GRAPH <urn:a> { ?s ?p ?o }")?);
+    assert!(write(&fresh, "before", EDIT_A)?.replayed);
+    Ok(())
+}
+
+#[test]
+fn online_gc_keeps_history_restore_masks_and_unpublished_objects() -> Result<()> {
+    let dir = tempdir()?;
+    let db = GraphDatabase::local(dir.path())?.enable_online_gc()?;
+    write(&db, "a", A)?;
+    let old = db.checkpoint()?;
+    let handle = db.snapshot()?;
+    db.compact_inserts()?;
+    write(
+        &db,
+        "remove",
+        "DELETE DATA { GRAPH <urn:a> { <urn:x> <urn:p> 1 } }",
+    )?;
+    db.checkpoint()?;
+    let staged = super::super::backend::unique("tx-data-");
+    let ticket = db.ticket()?;
+    db.db
+        .put(&staged, bytes::Bytes::from_static(b"abandoned"), None)?;
+    std::thread::scope(|s| -> Result<()> {
+        let gc = s.spawn(|| db.reclaim_online());
+        for _ in 0..250 {
+            if Gate::read_raw(&db.db)?.0.generation == 2 {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert_eq!(Gate::read_raw(&db.db)?.0.generation, 2);
+        assert!(!gc.is_finished());
+        assert!(dir.path().join(&staged).exists());
+        let late = super::super::backend::unique("tx-pack-");
+        db.db
+            .put(&late, bytes::Bytes::from_static(b"future"), None)?;
+        drop(ticket);
+        gc.join().unwrap()?;
+        assert!(!dir.path().join(staged).exists());
+        assert!(dir.path().join(late).exists());
+        Ok(())
+    })?;
+    let pat = "GRAPH <urn:a> { <urn:x> <urn:p> 1 }";
+    assert!(!ask(&db, None, pat)?);
+    assert!(ask(&db, Some(handle), pat)?);
+    db.restore("reset", old, None)?;
+    db.gc(1)?;
+    db.reclaim_online()?;
+    assert!(ask(&db, None, pat)?);
+    assert!(ask(&db, Some(handle), pat)?);
+    assert!(db.read(Some(old)).is_err());
+    Ok(())
+}
+
+#[test]
+fn online_gc_corrupt_registration_stops_deletion_and_expiry_fences_io() -> Result<()> {
+    let dir = tempdir()?;
+    let db = GraphDatabase::local(dir.path())?.enable_online_gc()?;
+    let key = super::super::backend::unique("tx-version-");
+    db.db
+        .put(&key, bytes::Bytes::from_static(b"orphan"), None)?;
+    let broken = super::super::backend::unique(epoch::PREFIX);
+    db.db
+        .put(&broken, bytes::Bytes::from_static(b"bad lease"), None)?;
+    assert!(db.reclaim_online().is_err());
+    assert!(dir.path().join(&key).exists());
+    db.db.remove(&broken)?;
+    db.db
+        .lease_clock
+        .get()
+        .unwrap()
+        .lock()
+        .unwrap()
+        .simulate_suspend();
+    assert!(db.read(None).is_err());
+    assert!(write(&db, "dead", A).is_err());
+    assert!(db.db.physical_range(&key, 0, 1, 6, false).is_err());
+    assert!(db.reclaim_online().is_err());
+    Ok(())
+}
+
+#[test]
+fn online_gc_revalidates_prepared_slots_and_new_receipts() -> Result<()> {
+    for split in [false, true] {
+        let dir = tempdir()?;
+        let open =
+            || Database::local(dir.path())?.into_graph_tombstones_with_layout(None, split, false);
+        let collector = open()?.enable_online_gc()?;
+        let writer = open()?;
+        write(&writer, "original", EDIT_A)?;
+        let gate = collector.refresh()?;
+        let inventory = collector.db.list("tx-")?;
+        let hints = collector.rotation_hints(&inventory, gate)?;
+        let g = graph("urn:a");
+        let old = collector.current()?.tips[&g];
+        assert!(hints.observed(g, old).is_some());
+        let mut other_epoch = old;
+        other_epoch.epoch[0] ^= 1;
+        assert!(hints.observed(g, other_epoch).is_none());
+
+        // After inventory, another client consumes a new receipt. Reusing
+        // the previous slot's empty ID list would resurrect the cleared row.
+        write(&writer, "overlay", A)?;
+        write(&writer, "clear", "CLEAR GRAPH <urn:a>")?;
+        write(&writer, "new-graph", EDIT_B)?;
+        write(
+            &writer,
+            "new-overlay",
+            "INSERT DATA { GRAPH <urn:a> { <urn:v> <urn:p> 3 } }",
+        )?;
+        let expected = writer.current()?;
+        assert!(hints.observed(g, expected.tips[&g]).is_none());
+        assert!(expected.inserts.values().any(|live| !live));
+        let (actual, _) = collector.rotate_for_gc(&hints)?;
+        assert_eq!(actual, expected);
+        drop(writer);
+        drop(collector);
+        let reopened = open()?;
+        assert!(!ask(
+            &reopened,
+            None,
+            "GRAPH <urn:a> { <urn:x> <urn:p> 1 }"
+        )?);
+        assert!(ask(
+            &reopened,
+            None,
+            "GRAPH <urn:a> { <urn:v> <urn:p> 3 } GRAPH <urn:b> { ?s ?p ?o }"
+        )?);
+    }
+    Ok(())
+}
+
+#[test]
+fn online_gc_corrupt_prefetch_leaves_gate_and_garbage_untouched() -> Result<()> {
+    let dir = tempdir()?;
+    let writer = GraphDatabase::local(dir.path())?.enable_online_gc()?;
+    write(&writer, "first", EDIT_A)?;
+    let g = graph("urn:a");
+    let slot = writer.current()?.tips[&g];
+    let path = dir.path().join(writer.slot_key(g, slot));
+    let data = std::fs::read(&path)?;
+    let orphan = super::super::backend::unique("tx-version-");
+    writer
+        .db
+        .put(&orphan, bytes::Bytes::from_static(b"orphan"), None)?;
+    drop(writer);
+    let db = GraphDatabase::local(dir.path())?;
+    let before = Gate::read_raw(&db.db)?;
+    let mut corrupt = data.clone();
+    corrupt[8] ^= 1;
+    std::fs::write(&path, corrupt)?;
+    let err = db.reclaim_online().unwrap_err();
+    assert!(err.to_string().contains("checksum"), "{err}");
+    assert!(Gate::read_raw(&db.db)? == before);
+    assert!(dir.path().join(&orphan).is_file());
+    std::fs::write(&path, data)?;
+    assert!(db.reclaim_online()? > 0);
+    assert!(!dir.path().join(&orphan).exists());
+    assert!(ask(&db, None, "GRAPH <urn:a> { <urn:x> <urn:p> 1 }")?);
     Ok(())
 }
