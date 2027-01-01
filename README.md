@@ -279,7 +279,7 @@ In Rust, use `ReadOptimizations::NONE` as the base for a custom subset.
 A single-graph INSERT DATA can publish one immutable object. A simple
 delete masks the occurrences it saw, so a later insert survives. More
 complex writes append graph versions. A cross-graph update publishes
-its changes together through a conditional change to an 80-byte gate.
+its changes together through a conditional change to a renewable gate.
 [Group commit](HTTP.md#group-commit) lets independent requests share
 the queue. Use [a batch](HTTP.md#atomic-workflow-saves) for atomicity.
 

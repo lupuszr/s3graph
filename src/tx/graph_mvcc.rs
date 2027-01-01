@@ -5,6 +5,8 @@ mod archive;
 mod bundle;
 mod delta;
 mod directory;
+mod fence;
+mod grouped;
 mod local;
 mod plan;
 mod reclaim;

@@ -37,7 +37,7 @@ impl GraphDatabase {
         ensure!(self.independent_deletes(), "unsupported reclamation layout");
         let _guard = self.db.exclusive()?;
         ensure!(self.db.list(PIN)?.is_empty(), "active pin");
-        self.barrier(|live| {
+        self.offline_barrier(|live| {
             let frozen = Gate::read(&self.db)?.0;
             ensure!(!frozen.active() && frozen.mode == self.mode, Conflict);
             let mut roots = Roots::default();

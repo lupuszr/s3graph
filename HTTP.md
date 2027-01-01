@@ -434,11 +434,31 @@ hold byte credits while waiting for an operation slot.
 
 ## Group commit
 
-The queue admits independent requests together. Compatible remote
-inserts can upload in parallel. Every operation keeps its own receipt,
-result and conflict handling. On disk the server serializes recorded
-updates so that it can issue a numbered bookmark per write. Setting
-`--group-commit 0` bypasses the queue and uses the same graph engine.
+The HTTP publisher collects ready requests for up to 2 ms, up to
+`--group-commit` entries (default 8). A larger queue setting still
+processes small S3 edits in groups of at most eight to bound concurrent
+staging. Further entries run in subsequent groups. Setting
+`--group-commit 0` bypasses the queue. Local recorded updates serialize
+to issue a numbered bookmark per write.
+
+On the default S3 layout, compatible single-graph inserts already upload
+in parallel. The publisher also splits compatible read-dependent edits
+by graph. Given edits to A, B and A in queue order, the two edits to A
+run in order on one private working copy while B runs independently.
+A reader can see the two edits to A together. This gives no atomicity
+across A and B. Use an [explicit batch](#atomic-workflow-saves) for that.
+
+Several multi-graph `INSERT DATA` requests can share one gate change.
+Compatible removals on the same graph can share one observation.
+Each document retains its own idempotency key and digest. Requests in
+one publication can return the same `X-S3graph-Stream-Version`. Retry
+each document with its original key, including after an ambiguous reply.
+
+An existing receipt or rejected edit can cause the server to retry the
+group individually. Explicit batches, unknown scopes, large documents
+(over 64 KiB) and N-Quads use their normal paths. This optimization does
+not change the upload limit. The optional insert filter keeps its
+existing per-request semantics.
 
 ## Catalog reads during updates
 
@@ -479,8 +499,11 @@ create twelve separate receipts and intermediate versions.
 Use `--put-checksum=false` to require a read-back instead of relying
 on upload checksum confirmation. `--parallel-uploads=false` disables
 parallel staging for catalog updates. The [graph protocol](TRANSACTIONS.md#publication-and-recovery)
-requires conditional writes. A stranded epoch can be recovered on startup
-using `--recover-graph-epoch` after stopping the previous coordinator.
+requires conditional writes. A new write fence left by a crashed coordinator
+or an outage recovers on the next gate access after three seconds without
+renewal. Allow additional time for storage I/O. Use `--recover-graph-epoch`
+only for manual recovery after verifying the old owner has stopped.
+Do not enable forced recovery on every startup.
 
 ## Sharing S3 reader pins
 
