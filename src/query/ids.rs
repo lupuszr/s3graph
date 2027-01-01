@@ -18,13 +18,13 @@ use std::{cell::RefCell, io, num::NonZeroU32, rc::Rc};
 use translated::Translated;
 
 // IDs are one-based. None uses the zero niche, even in a sparse tuple.
-type Id = NonZeroU32;
+pub(super) type Id = NonZeroU32;
 const _: () = assert!(size_of::<Option<Id>>() == 4);
 type Item = io::Result<InternalQuad<Id>>;
 
 pub(super) struct Bindings<'a> {
     data: Rc<Dictionary<'a>>,
-    graph: Option<Id>,
+    pub(super) graph: Option<Id>,
     thresholds: RefCell<std::collections::VecDeque<(bool, usize)>>,
 }
 

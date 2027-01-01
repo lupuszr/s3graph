@@ -9,6 +9,7 @@ mod graph;
 pub(crate) mod iri_filter;
 #[cfg(feature = "lateral")]
 mod lower;
+pub(crate) mod paths;
 #[cfg(feature = "lateral")]
 mod search;
 

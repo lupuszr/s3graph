@@ -69,7 +69,7 @@ The reader checks order, bounds and exact consumption of records.
 | 8 | 1 | Placement 0 for `rfc226-graphs-1`, 1 for `rfc226-graphs-2` |
 | 9 | 1 | Triple codec 0 raw, 1 packed-v1, 2 adaptive-v1 |
 | 10 | 1 | Segment page alignment 1 or 8. Catalog fields always use alignment 1 |
-| 11 | 1 | Low 6 bits select predicate mode (0 off, 1 presence, 2 local, 3 frequent, 4 bloom-v1). Bit 6 signals the IBF directory. Bit 7 signals a value statistics block |
+| 11 | 1 | Low 5 bits select predicate mode (0 off, 1 presence, 2 local, 3 frequent, 4 bloom-v1). Bit 5 selects compact frequencies. Bit 6 signals the IBF directory. Bit 7 signals a value statistics block |
 | 12 | variable | `T(graph)` of distinct UTF-8 IRIs without angle brackets, in graph ID order |
 | next | 4 + 8 × M | u32 physical object count M, then M u64 lengths in object ID order. M is zero in v1 |
 | next | variable | `T(segment)` in logical order |
@@ -241,24 +241,31 @@ per-row bytes or padding.
 ### Join statistics
 
 Each frequency table row starts with a serialized predicate block, then
-one or more 36-byte records in strictly increasing section order. Keys
+one or more records in strictly increasing section order. Keys
 use the same ordering as the postings. Each record is `[section, triples, subjects, objects, pos_bytes]`. The
-section ordinal fits u32. The other four fields are positive u64 counts.
+section ordinal is a little-endian u32. When bit 5 of byte 11 is set,
+the other four fields are positive little-endian u16 counts (12 bytes
+per record). Otherwise they are positive little-endian u64 counts (36
+bytes per record). There are no alignment gaps. A compact table must be
+nonempty. The opt-in `compact-path-stats` writer chooses a single width for the entire table and
+falls back to the wide format if any count exceeds 65,535. The reader
+borrows the original bytes in either case. Readers predating this flag
+reject compact catalogs. Upgrade all readers before writing them.
 Subjects and objects are distinct local terms for this predicate, each
 at most the triple count. POS bytes are the sum of stored leaf payload
 lengths covering the predicate. A shared leaf contributes once to each
 predicate it contains. Adding these values across keys can double count
 bytes. The catalog pin covers these statistics. Index and dictionary bytes, offsets and padding are unchanged.
 
-The writer collects these hints for sections larger than one leaf
-(2,730 rows). Adjacent (subject, predicate) pairs in SPO and (predicate,
+The `compact-path-stats` writer also collects hints for single-leaf sections.
+The default writer keeps the previous wide format and collects hints only
+for sections larger than one leaf (2,730 rows). Adjacent (subject, predicate) pairs in SPO and (predicate,
 object) pairs in POS are counted across leaf boundaries during encoding.
 The writer charges a separate 2 MiB budget, 192 bytes per tracked
 section and predicate pair plus the serialized key length when saved.
 A partial collection is allowed. Missing statistics never exclude a
 section. The planner uses the section's total triple count as a conservative
-scan estimate for missing keys. If the entire table is missing or empty,
-the reader uses the general evaluator. Only the predicate postings and
+scan estimate for missing keys, including empty or absent tables. Only the predicate postings and
 the Bloom test described here can prove predicate absence in the index.
 
 ### Bound value statistics

@@ -33,6 +33,8 @@ mod stream;
 #[cfg(feature = "lateral")]
 mod successor;
 mod terms;
+#[cfg(feature = "lateral")]
+mod traversal;
 pub use stream::{Answer, Binding, QueryStream};
 pub(crate) use terms::TermCache;
 
@@ -576,6 +578,13 @@ impl Reader {
             planner_requested: requested.name(),
             ..Default::default()
         };
+        #[cfg(feature = "lateral")]
+        if requested == Planner::Hypergraph
+            && crate::planner::paths::Strategy::BatchPath.enabled()
+            && let Some(stream) = traversal::execute(self, &q, project)?
+        {
+            return Ok(stream);
+        }
         #[cfg(feature = "lateral")]
         let custom = if matches!(
             requested,

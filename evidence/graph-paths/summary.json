@@ -1,0 +1,4557 @@
+{
+  "disk-256": {
+    "a": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 13.25,
+            "totalMiB": 13.25,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "ms": 57.722
+          },
+          "hop1": {
+            "dbMiB": 14,
+            "totalMiB": 14,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "firstMs": 4.873,
+            "ms": 1.367,
+            "minMs": 1.228,
+            "maxMs": 1.631
+          },
+          "hop5": {
+            "dbMiB": 14.375,
+            "totalMiB": 14.375,
+            "dbCpuMs": 60,
+            "cpuMs": 60,
+            "firstMs": 9.089,
+            "ms": 8.396,
+            "minMs": 8.292,
+            "maxMs": 8.613
+          },
+          "hop10": {
+            "dbMiB": 15.25,
+            "totalMiB": 15.25,
+            "dbCpuMs": 120,
+            "cpuMs": 120,
+            "firstMs": 18.845,
+            "ms": 17.766,
+            "minMs": 17.564,
+            "maxMs": 17.871
+          },
+          "hop20": {
+            "dbMiB": 15.875,
+            "totalMiB": 15.875,
+            "dbCpuMs": 270,
+            "cpuMs": 270,
+            "firstMs": 46.173,
+            "ms": 38.924,
+            "minMs": 38.75,
+            "maxMs": 47.544
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        },
+        {
+          "round": 2,
+          "layered": {
+            "dbMiB": 13.25,
+            "totalMiB": 13.25,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "ms": 161.03
+          },
+          "hop1": {
+            "dbMiB": 14.125,
+            "totalMiB": 14.125,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 5.138,
+            "ms": 1.415,
+            "minMs": 0.948,
+            "maxMs": 1.951
+          },
+          "hop5": {
+            "dbMiB": 14.75,
+            "totalMiB": 14.75,
+            "dbCpuMs": 70,
+            "cpuMs": 70,
+            "firstMs": 10.89,
+            "ms": 9.913,
+            "minMs": 9.633,
+            "maxMs": 10.294
+          },
+          "hop10": {
+            "dbMiB": 15.25,
+            "totalMiB": 15.25,
+            "dbCpuMs": 120,
+            "cpuMs": 120,
+            "firstMs": 20.851,
+            "ms": 20.552,
+            "minMs": 18.74,
+            "maxMs": 22.842
+          },
+          "hop20": {
+            "dbMiB": 16,
+            "totalMiB": 16,
+            "dbCpuMs": 420,
+            "cpuMs": 420,
+            "firstMs": 40.899,
+            "ms": 43.744,
+            "minMs": 40.804,
+            "maxMs": 194.561
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        },
+        {
+          "round": 3,
+          "layered": {
+            "dbMiB": 13.375,
+            "totalMiB": 13.375,
+            "dbCpuMs": 0,
+            "cpuMs": 0,
+            "ms": 42.414
+          },
+          "hop1": {
+            "dbMiB": 14.125,
+            "totalMiB": 14.125,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "firstMs": 2.826,
+            "ms": 0.822,
+            "minMs": 0.776,
+            "maxMs": 1.179
+          },
+          "hop5": {
+            "dbMiB": 14.5,
+            "totalMiB": 14.5,
+            "dbCpuMs": 50,
+            "cpuMs": 50,
+            "firstMs": 8.395,
+            "ms": 8.05,
+            "minMs": 8.014,
+            "maxMs": 8.097
+          },
+          "hop10": {
+            "dbMiB": 15.125,
+            "totalMiB": 15.125,
+            "dbCpuMs": 120,
+            "cpuMs": 120,
+            "firstMs": 19.258,
+            "ms": 17.92,
+            "minMs": 17.387,
+            "maxMs": 18.008
+          },
+          "hop20": {
+            "dbMiB": 15.875,
+            "totalMiB": 15.875,
+            "dbCpuMs": 240,
+            "cpuMs": 240,
+            "firstMs": 40.45,
+            "ms": 40.191,
+            "minMs": 39.532,
+            "maxMs": 41.558
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 13.25,
+        "totalMiB": 13.25,
+        "dbCpuMs": 10,
+        "cpuMs": 10,
+        "ms": 57.722
+      },
+      "hop1": {
+        "dbMiB": 14.125,
+        "totalMiB": 14.125,
+        "dbCpuMs": 10,
+        "cpuMs": 10,
+        "firstMs": 4.873,
+        "ms": 1.367,
+        "minMs": 0.948,
+        "maxMs": 1.631
+      },
+      "hop5": {
+        "dbMiB": 14.5,
+        "totalMiB": 14.5,
+        "dbCpuMs": 60,
+        "cpuMs": 60,
+        "firstMs": 9.089,
+        "ms": 8.396,
+        "minMs": 8.292,
+        "maxMs": 8.613
+      },
+      "hop10": {
+        "dbMiB": 15.25,
+        "totalMiB": 15.25,
+        "dbCpuMs": 120,
+        "cpuMs": 120,
+        "firstMs": 19.258,
+        "ms": 17.92,
+        "minMs": 17.564,
+        "maxMs": 18.008
+      },
+      "hop20": {
+        "dbMiB": 15.875,
+        "totalMiB": 15.875,
+        "dbCpuMs": 270,
+        "cpuMs": 270,
+        "firstMs": 40.899,
+        "ms": 40.191,
+        "minMs": 39.532,
+        "maxMs": 47.544
+      },
+      "io": {
+        "gets": 0,
+        "storageBytes": 78274,
+        "rdfReads": 5,
+        "rdfBytes": 55385,
+        "allocatedBytes": 114688,
+        "spills": 0
+      }
+    },
+    "abcd": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 13.25,
+            "totalMiB": 13.25,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "ms": 46.432
+          },
+          "hop1": {
+            "dbMiB": 14.125,
+            "totalMiB": 14.125,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "firstMs": 3.24,
+            "ms": 1.022,
+            "minMs": 0.819,
+            "maxMs": 1.184
+          },
+          "hop5": {
+            "dbMiB": 14.801,
+            "totalMiB": 14.801,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 2.445,
+            "ms": 2.075,
+            "minMs": 1.844,
+            "maxMs": 2.312
+          },
+          "hop10": {
+            "dbMiB": 15.254,
+            "totalMiB": 15.254,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 4.211,
+            "ms": 2.088,
+            "minMs": 1.975,
+            "maxMs": 3.158
+          },
+          "hop20": {
+            "dbMiB": 15.465,
+            "totalMiB": 15.465,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 2.451,
+            "ms": 3.222,
+            "minMs": 2.183,
+            "maxMs": 4.111
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        },
+        {
+          "round": 2,
+          "layered": {
+            "dbMiB": 13.25,
+            "totalMiB": 13.25,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "ms": 47.175
+          },
+          "hop1": {
+            "dbMiB": 14.375,
+            "totalMiB": 14.375,
+            "dbCpuMs": 0,
+            "cpuMs": 0,
+            "firstMs": 3.222,
+            "ms": 0.781,
+            "minMs": 0.741,
+            "maxMs": 1.11
+          },
+          "hop5": {
+            "dbMiB": 14.949,
+            "totalMiB": 14.949,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 2.496,
+            "ms": 2.047,
+            "minMs": 1.865,
+            "maxMs": 2.183
+          },
+          "hop10": {
+            "dbMiB": 15.164,
+            "totalMiB": 15.164,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 2.674,
+            "ms": 2.042,
+            "minMs": 1.793,
+            "maxMs": 2.154
+          },
+          "hop20": {
+            "dbMiB": 15.375,
+            "totalMiB": 15.375,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "firstMs": 2.673,
+            "ms": 2.111,
+            "minMs": 1.871,
+            "maxMs": 2.212
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        },
+        {
+          "round": 3,
+          "layered": {
+            "dbMiB": 13.5,
+            "totalMiB": 13.5,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "ms": 370.913
+          },
+          "hop1": {
+            "dbMiB": 14.125,
+            "totalMiB": 14.125,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "firstMs": 2.935,
+            "ms": 0.961,
+            "minMs": 0.825,
+            "maxMs": 1.006
+          },
+          "hop5": {
+            "dbMiB": 14.969,
+            "totalMiB": 14.969,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 2.716,
+            "ms": 2.199,
+            "minMs": 1.889,
+            "maxMs": 2.467
+          },
+          "hop10": {
+            "dbMiB": 15.027,
+            "totalMiB": 15.027,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "firstMs": 2.279,
+            "ms": 1.912,
+            "minMs": 1.764,
+            "maxMs": 2.04
+          },
+          "hop20": {
+            "dbMiB": 15.148,
+            "totalMiB": 15.148,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 2.361,
+            "ms": 2.112,
+            "minMs": 1.945,
+            "maxMs": 2.399
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 13.25,
+        "totalMiB": 13.25,
+        "dbCpuMs": 10,
+        "cpuMs": 10,
+        "ms": 47.175
+      },
+      "hop1": {
+        "dbMiB": 14.125,
+        "totalMiB": 14.125,
+        "dbCpuMs": 10,
+        "cpuMs": 10,
+        "firstMs": 3.222,
+        "ms": 0.961,
+        "minMs": 0.819,
+        "maxMs": 1.11
+      },
+      "hop5": {
+        "dbMiB": 14.949,
+        "totalMiB": 14.949,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "firstMs": 2.496,
+        "ms": 2.075,
+        "minMs": 1.865,
+        "maxMs": 2.312
+      },
+      "hop10": {
+        "dbMiB": 15.164,
+        "totalMiB": 15.164,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "firstMs": 2.674,
+        "ms": 2.042,
+        "minMs": 1.793,
+        "maxMs": 2.154
+      },
+      "hop20": {
+        "dbMiB": 15.375,
+        "totalMiB": 15.375,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "firstMs": 2.451,
+        "ms": 2.112,
+        "minMs": 1.945,
+        "maxMs": 2.399
+      },
+      "io": {
+        "gets": 0,
+        "storageBytes": 78274,
+        "rdfReads": 5,
+        "rdfBytes": 55385,
+        "allocatedBytes": 114688,
+        "spills": 0
+      }
+    },
+    "b": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 13.25,
+            "totalMiB": 13.25,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "ms": 64.67
+          },
+          "hop1": {
+            "dbMiB": 14.125,
+            "totalMiB": 14.125,
+            "dbCpuMs": 40,
+            "cpuMs": 40,
+            "firstMs": 9.589,
+            "ms": 4.112,
+            "minMs": 3.846,
+            "maxMs": 4.883
+          },
+          "hop5": {
+            "dbMiB": 16.055,
+            "totalMiB": 16.055,
+            "dbCpuMs": 110,
+            "cpuMs": 110,
+            "firstMs": 19.498,
+            "ms": 14.978,
+            "minMs": 13.772,
+            "maxMs": 18.833
+          },
+          "hop10": {
+            "dbMiB": 16.77,
+            "totalMiB": 16.77,
+            "dbCpuMs": 210,
+            "cpuMs": 210,
+            "firstMs": 35.462,
+            "ms": 32.516,
+            "minMs": 28.996,
+            "maxMs": 46.55
+          },
+          "hop20": {
+            "dbMiB": 17.438,
+            "totalMiB": 17.438,
+            "dbCpuMs": 460,
+            "cpuMs": 460,
+            "firstMs": 69.541,
+            "ms": 72.987,
+            "minMs": 59.884,
+            "maxMs": 88.392
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        },
+        {
+          "round": 2,
+          "layered": {
+            "dbMiB": 13.25,
+            "totalMiB": 13.25,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "ms": 52.091
+          },
+          "hop1": {
+            "dbMiB": 14.25,
+            "totalMiB": 14.25,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "firstMs": 18.676,
+            "ms": 1.951,
+            "minMs": 1.542,
+            "maxMs": 2.624
+          },
+          "hop5": {
+            "dbMiB": 16.391,
+            "totalMiB": 16.391,
+            "dbCpuMs": 150,
+            "cpuMs": 150,
+            "firstMs": 22.65,
+            "ms": 24.048,
+            "minMs": 17.154,
+            "maxMs": 25.14
+          },
+          "hop10": {
+            "dbMiB": 17.121,
+            "totalMiB": 17.121,
+            "dbCpuMs": 250,
+            "cpuMs": 250,
+            "firstMs": 60.325,
+            "ms": 33.302,
+            "minMs": 32.421,
+            "maxMs": 47.922
+          },
+          "hop20": {
+            "dbMiB": 17.609,
+            "totalMiB": 17.609,
+            "dbCpuMs": 490,
+            "cpuMs": 490,
+            "firstMs": 73.074,
+            "ms": 77.664,
+            "minMs": 64.935,
+            "maxMs": 89.496
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        },
+        {
+          "round": 3,
+          "layered": {
+            "dbMiB": 13.375,
+            "totalMiB": 13.375,
+            "dbCpuMs": 0,
+            "cpuMs": 0,
+            "ms": 92.748
+          },
+          "hop1": {
+            "dbMiB": 14.375,
+            "totalMiB": 14.375,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "firstMs": 4.277,
+            "ms": 1.342,
+            "minMs": 0.892,
+            "maxMs": 1.432
+          },
+          "hop5": {
+            "dbMiB": 16.145,
+            "totalMiB": 16.145,
+            "dbCpuMs": 90,
+            "cpuMs": 90,
+            "firstMs": 13.669,
+            "ms": 13.09,
+            "minMs": 12.925,
+            "maxMs": 14.08
+          },
+          "hop10": {
+            "dbMiB": 16.77,
+            "totalMiB": 16.77,
+            "dbCpuMs": 190,
+            "cpuMs": 190,
+            "firstMs": 28.237,
+            "ms": 30.418,
+            "minMs": 28.235,
+            "maxMs": 31.828
+          },
+          "hop20": {
+            "dbMiB": 17.301,
+            "totalMiB": 17.301,
+            "dbCpuMs": 380,
+            "cpuMs": 380,
+            "firstMs": 63.212,
+            "ms": 60.464,
+            "minMs": 58.075,
+            "maxMs": 66.656
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 13.25,
+        "totalMiB": 13.25,
+        "dbCpuMs": 10,
+        "cpuMs": 10,
+        "ms": 64.67
+      },
+      "hop1": {
+        "dbMiB": 14.25,
+        "totalMiB": 14.25,
+        "dbCpuMs": 30,
+        "cpuMs": 30,
+        "firstMs": 9.589,
+        "ms": 1.951,
+        "minMs": 1.542,
+        "maxMs": 2.624
+      },
+      "hop5": {
+        "dbMiB": 16.145,
+        "totalMiB": 16.145,
+        "dbCpuMs": 110,
+        "cpuMs": 110,
+        "firstMs": 19.498,
+        "ms": 14.978,
+        "minMs": 13.772,
+        "maxMs": 18.833
+      },
+      "hop10": {
+        "dbMiB": 16.77,
+        "totalMiB": 16.77,
+        "dbCpuMs": 210,
+        "cpuMs": 210,
+        "firstMs": 35.462,
+        "ms": 32.516,
+        "minMs": 28.996,
+        "maxMs": 46.55
+      },
+      "hop20": {
+        "dbMiB": 17.438,
+        "totalMiB": 17.438,
+        "dbCpuMs": 460,
+        "cpuMs": 460,
+        "firstMs": 69.541,
+        "ms": 72.987,
+        "minMs": 59.884,
+        "maxMs": 88.392
+      },
+      "io": {
+        "gets": 0,
+        "storageBytes": 78274,
+        "rdfReads": 5,
+        "rdfBytes": 55385,
+        "allocatedBytes": 114688,
+        "spills": 0
+      }
+    },
+    "c": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 13.125,
+            "totalMiB": 13.125,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "ms": 92.153
+          },
+          "hop1": {
+            "dbMiB": 14.125,
+            "totalMiB": 14.125,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "firstMs": 6.901,
+            "ms": 2.06,
+            "minMs": 1.646,
+            "maxMs": 3.558
+          },
+          "hop5": {
+            "dbMiB": 14.625,
+            "totalMiB": 14.625,
+            "dbCpuMs": 70,
+            "cpuMs": 70,
+            "firstMs": 10.319,
+            "ms": 9.575,
+            "minMs": 9.051,
+            "maxMs": 9.776
+          },
+          "hop10": {
+            "dbMiB": 15.125,
+            "totalMiB": 15.125,
+            "dbCpuMs": 130,
+            "cpuMs": 130,
+            "firstMs": 21.256,
+            "ms": 20.405,
+            "minMs": 19.157,
+            "maxMs": 25.945
+          },
+          "hop20": {
+            "dbMiB": 16.25,
+            "totalMiB": 16.25,
+            "dbCpuMs": 300,
+            "cpuMs": 300,
+            "firstMs": 50.013,
+            "ms": 45.188,
+            "minMs": 40.109,
+            "maxMs": 54.926
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        },
+        {
+          "round": 2,
+          "layered": {
+            "dbMiB": 13.25,
+            "totalMiB": 13.25,
+            "dbCpuMs": 0,
+            "cpuMs": 0,
+            "ms": 45.595
+          },
+          "hop1": {
+            "dbMiB": 14.125,
+            "totalMiB": 14.125,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "firstMs": 4.225,
+            "ms": 0.928,
+            "minMs": 0.833,
+            "maxMs": 1.911
+          },
+          "hop5": {
+            "dbMiB": 14.625,
+            "totalMiB": 14.625,
+            "dbCpuMs": 60,
+            "cpuMs": 60,
+            "firstMs": 9.167,
+            "ms": 8.552,
+            "minMs": 8.257,
+            "maxMs": 9.174
+          },
+          "hop10": {
+            "dbMiB": 15.25,
+            "totalMiB": 15.25,
+            "dbCpuMs": 130,
+            "cpuMs": 130,
+            "firstMs": 21.165,
+            "ms": 20.091,
+            "minMs": 18.689,
+            "maxMs": 25.709
+          },
+          "hop20": {
+            "dbMiB": 15.875,
+            "totalMiB": 15.875,
+            "dbCpuMs": 290,
+            "cpuMs": 290,
+            "firstMs": 48.179,
+            "ms": 42.163,
+            "minMs": 41.076,
+            "maxMs": 57.462
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        },
+        {
+          "round": 3,
+          "layered": {
+            "dbMiB": 13,
+            "totalMiB": 13,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "ms": 114.394
+          },
+          "hop1": {
+            "dbMiB": 14.25,
+            "totalMiB": 14.25,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "firstMs": 4.374,
+            "ms": 1.152,
+            "minMs": 0.965,
+            "maxMs": 1.236
+          },
+          "hop5": {
+            "dbMiB": 14.5,
+            "totalMiB": 14.5,
+            "dbCpuMs": 60,
+            "cpuMs": 60,
+            "firstMs": 8.86,
+            "ms": 8.358,
+            "minMs": 8.309,
+            "maxMs": 8.58
+          },
+          "hop10": {
+            "dbMiB": 15,
+            "totalMiB": 15,
+            "dbCpuMs": 110,
+            "cpuMs": 110,
+            "firstMs": 18.467,
+            "ms": 18.442,
+            "minMs": 18.341,
+            "maxMs": 18.67
+          },
+          "hop20": {
+            "dbMiB": 15.875,
+            "totalMiB": 15.875,
+            "dbCpuMs": 250,
+            "cpuMs": 250,
+            "firstMs": 39.563,
+            "ms": 39.762,
+            "minMs": 39.575,
+            "maxMs": 42.42
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 13.125,
+        "totalMiB": 13.125,
+        "dbCpuMs": 10,
+        "cpuMs": 10,
+        "ms": 92.153
+      },
+      "hop1": {
+        "dbMiB": 14.125,
+        "totalMiB": 14.125,
+        "dbCpuMs": 10,
+        "cpuMs": 10,
+        "firstMs": 4.374,
+        "ms": 1.152,
+        "minMs": 0.965,
+        "maxMs": 1.911
+      },
+      "hop5": {
+        "dbMiB": 14.625,
+        "totalMiB": 14.625,
+        "dbCpuMs": 60,
+        "cpuMs": 60,
+        "firstMs": 9.167,
+        "ms": 8.552,
+        "minMs": 8.309,
+        "maxMs": 9.174
+      },
+      "hop10": {
+        "dbMiB": 15.125,
+        "totalMiB": 15.125,
+        "dbCpuMs": 130,
+        "cpuMs": 130,
+        "firstMs": 21.165,
+        "ms": 20.091,
+        "minMs": 18.689,
+        "maxMs": 25.709
+      },
+      "hop20": {
+        "dbMiB": 15.875,
+        "totalMiB": 15.875,
+        "dbCpuMs": 290,
+        "cpuMs": 290,
+        "firstMs": 48.179,
+        "ms": 42.163,
+        "minMs": 40.109,
+        "maxMs": 54.926
+      },
+      "io": {
+        "gets": 0,
+        "storageBytes": 78274,
+        "rdfReads": 5,
+        "rdfBytes": 55385,
+        "allocatedBytes": 114688,
+        "spills": 0
+      }
+    },
+    "d": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 13.25,
+            "totalMiB": 13.25,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "ms": 60.771
+          },
+          "hop1": {
+            "dbMiB": 14.25,
+            "totalMiB": 14.25,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "firstMs": 5.911,
+            "ms": 1.629,
+            "minMs": 1.187,
+            "maxMs": 1.711
+          },
+          "hop5": {
+            "dbMiB": 15.055,
+            "totalMiB": 15.055,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "firstMs": 2.866,
+            "ms": 2.644,
+            "minMs": 2.227,
+            "maxMs": 3.603
+          },
+          "hop10": {
+            "dbMiB": 15.207,
+            "totalMiB": 15.207,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 5.468,
+            "ms": 2.282,
+            "minMs": 2.082,
+            "maxMs": 2.568
+          },
+          "hop20": {
+            "dbMiB": 15.313,
+            "totalMiB": 15.313,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 2.524,
+            "ms": 2.493,
+            "minMs": 2.249,
+            "maxMs": 2.832
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        },
+        {
+          "round": 2,
+          "layered": {
+            "dbMiB": 13.25,
+            "totalMiB": 13.25,
+            "dbCpuMs": 60,
+            "cpuMs": 60,
+            "ms": 171.745
+          },
+          "hop1": {
+            "dbMiB": 14.25,
+            "totalMiB": 14.25,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "firstMs": 6.053,
+            "ms": 1.337,
+            "minMs": 1.083,
+            "maxMs": 3.01
+          },
+          "hop5": {
+            "dbMiB": 14.805,
+            "totalMiB": 14.805,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "firstMs": 3.127,
+            "ms": 2.816,
+            "minMs": 2.263,
+            "maxMs": 5.251
+          },
+          "hop10": {
+            "dbMiB": 14.988,
+            "totalMiB": 14.988,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 3.08,
+            "ms": 2.771,
+            "minMs": 2.058,
+            "maxMs": 3.303
+          },
+          "hop20": {
+            "dbMiB": 15.109,
+            "totalMiB": 15.109,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "firstMs": 2.358,
+            "ms": 2.179,
+            "minMs": 2.113,
+            "maxMs": 2.316
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        },
+        {
+          "round": 3,
+          "layered": {
+            "dbMiB": 13.125,
+            "totalMiB": 13.125,
+            "dbCpuMs": 0,
+            "cpuMs": 0,
+            "ms": 185.506
+          },
+          "hop1": {
+            "dbMiB": 14.125,
+            "totalMiB": 14.125,
+            "dbCpuMs": 0,
+            "cpuMs": 0,
+            "firstMs": 3.188,
+            "ms": 1.06,
+            "minMs": 1.05,
+            "maxMs": 1.115
+          },
+          "hop5": {
+            "dbMiB": 14.742,
+            "totalMiB": 14.742,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "firstMs": 2.565,
+            "ms": 2.236,
+            "minMs": 2.074,
+            "maxMs": 4.1
+          },
+          "hop10": {
+            "dbMiB": 15.184,
+            "totalMiB": 15.184,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "firstMs": 2.542,
+            "ms": 2.202,
+            "minMs": 2.112,
+            "maxMs": 2.467
+          },
+          "hop20": {
+            "dbMiB": 15.195,
+            "totalMiB": 15.195,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "firstMs": 2.379,
+            "ms": 2.044,
+            "minMs": 1.897,
+            "maxMs": 2.248
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 13.25,
+        "totalMiB": 13.25,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "ms": 171.745
+      },
+      "hop1": {
+        "dbMiB": 14.25,
+        "totalMiB": 14.25,
+        "dbCpuMs": 10,
+        "cpuMs": 10,
+        "firstMs": 5.911,
+        "ms": 1.337,
+        "minMs": 1.083,
+        "maxMs": 1.711
+      },
+      "hop5": {
+        "dbMiB": 14.805,
+        "totalMiB": 14.805,
+        "dbCpuMs": 30,
+        "cpuMs": 30,
+        "firstMs": 2.866,
+        "ms": 2.644,
+        "minMs": 2.227,
+        "maxMs": 4.1
+      },
+      "hop10": {
+        "dbMiB": 15.184,
+        "totalMiB": 15.184,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "firstMs": 3.08,
+        "ms": 2.282,
+        "minMs": 2.082,
+        "maxMs": 2.568
+      },
+      "hop20": {
+        "dbMiB": 15.195,
+        "totalMiB": 15.195,
+        "dbCpuMs": 30,
+        "cpuMs": 30,
+        "firstMs": 2.379,
+        "ms": 2.179,
+        "minMs": 2.113,
+        "maxMs": 2.316
+      },
+      "io": {
+        "gets": 0,
+        "storageBytes": 78274,
+        "rdfReads": 5,
+        "rdfBytes": 55385,
+        "allocatedBytes": 114688,
+        "spills": 0
+      }
+    },
+    "original": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 13.875,
+            "totalMiB": 13.875,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "ms": 43.899
+          },
+          "hop1": {
+            "dbMiB": 14.375,
+            "totalMiB": 14.375,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "firstMs": 4.09,
+            "ms": 0.924,
+            "minMs": 0.727,
+            "maxMs": 1.312
+          },
+          "hop5": {
+            "dbMiB": 15,
+            "totalMiB": 15,
+            "dbCpuMs": 60,
+            "cpuMs": 60,
+            "firstMs": 9.125,
+            "ms": 9.311,
+            "minMs": 8.845,
+            "maxMs": 9.591
+          },
+          "hop10": {
+            "dbMiB": 15.375,
+            "totalMiB": 15.375,
+            "dbCpuMs": 130,
+            "cpuMs": 130,
+            "firstMs": 19.581,
+            "ms": 19.421,
+            "minMs": 19.324,
+            "maxMs": 19.763
+          },
+          "hop20": {
+            "dbMiB": 16.125,
+            "totalMiB": 16.125,
+            "dbCpuMs": 270,
+            "cpuMs": 270,
+            "firstMs": 41.452,
+            "ms": 43.001,
+            "minMs": 40.166,
+            "maxMs": 55.116
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        },
+        {
+          "round": 2,
+          "layered": {
+            "dbMiB": 13.75,
+            "totalMiB": 13.75,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "ms": 127.858
+          },
+          "hop1": {
+            "dbMiB": 14.5,
+            "totalMiB": 14.5,
+            "dbCpuMs": 40,
+            "cpuMs": 40,
+            "firstMs": 7.974,
+            "ms": 2.499,
+            "minMs": 2.26,
+            "maxMs": 4.558
+          },
+          "hop5": {
+            "dbMiB": 14.875,
+            "totalMiB": 14.875,
+            "dbCpuMs": 100,
+            "cpuMs": 100,
+            "firstMs": 10.994,
+            "ms": 17.765,
+            "minMs": 10.899,
+            "maxMs": 20.136
+          },
+          "hop10": {
+            "dbMiB": 15.375,
+            "totalMiB": 15.375,
+            "dbCpuMs": 210,
+            "cpuMs": 210,
+            "firstMs": 55.212,
+            "ms": 30.103,
+            "minMs": 23.677,
+            "maxMs": 33.729
+          },
+          "hop20": {
+            "dbMiB": 16.125,
+            "totalMiB": 16.125,
+            "dbCpuMs": 320,
+            "cpuMs": 320,
+            "firstMs": 48.761,
+            "ms": 50.765,
+            "minMs": 46.704,
+            "maxMs": 66.773
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        },
+        {
+          "round": 3,
+          "layered": {
+            "dbMiB": 13.75,
+            "totalMiB": 13.75,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "ms": 134.329
+          },
+          "hop1": {
+            "dbMiB": 14.375,
+            "totalMiB": 14.375,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 4.95,
+            "ms": 1.381,
+            "minMs": 1.255,
+            "maxMs": 1.625
+          },
+          "hop5": {
+            "dbMiB": 14.75,
+            "totalMiB": 14.75,
+            "dbCpuMs": 70,
+            "cpuMs": 70,
+            "firstMs": 11.249,
+            "ms": 9.706,
+            "minMs": 9.301,
+            "maxMs": 11.037
+          },
+          "hop10": {
+            "dbMiB": 15.25,
+            "totalMiB": 15.25,
+            "dbCpuMs": 130,
+            "cpuMs": 130,
+            "firstMs": 25.95,
+            "ms": 20.662,
+            "minMs": 19.491,
+            "maxMs": 23.322
+          },
+          "hop20": {
+            "dbMiB": 16,
+            "totalMiB": 16,
+            "dbCpuMs": 270,
+            "cpuMs": 270,
+            "firstMs": 42.66,
+            "ms": 40.719,
+            "minMs": 39.415,
+            "maxMs": 45.656
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 78274,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 114688,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 13.75,
+        "totalMiB": 13.75,
+        "dbCpuMs": 10,
+        "cpuMs": 10,
+        "ms": 127.858
+      },
+      "hop1": {
+        "dbMiB": 14.375,
+        "totalMiB": 14.375,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "firstMs": 4.95,
+        "ms": 1.381,
+        "minMs": 1.255,
+        "maxMs": 1.625
+      },
+      "hop5": {
+        "dbMiB": 14.875,
+        "totalMiB": 14.875,
+        "dbCpuMs": 70,
+        "cpuMs": 70,
+        "firstMs": 10.994,
+        "ms": 9.706,
+        "minMs": 9.301,
+        "maxMs": 11.037
+      },
+      "hop10": {
+        "dbMiB": 15.375,
+        "totalMiB": 15.375,
+        "dbCpuMs": 130,
+        "cpuMs": 130,
+        "firstMs": 25.95,
+        "ms": 20.662,
+        "minMs": 19.491,
+        "maxMs": 23.322
+      },
+      "hop20": {
+        "dbMiB": 16.125,
+        "totalMiB": 16.125,
+        "dbCpuMs": 270,
+        "cpuMs": 270,
+        "firstMs": 42.66,
+        "ms": 43.001,
+        "minMs": 40.166,
+        "maxMs": 55.116
+      },
+      "io": {
+        "gets": 0,
+        "storageBytes": 78274,
+        "rdfReads": 5,
+        "rdfBytes": 55385,
+        "allocatedBytes": 114688,
+        "spills": 0
+      }
+    }
+  },
+  "rustfs-10000": {
+    "a": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 20.625,
+            "totalMiB": 209.625,
+            "dbCpuMs": 310,
+            "cpuMs": 760,
+            "ms": 2194.812
+          },
+          "hop1": {
+            "dbMiB": 29.387,
+            "totalMiB": 225.887,
+            "dbCpuMs": 230,
+            "cpuMs": 340,
+            "firstMs": 130.698,
+            "ms": 15.764,
+            "minMs": 14.825,
+            "maxMs": 19.295
+          },
+          "hop5": {
+            "dbMiB": 32.43,
+            "totalMiB": 230.93,
+            "dbCpuMs": 21160,
+            "cpuMs": 21540,
+            "firstMs": 3690.833,
+            "ms": 3491.477,
+            "minMs": 3380.588,
+            "maxMs": 3591.477
+          },
+          "hop10": {
+            "dbMiB": 33.117,
+            "totalMiB": 231.953,
+            "dbCpuMs": 48760,
+            "cpuMs": 49010,
+            "firstMs": 7979.051,
+            "ms": 7950.58,
+            "minMs": 7724.551,
+            "maxMs": 8805.84
+          },
+          "hop20": {
+            "dbMiB": 34.375,
+            "totalMiB": 233.563,
+            "dbCpuMs": 112080,
+            "cpuMs": 113660,
+            "firstMs": 18745.776,
+            "ms": 18428.293,
+            "minMs": 16904.006,
+            "maxMs": 20413.352
+          },
+          "io": {
+            "gets": 673,
+            "storageBytes": 3316563,
+            "rdfReads": 400,
+            "rdfBytes": 2327523,
+            "allocatedBytes": 11927552,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 20.625,
+        "totalMiB": 209.625,
+        "dbCpuMs": 310,
+        "cpuMs": 760,
+        "ms": 2194.812
+      },
+      "hop1": {
+        "dbMiB": 29.387,
+        "totalMiB": 225.887,
+        "dbCpuMs": 230,
+        "cpuMs": 340,
+        "firstMs": 130.698,
+        "ms": 15.764,
+        "minMs": 14.825,
+        "maxMs": 19.295
+      },
+      "hop5": {
+        "dbMiB": 32.43,
+        "totalMiB": 230.93,
+        "dbCpuMs": 21160,
+        "cpuMs": 21540,
+        "firstMs": 3690.833,
+        "ms": 3491.477,
+        "minMs": 3380.588,
+        "maxMs": 3591.477
+      },
+      "hop10": {
+        "dbMiB": 33.117,
+        "totalMiB": 231.953,
+        "dbCpuMs": 48760,
+        "cpuMs": 49010,
+        "firstMs": 7979.051,
+        "ms": 7950.58,
+        "minMs": 7724.551,
+        "maxMs": 8805.84
+      },
+      "hop20": {
+        "dbMiB": 34.375,
+        "totalMiB": 233.563,
+        "dbCpuMs": 112080,
+        "cpuMs": 113660,
+        "firstMs": 18745.776,
+        "ms": 18428.293,
+        "minMs": 16904.006,
+        "maxMs": 20413.352
+      },
+      "io": {
+        "gets": 673,
+        "storageBytes": 3316563,
+        "rdfReads": 400,
+        "rdfBytes": 2327523,
+        "allocatedBytes": 11927552,
+        "spills": 0
+      }
+    },
+    "abcd": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 20.75,
+            "totalMiB": 210.359,
+            "dbCpuMs": 390,
+            "cpuMs": 1130,
+            "ms": 5066.637
+          },
+          "hop1": {
+            "dbMiB": 29.566,
+            "totalMiB": 225.676,
+            "dbCpuMs": 270,
+            "cpuMs": 400,
+            "firstMs": 152.664,
+            "ms": 19.806,
+            "minMs": 17.991,
+            "maxMs": 25.087
+          },
+          "hop5": {
+            "dbMiB": 46.086,
+            "totalMiB": 242.195,
+            "dbCpuMs": 540,
+            "cpuMs": 550,
+            "firstMs": 89.878,
+            "ms": 81.492,
+            "minMs": 72.538,
+            "maxMs": 82.382
+          },
+          "hop10": {
+            "dbMiB": 51.539,
+            "totalMiB": 247.648,
+            "dbCpuMs": 530,
+            "cpuMs": 530,
+            "firstMs": 78.107,
+            "ms": 76.846,
+            "minMs": 72.841,
+            "maxMs": 92.472
+          },
+          "hop20": {
+            "dbMiB": 59.789,
+            "totalMiB": 256.148,
+            "dbCpuMs": 500,
+            "cpuMs": 510,
+            "firstMs": 76.401,
+            "ms": 77.124,
+            "minMs": 73.63,
+            "maxMs": 79.252
+          },
+          "io": {
+            "gets": 673,
+            "storageBytes": 3316563,
+            "rdfReads": 400,
+            "rdfBytes": 2327523,
+            "allocatedBytes": 12079104,
+            "spills": 0
+          }
+        },
+        {
+          "round": 2,
+          "layered": {
+            "dbMiB": 21,
+            "totalMiB": 208.625,
+            "dbCpuMs": 470,
+            "cpuMs": 1430,
+            "ms": 5121.39
+          },
+          "hop1": {
+            "dbMiB": 29.406,
+            "totalMiB": 224.156,
+            "dbCpuMs": 270,
+            "cpuMs": 420,
+            "firstMs": 177.252,
+            "ms": 18.461,
+            "minMs": 16.21,
+            "maxMs": 19.056
+          },
+          "hop5": {
+            "dbMiB": 46.258,
+            "totalMiB": 241.008,
+            "dbCpuMs": 540,
+            "cpuMs": 560,
+            "firstMs": 89.986,
+            "ms": 74.178,
+            "minMs": 66.606,
+            "maxMs": 111.957
+          },
+          "hop10": {
+            "dbMiB": 50.543,
+            "totalMiB": 245.418,
+            "dbCpuMs": 580,
+            "cpuMs": 600,
+            "firstMs": 77.191,
+            "ms": 84.036,
+            "minMs": 73.102,
+            "maxMs": 111.499
+          },
+          "hop20": {
+            "dbMiB": 63.758,
+            "totalMiB": 259.133,
+            "dbCpuMs": 540,
+            "cpuMs": 560,
+            "firstMs": 96.39,
+            "ms": 77.571,
+            "minMs": 76.347,
+            "maxMs": 90.803
+          },
+          "io": {
+            "gets": 673,
+            "storageBytes": 3316563,
+            "rdfReads": 400,
+            "rdfBytes": 2327523,
+            "allocatedBytes": 12132352,
+            "spills": 0
+          }
+        },
+        {
+          "round": 3,
+          "layered": {
+            "dbMiB": 21.25,
+            "totalMiB": 208.125,
+            "dbCpuMs": 350,
+            "cpuMs": 870,
+            "ms": 1864.232
+          },
+          "hop1": {
+            "dbMiB": 29.523,
+            "totalMiB": 223.273,
+            "dbCpuMs": 280,
+            "cpuMs": 420,
+            "firstMs": 170.189,
+            "ms": 19.946,
+            "minMs": 17.592,
+            "maxMs": 22.61
+          },
+          "hop5": {
+            "dbMiB": 45.789,
+            "totalMiB": 239.539,
+            "dbCpuMs": 560,
+            "cpuMs": 570,
+            "firstMs": 92.141,
+            "ms": 77.011,
+            "minMs": 75.54,
+            "maxMs": 103.184
+          },
+          "hop10": {
+            "dbMiB": 50.547,
+            "totalMiB": 244.297,
+            "dbCpuMs": 450,
+            "cpuMs": 450,
+            "firstMs": 72.966,
+            "ms": 63.928,
+            "minMs": 62.589,
+            "maxMs": 74.172
+          },
+          "hop20": {
+            "dbMiB": 58.898,
+            "totalMiB": 252.648,
+            "dbCpuMs": 590,
+            "cpuMs": 600,
+            "firstMs": 67.878,
+            "ms": 66.355,
+            "minMs": 63.818,
+            "maxMs": 210.219
+          },
+          "io": {
+            "gets": 673,
+            "storageBytes": 3316563,
+            "rdfReads": 400,
+            "rdfBytes": 2327523,
+            "allocatedBytes": 11939840,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 21,
+        "totalMiB": 208.625,
+        "dbCpuMs": 390,
+        "cpuMs": 1130,
+        "ms": 5066.637
+      },
+      "hop1": {
+        "dbMiB": 29.523,
+        "totalMiB": 224.156,
+        "dbCpuMs": 270,
+        "cpuMs": 420,
+        "firstMs": 170.189,
+        "ms": 19.806,
+        "minMs": 17.592,
+        "maxMs": 22.61
+      },
+      "hop5": {
+        "dbMiB": 46.086,
+        "totalMiB": 241.008,
+        "dbCpuMs": 540,
+        "cpuMs": 560,
+        "firstMs": 89.986,
+        "ms": 77.011,
+        "minMs": 72.538,
+        "maxMs": 103.184
+      },
+      "hop10": {
+        "dbMiB": 50.547,
+        "totalMiB": 245.418,
+        "dbCpuMs": 530,
+        "cpuMs": 530,
+        "firstMs": 77.191,
+        "ms": 76.846,
+        "minMs": 72.841,
+        "maxMs": 92.472
+      },
+      "hop20": {
+        "dbMiB": 59.789,
+        "totalMiB": 256.148,
+        "dbCpuMs": 540,
+        "cpuMs": 560,
+        "firstMs": 76.401,
+        "ms": 77.124,
+        "minMs": 73.63,
+        "maxMs": 90.803
+      },
+      "io": {
+        "gets": 673,
+        "storageBytes": 3316563,
+        "rdfReads": 400,
+        "rdfBytes": 2327523,
+        "allocatedBytes": 12079104,
+        "spills": 0
+      }
+    },
+    "acd": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 20.75,
+            "totalMiB": 207.625,
+            "dbCpuMs": 320,
+            "cpuMs": 750,
+            "ms": 1679.179
+          },
+          "hop1": {
+            "dbMiB": 29.262,
+            "totalMiB": 223.262,
+            "dbCpuMs": 250,
+            "cpuMs": 430,
+            "firstMs": 184.31,
+            "ms": 18.182,
+            "minMs": 15.966,
+            "maxMs": 19.768
+          },
+          "hop5": {
+            "dbMiB": 45.645,
+            "totalMiB": 239.645,
+            "dbCpuMs": 460,
+            "cpuMs": 460,
+            "firstMs": 76.773,
+            "ms": 67.634,
+            "minMs": 67.245,
+            "maxMs": 73.758
+          },
+          "hop10": {
+            "dbMiB": 46.023,
+            "totalMiB": 240.023,
+            "dbCpuMs": 470,
+            "cpuMs": 480,
+            "firstMs": 74.14,
+            "ms": 71.168,
+            "minMs": 69.725,
+            "maxMs": 72.985
+          },
+          "hop20": {
+            "dbMiB": 54.855,
+            "totalMiB": 248.855,
+            "dbCpuMs": 560,
+            "cpuMs": 560,
+            "firstMs": 70.136,
+            "ms": 88.362,
+            "minMs": 76.665,
+            "maxMs": 95.839
+          },
+          "io": {
+            "gets": 673,
+            "storageBytes": 3316563,
+            "rdfReads": 400,
+            "rdfBytes": 2327523,
+            "allocatedBytes": 12046336,
+            "spills": 0
+          }
+        },
+        {
+          "round": 2,
+          "layered": {
+            "dbMiB": 21,
+            "totalMiB": 207.875,
+            "dbCpuMs": 320,
+            "cpuMs": 750,
+            "ms": 1683.734
+          },
+          "hop1": {
+            "dbMiB": 29.168,
+            "totalMiB": 223.293,
+            "dbCpuMs": 300,
+            "cpuMs": 710,
+            "firstMs": 283.711,
+            "ms": 15.194,
+            "minMs": 14.624,
+            "maxMs": 16.563
+          },
+          "hop5": {
+            "dbMiB": 47.43,
+            "totalMiB": 241.555,
+            "dbCpuMs": 440,
+            "cpuMs": 450,
+            "firstMs": 71.143,
+            "ms": 64.104,
+            "minMs": 63.174,
+            "maxMs": 68.848
+          },
+          "hop10": {
+            "dbMiB": 46.941,
+            "totalMiB": 241.066,
+            "dbCpuMs": 640,
+            "cpuMs": 690,
+            "firstMs": 64.231,
+            "ms": 67.207,
+            "minMs": 65.616,
+            "maxMs": 226.235
+          },
+          "hop20": {
+            "dbMiB": 47.184,
+            "totalMiB": 241.309,
+            "dbCpuMs": 440,
+            "cpuMs": 440,
+            "firstMs": 76.537,
+            "ms": 64.685,
+            "minMs": 63.295,
+            "maxMs": 67.157
+          },
+          "io": {
+            "gets": 673,
+            "storageBytes": 3316563,
+            "rdfReads": 400,
+            "rdfBytes": 2327523,
+            "allocatedBytes": 11943936,
+            "spills": 0
+          }
+        },
+        {
+          "round": 3,
+          "layered": {
+            "dbMiB": 21,
+            "totalMiB": 207.5,
+            "dbCpuMs": 400,
+            "cpuMs": 900,
+            "ms": 1881.299
+          },
+          "hop1": {
+            "dbMiB": 29.156,
+            "totalMiB": 222.781,
+            "dbCpuMs": 250,
+            "cpuMs": 370,
+            "firstMs": 141.89,
+            "ms": 16.988,
+            "minMs": 15.648,
+            "maxMs": 23.176
+          },
+          "hop5": {
+            "dbMiB": 47.43,
+            "totalMiB": 241.055,
+            "dbCpuMs": 450,
+            "cpuMs": 460,
+            "firstMs": 80.78,
+            "ms": 64.947,
+            "minMs": 61.028,
+            "maxMs": 70.574
+          },
+          "hop10": {
+            "dbMiB": 47.68,
+            "totalMiB": 241.305,
+            "dbCpuMs": 440,
+            "cpuMs": 440,
+            "firstMs": 63.657,
+            "ms": 66.651,
+            "minMs": 60.967,
+            "maxMs": 77.343
+          },
+          "hop20": {
+            "dbMiB": 53.625,
+            "totalMiB": 247.25,
+            "dbCpuMs": 420,
+            "cpuMs": 420,
+            "firstMs": 63.113,
+            "ms": 65.729,
+            "minMs": 63.67,
+            "maxMs": 68.489
+          },
+          "io": {
+            "gets": 673,
+            "storageBytes": 3316563,
+            "rdfReads": 400,
+            "rdfBytes": 2327523,
+            "allocatedBytes": 11935744,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 21,
+        "totalMiB": 207.625,
+        "dbCpuMs": 320,
+        "cpuMs": 750,
+        "ms": 1683.734
+      },
+      "hop1": {
+        "dbMiB": 29.168,
+        "totalMiB": 223.262,
+        "dbCpuMs": 250,
+        "cpuMs": 430,
+        "firstMs": 184.31,
+        "ms": 16.988,
+        "minMs": 15.648,
+        "maxMs": 19.768
+      },
+      "hop5": {
+        "dbMiB": 47.43,
+        "totalMiB": 241.055,
+        "dbCpuMs": 450,
+        "cpuMs": 460,
+        "firstMs": 76.773,
+        "ms": 64.947,
+        "minMs": 63.174,
+        "maxMs": 70.574
+      },
+      "hop10": {
+        "dbMiB": 46.941,
+        "totalMiB": 241.066,
+        "dbCpuMs": 470,
+        "cpuMs": 480,
+        "firstMs": 64.231,
+        "ms": 67.207,
+        "minMs": 65.616,
+        "maxMs": 77.343
+      },
+      "hop20": {
+        "dbMiB": 53.625,
+        "totalMiB": 247.25,
+        "dbCpuMs": 440,
+        "cpuMs": 440,
+        "firstMs": 70.136,
+        "ms": 65.729,
+        "minMs": 63.67,
+        "maxMs": 68.489
+      },
+      "io": {
+        "gets": 673,
+        "storageBytes": 3316563,
+        "rdfReads": 400,
+        "rdfBytes": 2327523,
+        "allocatedBytes": 11943936,
+        "spills": 0
+      }
+    },
+    "b": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 20.875,
+            "totalMiB": 209.871,
+            "dbCpuMs": 340,
+            "cpuMs": 840,
+            "ms": 1935.034
+          },
+          "hop1": {
+            "dbMiB": 29.527,
+            "totalMiB": 225.523,
+            "dbCpuMs": 300,
+            "cpuMs": 470,
+            "firstMs": 214.418,
+            "ms": 27.913,
+            "minMs": 18.142,
+            "maxMs": 31.087
+          },
+          "hop5": {
+            "dbMiB": 67.145,
+            "totalMiB": 263.891,
+            "dbCpuMs": 3770,
+            "cpuMs": 3870,
+            "firstMs": 644.215,
+            "ms": 622.244,
+            "minMs": 574.255,
+            "maxMs": 648.648
+          },
+          "hop10": {
+            "dbMiB": 193.09,
+            "totalMiB": 390.398,
+            "dbCpuMs": 20370,
+            "cpuMs": 21090,
+            "firstMs": 3714.216,
+            "ms": 3256.371,
+            "minMs": 3012.037,
+            "maxMs": 3679.807
+          },
+          "hop20": {
+            "dbMiB": 240.527,
+            "totalMiB": 437.785,
+            "dbCpuMs": 123050,
+            "cpuMs": 125140,
+            "firstMs": 20871.418,
+            "ms": 20574.835,
+            "minMs": 18766.818,
+            "maxMs": 21491.481
+          },
+          "io": {
+            "gets": 673,
+            "storageBytes": 3316563,
+            "rdfReads": 400,
+            "rdfBytes": 2327523,
+            "allocatedBytes": 11927552,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 20.875,
+        "totalMiB": 209.871,
+        "dbCpuMs": 340,
+        "cpuMs": 840,
+        "ms": 1935.034
+      },
+      "hop1": {
+        "dbMiB": 29.527,
+        "totalMiB": 225.523,
+        "dbCpuMs": 300,
+        "cpuMs": 470,
+        "firstMs": 214.418,
+        "ms": 27.913,
+        "minMs": 18.142,
+        "maxMs": 31.087
+      },
+      "hop5": {
+        "dbMiB": 67.145,
+        "totalMiB": 263.891,
+        "dbCpuMs": 3770,
+        "cpuMs": 3870,
+        "firstMs": 644.215,
+        "ms": 622.244,
+        "minMs": 574.255,
+        "maxMs": 648.648
+      },
+      "hop10": {
+        "dbMiB": 193.09,
+        "totalMiB": 390.398,
+        "dbCpuMs": 20370,
+        "cpuMs": 21090,
+        "firstMs": 3714.216,
+        "ms": 3256.371,
+        "minMs": 3012.037,
+        "maxMs": 3679.807
+      },
+      "hop20": {
+        "dbMiB": 240.527,
+        "totalMiB": 437.785,
+        "dbCpuMs": 123050,
+        "cpuMs": 125140,
+        "firstMs": 20871.418,
+        "ms": 20574.835,
+        "minMs": 18766.818,
+        "maxMs": 21491.481
+      },
+      "io": {
+        "gets": 673,
+        "storageBytes": 3316563,
+        "rdfReads": 400,
+        "rdfBytes": 2327523,
+        "allocatedBytes": 11927552,
+        "spills": 0
+      }
+    },
+    "c": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 21,
+            "totalMiB": 207.375,
+            "dbCpuMs": 480,
+            "cpuMs": 1360,
+            "ms": 2637.442
+          },
+          "hop1": {
+            "dbMiB": 29.273,
+            "totalMiB": 222.523,
+            "dbCpuMs": 320,
+            "cpuMs": 540,
+            "firstMs": 221.298,
+            "ms": 20.393,
+            "minMs": 16.617,
+            "maxMs": 26.265
+          },
+          "hop5": {
+            "dbMiB": 32.52,
+            "totalMiB": 228.672,
+            "dbCpuMs": 23790,
+            "cpuMs": 24530,
+            "firstMs": 4901.343,
+            "ms": 3529.54,
+            "minMs": 3456.487,
+            "maxMs": 4537.941
+          },
+          "hop10": {
+            "dbMiB": 33.277,
+            "totalMiB": 229.605,
+            "dbCpuMs": 54770,
+            "cpuMs": 55440,
+            "firstMs": 9547.74,
+            "ms": 9182.901,
+            "minMs": 7994.076,
+            "maxMs": 10050.687
+          },
+          "hop20": {
+            "dbMiB": 34.625,
+            "totalMiB": 231.207,
+            "dbCpuMs": 131790,
+            "cpuMs": 133080,
+            "firstMs": 21597.658,
+            "ms": 22060.338,
+            "minMs": 20276.515,
+            "maxMs": 24192.011
+          },
+          "io": {
+            "gets": 673,
+            "storageBytes": 3316563,
+            "rdfReads": 400,
+            "rdfBytes": 2327523,
+            "allocatedBytes": 12070912,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 21,
+        "totalMiB": 207.375,
+        "dbCpuMs": 480,
+        "cpuMs": 1360,
+        "ms": 2637.442
+      },
+      "hop1": {
+        "dbMiB": 29.273,
+        "totalMiB": 222.523,
+        "dbCpuMs": 320,
+        "cpuMs": 540,
+        "firstMs": 221.298,
+        "ms": 20.393,
+        "minMs": 16.617,
+        "maxMs": 26.265
+      },
+      "hop5": {
+        "dbMiB": 32.52,
+        "totalMiB": 228.672,
+        "dbCpuMs": 23790,
+        "cpuMs": 24530,
+        "firstMs": 4901.343,
+        "ms": 3529.54,
+        "minMs": 3456.487,
+        "maxMs": 4537.941
+      },
+      "hop10": {
+        "dbMiB": 33.277,
+        "totalMiB": 229.605,
+        "dbCpuMs": 54770,
+        "cpuMs": 55440,
+        "firstMs": 9547.74,
+        "ms": 9182.901,
+        "minMs": 7994.076,
+        "maxMs": 10050.687
+      },
+      "hop20": {
+        "dbMiB": 34.625,
+        "totalMiB": 231.207,
+        "dbCpuMs": 131790,
+        "cpuMs": 133080,
+        "firstMs": 21597.658,
+        "ms": 22060.338,
+        "minMs": 20276.515,
+        "maxMs": 24192.011
+      },
+      "io": {
+        "gets": 673,
+        "storageBytes": 3316563,
+        "rdfReads": 400,
+        "rdfBytes": 2327523,
+        "allocatedBytes": 12070912,
+        "spills": 0
+      }
+    },
+    "d": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 20.75,
+            "totalMiB": 208.5,
+            "dbCpuMs": 330,
+            "cpuMs": 800,
+            "ms": 1877.345
+          },
+          "hop1": {
+            "dbMiB": 29.027,
+            "totalMiB": 223.477,
+            "dbCpuMs": 270,
+            "cpuMs": 410,
+            "firstMs": 162.58,
+            "ms": 16.838,
+            "minMs": 16.046,
+            "maxMs": 18.045
+          },
+          "hop5": {
+            "dbMiB": 50.656,
+            "totalMiB": 245.355,
+            "dbCpuMs": 470,
+            "cpuMs": 470,
+            "firstMs": 73.065,
+            "ms": 71.121,
+            "minMs": 64.328,
+            "maxMs": 73.094
+          },
+          "hop10": {
+            "dbMiB": 50.031,
+            "totalMiB": 244.855,
+            "dbCpuMs": 520,
+            "cpuMs": 540,
+            "firstMs": 83.373,
+            "ms": 75.028,
+            "minMs": 69.999,
+            "maxMs": 82.014
+          },
+          "hop20": {
+            "dbMiB": 53.203,
+            "totalMiB": 248.027,
+            "dbCpuMs": 710,
+            "cpuMs": 750,
+            "firstMs": 71.395,
+            "ms": 96.419,
+            "minMs": 63.116,
+            "maxMs": 215.608
+          },
+          "io": {
+            "gets": 673,
+            "storageBytes": 3316563,
+            "rdfReads": 400,
+            "rdfBytes": 2327523,
+            "allocatedBytes": 12152832,
+            "spills": 0
+          }
+        },
+        {
+          "round": 2,
+          "layered": {
+            "dbMiB": 20.625,
+            "totalMiB": 208.75,
+            "dbCpuMs": 420,
+            "cpuMs": 1170,
+            "ms": 2380.435
+          },
+          "hop1": {
+            "dbMiB": 29.523,
+            "totalMiB": 224.648,
+            "dbCpuMs": 280,
+            "cpuMs": 470,
+            "firstMs": 197.906,
+            "ms": 17.594,
+            "minMs": 15.797,
+            "maxMs": 19.808
+          },
+          "hop5": {
+            "dbMiB": 45.441,
+            "totalMiB": 240.566,
+            "dbCpuMs": 490,
+            "cpuMs": 500,
+            "firstMs": 101.934,
+            "ms": 65.59,
+            "minMs": 61.632,
+            "maxMs": 84.697
+          },
+          "hop10": {
+            "dbMiB": 51.387,
+            "totalMiB": 246.887,
+            "dbCpuMs": 430,
+            "cpuMs": 450,
+            "firstMs": 64.848,
+            "ms": 64.581,
+            "minMs": 63.999,
+            "maxMs": 68.155
+          },
+          "hop20": {
+            "dbMiB": 64.289,
+            "totalMiB": 259.914,
+            "dbCpuMs": 440,
+            "cpuMs": 450,
+            "firstMs": 77.888,
+            "ms": 64.292,
+            "minMs": 61.291,
+            "maxMs": 69.675
+          },
+          "io": {
+            "gets": 673,
+            "storageBytes": 3316563,
+            "rdfReads": 400,
+            "rdfBytes": 2327523,
+            "allocatedBytes": 11948032,
+            "spills": 0
+          }
+        },
+        {
+          "round": 3,
+          "layered": {
+            "dbMiB": 20.875,
+            "totalMiB": 206.875,
+            "dbCpuMs": 420,
+            "cpuMs": 1100,
+            "ms": 2162.3
+          },
+          "hop1": {
+            "dbMiB": 29.309,
+            "totalMiB": 222.309,
+            "dbCpuMs": 260,
+            "cpuMs": 430,
+            "firstMs": 188.267,
+            "ms": 16.353,
+            "minMs": 14.847,
+            "maxMs": 17.065
+          },
+          "hop5": {
+            "dbMiB": 47.469,
+            "totalMiB": 240.469,
+            "dbCpuMs": 450,
+            "cpuMs": 450,
+            "firstMs": 74.238,
+            "ms": 66.504,
+            "minMs": 63.57,
+            "maxMs": 68.796
+          },
+          "hop10": {
+            "dbMiB": 47.73,
+            "totalMiB": 240.73,
+            "dbCpuMs": 640,
+            "cpuMs": 650,
+            "firstMs": 98.547,
+            "ms": 89.986,
+            "minMs": 75.23,
+            "maxMs": 137.404
+          },
+          "hop20": {
+            "dbMiB": 63.438,
+            "totalMiB": 256.438,
+            "dbCpuMs": 550,
+            "cpuMs": 570,
+            "firstMs": 89.141,
+            "ms": 81.395,
+            "minMs": 76.293,
+            "maxMs": 94.339
+          },
+          "io": {
+            "gets": 673,
+            "storageBytes": 3316563,
+            "rdfReads": 400,
+            "rdfBytes": 2327523,
+            "allocatedBytes": 12066816,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 20.75,
+        "totalMiB": 208.5,
+        "dbCpuMs": 420,
+        "cpuMs": 1100,
+        "ms": 2162.3
+      },
+      "hop1": {
+        "dbMiB": 29.309,
+        "totalMiB": 223.477,
+        "dbCpuMs": 270,
+        "cpuMs": 430,
+        "firstMs": 188.267,
+        "ms": 16.838,
+        "minMs": 15.797,
+        "maxMs": 18.045
+      },
+      "hop5": {
+        "dbMiB": 47.469,
+        "totalMiB": 240.566,
+        "dbCpuMs": 470,
+        "cpuMs": 470,
+        "firstMs": 74.238,
+        "ms": 66.504,
+        "minMs": 63.57,
+        "maxMs": 73.094
+      },
+      "hop10": {
+        "dbMiB": 50.031,
+        "totalMiB": 244.855,
+        "dbCpuMs": 520,
+        "cpuMs": 540,
+        "firstMs": 83.373,
+        "ms": 75.028,
+        "minMs": 69.999,
+        "maxMs": 82.014
+      },
+      "hop20": {
+        "dbMiB": 63.438,
+        "totalMiB": 256.438,
+        "dbCpuMs": 550,
+        "cpuMs": 570,
+        "firstMs": 77.888,
+        "ms": 81.395,
+        "minMs": 63.116,
+        "maxMs": 94.339
+      },
+      "io": {
+        "gets": 673,
+        "storageBytes": 3316563,
+        "rdfReads": 400,
+        "rdfBytes": 2327523,
+        "allocatedBytes": 12066816,
+        "spills": 0
+      }
+    },
+    "original": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 21.375,
+            "totalMiB": 209.074,
+            "dbCpuMs": 600,
+            "cpuMs": 1890,
+            "ms": 3898.14
+          },
+          "hop1": {
+            "dbMiB": 29.594,
+            "totalMiB": 224.293,
+            "dbCpuMs": 510,
+            "cpuMs": 870,
+            "firstMs": 449.843,
+            "ms": 22.395,
+            "minMs": 18.025,
+            "maxMs": 22.818
+          },
+          "hop5": {
+            "dbMiB": 32.699,
+            "totalMiB": 229.523,
+            "dbCpuMs": 27070,
+            "cpuMs": 27790,
+            "firstMs": 4188.079,
+            "ms": 4453.398,
+            "minMs": 4092.365,
+            "maxMs": 5038.128
+          },
+          "hop10": {
+            "dbMiB": 33.313,
+            "totalMiB": 230.887,
+            "dbCpuMs": 58500,
+            "cpuMs": 60260,
+            "firstMs": 9226.856,
+            "ms": 9726.696,
+            "minMs": 7915.064,
+            "maxMs": 11650.87
+          },
+          "hop20": {
+            "dbMiB": 34.648,
+            "totalMiB": 231.676,
+            "dbCpuMs": 111070,
+            "cpuMs": 112240,
+            "firstMs": 21347.254,
+            "ms": 17863.15,
+            "minMs": 16587.761,
+            "maxMs": 19226.089
+          },
+          "io": {
+            "gets": 673,
+            "storageBytes": 3316563,
+            "rdfReads": 400,
+            "rdfBytes": 2327523,
+            "allocatedBytes": 11927552,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 21.375,
+        "totalMiB": 209.074,
+        "dbCpuMs": 600,
+        "cpuMs": 1890,
+        "ms": 3898.14
+      },
+      "hop1": {
+        "dbMiB": 29.594,
+        "totalMiB": 224.293,
+        "dbCpuMs": 510,
+        "cpuMs": 870,
+        "firstMs": 449.843,
+        "ms": 22.395,
+        "minMs": 18.025,
+        "maxMs": 22.818
+      },
+      "hop5": {
+        "dbMiB": 32.699,
+        "totalMiB": 229.523,
+        "dbCpuMs": 27070,
+        "cpuMs": 27790,
+        "firstMs": 4188.079,
+        "ms": 4453.398,
+        "minMs": 4092.365,
+        "maxMs": 5038.128
+      },
+      "hop10": {
+        "dbMiB": 33.313,
+        "totalMiB": 230.887,
+        "dbCpuMs": 58500,
+        "cpuMs": 60260,
+        "firstMs": 9226.856,
+        "ms": 9726.696,
+        "minMs": 7915.064,
+        "maxMs": 11650.87
+      },
+      "hop20": {
+        "dbMiB": 34.648,
+        "totalMiB": 231.676,
+        "dbCpuMs": 111070,
+        "cpuMs": 112240,
+        "firstMs": 21347.254,
+        "ms": 17863.15,
+        "minMs": 16587.761,
+        "maxMs": 19226.089
+      },
+      "io": {
+        "gets": 673,
+        "storageBytes": 3316563,
+        "rdfReads": 400,
+        "rdfBytes": 2327523,
+        "allocatedBytes": 11927552,
+        "spills": 0
+      }
+    }
+  },
+  "rustfs-256": {
+    "a": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 17.125,
+            "totalMiB": 201.875,
+            "dbCpuMs": 10,
+            "cpuMs": 40,
+            "ms": 65.384
+          },
+          "hop1": {
+            "dbMiB": 18.5,
+            "totalMiB": 205.375,
+            "dbCpuMs": 30,
+            "cpuMs": 40,
+            "firstMs": 15.453,
+            "ms": 2.18,
+            "minMs": 1.689,
+            "maxMs": 3.151
+          },
+          "hop5": {
+            "dbMiB": 18.875,
+            "totalMiB": 205.75,
+            "dbCpuMs": 60,
+            "cpuMs": 60,
+            "firstMs": 10.129,
+            "ms": 9.933,
+            "minMs": 9.747,
+            "maxMs": 10.469
+          },
+          "hop10": {
+            "dbMiB": 19.5,
+            "totalMiB": 206.375,
+            "dbCpuMs": 130,
+            "cpuMs": 140,
+            "firstMs": 20.158,
+            "ms": 19.704,
+            "minMs": 19.068,
+            "maxMs": 21.41
+          },
+          "hop20": {
+            "dbMiB": 20.125,
+            "totalMiB": 207,
+            "dbCpuMs": 250,
+            "cpuMs": 250,
+            "firstMs": 41.775,
+            "ms": 41.878,
+            "minMs": 40.162,
+            "maxMs": 41.996
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8716288,
+            "spills": 0
+          }
+        },
+        {
+          "round": 2,
+          "layered": {
+            "dbMiB": 17.25,
+            "totalMiB": 202,
+            "dbCpuMs": 10,
+            "cpuMs": 50,
+            "ms": 65.945
+          },
+          "hop1": {
+            "dbMiB": 18.375,
+            "totalMiB": 205.25,
+            "dbCpuMs": 20,
+            "cpuMs": 30,
+            "firstMs": 11.238,
+            "ms": 1.436,
+            "minMs": 1.138,
+            "maxMs": 1.591
+          },
+          "hop5": {
+            "dbMiB": 18.875,
+            "totalMiB": 205.75,
+            "dbCpuMs": 60,
+            "cpuMs": 60,
+            "firstMs": 8.771,
+            "ms": 8.781,
+            "minMs": 8.576,
+            "maxMs": 8.915
+          },
+          "hop10": {
+            "dbMiB": 19.25,
+            "totalMiB": 206.125,
+            "dbCpuMs": 110,
+            "cpuMs": 110,
+            "firstMs": 19.366,
+            "ms": 19.137,
+            "minMs": 18.484,
+            "maxMs": 20.692
+          },
+          "hop20": {
+            "dbMiB": 20.125,
+            "totalMiB": 207,
+            "dbCpuMs": 250,
+            "cpuMs": 260,
+            "firstMs": 40.802,
+            "ms": 40.22,
+            "minMs": 39.443,
+            "maxMs": 40.266
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8716288,
+            "spills": 0
+          }
+        },
+        {
+          "round": 3,
+          "layered": {
+            "dbMiB": 17,
+            "totalMiB": 201.25,
+            "dbCpuMs": 10,
+            "cpuMs": 40,
+            "ms": 153.375
+          },
+          "hop1": {
+            "dbMiB": 18.375,
+            "totalMiB": 204.875,
+            "dbCpuMs": 30,
+            "cpuMs": 40,
+            "firstMs": 12.995,
+            "ms": 1.539,
+            "minMs": 1.178,
+            "maxMs": 2.005
+          },
+          "hop5": {
+            "dbMiB": 18.75,
+            "totalMiB": 205.25,
+            "dbCpuMs": 50,
+            "cpuMs": 60,
+            "firstMs": 10.321,
+            "ms": 9.239,
+            "minMs": 9.058,
+            "maxMs": 9.827
+          },
+          "hop10": {
+            "dbMiB": 19.625,
+            "totalMiB": 206.125,
+            "dbCpuMs": 280,
+            "cpuMs": 290,
+            "firstMs": 20.063,
+            "ms": 23.939,
+            "minMs": 20.773,
+            "maxMs": 150.213
+          },
+          "hop20": {
+            "dbMiB": 20.375,
+            "totalMiB": 207.5,
+            "dbCpuMs": 320,
+            "cpuMs": 330,
+            "firstMs": 44.605,
+            "ms": 45.559,
+            "minMs": 42.132,
+            "maxMs": 89.969
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8716288,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 17.125,
+        "totalMiB": 201.875,
+        "dbCpuMs": 10,
+        "cpuMs": 40,
+        "ms": 65.945
+      },
+      "hop1": {
+        "dbMiB": 18.375,
+        "totalMiB": 205.25,
+        "dbCpuMs": 30,
+        "cpuMs": 40,
+        "firstMs": 12.995,
+        "ms": 1.539,
+        "minMs": 1.178,
+        "maxMs": 2.005
+      },
+      "hop5": {
+        "dbMiB": 18.875,
+        "totalMiB": 205.75,
+        "dbCpuMs": 60,
+        "cpuMs": 60,
+        "firstMs": 10.129,
+        "ms": 9.239,
+        "minMs": 9.058,
+        "maxMs": 9.827
+      },
+      "hop10": {
+        "dbMiB": 19.5,
+        "totalMiB": 206.125,
+        "dbCpuMs": 130,
+        "cpuMs": 140,
+        "firstMs": 20.063,
+        "ms": 19.704,
+        "minMs": 19.068,
+        "maxMs": 21.41
+      },
+      "hop20": {
+        "dbMiB": 20.125,
+        "totalMiB": 207,
+        "dbCpuMs": 250,
+        "cpuMs": 260,
+        "firstMs": 41.775,
+        "ms": 41.878,
+        "minMs": 40.162,
+        "maxMs": 41.996
+      },
+      "io": {
+        "gets": 83,
+        "storageBytes": 84830,
+        "rdfReads": 5,
+        "rdfBytes": 55385,
+        "allocatedBytes": 8716288,
+        "spills": 0
+      }
+    },
+    "abcd": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 17.25,
+            "totalMiB": 201.875,
+            "dbCpuMs": 20,
+            "cpuMs": 50,
+            "ms": 68.276
+          },
+          "hop1": {
+            "dbMiB": 18.5,
+            "totalMiB": 205.125,
+            "dbCpuMs": 20,
+            "cpuMs": 40,
+            "firstMs": 14.299,
+            "ms": 1.77,
+            "minMs": 1.438,
+            "maxMs": 1.934
+          },
+          "hop5": {
+            "dbMiB": 19.086,
+            "totalMiB": 205.711,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 3.71,
+            "ms": 2.824,
+            "minMs": 2.382,
+            "maxMs": 2.947
+          },
+          "hop10": {
+            "dbMiB": 19.184,
+            "totalMiB": 205.809,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "firstMs": 2.9,
+            "ms": 3.89,
+            "minMs": 2.666,
+            "maxMs": 4.14
+          },
+          "hop20": {
+            "dbMiB": 19.449,
+            "totalMiB": 206.074,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 3.574,
+            "ms": 2.965,
+            "minMs": 2.349,
+            "maxMs": 3.349
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8716288,
+            "spills": 0
+          }
+        },
+        {
+          "round": 2,
+          "layered": {
+            "dbMiB": 17.125,
+            "totalMiB": 201.5,
+            "dbCpuMs": 10,
+            "cpuMs": 40,
+            "ms": 64.53
+          },
+          "hop1": {
+            "dbMiB": 18.75,
+            "totalMiB": 205.5,
+            "dbCpuMs": 40,
+            "cpuMs": 60,
+            "firstMs": 14.882,
+            "ms": 1.568,
+            "minMs": 1.443,
+            "maxMs": 1.809
+          },
+          "hop5": {
+            "dbMiB": 19.262,
+            "totalMiB": 206.012,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "firstMs": 3.345,
+            "ms": 2.691,
+            "minMs": 2.494,
+            "maxMs": 2.885
+          },
+          "hop10": {
+            "dbMiB": 19.52,
+            "totalMiB": 206.27,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 2.959,
+            "ms": 2.672,
+            "minMs": 2.516,
+            "maxMs": 2.782
+          },
+          "hop20": {
+            "dbMiB": 19.895,
+            "totalMiB": 206.645,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "firstMs": 2.812,
+            "ms": 2.622,
+            "minMs": 2.508,
+            "maxMs": 3.054
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8716288,
+            "spills": 0
+          }
+        },
+        {
+          "round": 3,
+          "layered": {
+            "dbMiB": 17.125,
+            "totalMiB": 201.875,
+            "dbCpuMs": 20,
+            "cpuMs": 80,
+            "ms": 563.203
+          },
+          "hop1": {
+            "dbMiB": 18.375,
+            "totalMiB": 205.875,
+            "dbCpuMs": 50,
+            "cpuMs": 100,
+            "firstMs": 43.704,
+            "ms": 2.395,
+            "minMs": 1.753,
+            "maxMs": 7.124
+          },
+          "hop5": {
+            "dbMiB": 19.07,
+            "totalMiB": 206.57,
+            "dbCpuMs": 30,
+            "cpuMs": 40,
+            "firstMs": 6.488,
+            "ms": 5.664,
+            "minMs": 4.608,
+            "maxMs": 6.179
+          },
+          "hop10": {
+            "dbMiB": 19.125,
+            "totalMiB": 206.625,
+            "dbCpuMs": 30,
+            "cpuMs": 40,
+            "firstMs": 5.031,
+            "ms": 4.007,
+            "minMs": 3.312,
+            "maxMs": 8.27
+          },
+          "hop20": {
+            "dbMiB": 19.211,
+            "totalMiB": 206.711,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 3.463,
+            "ms": 2.889,
+            "minMs": 2.81,
+            "maxMs": 3.166
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8720384,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 17.125,
+        "totalMiB": 201.875,
+        "dbCpuMs": 20,
+        "cpuMs": 50,
+        "ms": 68.276
+      },
+      "hop1": {
+        "dbMiB": 18.5,
+        "totalMiB": 205.5,
+        "dbCpuMs": 40,
+        "cpuMs": 60,
+        "firstMs": 14.882,
+        "ms": 1.77,
+        "minMs": 1.443,
+        "maxMs": 1.934
+      },
+      "hop5": {
+        "dbMiB": 19.086,
+        "totalMiB": 206.012,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "firstMs": 3.71,
+        "ms": 2.824,
+        "minMs": 2.494,
+        "maxMs": 2.947
+      },
+      "hop10": {
+        "dbMiB": 19.184,
+        "totalMiB": 206.27,
+        "dbCpuMs": 30,
+        "cpuMs": 30,
+        "firstMs": 2.959,
+        "ms": 3.89,
+        "minMs": 2.666,
+        "maxMs": 4.14
+      },
+      "hop20": {
+        "dbMiB": 19.449,
+        "totalMiB": 206.645,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "firstMs": 3.463,
+        "ms": 2.889,
+        "minMs": 2.508,
+        "maxMs": 3.166
+      },
+      "io": {
+        "gets": 83,
+        "storageBytes": 84830,
+        "rdfReads": 5,
+        "rdfBytes": 55385,
+        "allocatedBytes": 8716288,
+        "spills": 0
+      }
+    },
+    "acd": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 17.25,
+            "totalMiB": 199.875,
+            "dbCpuMs": 20,
+            "cpuMs": 50,
+            "ms": 68.28
+          },
+          "hop1": {
+            "dbMiB": 18.5,
+            "totalMiB": 203.375,
+            "dbCpuMs": 30,
+            "cpuMs": 50,
+            "firstMs": 22.35,
+            "ms": 2.05,
+            "minMs": 1.857,
+            "maxMs": 2.48
+          },
+          "hop5": {
+            "dbMiB": 19.039,
+            "totalMiB": 203.914,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "firstMs": 4.538,
+            "ms": 3.082,
+            "minMs": 2.738,
+            "maxMs": 3.493
+          },
+          "hop10": {
+            "dbMiB": 19.523,
+            "totalMiB": 204.398,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 4.257,
+            "ms": 3.006,
+            "minMs": 2.565,
+            "maxMs": 3.169
+          },
+          "hop20": {
+            "dbMiB": 19.539,
+            "totalMiB": 204.539,
+            "dbCpuMs": 20,
+            "cpuMs": 30,
+            "firstMs": 2.649,
+            "ms": 2.437,
+            "minMs": 2.119,
+            "maxMs": 2.703
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8712192,
+            "spills": 0
+          }
+        },
+        {
+          "round": 2,
+          "layered": {
+            "dbMiB": 17.375,
+            "totalMiB": 199.625,
+            "dbCpuMs": 10,
+            "cpuMs": 30,
+            "ms": 62.493
+          },
+          "hop1": {
+            "dbMiB": 18.5,
+            "totalMiB": 202.625,
+            "dbCpuMs": 30,
+            "cpuMs": 40,
+            "firstMs": 19.745,
+            "ms": 2.013,
+            "minMs": 1.614,
+            "maxMs": 2.195
+          },
+          "hop5": {
+            "dbMiB": 19.348,
+            "totalMiB": 203.473,
+            "dbCpuMs": 20,
+            "cpuMs": 30,
+            "firstMs": 5.085,
+            "ms": 3.007,
+            "minMs": 2.652,
+            "maxMs": 3.647
+          },
+          "hop10": {
+            "dbMiB": 19.465,
+            "totalMiB": 203.59,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "firstMs": 4.157,
+            "ms": 3.148,
+            "minMs": 2.5,
+            "maxMs": 3.476
+          },
+          "hop20": {
+            "dbMiB": 19.418,
+            "totalMiB": 203.543,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 2.702,
+            "ms": 2.664,
+            "minMs": 2.306,
+            "maxMs": 3.048
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8712192,
+            "spills": 0
+          }
+        },
+        {
+          "round": 3,
+          "layered": {
+            "dbMiB": 17.125,
+            "totalMiB": 200.25,
+            "dbCpuMs": 10,
+            "cpuMs": 30,
+            "ms": 55.549
+          },
+          "hop1": {
+            "dbMiB": 18.25,
+            "totalMiB": 203.25,
+            "dbCpuMs": 30,
+            "cpuMs": 40,
+            "firstMs": 16.466,
+            "ms": 1.784,
+            "minMs": 1.343,
+            "maxMs": 2.424
+          },
+          "hop5": {
+            "dbMiB": 19.02,
+            "totalMiB": 204.02,
+            "dbCpuMs": 20,
+            "cpuMs": 30,
+            "firstMs": 4.795,
+            "ms": 3.48,
+            "minMs": 3.149,
+            "maxMs": 4.04
+          },
+          "hop10": {
+            "dbMiB": 19.02,
+            "totalMiB": 204.02,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 4.11,
+            "ms": 3.601,
+            "minMs": 3.003,
+            "maxMs": 4.26
+          },
+          "hop20": {
+            "dbMiB": 19.129,
+            "totalMiB": 204.129,
+            "dbCpuMs": 20,
+            "cpuMs": 30,
+            "firstMs": 3.754,
+            "ms": 3.536,
+            "minMs": 3.175,
+            "maxMs": 3.873
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8712192,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 17.25,
+        "totalMiB": 199.875,
+        "dbCpuMs": 10,
+        "cpuMs": 30,
+        "ms": 62.493
+      },
+      "hop1": {
+        "dbMiB": 18.5,
+        "totalMiB": 203.25,
+        "dbCpuMs": 30,
+        "cpuMs": 40,
+        "firstMs": 19.745,
+        "ms": 2.013,
+        "minMs": 1.614,
+        "maxMs": 2.424
+      },
+      "hop5": {
+        "dbMiB": 19.039,
+        "totalMiB": 203.914,
+        "dbCpuMs": 20,
+        "cpuMs": 30,
+        "firstMs": 4.795,
+        "ms": 3.082,
+        "minMs": 2.738,
+        "maxMs": 3.647
+      },
+      "hop10": {
+        "dbMiB": 19.465,
+        "totalMiB": 204.02,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "firstMs": 4.157,
+        "ms": 3.148,
+        "minMs": 2.565,
+        "maxMs": 3.476
+      },
+      "hop20": {
+        "dbMiB": 19.418,
+        "totalMiB": 204.129,
+        "dbCpuMs": 20,
+        "cpuMs": 30,
+        "firstMs": 2.702,
+        "ms": 2.664,
+        "minMs": 2.306,
+        "maxMs": 3.048
+      },
+      "io": {
+        "gets": 83,
+        "storageBytes": 84830,
+        "rdfReads": 5,
+        "rdfBytes": 55385,
+        "allocatedBytes": 8712192,
+        "spills": 0
+      }
+    },
+    "b": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 17,
+            "totalMiB": 201.125,
+            "dbCpuMs": 20,
+            "cpuMs": 50,
+            "ms": 74.883
+          },
+          "hop1": {
+            "dbMiB": 18.5,
+            "totalMiB": 204.75,
+            "dbCpuMs": 30,
+            "cpuMs": 40,
+            "firstMs": 14.882,
+            "ms": 1.643,
+            "minMs": 1.339,
+            "maxMs": 1.988
+          },
+          "hop5": {
+            "dbMiB": 20.605,
+            "totalMiB": 206.855,
+            "dbCpuMs": 80,
+            "cpuMs": 80,
+            "firstMs": 15.014,
+            "ms": 13.683,
+            "minMs": 13.373,
+            "maxMs": 14.994
+          },
+          "hop10": {
+            "dbMiB": 20.98,
+            "totalMiB": 207.23,
+            "dbCpuMs": 200,
+            "cpuMs": 210,
+            "firstMs": 28.928,
+            "ms": 30.95,
+            "minMs": 29.427,
+            "maxMs": 33.955
+          },
+          "hop20": {
+            "dbMiB": 21.758,
+            "totalMiB": 209.133,
+            "dbCpuMs": 560,
+            "cpuMs": 690,
+            "firstMs": 65.873,
+            "ms": 70.345,
+            "minMs": 61.101,
+            "maxMs": 161.47
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8704000,
+            "spills": 0
+          }
+        },
+        {
+          "round": 2,
+          "layered": {
+            "dbMiB": 17.25,
+            "totalMiB": 202.375,
+            "dbCpuMs": 10,
+            "cpuMs": 40,
+            "ms": 53.244
+          },
+          "hop1": {
+            "dbMiB": 18.5,
+            "totalMiB": 206.125,
+            "dbCpuMs": 50,
+            "cpuMs": 80,
+            "firstMs": 54.051,
+            "ms": 3.131,
+            "minMs": 2.054,
+            "maxMs": 3.499
+          },
+          "hop5": {
+            "dbMiB": 20.309,
+            "totalMiB": 207.934,
+            "dbCpuMs": 110,
+            "cpuMs": 120,
+            "firstMs": 19.205,
+            "ms": 16.72,
+            "minMs": 15.304,
+            "maxMs": 17.307
+          },
+          "hop10": {
+            "dbMiB": 21.152,
+            "totalMiB": 208.777,
+            "dbCpuMs": 180,
+            "cpuMs": 180,
+            "firstMs": 30.628,
+            "ms": 28.929,
+            "minMs": 28.732,
+            "maxMs": 29.888
+          },
+          "hop20": {
+            "dbMiB": 21.719,
+            "totalMiB": 209.965,
+            "dbCpuMs": 380,
+            "cpuMs": 410,
+            "firstMs": 59.719,
+            "ms": 61.078,
+            "minMs": 58.075,
+            "maxMs": 65.894
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8716288,
+            "spills": 0
+          }
+        },
+        {
+          "round": 3,
+          "layered": {
+            "dbMiB": 17.25,
+            "totalMiB": 202,
+            "dbCpuMs": 20,
+            "cpuMs": 70,
+            "ms": 82.667
+          },
+          "hop1": {
+            "dbMiB": 18.375,
+            "totalMiB": 205.5,
+            "dbCpuMs": 30,
+            "cpuMs": 40,
+            "firstMs": 14.566,
+            "ms": 1.65,
+            "minMs": 1.415,
+            "maxMs": 1.758
+          },
+          "hop5": {
+            "dbMiB": 20.477,
+            "totalMiB": 207.602,
+            "dbCpuMs": 80,
+            "cpuMs": 90,
+            "firstMs": 15.002,
+            "ms": 14.016,
+            "minMs": 13.803,
+            "maxMs": 14.3
+          },
+          "hop10": {
+            "dbMiB": 21.012,
+            "totalMiB": 208.137,
+            "dbCpuMs": 180,
+            "cpuMs": 180,
+            "firstMs": 30.114,
+            "ms": 28.812,
+            "minMs": 28.539,
+            "maxMs": 29.956
+          },
+          "hop20": {
+            "dbMiB": 21.594,
+            "totalMiB": 208.973,
+            "dbCpuMs": 360,
+            "cpuMs": 370,
+            "firstMs": 59.201,
+            "ms": 59.332,
+            "minMs": 58.432,
+            "maxMs": 60.769
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8716288,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 17.25,
+        "totalMiB": 202,
+        "dbCpuMs": 20,
+        "cpuMs": 50,
+        "ms": 74.883
+      },
+      "hop1": {
+        "dbMiB": 18.5,
+        "totalMiB": 205.5,
+        "dbCpuMs": 30,
+        "cpuMs": 40,
+        "firstMs": 14.882,
+        "ms": 1.65,
+        "minMs": 1.415,
+        "maxMs": 1.988
+      },
+      "hop5": {
+        "dbMiB": 20.477,
+        "totalMiB": 207.602,
+        "dbCpuMs": 80,
+        "cpuMs": 90,
+        "firstMs": 15.014,
+        "ms": 14.016,
+        "minMs": 13.803,
+        "maxMs": 14.994
+      },
+      "hop10": {
+        "dbMiB": 21.012,
+        "totalMiB": 208.137,
+        "dbCpuMs": 180,
+        "cpuMs": 180,
+        "firstMs": 30.114,
+        "ms": 28.929,
+        "minMs": 28.732,
+        "maxMs": 29.956
+      },
+      "hop20": {
+        "dbMiB": 21.719,
+        "totalMiB": 209.133,
+        "dbCpuMs": 380,
+        "cpuMs": 410,
+        "firstMs": 59.719,
+        "ms": 61.078,
+        "minMs": 58.432,
+        "maxMs": 65.894
+      },
+      "io": {
+        "gets": 83,
+        "storageBytes": 84830,
+        "rdfReads": 5,
+        "rdfBytes": 55385,
+        "allocatedBytes": 8716288,
+        "spills": 0
+      }
+    },
+    "c": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 17.25,
+            "totalMiB": 201.5,
+            "dbCpuMs": 10,
+            "cpuMs": 30,
+            "ms": 57.058
+          },
+          "hop1": {
+            "dbMiB": 18.625,
+            "totalMiB": 205,
+            "dbCpuMs": 30,
+            "cpuMs": 40,
+            "firstMs": 18.158,
+            "ms": 2.069,
+            "minMs": 1.785,
+            "maxMs": 3.663
+          },
+          "hop5": {
+            "dbMiB": 19,
+            "totalMiB": 205.375,
+            "dbCpuMs": 70,
+            "cpuMs": 80,
+            "firstMs": 13.398,
+            "ms": 10.996,
+            "minMs": 10.718,
+            "maxMs": 12.24
+          },
+          "hop10": {
+            "dbMiB": 19.75,
+            "totalMiB": 206.125,
+            "dbCpuMs": 140,
+            "cpuMs": 140,
+            "firstMs": 25.735,
+            "ms": 22.17,
+            "minMs": 21.456,
+            "maxMs": 30.82
+          },
+          "hop20": {
+            "dbMiB": 20.25,
+            "totalMiB": 206.625,
+            "dbCpuMs": 280,
+            "cpuMs": 290,
+            "firstMs": 45.253,
+            "ms": 43.522,
+            "minMs": 41.213,
+            "maxMs": 45.809
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8716288,
+            "spills": 0
+          }
+        },
+        {
+          "round": 2,
+          "layered": {
+            "dbMiB": 17.25,
+            "totalMiB": 201.746,
+            "dbCpuMs": 10,
+            "cpuMs": 40,
+            "ms": 403.286
+          },
+          "hop1": {
+            "dbMiB": 18.375,
+            "totalMiB": 204.871,
+            "dbCpuMs": 20,
+            "cpuMs": 30,
+            "firstMs": 13.165,
+            "ms": 1.537,
+            "minMs": 1.334,
+            "maxMs": 1.634
+          },
+          "hop5": {
+            "dbMiB": 18.75,
+            "totalMiB": 205.246,
+            "dbCpuMs": 180,
+            "cpuMs": 200,
+            "firstMs": 9.37,
+            "ms": 26.1,
+            "minMs": 9.337,
+            "maxMs": 69.566
+          },
+          "hop10": {
+            "dbMiB": 19.625,
+            "totalMiB": 206.121,
+            "dbCpuMs": 160,
+            "cpuMs": 170,
+            "firstMs": 29.383,
+            "ms": 24.285,
+            "minMs": 21.477,
+            "maxMs": 29.381
+          },
+          "hop20": {
+            "dbMiB": 20.25,
+            "totalMiB": 206.746,
+            "dbCpuMs": 270,
+            "cpuMs": 280,
+            "firstMs": 46.507,
+            "ms": 44.119,
+            "minMs": 41.366,
+            "maxMs": 51.416
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8716288,
+            "spills": 0
+          }
+        },
+        {
+          "round": 3,
+          "layered": {
+            "dbMiB": 17.125,
+            "totalMiB": 201.375,
+            "dbCpuMs": 20,
+            "cpuMs": 50,
+            "ms": 547.621
+          },
+          "hop1": {
+            "dbMiB": 18.375,
+            "totalMiB": 204.5,
+            "dbCpuMs": 40,
+            "cpuMs": 80,
+            "firstMs": 39.545,
+            "ms": 2.286,
+            "minMs": 1.932,
+            "maxMs": 2.821
+          },
+          "hop5": {
+            "dbMiB": 19,
+            "totalMiB": 205.125,
+            "dbCpuMs": 110,
+            "cpuMs": 120,
+            "firstMs": 12.752,
+            "ms": 18.758,
+            "minMs": 16.644,
+            "maxMs": 29.726
+          },
+          "hop10": {
+            "dbMiB": 19.375,
+            "totalMiB": 205.5,
+            "dbCpuMs": 230,
+            "cpuMs": 250,
+            "firstMs": 29.894,
+            "ms": 33.696,
+            "minMs": 32.441,
+            "maxMs": 62.724
+          },
+          "hop20": {
+            "dbMiB": 20.125,
+            "totalMiB": 206.25,
+            "dbCpuMs": 330,
+            "cpuMs": 340,
+            "firstMs": 53.621,
+            "ms": 58.619,
+            "minMs": 44.509,
+            "maxMs": 68.629
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8712192,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 17.25,
+        "totalMiB": 201.5,
+        "dbCpuMs": 10,
+        "cpuMs": 40,
+        "ms": 403.286
+      },
+      "hop1": {
+        "dbMiB": 18.375,
+        "totalMiB": 204.871,
+        "dbCpuMs": 30,
+        "cpuMs": 40,
+        "firstMs": 18.158,
+        "ms": 2.069,
+        "minMs": 1.785,
+        "maxMs": 2.821
+      },
+      "hop5": {
+        "dbMiB": 19,
+        "totalMiB": 205.246,
+        "dbCpuMs": 110,
+        "cpuMs": 120,
+        "firstMs": 12.752,
+        "ms": 18.758,
+        "minMs": 10.718,
+        "maxMs": 29.726
+      },
+      "hop10": {
+        "dbMiB": 19.625,
+        "totalMiB": 206.121,
+        "dbCpuMs": 160,
+        "cpuMs": 170,
+        "firstMs": 29.383,
+        "ms": 24.285,
+        "minMs": 21.477,
+        "maxMs": 30.82
+      },
+      "hop20": {
+        "dbMiB": 20.25,
+        "totalMiB": 206.625,
+        "dbCpuMs": 280,
+        "cpuMs": 290,
+        "firstMs": 46.507,
+        "ms": 44.119,
+        "minMs": 41.366,
+        "maxMs": 51.416
+      },
+      "io": {
+        "gets": 83,
+        "storageBytes": 84830,
+        "rdfReads": 5,
+        "rdfBytes": 55385,
+        "allocatedBytes": 8716288,
+        "spills": 0
+      }
+    },
+    "d": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 17.125,
+            "totalMiB": 199.625,
+            "dbCpuMs": 30,
+            "cpuMs": 60,
+            "ms": 122.894
+          },
+          "hop1": {
+            "dbMiB": 18.625,
+            "totalMiB": 203.5,
+            "dbCpuMs": 30,
+            "cpuMs": 40,
+            "firstMs": 16.487,
+            "ms": 2.21,
+            "minMs": 1.771,
+            "maxMs": 2.878
+          },
+          "hop5": {
+            "dbMiB": 19.383,
+            "totalMiB": 204.258,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "firstMs": 5.855,
+            "ms": 3.309,
+            "minMs": 3.211,
+            "maxMs": 3.454
+          },
+          "hop10": {
+            "dbMiB": 19.441,
+            "totalMiB": 204.316,
+            "dbCpuMs": 20,
+            "cpuMs": 30,
+            "firstMs": 3.543,
+            "ms": 2.96,
+            "minMs": 2.818,
+            "maxMs": 3.285
+          },
+          "hop20": {
+            "dbMiB": 19.602,
+            "totalMiB": 204.477,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 3.586,
+            "ms": 3.608,
+            "minMs": 3.022,
+            "maxMs": 3.99
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8712192,
+            "spills": 0
+          }
+        },
+        {
+          "round": 2,
+          "layered": {
+            "dbMiB": 17.125,
+            "totalMiB": 199.625,
+            "dbCpuMs": 10,
+            "cpuMs": 30,
+            "ms": 48.423
+          },
+          "hop1": {
+            "dbMiB": 18.375,
+            "totalMiB": 203.125,
+            "dbCpuMs": 40,
+            "cpuMs": 80,
+            "firstMs": 11.752,
+            "ms": 2.872,
+            "minMs": 1.874,
+            "maxMs": 50.791
+          },
+          "hop5": {
+            "dbMiB": 19.18,
+            "totalMiB": 203.93,
+            "dbCpuMs": 30,
+            "cpuMs": 30,
+            "firstMs": 3.197,
+            "ms": 2.371,
+            "minMs": 2.199,
+            "maxMs": 2.476
+          },
+          "hop10": {
+            "dbMiB": 19.352,
+            "totalMiB": 204.102,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 3.584,
+            "ms": 2.941,
+            "minMs": 2.761,
+            "maxMs": 3.177
+          },
+          "hop20": {
+            "dbMiB": 19.391,
+            "totalMiB": 204.141,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 2.887,
+            "ms": 2.442,
+            "minMs": 2.29,
+            "maxMs": 2.665
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8712192,
+            "spills": 0
+          }
+        },
+        {
+          "round": 3,
+          "layered": {
+            "dbMiB": 17.25,
+            "totalMiB": 201.75,
+            "dbCpuMs": 10,
+            "cpuMs": 50,
+            "ms": 68.469
+          },
+          "hop1": {
+            "dbMiB": 18.5,
+            "totalMiB": 205.25,
+            "dbCpuMs": 30,
+            "cpuMs": 40,
+            "firstMs": 12.649,
+            "ms": 1.239,
+            "minMs": 1.169,
+            "maxMs": 1.726
+          },
+          "hop5": {
+            "dbMiB": 19.313,
+            "totalMiB": 206.063,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "firstMs": 2.884,
+            "ms": 2.396,
+            "minMs": 2.237,
+            "maxMs": 2.559
+          },
+          "hop10": {
+            "dbMiB": 19.121,
+            "totalMiB": 205.871,
+            "dbCpuMs": 20,
+            "cpuMs": 20,
+            "firstMs": 3.16,
+            "ms": 2.659,
+            "minMs": 2.447,
+            "maxMs": 3.079
+          },
+          "hop20": {
+            "dbMiB": 19.387,
+            "totalMiB": 206.137,
+            "dbCpuMs": 10,
+            "cpuMs": 10,
+            "firstMs": 3.172,
+            "ms": 2.641,
+            "minMs": 2.52,
+            "maxMs": 3.034
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8716288,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 17.125,
+        "totalMiB": 199.625,
+        "dbCpuMs": 10,
+        "cpuMs": 50,
+        "ms": 68.469
+      },
+      "hop1": {
+        "dbMiB": 18.5,
+        "totalMiB": 203.5,
+        "dbCpuMs": 30,
+        "cpuMs": 40,
+        "firstMs": 12.649,
+        "ms": 2.21,
+        "minMs": 1.771,
+        "maxMs": 2.878
+      },
+      "hop5": {
+        "dbMiB": 19.313,
+        "totalMiB": 204.258,
+        "dbCpuMs": 30,
+        "cpuMs": 30,
+        "firstMs": 3.197,
+        "ms": 2.396,
+        "minMs": 2.237,
+        "maxMs": 2.559
+      },
+      "hop10": {
+        "dbMiB": 19.352,
+        "totalMiB": 204.316,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "firstMs": 3.543,
+        "ms": 2.941,
+        "minMs": 2.761,
+        "maxMs": 3.177
+      },
+      "hop20": {
+        "dbMiB": 19.391,
+        "totalMiB": 204.477,
+        "dbCpuMs": 20,
+        "cpuMs": 20,
+        "firstMs": 3.172,
+        "ms": 2.641,
+        "minMs": 2.52,
+        "maxMs": 3.034
+      },
+      "io": {
+        "gets": 83,
+        "storageBytes": 84830,
+        "rdfReads": 5,
+        "rdfBytes": 55385,
+        "allocatedBytes": 8712192,
+        "spills": 0
+      }
+    },
+    "original": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 17.75,
+            "totalMiB": 200.875,
+            "dbCpuMs": 20,
+            "cpuMs": 70,
+            "ms": 126.262
+          },
+          "hop1": {
+            "dbMiB": 18.625,
+            "totalMiB": 203.625,
+            "dbCpuMs": 120,
+            "cpuMs": 200,
+            "firstMs": 76.725,
+            "ms": 8.965,
+            "minMs": 6.339,
+            "maxMs": 20.881
+          },
+          "hop5": {
+            "dbMiB": 19.125,
+            "totalMiB": 204.125,
+            "dbCpuMs": 120,
+            "cpuMs": 130,
+            "firstMs": 26.712,
+            "ms": 23.115,
+            "minMs": 19.595,
+            "maxMs": 26.225
+          },
+          "hop10": {
+            "dbMiB": 19.75,
+            "totalMiB": 205.375,
+            "dbCpuMs": 180,
+            "cpuMs": 220,
+            "firstMs": 44.557,
+            "ms": 29.607,
+            "minMs": 28.195,
+            "maxMs": 30.332
+          },
+          "hop20": {
+            "dbMiB": 20.375,
+            "totalMiB": 206.625,
+            "dbCpuMs": 450,
+            "cpuMs": 490,
+            "firstMs": 94.987,
+            "ms": 71.002,
+            "minMs": 60.847,
+            "maxMs": 85.99
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8695808,
+            "spills": 0
+          }
+        },
+        {
+          "round": 2,
+          "layered": {
+            "dbMiB": 17.75,
+            "totalMiB": 200.375,
+            "dbCpuMs": 30,
+            "cpuMs": 70,
+            "ms": 104.518
+          },
+          "hop1": {
+            "dbMiB": 18.75,
+            "totalMiB": 203.625,
+            "dbCpuMs": 40,
+            "cpuMs": 50,
+            "firstMs": 20.521,
+            "ms": 2.143,
+            "minMs": 1.861,
+            "maxMs": 2.776
+          },
+          "hop5": {
+            "dbMiB": 19.25,
+            "totalMiB": 204.125,
+            "dbCpuMs": 70,
+            "cpuMs": 70,
+            "firstMs": 12.15,
+            "ms": 11.503,
+            "minMs": 11.17,
+            "maxMs": 12.524
+          },
+          "hop10": {
+            "dbMiB": 19.75,
+            "totalMiB": 204.625,
+            "dbCpuMs": 150,
+            "cpuMs": 160,
+            "firstMs": 24.517,
+            "ms": 23.088,
+            "minMs": 20.848,
+            "maxMs": 32.598
+          },
+          "hop20": {
+            "dbMiB": 20.25,
+            "totalMiB": 205.125,
+            "dbCpuMs": 260,
+            "cpuMs": 260,
+            "firstMs": 43.515,
+            "ms": 41.032,
+            "minMs": 40.098,
+            "maxMs": 44.008
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8712192,
+            "spills": 0
+          }
+        },
+        {
+          "round": 3,
+          "layered": {
+            "dbMiB": 17.625,
+            "totalMiB": 201.375,
+            "dbCpuMs": 10,
+            "cpuMs": 40,
+            "ms": 168.745
+          },
+          "hop1": {
+            "dbMiB": 18.75,
+            "totalMiB": 204.5,
+            "dbCpuMs": 40,
+            "cpuMs": 50,
+            "firstMs": 20.149,
+            "ms": 2.904,
+            "minMs": 2.382,
+            "maxMs": 3.325
+          },
+          "hop5": {
+            "dbMiB": 19,
+            "totalMiB": 204.75,
+            "dbCpuMs": 70,
+            "cpuMs": 80,
+            "firstMs": 11.989,
+            "ms": 12.394,
+            "minMs": 10.14,
+            "maxMs": 13.206
+          },
+          "hop10": {
+            "dbMiB": 19.5,
+            "totalMiB": 205.25,
+            "dbCpuMs": 130,
+            "cpuMs": 130,
+            "firstMs": 22.065,
+            "ms": 22.351,
+            "minMs": 20.206,
+            "maxMs": 24.952
+          },
+          "hop20": {
+            "dbMiB": 20.25,
+            "totalMiB": 206.75,
+            "dbCpuMs": 330,
+            "cpuMs": 370,
+            "firstMs": 45.519,
+            "ms": 52.937,
+            "minMs": 44.652,
+            "maxMs": 69.847
+          },
+          "io": {
+            "gets": 83,
+            "storageBytes": 84830,
+            "rdfReads": 5,
+            "rdfBytes": 55385,
+            "allocatedBytes": 8712192,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 17.75,
+        "totalMiB": 200.875,
+        "dbCpuMs": 20,
+        "cpuMs": 70,
+        "ms": 126.262
+      },
+      "hop1": {
+        "dbMiB": 18.75,
+        "totalMiB": 203.625,
+        "dbCpuMs": 40,
+        "cpuMs": 50,
+        "firstMs": 20.521,
+        "ms": 2.904,
+        "minMs": 2.382,
+        "maxMs": 3.325
+      },
+      "hop5": {
+        "dbMiB": 19.125,
+        "totalMiB": 204.125,
+        "dbCpuMs": 70,
+        "cpuMs": 80,
+        "firstMs": 12.15,
+        "ms": 12.394,
+        "minMs": 11.17,
+        "maxMs": 13.206
+      },
+      "hop10": {
+        "dbMiB": 19.75,
+        "totalMiB": 205.25,
+        "dbCpuMs": 150,
+        "cpuMs": 160,
+        "firstMs": 24.517,
+        "ms": 23.088,
+        "minMs": 20.848,
+        "maxMs": 30.332
+      },
+      "hop20": {
+        "dbMiB": 20.25,
+        "totalMiB": 206.625,
+        "dbCpuMs": 330,
+        "cpuMs": 370,
+        "firstMs": 45.519,
+        "ms": 52.937,
+        "minMs": 44.652,
+        "maxMs": 69.847
+      },
+      "io": {
+        "gets": 83,
+        "storageBytes": 84830,
+        "rdfReads": 5,
+        "rdfBytes": 55385,
+        "allocatedBytes": 8712192,
+        "spills": 0
+      }
+    }
+  },
+  "disk-10000": {
+    "abcd": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 17.125,
+            "totalMiB": 17.125,
+            "dbCpuMs": 620,
+            "cpuMs": 620,
+            "ms": 3418.596
+          },
+          "hop1": {
+            "dbMiB": 21.332,
+            "totalMiB": 21.332,
+            "dbCpuMs": 160,
+            "cpuMs": 160,
+            "firstMs": 27.17,
+            "ms": 15.416,
+            "minMs": 15.339,
+            "maxMs": 16.877
+          },
+          "hop5": {
+            "dbMiB": 39.941,
+            "totalMiB": 39.941,
+            "dbCpuMs": 470,
+            "cpuMs": 470,
+            "firstMs": 75.957,
+            "ms": 69.113,
+            "minMs": 66.184,
+            "maxMs": 75.43
+          },
+          "hop10": {
+            "dbMiB": 38.07,
+            "totalMiB": 38.07,
+            "dbCpuMs": 440,
+            "cpuMs": 440,
+            "firstMs": 71.706,
+            "ms": 63.651,
+            "minMs": 60.292,
+            "maxMs": 69.958
+          },
+          "hop20": {
+            "dbMiB": 38.27,
+            "totalMiB": 38.27,
+            "dbCpuMs": 420,
+            "cpuMs": 420,
+            "firstMs": 63.588,
+            "ms": 63.377,
+            "minMs": 60.894,
+            "maxMs": 66.628
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 3161807,
+            "rdfReads": 400,
+            "rdfBytes": 2327523,
+            "allocatedBytes": 5107712,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 17.125,
+        "totalMiB": 17.125,
+        "dbCpuMs": 620,
+        "cpuMs": 620,
+        "ms": 3418.596
+      },
+      "hop1": {
+        "dbMiB": 21.332,
+        "totalMiB": 21.332,
+        "dbCpuMs": 160,
+        "cpuMs": 160,
+        "firstMs": 27.17,
+        "ms": 15.416,
+        "minMs": 15.339,
+        "maxMs": 16.877
+      },
+      "hop5": {
+        "dbMiB": 39.941,
+        "totalMiB": 39.941,
+        "dbCpuMs": 470,
+        "cpuMs": 470,
+        "firstMs": 75.957,
+        "ms": 69.113,
+        "minMs": 66.184,
+        "maxMs": 75.43
+      },
+      "hop10": {
+        "dbMiB": 38.07,
+        "totalMiB": 38.07,
+        "dbCpuMs": 440,
+        "cpuMs": 440,
+        "firstMs": 71.706,
+        "ms": 63.651,
+        "minMs": 60.292,
+        "maxMs": 69.958
+      },
+      "hop20": {
+        "dbMiB": 38.27,
+        "totalMiB": 38.27,
+        "dbCpuMs": 420,
+        "cpuMs": 420,
+        "firstMs": 63.588,
+        "ms": 63.377,
+        "minMs": 60.894,
+        "maxMs": 66.628
+      },
+      "io": {
+        "gets": 0,
+        "storageBytes": 3161807,
+        "rdfReads": 400,
+        "rdfBytes": 2327523,
+        "allocatedBytes": 5107712,
+        "spills": 0
+      }
+    },
+    "d": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 17,
+            "totalMiB": 17,
+            "dbCpuMs": 620,
+            "cpuMs": 620,
+            "ms": 4364.633
+          },
+          "hop1": {
+            "dbMiB": 20.879,
+            "totalMiB": 20.879,
+            "dbCpuMs": 170,
+            "cpuMs": 170,
+            "firstMs": 38.039,
+            "ms": 15.796,
+            "minMs": 15.529,
+            "maxMs": 17.776
+          },
+          "hop5": {
+            "dbMiB": 38.898,
+            "totalMiB": 38.898,
+            "dbCpuMs": 460,
+            "cpuMs": 460,
+            "firstMs": 80.421,
+            "ms": 63.126,
+            "minMs": 61.969,
+            "maxMs": 75.882
+          },
+          "hop10": {
+            "dbMiB": 39.359,
+            "totalMiB": 39.359,
+            "dbCpuMs": 440,
+            "cpuMs": 440,
+            "firstMs": 60.787,
+            "ms": 62.009,
+            "minMs": 60.372,
+            "maxMs": 71.282
+          },
+          "hop20": {
+            "dbMiB": 39.363,
+            "totalMiB": 39.363,
+            "dbCpuMs": 440,
+            "cpuMs": 440,
+            "firstMs": 71.956,
+            "ms": 64.657,
+            "minMs": 63.641,
+            "maxMs": 79.454
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 3161807,
+            "rdfReads": 400,
+            "rdfBytes": 2327523,
+            "allocatedBytes": 5095424,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 17,
+        "totalMiB": 17,
+        "dbCpuMs": 620,
+        "cpuMs": 620,
+        "ms": 4364.633
+      },
+      "hop1": {
+        "dbMiB": 20.879,
+        "totalMiB": 20.879,
+        "dbCpuMs": 170,
+        "cpuMs": 170,
+        "firstMs": 38.039,
+        "ms": 15.796,
+        "minMs": 15.529,
+        "maxMs": 17.776
+      },
+      "hop5": {
+        "dbMiB": 38.898,
+        "totalMiB": 38.898,
+        "dbCpuMs": 460,
+        "cpuMs": 460,
+        "firstMs": 80.421,
+        "ms": 63.126,
+        "minMs": 61.969,
+        "maxMs": 75.882
+      },
+      "hop10": {
+        "dbMiB": 39.359,
+        "totalMiB": 39.359,
+        "dbCpuMs": 440,
+        "cpuMs": 440,
+        "firstMs": 60.787,
+        "ms": 62.009,
+        "minMs": 60.372,
+        "maxMs": 71.282
+      },
+      "hop20": {
+        "dbMiB": 39.363,
+        "totalMiB": 39.363,
+        "dbCpuMs": 440,
+        "cpuMs": 440,
+        "firstMs": 71.956,
+        "ms": 64.657,
+        "minMs": 63.641,
+        "maxMs": 79.454
+      },
+      "io": {
+        "gets": 0,
+        "storageBytes": 3161807,
+        "rdfReads": 400,
+        "rdfBytes": 2327523,
+        "allocatedBytes": 5095424,
+        "spills": 0
+      }
+    },
+    "original": {
+      "runs": [
+        {
+          "round": 1,
+          "layered": {
+            "dbMiB": 17.75,
+            "totalMiB": 17.75,
+            "dbCpuMs": 580,
+            "cpuMs": 580,
+            "ms": 3241.79
+          },
+          "hop1": {
+            "dbMiB": 21.211,
+            "totalMiB": 21.211,
+            "dbCpuMs": 360,
+            "cpuMs": 360,
+            "firstMs": 28.946,
+            "ms": 16.154,
+            "minMs": 14.784,
+            "maxMs": 138.243
+          },
+          "hop5": {
+            "dbMiB": 24.379,
+            "totalMiB": 24.379,
+            "dbCpuMs": 21910,
+            "cpuMs": 21910,
+            "firstMs": 3640.113,
+            "ms": 3664.202,
+            "minMs": 3413.463,
+            "maxMs": 3765.901
+          },
+          "hop10": {
+            "dbMiB": 25.063,
+            "totalMiB": 25.063,
+            "dbCpuMs": 64790,
+            "cpuMs": 64790,
+            "firstMs": 9413.999,
+            "ms": 10107.998,
+            "minMs": 8932.05,
+            "maxMs": 13547.332
+          },
+          "hop20": {
+            "dbMiB": 26.148,
+            "totalMiB": 26.148,
+            "dbCpuMs": 205280,
+            "cpuMs": 205280,
+            "firstMs": 24080.597,
+            "ms": 33470.68,
+            "minMs": 23781.973,
+            "maxMs": 46029.968
+          },
+          "io": {
+            "gets": 0,
+            "storageBytes": 3161807,
+            "rdfReads": 400,
+            "rdfBytes": 2327523,
+            "allocatedBytes": 5091328,
+            "spills": 0
+          }
+        }
+      ],
+      "layered": {
+        "dbMiB": 17.75,
+        "totalMiB": 17.75,
+        "dbCpuMs": 580,
+        "cpuMs": 580,
+        "ms": 3241.79
+      },
+      "hop1": {
+        "dbMiB": 21.211,
+        "totalMiB": 21.211,
+        "dbCpuMs": 360,
+        "cpuMs": 360,
+        "firstMs": 28.946,
+        "ms": 16.154,
+        "minMs": 14.784,
+        "maxMs": 138.243
+      },
+      "hop5": {
+        "dbMiB": 24.379,
+        "totalMiB": 24.379,
+        "dbCpuMs": 21910,
+        "cpuMs": 21910,
+        "firstMs": 3640.113,
+        "ms": 3664.202,
+        "minMs": 3413.463,
+        "maxMs": 3765.901
+      },
+      "hop10": {
+        "dbMiB": 25.063,
+        "totalMiB": 25.063,
+        "dbCpuMs": 64790,
+        "cpuMs": 64790,
+        "firstMs": 9413.999,
+        "ms": 10107.998,
+        "minMs": 8932.05,
+        "maxMs": 13547.332
+      },
+      "hop20": {
+        "dbMiB": 26.148,
+        "totalMiB": 26.148,
+        "dbCpuMs": 205280,
+        "cpuMs": 205280,
+        "firstMs": 24080.597,
+        "ms": 33470.68,
+        "minMs": 23781.973,
+        "maxMs": 46029.968
+      },
+      "io": {
+        "gets": 0,
+        "storageBytes": 3161807,
+        "rdfReads": 400,
+        "rdfBytes": 2327523,
+        "allocatedBytes": 5091328,
+        "spills": 0
+      }
+    }
+  }
+}

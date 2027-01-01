@@ -189,8 +189,9 @@ impl<'a, W: Write> Writer<'a, W> {
             }
             n += a.len() as u64;
             let page = pack::encode(&a, self.opts.codec);
-            if expected > ROWS as u64
-                && order < 2
+            if order < 2
+                && (expected > ROWS as u64
+                    || crate::planner::paths::Strategy::CompactStatistics.enabled())
                 && let Some(builder) = &mut self.predicates
             {
                 builder.collector.observe(order, &a, page.data.len());

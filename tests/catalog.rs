@@ -159,7 +159,44 @@ fn packed_optional_summaries_frequencies_and_zstd_limits() -> Result<()> {
     assert!(parse(Bytes::copy_from_slice(&z[..z.len() - 1])).is_err());
     let raw = catalog::encode_raw(&c)?;
     let mut bad = raw.clone();
-    assert_eq!(raw[11], 0x80 | 2);
+    let compact = cfg!(any(feature = "compact-path-stats", feature = "bench-paths"));
+    assert_eq!(raw[11], if compact { 0xa2 } else { 0x82 });
+    // Construct a compact record independently of the active writer. A
+    // default build must also read catalogs created by opt-in writers.
+    let mut small = raw.clone();
+    let end = small.len() - 20;
+    let start = end - if compact { 12 } else { 36 };
+    let dir = start - (4 + "<urn:p>".len()) - 4;
+    small[11] |= 0x20;
+    small[dir..dir + 4].copy_from_slice(&23u32.to_le_bytes());
+    small.splice(start..end, [0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 23, 0]);
+    if compact {
+        assert_eq!(small, raw);
+    }
+    let view = parse(Bytes::from(small))?;
+    assert!(!view.is_materialized());
+    assert_eq!(
+        serde_json::to_vec(&view.into_owned())?,
+        serde_json::to_vec(&c)?
+    );
+    let mut malformed = raw.clone();
+    malformed[11] ^= 0x20;
+    assert!(parse(malformed.into()).is_err());
+    let mut wide = c.clone();
+    wide.predicate_index
+        .as_mut()
+        .unwrap()
+        .frequencies
+        .get_mut("<urn:p>")
+        .unwrap()[0]
+        .4 = 65_536;
+    let bytes = catalog::encode_raw(&wide)?;
+    assert_eq!(bytes[11], 0x80 | 2);
+    assert_eq!(bytes.len(), raw.len() + if compact { 24 } else { 0 });
+    assert_eq!(
+        serde_json::to_vec(&parse(bytes.into())?.into_owned())?,
+        serde_json::to_vec(&wide)?
+    );
     assert_eq!(&raw[raw.len() - 20..raw.len() - 16], &16u32.to_le_bytes());
     for (offset, value) in [(20, 15), (16, 40), (4, 0)] {
         let mut invalid = raw.clone();

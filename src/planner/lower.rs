@@ -155,6 +155,12 @@ fn compile(
     metrics: &mut Planning,
     explain: bool,
 ) -> Eligible<G> {
+    let normalized = if super::paths::Strategy::AnonymousNodes.enabled() {
+        super::paths::normalize(q)
+    } else {
+        None
+    };
+    let q = normalized.as_ref().unwrap_or(q);
     let graph = Graph::extract(rd, q)?;
     metrics.cycle_edges = graph.cycle_edges.count_ones();
     metrics.value_hits = graph.leaves.iter().map(|l| l.value_hits).sum();

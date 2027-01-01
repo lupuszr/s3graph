@@ -243,8 +243,8 @@ the number of trees searched.
   connected, fixed-predicate triple patterns in the default graph or one
   fixed named graph. Every occurrence has a bit, including duplicates.
   Variable IDs are scoped to the query. The planner rejects repeated
-  variables within a leaf, ground-only leaves, query blank nodes, variable
-  predicates, GRAPH variables, FROM, union default, paths, modifiers,
+  variables within a leaf, ground-only leaves, variable predicates, GRAPH
+  variables, FROM, union default, unlowered property paths, modifiers,
   OPTIONAL, filters, nested queries and disconnected components.
   Eligibility is checked before optional pruning. Normal graph selection,
   masks, reader limits, RDF identity and stream conversion still apply.
@@ -254,10 +254,10 @@ the number of trees searched.
   average on a hit. A single variable has one distinct term per estimated
   match. A column unique within each section is estimated disjoint across
   sections. Other section NDVs use the geometric midpoint of the maximum
-  and the sum. These assumptions affect costs only. The writer omits
-  frequencies on single-page sections. Unknown sections contribute their
-  entire triple count with NDV one, up to 2,730 unknown rows per leaf.
-  Larger uncertainty delegates. Only the adaptive reordering control
+  and the sum. These assumptions affect costs only. With `compact-path-stats` single-page sections can carry
+  [compact frequency records](FORMAT.md#join-statistics). Each unknown
+  section contributes its full triple count with NDV one, even when the
+  unknown contribution spans several pages. Only the adaptive reordering control
   delegates on an estimated cross-section count above 250,000. Translated
   scans deduplicate exact subject and object ID pairs, spilling to temporary
   disk when needed. Estimates never establish absence.
@@ -417,3 +417,43 @@ For the official regressions set W3C_SUITE to the pinned checkout and run
 and without default features. The optional DKG check takes HG_DKG_COPY
 and HG_CONSTRUCT. Point HG_DKG_COPY at an isolated database copy so that
 taking and releasing pins does not affect a live application.
+
+## Fixed-length paths
+
+[Implementation](src/query/traversal.rs) · [Measurements](evidence/graph-paths/README.md)
+
+The parser lowers simple SPARQL sequences such as `<p>/<p>/<q>` to
+triple patterns with anonymous intermediate nodes. In a plain projected
+BGP the ordinary join planner gives each such node a fresh variable.
+Repeated labels share a variable. Projection stays unchanged, including
+for `SELECT *`. The mapping never crosses a BGP boundary.
+
+The default Hypergraph mode also considers a physical plan for a single
+chain with one IRI anchor and only its far endpoint projected. It
+recognizes both anonymous and explicit intermediates in either direction,
+in one fixed graph or the default graph. Two different predicates with
+just one join stay on the costed path. So do filters, distinct projections,
+branches, repeated variables, explicit datasets and variable-length paths.
+
+1. Count physical rows in the selected graph. Reserve 64 bytes per row
+   plus 4 KiB for edge arrays and two count vectors, subject to the
+   32 MiB join budget and any shared workspace limit. Translation,
+   deduplication, page caches and result delivery have separate costs.
+2. Probe the bound endpoint. Require at least the larger of 64 neighbors
+   and the graph row count divided by 4,096, rounded down. If the probe
+   comes up short, delegate to the ordinary planner. A selective query
+   can therefore pay an extra bounded probe.
+3. Use the snapshot's ID iterator once per distinct predicate. It applies
+   deletion masks and removes duplicate triples across sections. The
+   query-local dictionary equates terms from different sections by their
+   exact RDF spelling. Each edge occupies two u32 IDs.
+4. Seed the starting ID with count one. For each step, scan that predicate's
+   edges and add the incoming count to the other endpoint. Swap the count
+   vectors. Emit one solution per surviving walk, including repeated
+   endpoints. Overflow delegates before emitting any answer.
+
+The plan builds its working set before the first result and never
+persists adjacency data. Its execution is identified by `batch-path`
+in runtime metrics. Metadata-only plan inspection cannot know the result
+of the fan-out probe. The ordinary join planner still handles the
+metadata-only inspection.

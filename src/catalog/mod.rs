@@ -113,8 +113,10 @@ pub(crate) fn write_body(out: &mut Vec<u8>, c: &Catalog) -> Result<()> {
     } else {
         0
     };
+    let compact = c.predicate_index.as_ref().is_some_and(index::compact);
     out.push(
-        flag | if c.ibf.is_empty() { 0 } else { 64 }
+        flag | if compact { 32 } else { 0 }
+            | if c.ibf.is_empty() { 0 } else { 64 }
             | match c.predicate_index.as_ref().map(|idx| idx.mode) {
                 None => 0,
                 Some(PredicateMode::Presence) => 1,
@@ -134,7 +136,7 @@ pub(crate) fn write_body(out: &mut Vec<u8>, c: &Catalog) -> Result<()> {
     }
     table::write(out, c.segments.iter(), section::write)?;
     if let Some(idx) = &c.predicate_index {
-        index::write(out, idx)?;
+        index::write(out, idx, compact)?;
     }
     if !c.ibf.is_empty() {
         table::put_block(out, &c.ibf)?;
@@ -224,14 +226,15 @@ impl Binary {
         ensure!(offset == 0 && id == count, "incomplete object coverage");
         if mode & !64 != 0 {
             let values = mode & 128 != 0;
-            let mode = match mode & 63 {
+            let compact = mode & 32 != 0;
+            let mode = match mode & 31 {
                 1 => PredicateMode::Presence,
                 2 => PredicateMode::Local,
                 3 => PredicateMode::Frequent,
                 4 => PredicateMode::BloomV1,
                 _ => bail!("invalid predicate mode"),
             };
-            cat.index = Some(Index::read(&b, &mut src, mode, total, values)?);
+            cat.index = Some(Index::read(&b, &mut src, mode, total, values, compact)?);
         }
         if mode & 64 != 0 {
             cat.ibf = b.slice_ref(table::block(&mut src)?);
